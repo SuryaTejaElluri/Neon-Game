@@ -5,8 +5,9 @@
 //   PORT=9000 node server/server.js  -> another port
 //
 // - Serves the game files (index.html = lobby, game.html = race).
-// - WebSocket at /ws for rooms: create, join by code, quick play,
-//   ready-up, host starts the race.
+// - WebSocket at /ws for rooms: create, join by code, quick play.
+//   Only the host starts (and can end) a race. Rooms made with CREATE ROOM
+//   are people-only (no AI riders); Quick Play rooms fill empty seats with AI.
 // Friends on the same Wi-Fi can join at http://<this-PC's-IP>:8080.
 // =====================================================================
 'use strict';
@@ -97,7 +98,8 @@ function attachFrameReader(socket, onText, onClose) {
 // Players are identified by a uid the browser keeps (localStorage), so when they go to the race
 // page and come back to the lobby they land back in the same room.
 const clients = new Map();   // connection id -> { id, uid, socket, name, color, room }
-const rooms = new Map();     // code -> { code, hostId(uid), isPublic, state, touched, players:[{id(uid),name,color,ready,away}] }
+const rooms = new Map();     // code -> { code, hostId(uid), isPublic, custom, state, touched, players:[{id(uid),name,color,away}] }
+const MIN_CUSTOM = 2;        // a custom (CREATE ROOM) race needs at least this many people
 let nextId = 1;
 const cleanUid = u => (/^[a-z0-9]{8,32}$/i.test(String(u || '')) ? String(u) : null);
 
@@ -110,8 +112,9 @@ const cleanMap = m => (m === 'random' ? 'random' : Cat.validMap(m));
 const cleanName = n => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Rider';
 
 function roomView(room) {
-  return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, state: room.state, max: MAX_PLAYERS, map: room.map || 'stadium',
-           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, ready: p.ready, away: !!p.away })) };
+  return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS, min: room.custom ? MIN_CUSTOM : 1,
+           map: room.map || 'stadium',
+           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, away: !!p.away })) };
 }
 function socketsOf(uid) { return [...clients.values()].filter(c => c.uid === uid); }
 function broadcast(room, obj) { for (const p of room.players) for (const c of socketsOf(p.id)) if (c.room === room.code) wsSend(c.socket, obj); }
@@ -120,13 +123,13 @@ function sendRoom(room) { room.touched = Date.now(); broadcast(room, { t: 'room'
 function addToRoom(client, room, preferColor) {
   const existing = room.players.find(p => p.id === client.uid);
   if (existing) {                                   // coming back from a race
-    existing.away = false; existing.name = client.name; existing.ready = false;
+    existing.away = false; existing.name = client.name;
     existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket;
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
     const used = new Set(room.players.map(p => p.color));
     const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c));
-    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, ready: false, away: false });
+    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, away: false });
   }
   client.room = room.code;
   sendRoom(room);
@@ -136,7 +139,8 @@ function leaveRoom(client, explicit) {
   const room = rooms.get(client.room);
   client.room = null;
   if (!room) return;
-  if (!explicit && room.state === 'racing') {
+  // A race page closing (even after the race just ended) keeps the seat and the host role: they're on their way back.
+  if (!explicit && (room.state === 'racing' || client.raceIdx !== undefined)) {
     const p = room.players.find(p => p.id === client.uid); if (p) p.away = true;
     room.touched = Date.now();
     // a racer closed the race page: their bike is out for this round
@@ -193,7 +197,7 @@ function handle(client, msg) {
       break;
     case 'create': {
       if (client.room) leaveRoom(client, true);
-      const room = { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, state: 'lobby', players: [], map: cleanMap(msg.map) };
+      const room = { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, custom: true, state: 'lobby', players: [], map: cleanMap(msg.map) };
       rooms.set(room.code, room);
       addToRoom(client, room, client.color);
       break;
@@ -217,17 +221,12 @@ function handle(client, msg) {
                                      .sort((a, b) => b.players.length - a.players.length)[0];
       if (open) addToRoom(client, open, client.color);
       else {
-        const room = { code: makeCode(), hostId: client.uid, isPublic: true, state: 'lobby', players: [], map: cleanMap(msg.map) };
+        const room = { code: makeCode(), hostId: client.uid, isPublic: true, custom: false, state: 'lobby', players: [], map: cleanMap(msg.map) };
         rooms.set(room.code, room); addToRoom(client, room, client.color);
       }
       break;
     }
     case 'leave': leaveRoom(client, true); wsSend(client.socket, { t: 'left' }); break;
-    case 'ready': {
-      const room = rooms.get(client.room); if (!room) return;
-      const p = room.players.find(p => p.id === client.uid); if (p) p.ready = !!msg.ready;
-      sendRoom(room); break;
-    }
     case 'map': {                                     // host picks the map theme (or 'random')
       const room = rooms.get(client.room); if (!room || room.hostId !== client.uid) return;
       room.map = cleanMap(msg.map); sendRoom(room); break;
@@ -240,11 +239,21 @@ function handle(client, msg) {
       const room = rooms.get(client.room);
       if (!room || room.hostId !== client.uid) return err('Only the host can start.');
       if (room.race) return err('A race is still running in this room.');
-      const notReady = room.players.filter(p => p.id !== room.hostId && !p.ready && !p.away);
-      if (notReady.length) return err(`Waiting for ${notReady.map(p => p.name).join(', ')} to get ready.`);
-      room.players = room.players.filter(p => !p.away);
-      startRace(room, msg.fillAI !== false);
-      broadcast(room, { t: 'start', room: roomView(room), fillAI: msg.fillAI !== false, map: room.race.map });
+      const here = room.players.filter(p => !p.away);
+      if (room.custom && here.length < MIN_CUSTOM) return err('You need at least one friend in the room to start.');
+      room.players = here;
+      const fillAI = !room.custom;                    // custom rooms: people only
+      startRace(room, fillAI);
+      broadcast(room, { t: 'start', room: roomView(room), fillAI, map: room.race.map });
+      break;
+    }
+    case 'stop': {                                   // host ends the race early (from the race page)
+      const room = rooms.get(client.room);
+      if (!room || room.hostId !== client.uid) return err('Only the host can end the race.');
+      if (!room.race) return;
+      raceSend(room, { t: 'stopped' });
+      endRace(room);
+      sendRoom(room);
       break;
     }
     // ---------------- messages from the race page (game.html)
@@ -256,7 +265,7 @@ function handle(client, msg) {
       client.room = room.code; client.raceIdx = idx;
       const p = room.players.find(p => p.id === client.uid); if (p) p.away = false;
       race.connected.add(client.uid);
-      wsSend(client.socket, { t: 'race-info', roster: race.roster, you: idx, scores: race.scores, round: race.round, phase: race.phase, win: race.win, map: race.map });
+      wsSend(client.socket, { t: 'race-info', roster: race.roster, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round, phase: race.phase, win: race.win, map: race.map });
       if (race.phase === 'play' || race.phase === 'countdown') {
         // joined mid-round (e.g. page refresh): sit this round out
         const b = race.world.bikes[idx]; if (b.alive) markDead(room, idx, b.x, b.z);
@@ -316,7 +325,6 @@ function endRace(room) {
   clearInterval(room.race.timer);
   room.race = null;
   room.state = 'lobby';
-  room.players.forEach(p => { p.ready = false; });
 }
 function raceSockets(room) {
   return [...clients.values()].filter(c => c.room === room.code && c.raceIdx !== undefined);

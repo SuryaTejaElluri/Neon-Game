@@ -397,7 +397,9 @@ function pause() {
   if (ONLINE) {                       // the race keeps going for everyone else: just open the menu
     if (menuOpen || state === 'matchover' || state === 'connecting') return;
     menuOpen = true; releaseMouse();
-    overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div><button class="btn" data-act="resume">RESUME</button><button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+    overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div><button class="btn" data-act="resume">RESUME</button>`
+      + (IS_HOST ? `<button class="btn alt" data-act="stop">END RACE FOR EVERYONE</button>` : '')
+      + `<button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
     return;
   }
   if (state !== 'play' && state !== 'countdown') return;
@@ -509,7 +511,7 @@ function netFail(msg) {
   overlay(`<h2>DISCONNECTED</h2><div class="sub">${esc(msg)}</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
 }
 function setScores(scores) { bikes.forEach((b, i) => { b.score = scores[i] || 0; }); }
-let netReady = false, netQueue = null;
+let netReady = false, netQueue = null, IS_HOST = false;   // the room host can end the race for everyone
 function onNet(m) {
   if (netQueue) { netQueue.push(m); return; }        // still loading models: handle these afterwards
   switch (m.t) {
@@ -523,7 +525,7 @@ function onNet(m) {
         }).catch(e => netFail('Could not load the bike models (' + e.message + ').'));
         return;
       }
-      WIN = m.win || WIN; round = m.round; setScores(m.scores);
+      WIN = m.win || WIN; round = m.round; setScores(m.scores); IS_HOST = !!m.host;
       setHud(true);
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); }
       else {                                    // joined in the middle of a round: ride from the next one
@@ -574,6 +576,11 @@ function onNet(m) {
       showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
       break;
     }
+    case 'stopped':                             // the host ended the race: everyone goes back to the room
+      state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
+      overlay('<h2>RACE ENDED</h2><div class="sub">The host ended the race.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
+      setTimeout(goToLobby, 2500);
+      break;
     case 'norace':
       state = 'matchover';
       overlay('<h2>RACE NOT FOUND</h2><div class="sub">It may have already finished.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
@@ -723,6 +730,7 @@ ov.addEventListener('click', e => {
   if (a.dataset.act === 'play') newMatch();
   else if (a.dataset.act === 'menu') goToLobby();
   else if (a.dataset.act === 'resume') resume();
+  else if (a.dataset.act === 'stop') { if (confirm('End the race for everyone and go back to the room?')) send({ t: 'stop' }); }
 });
 
 // ======================================================================

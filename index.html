@@ -195,11 +195,9 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
     <div class="row" id="hostopts">
       <label><input type="checkbox" id="public"> Public (Quick Play can join)</label>
     </div>
-    <div class="row" id="hostopts2"><label><input type="checkbox" id="fillai" checked> Fill empty seats with AI riders</label></div>
     <div class="roommap" id="roomMap"><div class="thumb" id="roomMapImg"></div><div class="txt"><h3>MAP</h3><b id="roomMapName"></b></div><button class="mini" id="changeMap">Change</button></div>
     <div class="slots" id="slots"></div>
     <div class="status" id="rstatus"></div>
-    <button class="btn green" id="ready">READY</button>
     <button class="btn primary hidden" id="start">START RACE</button>
     <button class="btn red" id="leave">LEAVE ROOM</button>
   </div>
@@ -445,7 +443,7 @@ function toast(msg, info) {
 // =====================================================================
 // Room server connection
 // =====================================================================
-let ws = null, online = false, room = null, myReady = false;
+let ws = null, online = false, room = null;
 const WS_URL = location.protocol.startsWith('http') ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` : 'ws://localhost:8080/ws';
 
 function setOnline(on) {
@@ -540,24 +538,21 @@ function renderRoomMap() {
   $('changeMap').classList.toggle('hidden', !host);
 }
 $('leave').onclick = () => send({ t: 'leave' });
-$('ready').onclick = () => { myReady = !myReady; send({ t: 'ready', ready: myReady }); };
-$('start').onclick = () => send({ t: 'start', fillAI: $('fillai').checked });
+$('start').onclick = () => send({ t: 'start' });
 $('public').onchange = () => send({ t: 'public', isPublic: $('public').checked });
 $('copy').onclick = () => {
   if (!room) return;
   navigator.clipboard?.writeText(room.code).then(() => toast('Room code copied: ' + room.code, true), () => toast('Code: ' + room.code, true));
 };
 
-function showMenu() { $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); myReady = false; if (mapMode === 'room') closeMapWin(); }
+function showMenu() { $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room') closeMapWin(); }
 function showRoom() {
   $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
   const me = room.players.find(p => p.id === profile.uid);
   const host = room.hostId === profile.uid;
-  myReady = !!(me && me.ready);
   $('rcode').textContent = room.code;
   $('public').checked = room.isPublic;
   $('hostopts').classList.toggle('hidden', !host);
-  $('hostopts2').classList.toggle('hidden', !host);
   let html = '';
   for (let i = 0; i < room.max; i++) {
     const p = room.players[i];
@@ -565,21 +560,22 @@ function showRoom() {
     const tags = [
       p.id === profile.uid ? '<span class="tag you">YOU</span>' : '',
       p.id === room.hostId ? '<span class="tag host">HOST</span>' : '',
-      p.away ? '<span class="tag away">IN RACE</span>' : (p.id === room.hostId ? '' : (p.ready ? '<span class="tag ok">READY</span>' : '<span class="tag wait">NOT READY</span>')),
+      p.away ? '<span class="tag away">IN RACE</span>' : '',
     ].join('');
     html += `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tags}</div>`;
   }
   $('slots').innerHTML = html;
-  $('ready').classList.toggle('hidden', host);
-  $('ready').textContent = myReady ? 'NOT READY' : 'READY';
-  $('ready').className = 'btn ' + (myReady ? 'grey' : 'green') + (host ? ' hidden' : '');
+  // Only the host starts. Custom rooms (CREATE ROOM) are people-only and need room.min riders;
+  // Quick Play rooms fill the empty seats with AI riders.
   $('start').classList.toggle('hidden', !host);
-  const others = room.players.filter(p => p.id !== room.hostId && !p.away);
-  const waiting = others.filter(p => !p.ready).length;
+  const here = room.players.filter(p => !p.away).length, need = room.min || 1;
+  const hostName = (room.players.find(p => p.id === room.hostId) || {}).name || 'the host';
   $('rstatus').textContent = host
-    ? (others.length === 0 ? 'Share the code with friends, or start now vs AI.' : waiting ? `Waiting for ${waiting} rider${waiting > 1 ? 's' : ''} to get ready…` : 'Everyone is ready!')
-    : (myReady ? 'Waiting for the host to start…' : 'Press READY when you are set.');
-  $('start').disabled = host && waiting > 0;
+    ? (room.custom
+        ? (here < need ? 'Share the code with your friends. You can start once someone joins.' : `${here} riders in the room. Start when everyone is here!`)
+        : (here < 2 ? 'Start now: empty seats are filled with AI riders.' : `${here} riders, empty seats get AI riders.`))
+    : `Waiting for ${hostName} to start the race…`;
+  $('start').disabled = host && here < need;
   renderRoomMap();
 }
 
