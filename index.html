@@ -304,25 +304,88 @@ function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// podium
+// podium: black anime stage (cel-shaded tiers, ink outlines, neon rims, manga speed lines) under stage lights
 const podium = new THREE.Group(); scene.add(podium);
-// low, wide pad that rests on the arena floor of the background picture
-const base = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.14, 64), new THREE.MeshStandardMaterial({ color: 0x4a6aa8, metalness: .45, roughness: .3 }));
-base.position.y = -0.07; podium.add(base);
-const topDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 0.02, 64), new THREE.MeshStandardMaterial({ color: 0x3a4a68, metalness: .7, roughness: .12 }));
-topDisc.position.y = 0.0; podium.add(topDisc);
-const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(profile.color).multiplyScalar(1.5), toneMapped: false });
-const ring = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.035, 8, 96), ringMat);
-ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; podium.add(ring);
+const accent = new THREE.Color(profile.color);
+const toonRamp = new THREE.DataTexture(new Uint8Array([60, 140, 255]), 3, 1, THREE.RedFormat);
+toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
+const stageMat = c => new THREE.MeshToonMaterial({ color: c, gradientMap: toonRamp });
+const inkMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
+function tier(r1, r2, h, y, color) {               // a toon cylinder with a back-face ink outline
+  const geo = new THREE.CylinderGeometry(r1, r2, h, 72);
+  const m = new THREE.Mesh(geo, stageMat(color)); m.position.y = y; podium.add(m);
+  const ink = new THREE.Mesh(geo, inkMat); ink.scale.set(1.012, 1.08, 1.012); m.add(ink);
+  return m;
+}
+tier(2.95, 3.05, 0.16, -0.08, 0x0c0c12);           // wide bottom step, rests on the floor
+tier(2.55, 2.62, 0.12, 0.06, 0x16161f);            // top stage
+const neon = new THREE.MeshBasicMaterial({ color: accent.clone().multiplyScalar(1.6), toneMapped: false });
+const ringMat = neon;
+for (const [r, y, t] of [[2.6, 0.12, 0.035], [3.0, 0.0, 0.03], [2.2, 0.122, 0.012]]) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 128), neon);
+  ring.rotation.x = Math.PI / 2; ring.position.y = y; podium.add(ring);
+}
+// manga speed lines + halftone ring on the stage top
+const deckTex = canvasTex(1024, 1024, (g, w) => {
+  const c = w / 2;
+  g.fillStyle = '#121219'; g.fillRect(0, 0, w, w);
+  g.strokeStyle = 'rgba(255,255,255,.10)';
+  for (let i = 0; i < 90; i++) {
+    const a = i / 90 * Math.PI * 2 + (i % 3) * 0.01, r0 = 150 + (i * 37) % 120;
+    g.lineWidth = 1 + (i % 4);
+    g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * 500, c + Math.sin(a) * 500); g.stroke();
+  }
+  g.fillStyle = 'rgba(255,255,255,.16)';
+  for (let r = 400; r < 500; r += 16) for (let k = 0; k < r / 4; k++) {
+    const a = k / (r / 4) * Math.PI * 2;
+    g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, (r - 395) / 26, 0, Math.PI * 2); g.fill();
+  }
+  g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(c, c, 300, 0, Math.PI * 2); g.stroke();
+});
+const deck = new THREE.Mesh(new THREE.CircleGeometry(2.55, 96), new THREE.MeshToonMaterial({ map: deckTex, gradientMap: toonRamp }));
+deck.rotation.x = -Math.PI / 2; deck.position.y = 0.121; podium.add(deck);
 const shadowTex = canvasTex(128, 128, g => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-blob.rotation.x = -Math.PI / 2; blob.position.y = 0.015; podium.add(blob);
-// contact shadow on the floor around the pad (does not spin with it)
-const groundShadow = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 7.4), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.75, depthWrite: false }));
-groundShadow.rotation.x = -Math.PI / 2; groundShadow.position.y = -0.135; scene.add(groundShadow);
+blob.rotation.x = -Math.PI / 2; blob.position.y = 0.125; podium.add(blob);
+// contact shadow on the floor around the stage (does not spin with it) so it sits on the ground
+const groundShadow = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.95, depthWrite: false }));
+groundShadow.rotation.x = -Math.PI / 2; groundShadow.position.y = -0.155; scene.add(groundShadow);
+
+// ---- stage lighting: a white key spot from above + two coloured beams, visible light cones, a light pool on the deck
+const lights = new THREE.Group(); scene.add(lights);
+const key = new THREE.SpotLight(0xffffff, 60, 14, 0.5, 0.6, 1.2); key.position.set(0.6, 7, 2.2); key.target.position.set(0, 0.8, 0);
+lights.add(key, key.target);
+const beamTex = canvasTex(64, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,.05)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const side = g.createLinearGradient(0, 0, w, 0); side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(0.5, 'rgba(0,0,0,0)'); side.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, w, h);
+});
+function beam(color, from, to, r, opacity) {
+  const len = from.distanceTo(to);
+  const geo = new THREE.CylinderGeometry(0.12, r, len, 40, 1, true); geo.translate(0, -len / 2, 0);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: beamTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  m.position.copy(from); m.lookAt(to); m.rotateX(Math.PI / 2);   // cylinder axis (local -Y after translate) -> towards the target
+  lights.add(m); return m;
+}
+const beams = [
+  beam(0xffffff, new THREE.Vector3(0.6, 7, 2.2), new THREE.Vector3(0, 0, 0), 2.3, 0.55),
+  beam(accent.getHex(), new THREE.Vector3(-4.5, 6, -2.5), new THREE.Vector3(-0.4, 0, 0.2), 1.5, 0.45),
+  beam(0xff3bd4, new THREE.Vector3(4.5, 6, -2.5), new THREE.Vector3(0.4, 0, 0.2), 1.5, 0.4),
+];
+for (const [c, x] of [[accent.getHex(), -4.5], [0xff3bd4, 4.5]]) {
+  const s = new THREE.SpotLight(c, 25, 12, 0.35, 0.7, 1.2); s.position.set(x, 6, -2.5); s.target.position.set(0, 0.9, 0); lights.add(s, s.target);
+}
+const poolTex = canvasTex(256, 256, g => {
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+});
+const pool = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+pool.rotation.x = -Math.PI / 2; pool.position.y = 0.13; scene.add(pool);
 
 // the player's bike + rider (model files load on demand; switching is instant once loaded)
 let bike = { root: new THREE.Group(), wheels: [] }, showToken = 0;
@@ -359,11 +422,20 @@ function frame() {
       : { cap: { ox: -0.17, oy: 0.1, dist: 2.6, aim: 1.62, eye: 1.9 }, jacket: { ox: -0.17, oy: 0.08, dist: 3.4, aim: 1.4, eye: 1.75 }, rider: { ox: -0.17, oy: 0.02, dist: 4.6, aim: 1.2, eye: 1.6 } }[inv.tab()];
   } else {
     // lobby: pad lands on the picture's floor below the barrier; phones lift it into the gap above the panels
-    g = phone ? { ox: 0, oy: 0.17, dist: Math.max(9.5, fitWidth), aim: 0.95, eye: 1.3 } : { ox: 0, oy: -0.1, dist: aspect < 1.4 ? 9.5 : 7.6, aim: 0.95, eye: 1.3 };
+    g = phone ? { ox: 0, oy: 0.17, dist: Math.max(9.5, fitWidth), aim: 0.95, eye: 1.3 } : { ox: 0, oy: 0, dist: aspect < 1.4 ? 9.5 : 7.6, aim: 0.95, eye: 1.3 };
+    // desktop: shift the view so the stage's front edge sits low on screen, on the floor (never hanging in the sky)
+    if (!phone) g.oy = padScreenY(g) - 0.86;
   }
   Object.assign(viewGoal, g);
   if (viewSnap) { Object.assign(view, g); viewSnap = false; }
   applyView();
+}
+const _probe = new THREE.PerspectiveCamera(), _pt = new THREE.Vector3();
+function padScreenY(v) {             // screen height fraction (0 top .. 1 bottom) of the stage's front bottom edge, with no view shift
+  _probe.fov = camera.fov; _probe.aspect = camera.aspect; _probe.near = camera.near; _probe.far = camera.far; _probe.updateProjectionMatrix();
+  _probe.position.set(0, v.eye, v.dist); _probe.lookAt(0, v.aim, 0); _probe.updateMatrixWorld();
+  _pt.set(0, -0.16, 3.05).project(_probe);
+  return (1 - _pt.y) / 2;
 }
 function applyView() {
   camera.setViewOffset(innerWidth, innerHeight, Math.round(innerWidth * view.ox), Math.round(innerHeight * view.oy), innerWidth, innerHeight);
