@@ -11,7 +11,7 @@
   'use strict';
 
   const C = {
-    HALF: 120,            // arena half-size (m)
+    HALF: 125,            // arena half-size (m) for 2-3 riders; see arenaHalf() for bigger races
     TICK: 1 / 60,         // fixed simulation step (s)
     CRUISE: 17, MAXS: 30, BOOSTS: 44, MINS: 9,   // speeds (m/s)
     ACC: 11, DEC: 7,
@@ -35,11 +35,64 @@
     DUR: { speed: 4, jump: 1.1, ghost: 4 },
     SUPER: 54, JUMP_H: 4.2,
   };
+  // Ramps: a pair of wedges facing each other across a gap. Riding UP a wedge launches the bike
+  // over the gap (a jump: trails can't stop it); riding down / across one does nothing.
+  const RAMP = { OFF: 11, LEN: 7, WID: 10, H: 1.7, JUMP: 1.15, JUMP_H: 5.2 };
+
+  // ---------------------------------------------------------------- arena size + layout
+  // Bigger arena for more riders (all riders count, AI included).
+  function arenaHalf(n) { return n <= 3 ? 125 : n === 4 ? 145 : 165; }
+  // Fixed, mirror-symmetric layout from the arena size alone, so the server and every browser
+  // build the same one without sending it. Blocks are solid (crash like the arena wall).
+  //   block: { x, z, a (angle), hl (half length), hw (half width), h (height), kind }
+  //   ramp : { x, z, a (axis angle) }  -> two wedges at +-RAMP.OFF along the axis
+  function layout(H) {
+    const blocks = [], ramps = [];
+    const rot = (x, z, a) => [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)];
+    for (let k = 0; k < 4; k++) {
+      const d = Math.PI / 4 + k * Math.PI / 2;
+      // inner pillars around the middle power spot
+      let [x, z] = rot(H * 0.25, 0, d); blocks.push({ x, z, a: d, hl: 2.2, hw: 2.2, h: 7, kind: 'pillar' });
+      // long low walls on the diagonals, across the riding lanes (tangential)
+      [x, z] = rot(H * 0.74, 0, d); blocks.push({ x, z, a: d + Math.PI / 2, hl: H * 0.085, hw: 1.3, h: 2.6, kind: 'wall' });
+    }
+    // jump ramps: left/right of the middle (axis east-west) and far north/south (axis north-south)
+    for (const sx of [-1, 1]) ramps.push({ x: sx * H * 0.27, z: 0, a: 0 });
+    for (const sz of [-1, 1]) ramps.push({ x: 0, z: sz * H * 0.74, a: Math.PI / 2 });
+    if (H >= 145) {                                  // bigger arenas: more cover and two more ramps
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        blocks.push({ x: sx * H * 0.2, z: sz * H * 0.62, a: 0, hl: 2, hw: 2, h: 6, kind: 'pillar' });
+      }
+      for (const sx of [-1, 1]) ramps.push({ x: sx * H * 0.84, z: sx * H * 0.36, a: Math.PI / 2 });
+    }
+    return { blocks, ramps };
+  }
+  // point (x,z) inside a block (grown by m metres)?
+  function inBlock(o, x, z, m) {
+    const c = Math.cos(o.a), s = Math.sin(o.a), dx = x - o.x, dz = z - o.z;
+    return Math.abs(dx * c + dz * s) < o.hl + m && Math.abs(-dx * s + dz * c) < o.hw + m;
+  }
+  function hitBlock(w, x, z, m) { for (const o of w.layout.blocks) if (inBlock(o, x, z, m)) return o; return null; }
+  // the two wedges of a ramp: centre, and the unit direction pointing UP the wedge (towards the gap)
+  function wedges(r) {
+    const c = Math.cos(r.a), s = Math.sin(r.a);
+    return [{ x: r.x - c * RAMP.OFF, z: r.z - s * RAMP.OFF, ux: c, uz: s }, { x: r.x + c * RAMP.OFF, z: r.z + s * RAMP.OFF, ux: -c, uz: -s }];
+  }
+  // a bike at (x,z) heading h: is it riding up a wedge? (used for every bike, including remote ones on screen)
+  function onRampUp(w, x, z, h) {
+    const fx = Math.cos(h), fz = -Math.sin(h);
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {
+      const dx = x - e.x, dz = z - e.z;
+      if (Math.abs(dx * e.ux + dz * e.uz) < RAMP.LEN / 2 && Math.abs(-dx * e.uz + dz * e.ux) < RAMP.WID / 2 && fx * e.ux + fz * e.uz > 0.35) return true;
+    }
+    return false;
+  }
+  function launch(b) { b.fx.jump = RAMP.JUMP; b.jumpDur = RAMP.JUMP; b.jumpH = RAMP.JUMP_H; }
 
   // ---------------------------------------------------------------- world
   function createWorld(half) {
     const HALF = half || C.HALF, GN = Math.ceil(HALF * 2 / C.GC);
-    return { HALF, GN, cells: Array.from({ length: GN * GN }, () => []), stampArr: new Uint32Array(GN * GN), stamp: 1, bikes: [], time: 0 };
+    return { HALF, GN, layout: layout(HALF), cells: Array.from({ length: GN * GN }, () => []), stampArr: new Uint32Array(GN * GN), stamp: 1, bikes: [], time: 0 };
   }
   function newBike(id, o) {
     o = o || {};
@@ -123,6 +176,17 @@
         if (t >= 0) best = Math.min(best, t * len);
       }
     }
+    for (const o of w.layout.blocks) {                // solid blocks (slab test in the block's own frame)
+      const c = Math.cos(o.a), s = Math.sin(o.a), px = ox - o.x, pz = oz - o.z;
+      const lx = px * c + pz * s, lz = -px * s + pz * c, vx = dx * c + dz * s, vz = -dx * s + dz * c;
+      let t0 = 0, t1 = best, ok = true;
+      for (const [p, v, e] of [[lx, vx, o.hl + 1.2], [lz, vz, o.hw + 1.2]]) {
+        if (Math.abs(v) < 1e-9) { if (Math.abs(p) > e) { ok = false; break; } continue; }
+        let a = (-e - p) / v, b2 = (e - p) / v; if (a > b2) [a, b2] = [b2, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b2); if (t0 > t1) { ok = false; break; }
+      }
+      if (ok) best = Math.min(best, t0);
+    }
     for (const o of w.bikes) {
       if (o === self || !o.alive) continue;
       const rx = o.x - ox, rz = o.z - oz, along = rx * dx + rz * dz;
@@ -133,7 +197,7 @@
 
   // ---------------------------------------------------------------- round setup
   function spawn(w, b, i, N) {
-    const a = Math.PI / 2 + (i / N) * Math.PI * 2, r = Math.min(62, w.HALF * 0.52);
+    const a = Math.PI / 2 + (i / N) * Math.PI * 2, r = w.HALF * 0.48;
     b.x = Math.cos(a) * r; b.z = Math.sin(a) * r;
     b.h = -(a + Math.PI / 2) + 0.35;               // roughly tangential, angled slightly inward
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
@@ -145,7 +209,7 @@
   }
   // Team spawn: team A on the west side facing east, team B on the east side facing west.
   function teamSpot(w, team, k, n) {
-    const side = team === 'B' ? 1 : -1, x = side * Math.min(80, w.HALF * 0.62);
+    const side = team === 'B' ? 1 : -1, x = side * w.HALF * 0.56;
     const z = (k - (n - 1) / 2) * 22 + (team === 'B' ? 11 : 0);   // staggered so nobody starts head-on
     return { x, z, h: team === 'B' ? Math.PI : 0 };
   }
@@ -179,6 +243,7 @@
       const x = side ? side * (H * (0.35 + Math.random() * 0.4)) : (Math.random() - 0.5) * H * 1.2;
       const z = (Math.random() - 0.5) * H * 1.3;
       const h = side ? (side > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
+      if (hitBlock(w, x, z, 8)) continue;             // never inside / right next to a block
       let near = 1e9;
       for (const o of w.bikes) if (o !== b && o.alive) near = Math.min(near, Math.hypot(o.x - x, o.z - z));
       const score = Math.min(60, ray(w, b, x, z, h, 60)) + Math.min(40, near) * 0.5;
@@ -262,7 +327,8 @@
     b.x += fx * b.speed * T; b.z += fz * b.speed * T;
     const bx = b.x + fx * C.NOSE, bz = b.z + fz * C.NOSE;
 
-    if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
+    if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1 || hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
+    if (b.fx.jump <= 0 && onRampUp(w, b.x, b.z, b.h)) launch(b);
     const t = passing(b) ? -1 : sweep(w, b, ax, az, bx, bz);     // jumping / invincible: trails can't stop you
     if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by: w.hitBy }; }
 
@@ -276,8 +342,10 @@
   // true while a bike can't be stopped by trails or other bikes
   function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0; }
   // height of a jumping bike (for drawing)
-  function jumpY(b) { return b.fx.jump > 0 ? PW.JUMP_H * Math.sin(Math.PI * (1 - b.fx.jump / PW.DUR.jump)) : 0; }
-  function createPowers() { return PW.SPOTS.map(([x, z], k) => ({ x, z, type: PW.TYPES[k % 3], active: true, timer: 0 })); }
+  function jumpY(b) { const d = b.jumpDur || PW.DUR.jump; return b.fx.jump > 0 ? (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * Math.max(0, 1 - b.fx.jump / d)) : 0; }
+  // power spots down the middle, spaced with the arena size
+  function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }
+  function createPowers(half) { return powerSpots(half).map(([x, z], k) => ({ x, z, type: PW.TYPES[k % 3], active: true, timer: 0 })); }
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
     const back = [];
@@ -305,7 +373,9 @@
   // Fire the held power. Returns its type or null.
   function usePower(b) {
     if (!b.alive || !b.pw) return null;
-    const t = b.pw; b.pw = null; b.fx[t] = PW.DUR[t]; return t;
+    const t = b.pw; b.pw = null; b.fx[t] = PW.DUR[t];
+    if (t === 'jump') { b.jumpDur = PW.DUR.jump; b.jumpH = PW.JUMP_H; }
+    return t;
   }
 
   // Add trail points received from the network for bike b (index `from` = index of first point)
@@ -325,5 +395,5 @@
     return out;
   }
 
-  return { C, PW, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, RAMP, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

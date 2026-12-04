@@ -299,7 +299,7 @@ function handle(client, msg) {
       const p = room.players.find(p => p.id === client.uid); if (p) p.away = false;
       race.connected.add(client.uid);
       if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
-      wsSend(client.socket, { t: 'race-info', roster: race.roster.map(({ userId, ...r }) => r), you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
+      wsSend(client.socket, { t: 'race-info', roster: race.roster.map(({ userId, ...r }) => r), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, teams: race.teams, teamScores: race.teamScores, kills: race.kills,
         left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration, spots: spotView(race) });
       if (race.phase === 'play' || race.phase === 'countdown') {
@@ -408,7 +408,7 @@ function startRace(room, fillAI) {
     let n = 0;
     while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), kind: 'ai', team: null });
   }
-  const world = Sim.createWorld();
+  const world = Sim.createWorld(Sim.arenaHalf(roster.length));   // bigger arena for more riders
   roster.forEach((r, i) => world.bikes.push(Sim.newBike(i, r)));
   const mode = teams ? (room.mode || 'rounds') : 'rounds';
   room.state = 'racing';
@@ -419,7 +419,7 @@ function startRace(room, fillAI) {
     map: Cat.resolveMap(room.map), phase: 'waiting', round: 0,
     scores: roster.map(() => 0),                                  // free-for-all: rounds won per rider
     teamScores: { A: 0, B: 0 },                                   // rounds mode: rounds won / timer mode: kills
-    kills: roster.map(() => 0), respawnAt: roster.map(() => 0), spots: Sim.createPowers(),
+    kills: roster.map(() => 0), respawnAt: roster.map(() => 0), spots: Sim.createPowers(world.HALF),
     connected: new Set(), waitUntil: Date.now() + 10000, phaseEnd: 0,
     last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
   };
@@ -448,7 +448,7 @@ function beginRound(room) {
   Sim.startRound(race.world);
   race.sent = race.roster.map(() => 0);
   race.respawnAt = race.roster.map(() => 0);
-  race.spots = Sim.createPowers();
+  race.spots = Sim.createPowers(race.world.HALF);
   race.world.bikes.forEach(b => { b.passUntil = 0; });
   race.phase = 'countdown'; race.phaseEnd = Date.now() + 3000;
   raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores, teamScores: race.teamScores, kills: race.kills, dur: race.duration, spots: spotView(race) });

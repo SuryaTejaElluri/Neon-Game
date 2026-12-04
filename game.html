@@ -88,7 +88,6 @@ if (!THREE || !window.NRCatalog || !window.NRSim || !window.NRMaps) {
 // Config
 // ======================================================================
 const Sim = window.NRSim;             // shared physics/AI/collisions (js/sim.js, also runs on the server)
-const HALF = Sim.C.HALF;             // arena half-size (metres)
 const TICK = Sim.C.TICK;             // fixed simulation step
 const CRUISE = Sim.C.CRUISE, MAXS = Sim.C.MAXS;
 const TRAIL_H = 1.35, CAP = 2200;
@@ -107,6 +106,8 @@ let MATCH = null;
 try { MATCH = JSON.parse(sessionStorage.getItem('nr_match') || 'null'); } catch (e) {}
 if (!ROOM || !MATCH || MATCH.room !== ROOM) MATCH = null;
 const ONLINE = !!ROOM;
+// arena half-size (metres): bigger for more riders (AI included). Practice and Quick Play are always 6.
+const HALF = Sim.arenaHalf(ONLINE && MATCH && !MATCH.fillAI ? MATCH.players.length : 6);
 const INTERP_DELAY = 100;            // ms: remote riders are shown this far in the past, so motion is smooth
 const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
 function practiceRoster() {
@@ -304,7 +305,7 @@ for (const type of PW.TYPES) {
            g.fillStyle = 'rgba(10,20,40,.6)'; g.beginPath(); g.arc(64, 62, 14, 0, 7); g.fill(); }
   });
 }
-const spot3d = PW.SPOTS.map(([x, z]) => {
+const spot3d = Sim.powerSpots(HALF).map(([x, z]) => {
   const grp = new THREE.Group(); grp.position.set(x, 0, z);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const ring = new THREE.Mesh(new THREE.RingGeometry(PW.RADIUS - 0.5, PW.RADIUS, 40), ringMat);
@@ -317,7 +318,7 @@ const spot3d = PW.SPOTS.map(([x, z]) => {
   scene.add(grp);
   return { grp, ring, ringMat, beamMat, icon };
 });
-let spots = Sim.createPowers();
+let spots = Sim.createPowers(HALF);
 function showSpot(k) {
   const s = spots[k], v = spot3d[k], col = new THREE.Color(POWER_STYLE[s.type].color);
   v.ringMat.color.copy(col); v.beamMat.color.copy(col);
@@ -325,7 +326,7 @@ function showSpot(k) {
   v.icon.visible = s.active; v.beamMat.opacity = s.active ? .16 : 0; v.ringMat.opacity = s.active ? .8 : .18;
 }
 function setSpots(list) {                       // from the server: [{type, active}]
-  spots = Sim.createPowers();
+  spots = Sim.createPowers(HALF);
   if (list) list.forEach((s, k) => { if (spots[k]) { spots[k].type = s.type; spots[k].active = s.active; } });
   spots.forEach((_, k) => showSpot(k));
 }
@@ -418,6 +419,62 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 const world = Sim.createWorld(HALF);
 const bikes = world.bikes;            // sim bikes + render fields (model, ribbon, score…)
+buildCourse(world.layout);
+
+// ---------------- Course: solid blocks (crash like the wall) and jump ramps, same layout everywhere (js/sim.js)
+// Anime look: flat cel shading, black ink outlines, neon trims.
+function buildCourse(L) {
+  const ramp = new Uint8Array([70, 150, 255]), grad = new THREE.DataTexture(ramp, 3, 1, THREE.RedFormat);
+  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+  const toon = (color, map) => new THREE.MeshToonMaterial({ color, gradientMap: grad, map: map || null });
+  const ink = new THREE.MeshBasicMaterial({ color: 0x0b0d1a, side: THREE.BackSide });
+  const neon = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.4), toneMapped: false });
+  const outline = (geo, m, k = 0.06) => {             // inverted hull a little bigger than the mesh
+    const o = new THREE.Mesh(geo, ink); geo.computeBoundingBox();
+    const sz = geo.boundingBox.getSize(new THREE.Vector3());
+    o.scale.set(1 + k * 2 / Math.max(sz.x, .1), 1 + k * 2 / Math.max(sz.y, .1), 1 + k * 2 / Math.max(sz.z, .1)); m.add(o);
+  };
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  // blocks: dark navy body, neon band on top, light stripes down the corners (pillars)
+  const bodyTex = tex(64, 256, (g, w, h) => { g.fillStyle = '#2a3158'; g.fillRect(0, 0, w, h); g.fillStyle = '#353e70';
+    for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 14); });
+  const blockMat = toon(0xffffff, bodyTex), trims = [neon(0x22e3ff), neon(0xff3bd4)];
+  L.blocks.forEach((o, k) => {
+    const geo = new THREE.BoxGeometry(o.hl * 2, o.h, o.hw * 2);
+    const m = new THREE.Mesh(geo, blockMat); m.position.set(o.x, o.h / 2, o.z); m.rotation.y = -o.a;
+    m.castShadow = m.receiveShadow = true; outline(geo, m);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(o.hl * 2 + .12, .35, o.hw * 2 + .12), trims[k % 2]);
+    band.position.y = o.h / 2 - .45; m.add(band);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(o.hl * 2 + .14, .2, o.hw * 2 + .14), trims[k % 2]);
+    foot.position.y = -o.h / 2 + .25; m.add(foot);
+    scene.add(m);
+  });
+  // ramps: two yellow wedges with black chevrons pointing up the slope, glowing lip at the top
+  const R = Sim.RAMP;
+  const slopeTex = tex(256, 256, (g, w, h) => {      // chevrons pointing up the slope (+u)
+    g.fillStyle = '#ffcf33'; g.fillRect(0, 0, w, h); g.fillStyle = '#16182c';
+    for (let x = -40; x < w; x += 86) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 34, 0); g.lineTo(x + 74, h / 2); g.lineTo(x + 34, h); g.lineTo(x, h); g.lineTo(x + 40, h / 2); g.fill(); }
+  });
+  const slopeMat = toon(0xffffff, slopeTex), sideMat = toon(0x232845), lip = neon(0xfff27a);
+  // wedge along +X: low end at x=-LEN/2, high end (height H) at x=+LEN/2, width WID along Z
+  const a = R.LEN / 2, b = R.WID / 2, hgt = R.H;
+  const shape = new THREE.Shape([new THREE.Vector2(-a, 0), new THREE.Vector2(a, 0), new THREE.Vector2(a, hgt)]);
+  const wedgeGeo = new THREE.ExtrudeGeometry(shape, { depth: R.WID, bevelEnabled: false });   // groups: 0 = side caps, 1 = slope/back/bottom
+  wedgeGeo.translate(0, 0, -b);
+  const uvs = wedgeGeo.attributes.uv;                       // slope texture: one chevron strip across the width
+  const wp = wedgeGeo.attributes.position;                  // top-down projection: u up the slope, v across
+  for (let k = 0; k < uvs.count; k++) uvs.setXY(k, (wp.getX(k) + a) / R.LEN, (wp.getZ(k) + b) / R.WID);
+  const wedgeEdges = new THREE.EdgesGeometry(wedgeGeo), inkLine = new THREE.LineBasicMaterial({ color: 0x0b0d1a });
+  for (const r of L.ramps) for (const e of Sim.wedges(r)) {
+    const m = new THREE.Mesh(wedgeGeo, [sideMat, slopeMat]);
+    m.position.set(e.x, 0.01, e.z); m.rotation.y = -Math.atan2(e.uz, e.ux);
+    m.castShadow = m.receiveShadow = true;
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(.25, .22, R.WID + .1), lip); edge.position.set(a, hgt + .05, 0); m.add(edge);
+    m.add(new THREE.LineSegments(wedgeEdges, inkLine));
+    scene.add(m);
+  }
+}
 let player = null, camTarget = null;
 
 // Loads just the bikes/riders used in this race, then builds them. Returns a Promise.
@@ -654,6 +711,7 @@ function onNet(m) {
   if (netQueue) { netQueue.push(m); return; }        // still loading models: handle these afterwards
   switch (m.t) {
     case 'race-info': {
+      if (m.half && m.half !== HALF) console.warn('Arena size differs from the server:', m.half, HALF);
       if (!netReady) {
         netQueue = [];
         buildBikes(m.roster, m.you).then(() => {
@@ -784,7 +842,10 @@ function updateVisuals(dt, alpha, time) {
   for (const b of bikes) {
     let x, z, h;
     if (ONLINE && b !== player) {             // remote rider: smooth playback of network data
-      if (b.alive) { sampleRemote(b, rt); Sim.fxTick(b, dt); }
+      if (b.alive) {
+        sampleRemote(b, rt); Sim.fxTick(b, dt);
+        if (b.fx.jump <= 0 && Sim.onRampUp(world, b.x, b.z, b.h)) Sim.launch(b);   // show their ramp jumps too
+      }
       x = b.x; z = b.z; h = b.h;
     } else {
       x = b.px0 + (b.x - b.px0) * alpha; z = b.pz0 + (b.z - b.pz0) * alpha; h = lerpAngle(b.h0, b.h, alpha);
@@ -930,6 +991,13 @@ function drawMini() {
   mctx.beginPath(); mctx.arc(c, c, c - 2, 0, 7); mctx.clip();
   mctx.strokeStyle = 'rgba(255,255,255,.35)'; mctx.lineWidth = 1.5;
   mctx.strokeRect(c - HALF * sc, c - HALF * sc, HALF * 2 * sc, HALF * 2 * sc);
+  mctx.fillStyle = 'rgba(255,255,255,.55)';                 // blocks
+  for (const o of world.layout.blocks) {
+    mctx.save(); mctx.translate(c + o.x * sc, c + o.z * sc); mctx.rotate(o.a);
+    mctx.fillRect(-o.hl * sc - 1, -o.hw * sc - 1, o.hl * 2 * sc + 2, o.hw * 2 * sc + 2); mctx.restore();
+  }
+  mctx.fillStyle = 'rgba(255,207,51,.8)';                    // ramps
+  for (const r of world.layout.ramps) for (const e of Sim.wedges(r)) mctx.fillRect(c + e.x * sc - 2, c + e.z * sc - 2, 4, 4);
   mctx.lineWidth = 2;
   for (const b of bikes) {
     if (b.n < 2) continue;
