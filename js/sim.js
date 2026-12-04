@@ -57,7 +57,7 @@
   // Runs east-west across the centre. Ride up either end (heading towards the middle) and over the top,
   // or ride north-south straight through the half-circle tunnel underneath. Its solid sides crash you.
   //   L: half length, W: deck width, HOLE: tunnel radius, TOP: deck height over the tunnel
-  const BRIDGE = { L: 36, W: 12, HOLE: 7.5, TOP: 9.5, FLAT: 10 };
+  const BRIDGE = { L: 50, W: 16, HOLE: 10.5, TOP: 13, FLAT: 14 };
   const inBridge = (x, z, m = 0) => Math.abs(x) < BRIDGE.L + m && Math.abs(z) < BRIDGE.W / 2 + m;
   // deck height at x (smooth climb from each end, flat-ish crown over the tunnel)
   function deckY(x) {
@@ -98,6 +98,17 @@
     }
     return false;
   }
+  // height of the ramp surface at (x,z) (0 off the ramps); the wedge rises towards its gap
+  function rampY(w, x, z) {
+    let y = 0;
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {
+      const dx = x - e.x, dz = z - e.z, a = dx * e.ux + dz * e.uz;
+      if (Math.abs(a) < RAMP.LEN / 2 && Math.abs(-dx * e.uz + dz * e.ux) < RAMP.WID / 2) y = Math.max(y, RAMP.H * (a + RAMP.LEN / 2) / RAMP.LEN);
+    }
+    return y;
+  }
+  // height of whatever a bike rolls on at (x,z): bridge deck or ramp slope (jumps are added on top)
+  function groundY(w, b, x, z, h) { return Math.max(bikeDeckY(b, x, z, h), rampY(w, x, z)); }
   function launch(b) { b.fx.jump = RAMP.JUMP; b.jumpDur = RAMP.JUMP; b.jumpH = RAMP.JUMP_H; }
 
   // ---------------------------------------------------------------- world
@@ -110,7 +121,7 @@
     return {
       id, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null, team: o.team || null,
       x: 0, z: 0, h: 0, px0: 0, pz0: 0, h0: 0, speed: C.CRUISE, steer: 0, boost: 100, boosting: false, alive: true,
-      px: [], pz: [], pd: [], pt: [], n: 0, tail: 0, odo: 0,
+      px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0,
       aiSteer: 0, aiBoost: false, aiTimer: id, chaos: 3 + Math.random() * 6, aggro: 0.2 + Math.random() * 0.8,
       pw: null, fx: { speed: 0, jump: 0, ghost: 0 },      // held power + seconds left on active ones
     };
@@ -128,6 +139,7 @@
   function pushPoint(w, b, x, z) {
     if (b.n > 0) b.odo += Math.hypot(x - b.px[b.n - 1], z - b.pz[b.n - 1]);
     b.px.push(x); b.pz.push(z); b.pd.push(b.odo); b.pt.push(w.time); b.n++;
+    b.py.push(groundY(w, b, x, z, b.h)); b.pj.push(jumpY(b));   // drawing only: the light wall follows the bike up ramps / the bridge
     if (b.n > 1) addSeg(w, b, b.n - 1);
     if (b.n - b.tail > C.TRAIL_MAXPTS) b.tail++;
   }
@@ -228,7 +240,7 @@
     b.h = -(a + Math.PI / 2) + 0.35;               // roughly tangential, angled slightly inward
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
-    b.px.length = b.pz.length = b.pd.length = b.pt.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
+    b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
     b.aiSteer = 0; b.aiBoost = false;
     b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.onBridge = false;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
@@ -254,7 +266,7 @@
       for (const b of w.bikes) count[b.team === 'B' ? 'B' : 'A']++;
       for (const b of w.bikes) {
         const tm = b.team === 'B' ? 'B' : 'A', s = teamSpot(w, tm, seen[tm]++, count[tm]);
-        b.px.length = b.pz.length = b.pd.length = b.pt.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
+        b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
         place(w, b, s.x, s.z, s.h);
       }
       return;
@@ -280,10 +292,10 @@
   // Bring a dead bike back at (x,z,h). g = trail index where the new trail starts (same on every machine):
   // the old trail is dropped and the jump from the old trail to the new spot is never a wall.
   function respawn(w, b, x, z, h, g) {
-    if (b.n > g) { b.px.length = b.pz.length = b.pd.length = b.pt.length = g; b.n = g; }
+    if (b.n > g) { b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = g; b.n = g; }
     while (b.n < g) {                               // missing points: pad (they sit below the tail, never walls)
       const lx = b.n ? b.px[b.n - 1] : x, lz = b.n ? b.pz[b.n - 1] : z;
-      b.px.push(lx); b.pz.push(lz); b.pd.push(b.odo); b.pt.push(w.time); b.n++;
+      b.px.push(lx); b.pz.push(lz); b.pd.push(b.odo); b.pt.push(w.time); b.py.push(0); b.pj.push(0); b.n++;
     }
     b.tail = g;
     place(w, b, x, z, h);
@@ -353,7 +365,13 @@
     const bx = b.x + fx * C.NOSE, bz = b.z + fz * C.NOSE;
 
     if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1 || hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
-    if (b.onBridge) { if (!inBridge(b.x, b.z, 0.5)) b.onBridge = false; }      // rolled off an end (or the side)
+    if (b.onBridge) {
+      if (!inBridge(b.x, b.z, 0.5)) {
+        // off the deck: fine at the low ends, but going over the side rail up high is a crash
+        if (Math.abs(b.x) < BRIDGE.L - 2 && deckY(b.x) > 2) { b.alive = false; return { x: b.x, z: b.z, by: -1 }; }
+        b.onBridge = false;
+      }
+    }
     else if (b.fx.jump <= 0) {
       const c = bridgeContact(bx, bz, b.h);
       if (c === 'mount') b.onBridge = true;
@@ -427,5 +445,5 @@
     return out;
   }
 
-  return { C, PW, RAMP, BRIDGE, inBridge, deckY, bikeDeckY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, RAMP, BRIDGE, inBridge, deckY, bikeDeckY, rampY, groundY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });
