@@ -373,7 +373,7 @@ function updateParticles(dt) {
 // Audio
 // ======================================================================
 let actx = null, boomBuf = null, engine = null, sfx = {};
-const SFX_EXTRA = [];               // add 'spawn' here once assets/sfx/spawn.mp3 is in place
+const SFX_EXTRA = ['spawn'];        // spawn.mp3: original rev made with ElevenLabs sound effects
 // Recorded sounds (assets/sfx): engine.mp3 loops as the bike engine (pitch follows speed),
 // spawn.mp3 plays when your bike spawns. Missing files just stay silent.
 function loadSfx(name) {
