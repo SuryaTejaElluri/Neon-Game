@@ -29,12 +29,14 @@
         <div class="inv-label panel"><div class="inv-line"></div><div class="hint">Drag to rotate</div></div>`;
       const $ = s => el.querySelector(s);
       const itemOf = (kind, id) => C[kind](id);
+      // the signed-in player's own items (js/account.js sets NR.owns); guests can use everything that isn't locked
+      const owns = (kind, id) => id === 'none' || (window.NR && NR.owns ? NR.owns(kind, id) : !itemOf(kind, id).locked);
 
       function render() {
         el.querySelectorAll('.inv-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
         const t = TABS.find(t => t.kind === tab), cur = profile[tab];
         $('.inv-grid').innerHTML = t.list(C).map(it => `
-          <div class="pick${it.id === cur ? ' on' : ''}" data-id="${it.id}" title="${esc(it.desc)}">
+          <div class="pick${it.id === cur ? ' on' : ''}${owns(tab, it.id) ? '' : ' locked'}" data-id="${it.id}" title="${esc(it.desc)}">${owns(tab, it.id) ? '' : '<span class="lock">🔒</span>'}
             ${it.id === 'none' ? '<div class="none">✕</div>' : `<img src="models/thumbs/${tab}-${it.id}.png" alt="" loading="lazy">`}
             ${esc(it.name.toUpperCase())}</div>`).join('');
         const it = itemOf(tab, cur);
@@ -48,6 +50,7 @@
       el.querySelector('.inv-tabs').addEventListener('click', e => { const b = e.target.closest('.inv-tab'); if (b) show(b.dataset.tab); });
       $('.inv-grid').addEventListener('click', e => {
         const p = e.target.closest('.pick'); if (!p || profile[tab] === p.dataset.id) return;
+        if (!owns(tab, p.dataset.id)) { opt.onLocked && opt.onLocked(tab, p.dataset.id); return; }
         opt.onPick(tab, p.dataset.id); render();
       });
       $('.inv-back').addEventListener('click', () => api.close());

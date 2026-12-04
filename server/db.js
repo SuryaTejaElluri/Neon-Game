@@ -37,12 +37,36 @@ function pgStore(url) {
     deleteSession: hash => pool.query('DELETE FROM sessions WHERE token_hash = $1', [hash]),
     deleteUserSessions: id => pool.query('DELETE FROM sessions WHERE user_id = $1', [id]),
     cleanup: () => pool.query('DELETE FROM sessions WHERE expires_at < now()'),
+    // ---- inventory
+    grantItems: (id, items, source) => items.length && pool.query(
+      `INSERT INTO inventory (user_id, kind, item_id, source)
+       SELECT $1, k, i, $4 FROM unnest($2::text[], $3::text[]) AS t(k, i) ON CONFLICT DO NOTHING`,
+      [id, items.map(x => x.kind), items.map(x => x.id), source]),
+    inventory: async id => (await pool.query('SELECT kind, item_id AS id, source, acquired_at FROM inventory WHERE user_id = $1 ORDER BY acquired_at, kind, item_id', [id])).rows,
+    // ---- match history (newest 10 kept) + counters
+    addMatch: async (id, m, keep) => {
+      const c = await pool.connect();
+      try {
+        await c.query('BEGIN');
+        await c.query(`INSERT INTO match_history (user_id, mode, map, result, place, players, score, kills, details)
+                       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, [id, m.mode, m.map, m.result, m.place, m.players, m.score, m.kills, m.details]);
+        await c.query(`DELETE FROM match_history WHERE user_id = $1 AND id NOT IN
+                       (SELECT id FROM match_history WHERE user_id = $1 ORDER BY id DESC LIMIT $2)`, [id, keep]);
+        await c.query(`INSERT INTO profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, [id]);
+        await c.query(`UPDATE profiles SET matches = matches + 1, wins = wins + $2, xp = xp + $3, coins = coins + $4 WHERE user_id = $1`,
+                      [id, m.result === 'win' ? 1 : 0, m.xp, m.coins]);
+        await c.query('COMMIT');
+      } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+    },
+    history: async id => (await pool.query(`SELECT id, played_at, mode, map, result, place, players, score, kills, details
+                                            FROM match_history WHERE user_id = $1 ORDER BY id DESC LIMIT 10`, [id])).rows,
+    stats: async id => (await one('SELECT coins, xp, matches, wins FROM profiles WHERE user_id = $1', [id])) || { coins: 0, xp: 0, matches: 0, wins: 0 },
   };
 }
 
 function memoryStore() {
-  const users = [], profiles = new Map(), sessions = new Map();
-  let nextId = 1;
+  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map();
+  let nextId = 1, nextMatch = 1;
   const copy = u => (u ? { ...u } : null);
   return {
     kind: 'memory',
@@ -63,6 +87,20 @@ function memoryStore() {
     deleteSession: async hash => { sessions.delete(hash); },
     deleteUserSessions: async id => { for (const [h, s] of sessions) if (s.id === id) sessions.delete(h); },
     cleanup: async () => { for (const [h, s] of sessions) if (s.expires < new Date()) sessions.delete(h); },
+    grantItems: async (id, items, source) => {
+      const list = inv.get(id) || []; inv.set(id, list);
+      for (const x of items) if (!list.some(y => y.kind === x.kind && y.id === x.id)) list.push({ kind: x.kind, id: x.id, source, acquired_at: new Date() });
+    },
+    inventory: async id => (inv.get(id) || []).map(x => ({ ...x })),
+    addMatch: async (id, m, keep) => {
+      const list = hist.get(id) || []; hist.set(id, list);
+      const { xp, coins, ...row } = m;
+      list.unshift({ id: nextMatch++, played_at: new Date(), ...row }); list.length = Math.min(list.length, keep);
+      const s = stats.get(id) || { coins: 0, xp: 0, matches: 0, wins: 0 }; stats.set(id, s);
+      s.matches++; s.wins += m.result === 'win' ? 1 : 0; s.xp += xp; s.coins += coins;
+    },
+    history: async id => (hist.get(id) || []).map(x => ({ ...x })),
+    stats: async id => ({ ...(stats.get(id) || { coins: 0, xp: 0, matches: 0, wins: 0 }) }),
   };
 }
 

@@ -30,3 +30,34 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
+
+-- Progress counters (added later; safe to run again).
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS matches INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS wins    INTEGER NOT NULL DEFAULT 0;
+
+-- Items each player owns. Everything not marked "locked" in js/catalog.js is given at sign-in
+-- (source 'starter'); later rewards (spins, shop) add rows with their own source.
+CREATE TABLE IF NOT EXISTS inventory (
+  user_id     BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind        TEXT        NOT NULL,                 -- bike | rider | cap | jacket
+  item_id     TEXT        NOT NULL,
+  source      TEXT        NOT NULL DEFAULT 'starter',
+  acquired_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, kind, item_id)
+);
+
+-- Each player's last matches (the server keeps only the newest 10 per player).
+CREATE TABLE IF NOT EXISTS match_history (
+  id        BIGSERIAL   PRIMARY KEY,
+  user_id   BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  played_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  mode      TEXT        NOT NULL,                   -- quick | team-rounds | team-timer | practice
+  map       TEXT,
+  result    TEXT        NOT NULL,                   -- win | loss | draw
+  place     INTEGER,                                -- 1 = first (free-for-all)
+  players   INTEGER     NOT NULL,
+  score     INTEGER     NOT NULL DEFAULT 0,         -- rounds won (or team kills in timer mode)
+  kills     INTEGER     NOT NULL DEFAULT 0,
+  details   JSONB       NOT NULL DEFAULT '{}'       -- bike/rider used, team, final scores
+);
+CREATE INDEX IF NOT EXISTS match_history_user_idx ON match_history(user_id, id DESC);

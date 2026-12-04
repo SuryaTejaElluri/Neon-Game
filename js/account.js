@@ -30,7 +30,21 @@
   #acct .go{width:100%;border:0;border-radius:10px;padding:12px;margin-top:4px;font:900 15px "Segoe UI",sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#1e8cff,#5a5cff);cursor:pointer}
   #acct .go:disabled{opacity:.5;cursor:wait}
   #acct .err{min-height:18px;margin-top:8px;font-size:13px;color:#ff8a80}
-  #acct .note{font-size:12px;opacity:.6;margin-top:6px}`;
+  #acct .note{font-size:12px;opacity:.6;margin-top:6px}
+  #acctMenu .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center}
+  #acctMenu .stats div{background:rgba(255,255,255,.07);border-radius:8px;padding:6px 2px;font:900 16px "Segoe UI",sans-serif}
+  #acctMenu .stats small{display:block;font-size:10px;font-weight:700;opacity:.65;letter-spacing:.06em}
+  #acctMenu .hist{background:#1e8cff;margin-bottom:8px}
+  #hist{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(6,10,24,.55);backdrop-filter:blur(3px)}
+  #hist.open{display:flex}
+  #hist .box{width:min(560px,94vw);max-height:84vh;overflow:auto;padding:20px;position:relative}
+  #hist h2{font:900 22px "Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:12px}
+  #hist .x{position:absolute;top:10px;right:12px;border:0;background:none;color:#fff;font-size:22px;cursor:pointer;opacity:.7}
+  #hist .row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.06);margin-bottom:6px;font-size:13px}
+  #hist .res{font:900 13px "Segoe UI",sans-serif;text-align:center;border-radius:7px;padding:4px 0}
+  #hist .win{background:#2fd158;color:#06210f}#hist .loss{background:#ff3b30}#hist .draw{background:#8e8e93}
+  #hist .meta{opacity:.7;font-size:12px}
+  #hist .empty{opacity:.7;padding:18px 0;text-align:center}`;
 
   async function api(method, url, body) {
     const r = await fetch(url, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -48,7 +62,11 @@
       // ---- top-bar button + signed-in menu
       const btn = document.createElement('button'); btn.id = 'acctBtn'; btn.textContent = 'SIGN IN'; mount.appendChild(btn);
       const menu = document.createElement('div'); menu.id = 'acctMenu'; menu.className = 'panel';
-      menu.innerHTML = '<div class="who"></div><button type="button">Sign out</button>'; document.body.appendChild(menu);
+      menu.innerHTML = '<div class="who"></div><div class="stats"></div><button type="button" class="hist">Match history</button><button type="button" class="out">Sign out</button>';
+      document.body.appendChild(menu);
+      const hist = document.createElement('div'); hist.id = 'hist';
+      hist.innerHTML = '<div class="box panel" role="dialog" aria-modal="true" aria-label="Match history"><button class="x" type="button" aria-label="Close">×</button><h2>LAST 10 MATCHES</h2><div class="list"></div></div>';
+      document.body.appendChild(hist);
 
       // ---- sign-in window
       const box = document.createElement('div'); box.id = 'acct';
@@ -88,8 +106,40 @@
 
       // ---- state
       const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, map: profile.map });
+      // ---- inventory + level
+      let owned = null;
+      function setStats(st) {
+        const lv = document.querySelector('#me .lv'); if (lv) lv.textContent = 'LV ' + (st ? st.level : 1);
+        menu.querySelector('.stats').innerHTML = st ? `<div>${st.level}<small>LEVEL</small></div><div>${st.wins}<small>WINS</small></div><div>${st.matches}<small>MATCHES</small></div>` : '';
+      }
+      function setInventory(list) {
+        owned = list ? new Set(list.map(x => x.kind + ':' + x.id)) : null;
+        NR.owns = owned ? (kind, id) => owned.has(kind + ':' + id) : null;
+      }
+      const MODE = { quick: 'Quick Play', 'team-rounds': 'Team · rounds', 'team-timer': 'Team · timed', practice: 'Practice' };
+      const RES = { win: 'WIN', loss: 'LOSS', draw: 'DRAW' };
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      async function openHistory() {
+        menu.style.display = 'none'; hist.classList.add('open');
+        const list = hist.querySelector('.list'); list.innerHTML = '<div class="empty">Loading…</div>';
+        try {
+          const d = await api('GET', '/api/history'); setStats(d.stats);
+          const C = window.NRCatalog;
+          list.innerHTML = d.matches.length ? d.matches.map(m => {
+            const when = new Date(m.played_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const map = C && m.map ? C.map(m.map).name : '';
+            const bike = C && m.details && m.details.bike ? C.bike(m.details.bike).name : '';
+            const place = m.place ? `#${m.place} of ${m.players}` : `${m.players} riders`;
+            return `<div class="row"><div class="res ${esc(m.result)}">${RES[m.result] || esc(m.result)}</div>
+              <div><b>${esc(MODE[m.mode] || m.mode)}</b>${map ? ' · ' + esc(map) : ''}<div class="meta">${esc(when)}${bike ? ' · ' + esc(bike) : ''}</div></div>
+              <div class="meta" style="text-align:right">${esc(place)}<br>score ${m.score | 0} · kills ${m.kills | 0}</div></div>`;
+          }).join('') : '<div class="empty">No matches yet. Play a race and it will show up here.</div>';
+        } catch (e) { list.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+      }
+
       function signedIn(data, quiet) {
         user = data.user;
+        setInventory(data.inventory); setStats(data.stats);
         for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'jacket', 'map']) if (data.profile && data.profile[k]) profile[k] = data.profile[k];
         save.call(NR, profile);
         btn.textContent = 'ACCOUNT'; btn.classList.add('in'); btn.title = user.email;
@@ -100,7 +150,7 @@
         if (!quiet) toast('Signed in as ' + user.name, true);
       }
       function signedOut() {
-        user = null; btn.textContent = 'SIGN IN'; btn.classList.remove('in'); btn.title = ''; menu.style.display = 'none';
+        user = null; setInventory(null); setStats(null); btn.textContent = 'SIGN IN'; btn.classList.remove('in'); btn.title = ''; menu.style.display = 'none';
         const av = document.querySelector('#me .av'); if (av) { av.style.backgroundImage = ''; av.style.color = ''; }
         onProfile(profile);
       }
@@ -148,7 +198,11 @@
         menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
       };
       addEventListener('click', e => { if (!menu.contains(e.target)) menu.style.display = 'none'; });
-      menu.querySelector('button').onclick = () => api('POST', '/api/logout').finally(() => { signedOut(); toast('Signed out. Playing as a guest.', true); });
+      menu.querySelector('.hist').onclick = openHistory;
+      hist.querySelector('.x').onclick = () => hist.classList.remove('open');
+      hist.addEventListener('mousedown', e => { if (e.target === hist) hist.classList.remove('open'); });
+      addEventListener('keydown', e => { if (e.key === 'Escape') hist.classList.remove('open'); });
+      menu.querySelector('.out').onclick = () => api('POST', '/api/logout').finally(() => { signedOut(); toast('Signed out. Playing as a guest.', true); });
       q('.x').onclick = close;
       box.addEventListener('mousedown', e => { if (e.target === box) close(); });
       addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) close(); });
@@ -166,7 +220,7 @@
       // ---- start: read server settings, restore a saved login
       api('GET', '/api/config').then(c => { cfg = c; }).catch(() => { btn.style.display = 'none'; })   // static hosting: no accounts
         .then(() => api('GET', '/api/me')).then(d => { if (d.user) signedIn(d, true); }).catch(() => {});
-      return { user: () => user, open };
+      return { user: () => user, open, history: openHistory };
     },
   };
 })();

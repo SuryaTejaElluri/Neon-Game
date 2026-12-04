@@ -6,7 +6,9 @@
 //   POST /api/login    { email, password }
 //   POST /api/google   { credential }   (the ID token from the "Sign in with Google" button)
 //   POST /api/logout
-//   PUT  /api/profile  { name, color, bike, rider, cap, jacket, map }
+//   PUT  /api/profile  { name, color, bike, rider, cap, jacket, map }   (only items the player owns)
+//   GET  /api/history  -> { matches: [...newest 10], stats }
+//   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
 // Google ID tokens are checked here against Google's public keys (no extra packages).
 // Env: DATABASE_URL (Railway Postgres), GOOGLE_CLIENT_ID (Google Cloud OAuth client).
@@ -112,28 +114,58 @@ async function verifyGoogle(token) {
   return body;
 }
 
+// ---------------------------------------------------------------- inventory + progress
+// Starter items: everything in the catalog not marked { locked: true }. Given (again) at every sign-in,
+// so new catalog items reach existing players. Locked items come from rewards later.
+const KINDS = { bike: 'bikes', rider: 'riders', cap: 'caps', jacket: 'jackets' };
+const STARTER = Object.entries(KINDS).flatMap(([kind, list]) => Cat[list].filter(it => it.id !== 'none' && !it.locked).map(it => ({ kind, id: it.id })));
+const HISTORY_KEEP = 10;
+const level = xp => 1 + Math.floor(xp / 100);
+const statsView = s => ({ coins: s.coins, xp: s.xp, matches: s.matches, wins: s.wins, level: level(s.xp) });
+async function ownedSet(id) { return new Set((await db.inventory(id)).map(x => x.kind + ':' + x.id)); }
+
 // ---------------------------------------------------------------- profiles
-function cleanProfile(p, base = {}) {
+function cleanProfile(p, base = {}, owned = null) {
   p = p || {};
   const out = { ...base };
+  const mine = (kind, id) => id === 'none' || !owned || owned.has(kind + ':' + id);
   if (p.name !== undefined) out.name = cleanName(p.name) || out.name;
   if (PALETTE.includes(p.color)) out.color = p.color;
-  if (p.bike !== undefined) out.bike = Cat.validBike(p.bike);
-  if (p.rider !== undefined) out.rider = Cat.validRider(p.rider);
-  if (p.cap !== undefined) out.cap = Cat.validCap(p.cap);
-  if (p.jacket !== undefined) out.jacket = Cat.validJacket(p.jacket);
+  for (const [kind, fix] of [['bike', Cat.validBike], ['rider', Cat.validRider], ['cap', Cat.validCap], ['jacket', Cat.validJacket]])
+    if (p[kind] !== undefined) { const id = fix(p[kind]); if (mine(kind, id)) out[kind] = id; }
   if (p.map !== undefined) out.map = Cat.validMap(p.map);
   return out;
 }
+async function accountView(user) {
+  await db.grantItems(user.id, STARTER, 'starter');
+  const [profile, inventory, stats] = await Promise.all([db.getProfile(user.id), db.inventory(user.id), db.stats(user.id)]);
+  return { user: publicUser(user), profile: profile || { name: user.name }, inventory, stats: statsView(stats) };
+}
+
+// ---------------------------------------------------------------- match results (called by the room server and /api/matches)
+const REWARD = { online: { xp: 10, winXp: 25, coins: 5, winCoins: 15 }, practice: { xp: 5, winXp: 10, coins: 1, winCoins: 4 } };
+async function recordMatch(userId, m) {
+  const r = REWARD[m.mode === 'practice' ? 'practice' : 'online'], won = m.result === 'win';
+  const row = {
+    mode: String(m.mode), map: m.map ? Cat.validMap(m.map) : null, result: ['win', 'loss', 'draw'].includes(m.result) ? m.result : 'loss',
+    place: Number.isInteger(m.place) ? m.place : null, players: Math.max(1, Math.min(12, m.players | 0)),
+    score: Math.max(0, m.score | 0), kills: Math.max(0, m.kills | 0), details: m.details || {},
+    xp: r.xp + (won ? r.winXp : 0), coins: r.coins + (won ? r.winCoins : 0),
+  };
+  await ready;
+  await db.addMatch(userId, row, HISTORY_KEEP);
+}
+const lastPractice = new Map();
 const publicUser = u => ({ id: String(u.id), name: u.name, email: u.email, avatar: u.avatar_url || null, google: !!u.google_sub, password: !!u.password_hash });
 
 async function startSession(req, res, user, localProfile) {
   await db.updateUser(user.id, { last_login_at: new Date() });
-  let profile = await db.getProfile(user.id);
-  if (!profile) { profile = cleanProfile(localProfile, { name: user.name }); await db.saveProfile(user.id, profile); }  // first login: keep what they picked as a guest
+  await db.grantItems(user.id, STARTER, 'starter');
+  if (!(await db.getProfile(user.id)))                // first login: keep what they picked as a guest (if they own it)
+    await db.saveProfile(user.id, cleanProfile(localProfile, { name: user.name }, await ownedSet(user.id)));
   const token = crypto.randomBytes(32).toString('base64url');
   await db.createSession(sha(token), user.id, new Date(Date.now() + SESSION_DAYS * 864e5));
-  send(res, 200, { user: publicUser(user), profile }, { 'Set-Cookie': sessionCookie(req, token, SESSION_DAYS * 86400) });
+  send(res, 200, await accountView(user), { 'Set-Cookie': sessionCookie(req, token, SESSION_DAYS * 86400) });
 }
 async function currentUser(req) {
   const t = cookies(req)[COOKIE];
@@ -149,7 +181,7 @@ async function route(req, res, url) {
   if (url === '/api/me' && m === 'GET') {
     const u = await currentUser(req);
     if (!u) return send(res, 200, { user: null });           // guest (200 so browsers don't log an error)
-    return send(res, 200, { user: publicUser(u), profile: (await db.getProfile(u.id)) || { name: u.name } });
+    return send(res, 200, await accountView(u));
   }
   if (url === '/api/logout' && m === 'POST') {
     const t = cookies(req)[COOKIE]; if (t) await db.deleteSession(sha(t));
@@ -197,10 +229,28 @@ async function route(req, res, url) {
   if (url === '/api/profile' && m === 'PUT') {
     const u = await currentUser(req);
     if (!u) return send(res, 401, { error: 'Not signed in' });
-    const profile = cleanProfile(await readJSON(req), (await db.getProfile(u.id)) || { name: u.name });
+    const profile = cleanProfile(await readJSON(req), (await db.getProfile(u.id)) || { name: u.name }, await ownedSet(u.id));
     await db.saveProfile(u.id, profile);
     if (profile.name && profile.name !== u.name) await db.updateUser(u.id, { name: profile.name });
     return send(res, 200, { profile });
+  }
+  if (url === '/api/history' && m === 'GET') {
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { error: 'Sign in to see your matches.' });
+    const [matches, stats] = await Promise.all([db.history(u.id), db.stats(u.id)]);
+    return send(res, 200, { matches, stats: statsView(stats) });
+  }
+  if (url === '/api/matches' && m === 'POST') {             // practice results (the browser runs those races)
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { error: 'Not signed in' });
+    const now = Date.now();
+    if (now - (lastPractice.get(u.id) || 0) < 20000) return send(res, 429, { error: 'Too soon' });   // a practice match takes longer than this
+    lastPractice.set(u.id, now);
+    const b = await readJSON(req);
+    await recordMatch(u.id, { mode: 'practice', map: b.map, result: b.result === 'win' ? 'win' : 'loss',
+      place: Math.max(1, Math.min(6, b.place | 0)), players: 6, score: Math.min(b.score | 0, 5), kills: Math.min(b.kills | 0, 50),
+      details: { bike: Cat.validBike(b.bike), rider: Cat.validRider(b.rider) } });
+    return send(res, 200, { stats: statsView(await db.stats(u.id)) });
   }
   send(res, 404, { error: 'Not found' });
 }
@@ -211,3 +261,11 @@ module.exports = function handleApi(req, res, url) {
     if (!res.headersSent) send(res, 500, { error: 'Server error. Try again.' });
   });
 };
+// for the room server: who is behind a WebSocket (its upgrade request carries the cookie), and saving results
+module.exports.userFromCookie = async header => {
+  const t = cookies({ headers: { cookie: header } })[COOKIE];
+  if (!t) return null;
+  await ready;
+  return db.sessionUser(sha(t));
+};
+module.exports.recordMatch = recordMatch;

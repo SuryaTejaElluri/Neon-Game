@@ -60,7 +60,7 @@ server.on('upgrade', (req, socket) => {
   socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
                `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
   socket.setNoDelay(true);
-  onConnect(socket);
+  onConnect(socket, req);
 });
 
 function wsSend(socket, obj) {
@@ -180,9 +180,11 @@ setInterval(() => {
   }
 }, 60 * 1000);
 
-function onConnect(socket) {
-  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none' };
+function onConnect(socket, req) {
+  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', userId: null };
   clients.set(client.id, client);
+  // signed-in players: the browser's session cookie comes with the WebSocket request -> their account id
+  handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } }).catch(() => {});
   let closed = false;
   attachFrameReader(socket, text => {
     let msg; try { msg = JSON.parse(text); } catch (e) { return; }
@@ -296,7 +298,8 @@ function handle(client, msg) {
       client.room = room.code; client.raceIdx = idx;
       const p = room.players.find(p => p.id === client.uid); if (p) p.away = false;
       race.connected.add(client.uid);
-      wsSend(client.socket, { t: 'race-info', roster: race.roster, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
+      if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
+      wsSend(client.socket, { t: 'race-info', roster: race.roster.map(({ userId, ...r }) => r), you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, teams: race.teams, teamScores: race.teamScores, kills: race.kills,
         left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration, spots: spotView(race) });
       if (race.phase === 'play' || race.phase === 'countdown') {
@@ -360,12 +363,43 @@ const WIN = 5, SNAP_EVERY = 3;                       // snapshot every 3 ticks =
 // Team colours (trails + bikes) so everyone can tell the sides apart at a glance
 const TEAM_COLORS = { A: ['#1e8cff', '#22d3ee', '#7c5cff'], B: ['#ff3b5c', '#ff8a2b', '#ff4fd8'] };
 
+// the account behind a rider (any of their sockets), so finished matches go into their history
+function accountOf(uid) { const c = socketsOf(uid).find(c => c.userId); return c ? c.userId : null; }
+function linkAccount(client) {                     // cookie lookup finished after the race already started
+  const race = client.room && rooms.get(client.room) && rooms.get(client.room).race;
+  const r = race && race.roster.find(r => r.id === client.uid && r.kind === 'human');
+  if (r && !r.userId) r.userId = client.userId;
+}
+function saveResults(room, extra) {
+  const race = room.race, humans = race.roster.filter(r => r.kind === 'human');
+  const mode = race.teams ? 'team-' + race.mode : 'quick';
+  race.roster.forEach((r, i) => {
+    if (r.kind !== 'human') return;
+    const userId = r.userId || accountOf(r.id);
+    if (!userId) return;                               // guest: nothing to save
+    let result, place = null, score;
+    if (race.teams) {
+      result = !extra.winnerTeam ? 'draw' : extra.winnerTeam === r.team ? 'win' : 'loss';
+      score = race.teamScores[r.team] || 0;
+    } else {
+      result = extra.winner === i ? 'win' : 'loss';
+      score = race.scores[i];
+      place = 1 + race.scores.filter(x => x > score).length;
+    }
+    handleApi.recordMatch(userId, {
+      mode, map: race.map, result, place, players: race.roster.length, score, kills: race.kills[i] || 0,
+      details: { bike: r.bike, rider: r.rider, team: r.team, humans: humans.length, room: room.code,
+                 final: race.teams ? race.teamScores : race.scores },
+    }).catch(err => console.error('Could not save match:', err.message));
+  });
+}
+
 function startRace(room, fillAI) {
   if (room.race) endRace(room);
   const teams = !!room.custom;
   const used = { A: 0, B: 0 };
   const roster = room.players.map(p => ({
-    id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, kind: 'human',
+    id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, kind: 'human', userId: accountOf(p.id),
     team: teams ? p.team : null, color: teams ? TEAM_COLORS[p.team][used[p.team]++ % 3] : p.color,
   }));
   if (fillAI) {
@@ -472,6 +506,7 @@ function finish(room, phase, extra) {
   const race = room.race;
   race.phase = phase;
   race.phaseEnd = Date.now() + (phase === 'matchover' ? 1500 : 3000);
+  if (phase === 'matchover') saveResults(room, extra);
   raceSend(room, Object.assign({ t: phase, scores: race.scores, teamScores: race.teamScores, kills: race.kills }, extra));
 }
 function checkRoundEnd(room) {

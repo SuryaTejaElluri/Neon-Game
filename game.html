@@ -472,6 +472,12 @@ function endRound() {
 // ---------------- shared
 let leaving = false;
 function goToLobby() { leaving = true; if (sock) try { sock.close(); } catch (e) {} location.href = 'index.html'; }
+// practice results go to the signed-in player's match history (online matches are saved by the server)
+function savePractice(won) {
+  fetch('/api/matches', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ result: won ? 'win' : 'loss', place: 1 + bikes.filter(b => b.score > player.score).length,
+                           score: player.score, kills: player.kills || 0, map: MAP_ID, bike: PROFILE.bike, rider: PROFILE.rider }) }).catch(() => {});
+}
 function showResult(w, over) {
   renderBoard(true);
   setEngine(0, false);
@@ -480,6 +486,7 @@ function showResult(w, over) {
   if (over) {
     state = 'matchover';
     releaseMouse();
+    if (!ONLINE) savePractice(w === player);
     overlay(`<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` + (ONLINE
       ? `<div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`
       : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));

@@ -53,7 +53,12 @@ email + password or **Continue with Google**; their name, colour, bike, rider, c
 saved to the account and come back on any device.
 
 - Server code: `server/auth.js` (API at `/api/*`), `server/db.js` (storage), `server/schema.sql` (tables).
-- Tables: `users`, `profiles`, `sessions`. The server creates them on start; nothing to run by hand.
+- Tables: `users`, `profiles` (saved picks + level/xp/coins/wins), `sessions`, `inventory` (items each player owns),
+  `match_history` (newest 10 matches per player). The server creates/updates them on start; nothing to run by hand.
+- Inventory: every catalog item without `locked: true` (js/catalog.js) is a starter item, given at sign-in.
+  Mark an item `locked: true` to make it a reward; grant it later with a row in `inventory`.
+- Match history: online matches are saved by the server when a match ends (guests are skipped);
+  practice matches are sent by the race page. Rewards: online 10 XP (+25 for a win), practice 5 XP (+10); level = 1 + XP / 100.
 - Without `DATABASE_URL` (e.g. at home) accounts live in memory and vanish when the server stops.
 
 ### Railway variables (game service)
