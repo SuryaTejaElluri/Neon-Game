@@ -155,6 +155,23 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .row{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
 .row label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .status{font-size:13px;opacity:.85;min-height:18px}
+/* team match (CREATE ROOM): mode picker + Team A / Team B lists */
+.modebox{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(255,255,255,.08)}
+.modebox h3{font-size:11px;letter-spacing:.12em;opacity:.75}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg.opts{grid-template-columns:repeat(3,1fr)}
+.seg button{border:0;border-radius:8px;padding:7px 4px;font:800 12px "Segoe UI",sans-serif;letter-spacing:.04em;color:#fff;background:rgba(255,255,255,.14);cursor:pointer}
+.seg button.on{background:linear-gradient(#3aa0ff,#1f6fe0);box-shadow:0 2px 0 #154c9e}
+.seg button:disabled{cursor:default}
+.seg button:disabled:not(.on){opacity:.5}
+.modebox .mdesc{font-size:12px;opacity:.8;line-height:1.35}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{display:flex;flex-direction:column;gap:5px;min-width:0}
+.team h4{font-size:12px;font-weight:900;letter-spacing:.1em;padding:4px 8px;border-radius:7px;display:flex;justify-content:space-between}
+.team.A h4{background:rgba(30,140,255,.35)}.team.B h4{background:rgba(255,59,92,.35)}
+.team .slot{padding:6px 7px;gap:6px;font-size:13px;flex-wrap:wrap}
+.team .slot .gear{display:none}
+.team .swap{border:0;border-radius:6px;padding:2px 6px;font:800 11px "Segoe UI",sans-serif;color:#fff;background:rgba(255,255,255,.2);cursor:pointer}
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:10px 18px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;background:rgba(200,40,40,.9)}
 #toast.show{opacity:1}
 #toast.info{background:rgba(25,110,220,.92)}
@@ -184,7 +201,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
   <div id="menu" class="panel card">
     <h3>PLAY</h3>
     <button class="btn primary" id="quick" data-net><span class="ic">⚡</span><span>QUICK PLAY<small>Join any open room, or open one</small></span></button>
-    <button class="btn green" id="create" data-net><span class="ic">＋</span><span>CREATE ROOM<small>Private room for your friends</small></span></button>
+    <button class="btn green" id="create" data-net><span class="ic">＋</span><span>CREATE ROOM<small>Team match with your friends</small></span></button>
     <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="btn purple" id="join" data-net>JOIN</button></div>
     <button class="btn grey" id="practice"><span class="ic">🤖</span><span>PRACTICE<small>Solo vs 5 AI riders, no server needed</small></span></button>
   </div>
@@ -196,6 +213,12 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
       <label><input type="checkbox" id="public"> Public (Quick Play can join)</label>
     </div>
     <div class="roommap" id="roomMap"><div class="thumb" id="roomMapImg"></div><div class="txt"><h3>MAP</h3><b id="roomMapName"></b></div><button class="mini" id="changeMap">Change</button></div>
+    <div class="modebox hidden" id="modeBox">
+      <h3>MATCH MODE</h3>
+      <div class="seg" id="modeSeg"><button data-mode="rounds">🏁 ROUNDS</button><button data-mode="timer">⏱ TIMER</button></div>
+      <div class="seg opts" id="optSeg"></div>
+      <div class="mdesc" id="modeDesc"></div>
+    </div>
     <div class="slots" id="slots"></div>
     <div class="status" id="rstatus"></div>
     <button class="btn primary hidden" id="start">START RACE</button>
@@ -545,6 +568,33 @@ $('copy').onclick = () => {
   navigator.clipboard?.writeText(room.code).then(() => toast('Room code copied: ' + room.code, true), () => toast('Code: ' + room.code, true));
 };
 
+// ---------------- Team match settings (custom rooms; only the host can change them)
+const ROUND_OPTS = [3, 5, 7], MINUTE_OPTS = [3, 5, 10];
+function renderModeBox(host) {
+  $('modeBox').classList.remove('hidden');
+  const timer = room.mode === 'timer';
+  $('modeSeg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.mode === room.mode); b.disabled = !host; });
+  $('optSeg').innerHTML = (timer ? MINUTE_OPTS : ROUND_OPTS).map(v => {
+    const on = timer ? room.minutes === v : room.rounds === v;
+    return `<button class="${on ? 'on' : ''}" data-opt="${v}" ${host ? '' : 'disabled'}>${timer ? v + ' MIN' : 'FIRST TO ' + v}</button>`;
+  }).join('');
+  $('modeDesc').textContent = timer
+    ? `Respawn after you crash. The team with the most kills after ${room.minutes} minutes wins.`
+    : `No respawn. A round ends when one team is wiped out. First team to win ${room.rounds} rounds wins.`;
+}
+$('modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]'); if (!b || b.disabled || !room) return;
+  send({ t: 'settings', mode: b.dataset.mode });
+});
+$('optSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-opt]'); if (!b || b.disabled || !room) return;
+  const v = +b.dataset.opt;
+  send(room.mode === 'timer' ? { t: 'settings', minutes: v } : { t: 'settings', rounds: v });
+});
+$('slots').addEventListener('click', e => {
+  const b = e.target.closest('[data-swap]'); if (b) send({ t: 'team', id: b.dataset.swap });
+});
+
 function showMenu() { $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room') closeMapWin(); }
 function showRoom() {
   $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
@@ -553,29 +603,42 @@ function showRoom() {
   $('rcode').textContent = room.code;
   $('public').checked = room.isPublic;
   $('hostopts').classList.toggle('hidden', !host);
-  let html = '';
-  for (let i = 0; i < room.max; i++) {
-    const p = room.players[i];
-    if (!p) { html += `<div class="slot empty"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">Waiting for rider…</span></div>`; continue; }
-    const tags = [
-      p.id === profile.uid ? '<span class="tag you">YOU</span>' : '',
-      p.id === room.hostId ? '<span class="tag host">HOST</span>' : '',
-      p.away ? '<span class="tag away">IN RACE</span>' : '',
-    ].join('');
-    html += `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tags}</div>`;
-  }
-  $('slots').innerHTML = html;
-  // Only the host starts. Custom rooms (CREATE ROOM) are people-only and need room.min riders;
-  // Quick Play rooms fill the empty seats with AI riders.
-  $('start').classList.toggle('hidden', !host);
-  const here = room.players.filter(p => !p.away).length, need = room.min || 1;
+  const tagsOf = p => [
+    p.id === profile.uid ? '<span class="tag you">YOU</span>' : '',
+    p.id === room.hostId ? '<span class="tag host">HOST</span>' : '',
+    p.away ? '<span class="tag away">IN RACE</span>' : '',
+  ].join('');
+  const slotOf = (p, swap) => `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tagsOf(p)}`
+    + (swap ? `<button class="swap" data-swap="${esc(p.id)}" title="Move to the other team">⇄</button>` : '') + '</div>';
+  const emptySlot = '<div class="slot empty"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">Open seat…</span></div>';
   const hostName = (room.players.find(p => p.id === room.hostId) || {}).name || 'the host';
-  $('rstatus').textContent = host
-    ? (room.custom
-        ? (here < need ? 'Share the code with your friends. You can start once someone joins.' : `${here} riders in the room. Start when everyone is here!`)
-        : (here < 2 ? 'Start now: empty seats are filled with AI riders.' : `${here} riders, empty seats get AI riders.`))
-    : `Waiting for ${hostName} to start the race…`;
-  $('start').disabled = host && here < need;
+  // Only the host starts and changes settings; everyone else just waits (no READY step).
+  $('start').classList.toggle('hidden', !host);
+  if (room.custom) {
+    // Team match: Team A vs Team B. The host can move riders between teams (⇄).
+    const tm = { A: room.players.filter(p => p.team === 'A'), B: room.players.filter(p => p.team === 'B') };
+    const max = room.teamMax || 3;
+    $('slots').innerHTML = '<div class="teams">' + ['A', 'B'].map(t => `<div class="team ${t}"><h4><span>TEAM ${t}</span><span>${tm[t].length}/${max}</span></h4>`
+      + tm[t].map(p => slotOf(p, host && tm[t === 'A' ? 'B' : 'A'].length < max)).join('')
+      + emptySlot.repeat(Math.max(0, max - tm[t].length)) + '</div>').join('') + '</div>';
+    renderModeBox(host);
+    const ready = ['A', 'B'].every(t => tm[t].some(p => !p.away));
+    $('rstatus').textContent = host
+      ? (ready ? 'Both teams have riders. Start when everyone is here!' : 'Share the code: each team needs at least one rider.')
+      : `Waiting for ${hostName} to start the match…`;
+    $('start').disabled = host && !ready;
+  } else {
+    // Quick Play: free-for-all, empty seats get AI riders.
+    let html = '';
+    for (let i = 0; i < room.max; i++) html += room.players[i] ? slotOf(room.players[i], false) : emptySlot.replace('Open seat', 'Waiting for rider');
+    $('slots').innerHTML = html;
+    $('modeBox').classList.add('hidden');
+    const here = room.players.filter(p => !p.away).length;
+    $('rstatus').textContent = host
+      ? (here < 2 ? 'Start now: empty seats are filled with AI riders.' : `${here} riders, empty seats get AI riders.`)
+      : `Waiting for ${hostName} to start the race…`;
+    $('start').disabled = false;
+  }
   renderRoomMap();
 }
 

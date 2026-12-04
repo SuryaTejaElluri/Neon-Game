@@ -32,7 +32,7 @@
   function newBike(id, o) {
     o = o || {};
     return {
-      id, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null,
+      id, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null, team: o.team || null,
       x: 0, z: 0, h: 0, px0: 0, pz0: 0, h0: 0, speed: C.CRUISE, steer: 0, boost: 100, boosting: false, alive: true,
       px: [], pz: [], pd: [], pt: [], n: 0, tail: 0, odo: 0,
       aiSteer: 0, aiBoost: false, aiTimer: id, chaos: 3 + Math.random() * 6, aggro: 0.2 + Math.random() * 0.8,
@@ -76,10 +76,10 @@
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
     return o;
   }
-  // First trail hit along p->q (t in 0..1) or -1
+  // First trail hit along p->q (t in 0..1) or -1. w.hitBy = id of the bike whose trail was hit.
   function sweep(w, self, px, pz, qx, qz) {
     w.stamp++;
-    let best = 2;
+    let best = 2; w.hitBy = -1;
     for (let cx = cl(w, Math.min(px, qx)); cx <= cl(w, Math.max(px, qx)); cx++)
       for (let cz = cl(w, Math.min(pz, qz)); cz <= cl(w, Math.max(pz, qz)); cz++) {
         const ci = cz * w.GN + cx; if (w.stampArr[ci] === w.stamp) continue; w.stampArr[ci] = w.stamp;
@@ -87,7 +87,7 @@
           const o = segOwner(w, self, ref); if (!o) continue;
           const g = ref % 1e7;
           const t = segT(px, pz, qx, qz, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]);
-          if (t >= 0 && t < best) best = t;
+          if (t >= 0 && t < best) { best = t; w.hitBy = o.id; }
         }
       }
     return best <= 1 ? best : -1;
@@ -129,10 +129,63 @@
     b.aiSteer = 0; b.aiBoost = false;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
   }
+  // Team spawn: team A on the west side facing east, team B on the east side facing west.
+  function teamSpot(w, team, k, n) {
+    const side = team === 'B' ? 1 : -1, x = side * Math.min(80, w.HALF * 0.62);
+    const z = (k - (n - 1) / 2) * 22 + (team === 'B' ? 11 : 0);   // staggered so nobody starts head-on
+    return { x, z, h: team === 'B' ? Math.PI : 0 };
+  }
+  function place(w, b, x, z, h) {
+    b.x = x; b.z = z; b.h = h; b.px0 = x; b.pz0 = z; b.h0 = h;
+    b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
+    b.aiSteer = 0; b.aiBoost = false;
+    pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
+  }
   function startRound(w) {
     clearGrid(w);
     w.time = 0;
+    if (w.bikes.some(b => b.team)) {                 // team match
+      const count = { A: 0, B: 0 }, seen = { A: 0, B: 0 };
+      for (const b of w.bikes) count[b.team === 'B' ? 'B' : 'A']++;
+      for (const b of w.bikes) {
+        const tm = b.team === 'B' ? 'B' : 'A', s = teamSpot(w, tm, seen[tm]++, count[tm]);
+        b.px.length = b.pz.length = b.pd.length = b.pt.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
+        place(w, b, s.x, s.z, s.h);
+      }
+      return;
+    }
     w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length));
+  }
+  // Timer mode: choose a safe spot on the bike's own side (the server decides, then tells everyone).
+  function respawnSpot(w, b) {
+    const side = b.team === 'B' ? 1 : b.team === 'A' ? -1 : 0, H = w.HALF;
+    let best = null, bestScore = -1e9;
+    for (let k = 0; k < 14; k++) {
+      const x = side ? side * (H * (0.35 + Math.random() * 0.4)) : (Math.random() - 0.5) * H * 1.2;
+      const z = (Math.random() - 0.5) * H * 1.3;
+      const h = side ? (side > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
+      let near = 1e9;
+      for (const o of w.bikes) if (o !== b && o.alive) near = Math.min(near, Math.hypot(o.x - x, o.z - z));
+      const score = Math.min(60, ray(w, b, x, z, h, 60)) + Math.min(40, near) * 0.5;
+      if (score > bestScore) { bestScore = score; best = { x, z, h }; }
+    }
+    return best;
+  }
+  // Bring a dead bike back at (x,z,h). g = trail index where the new trail starts (same on every machine):
+  // the old trail is dropped and the jump from the old trail to the new spot is never a wall.
+  function respawn(w, b, x, z, h, g) {
+    if (b.n > g) { b.px.length = b.pz.length = b.pd.length = b.pt.length = g; b.n = g; }
+    while (b.n < g) {                               // missing points: pad (they sit below the tail, never walls)
+      const lx = b.n ? b.px[b.n - 1] : x, lz = b.n ? b.pz[b.n - 1] : z;
+      b.px.push(lx); b.pz.push(lz); b.pd.push(b.odo); b.pt.push(w.time); b.n++;
+    }
+    b.tail = g;
+    place(w, b, x, z, h);
+  }
+  // Rebuild the collision grid from live walls only (long timer matches would otherwise pile up old entries).
+  function compact(w) {
+    clearGrid(w);
+    for (const b of w.bikes) for (let g = Math.max(1, b.tail + 1); g < b.n; g++) addSeg(w, b, g);
   }
 
   // ---------------------------------------------------------------- AI
@@ -173,7 +226,7 @@
 
   // ---------------------------------------------------------------- one physics step
   // input: { steer: -1..1 (right = +1), accel, brake, boost }
-  // Returns null, or { x, z } where the bike crashed (wall or trail).
+  // Returns null, or { x, z, by } where the bike crashed (by = id of the bike whose trail it hit, -1 = arena wall).
   function step(w, b, input) {
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     if (!b.alive) return null;
@@ -192,9 +245,9 @@
     b.x += fx * b.speed * T; b.z += fz * b.speed * T;
     const bx = b.x + fx * C.NOSE, bz = b.z + fz * C.NOSE;
 
-    if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1) { b.alive = false; return { x: bx, z: bz }; }
+    if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
     const t = sweep(w, b, ax, az, bx, bz);
-    if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t }; }
+    if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by: w.hitBy }; }
 
     const rx = b.x - fx * C.TAIL, rz = b.z - fz * C.TAIL;
     if (Math.hypot(rx - b.px[b.n - 1], rz - b.pz[b.n - 1]) >= C.PT_SPACING) pushPoint(w, b, rx, rz);
@@ -218,5 +271,5 @@
     return out;
   }
 
-  return { C, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, aiThink, aiInput, step };
+  return { C, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

@@ -36,6 +36,14 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:170px;font-weight:900;text-shadow:0 6px 0 #1b4fa0,0 10px 30px rgba(0,0,0,.35);pointer-events:none}
 #fps{position:fixed;right:16px;top:16px;padding:6px 12px;font:600 13px "Segoe UI",sans-serif}
 .hidden{display:none!important}
+/* team matches */
+#board .team{display:flex;justify-content:space-between;padding:5px 14px;margin:2px 0;font-weight:900;letter-spacing:.08em;font-size:13px}
+#board .team.A{background:rgba(30,140,255,.4)}#board .team.B{background:rgba(255,59,92,.4)}
+#board .k{font-size:12px;opacity:.8;margin-left:2px}
+#feed{position:fixed;right:16px;top:58px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}
+#feed div{padding:5px 12px;font-size:13px;font-weight:700;border-radius:8px;background:rgba(20,32,58,.72);animation:feedIn .2s ease-out}
+@keyframes feedIn{from{opacity:0;transform:translateX(20px)}}
+#respawn{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:.06em;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 </style>
 </head>
 <body>
@@ -48,6 +56,8 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <div id="count" class="hidden"></div>
 <div id="ov"><h2>LOADING…</h2></div>
 <div id="fps" class="panel"></div>
+<div id="feed"></div>
+<div id="respawn" class="hidden"></div>
 
 <script src="config.js"></script>
 <script src="three.global.js"></script>
@@ -77,6 +87,10 @@ const TICK = Sim.C.TICK;             // fixed simulation step
 const CRUISE = Sim.C.CRUISE, MAXS = Sim.C.MAXS;
 const TRAIL_H = 1.35, CAP = 2200;
 let WIN = 5;
+// Online match type (sent by the server). Practice is always free-for-all rounds.
+//   MODE 'rounds': last rider/team standing wins the round, first to WIN rounds.
+//   MODE 'timer' : respawn after crashing; most team kills when the clock hits 0 wins.
+let MODE = 'rounds', TEAMS = false, teamScores = { A: 0, B: 0 }, matchEnd = 0, respawnAt = 0;
 // ---------------- Who is riding
 // Online: arrived from the lobby with ?room=CODE  -> the server sends the roster.
 // Practice: no room -> you + local AI riders.
@@ -331,8 +345,8 @@ async function buildBikes(roster, youIdx) {
   overlay('<h2>LOADING BIKES…</h2>');
   const pairs = await Promise.all(roster.map(r => NR.loadGear(THREE, r)));
   roster.forEach((r, i) => {
-    const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
-    b.score = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
+    const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id, team: r.team });
+    b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
     b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color);
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
     bikes.push(b);
@@ -450,18 +464,19 @@ function tickPractice() {
   if (alive <= 1) endRound();
 }
 // Online: only YOUR bike is simulated here (instant controls). Everyone else arrives from the server.
-let round = 0, stTick = 0, lastSent = 1, serverPlaying = false;
+let round = 0, stTick = 0, lastSent = 1, serverPlaying = false, compactTick = 0;
 const r3 = v => Math.round(v * 1000) / 1000;
 function tickOnline() {
   const me = player, wasAlive = me.alive;
   Sim.advance(world, TICK);
   const hit = Sim.step(world, me, keyInput());
-  if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z }); }
+  if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive) {
     for (const o of bikes) if (o !== me && o.alive && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
-      crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z }); break;
+      crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
+  if (MODE === 'timer' && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
   if (me.alive && serverPlaying && ++stTick % 3 === 0) {          // 20 updates per second
     const from = Math.max(1, lastSent - 2);                         // small overlap; the server ignores repeats
     send({ t: 'st', r: round, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
@@ -510,7 +525,37 @@ function netFail(msg) {
   state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
   overlay(`<h2>DISCONNECTED</h2><div class="sub">${esc(msg)}</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
 }
-function setScores(scores) { bikes.forEach((b, i) => { b.score = scores[i] || 0; }); }
+function setScores(scores) { if (scores) bikes.forEach((b, i) => { b.score = scores[i] || 0; }); }
+function setTeamData(m) {
+  if (m.teamScores) teamScores = { A: m.teamScores.A || 0, B: m.teamScores.B || 0 };
+  if (m.kills) bikes.forEach((b, i) => { b.kills = m.kills[i] || 0; });
+}
+// "Blaze ✕ Nova" in the top-right corner (killer's name in their colour)
+function killFeed(victim, killer) {
+  if (!killer && !TEAMS && MODE !== 'timer') return;
+  const el = document.createElement('div');
+  el.innerHTML = killer
+    ? `<span style="color:${killer.color}">${esc(killer.name)}</span> ✕ <span style="color:${victim.color}">${esc(victim.name)}</span>`
+    : `<span style="color:${victim.color}">${esc(victim.name)}</span> crashed`;
+  const feed = $('feed'); feed.prepend(el);
+  while (feed.children.length > 5) feed.lastChild.remove();
+  setTimeout(() => el.remove(), 5000);
+}
+const TEAM_HEX = { A: '#3aa0ff', B: '#ff4d6d' };
+function showTeamResult(t, over) {
+  renderBoard(true); setEngine(0, false); menuOpen = false;
+  const mine = player && player.team === t;
+  const head = t ? `TEAM ${t} WINS` : 'DRAW';
+  const score = `<div class="sub">TEAM A ${teamScores.A} : ${teamScores.B} TEAM B${MODE === 'timer' ? ' (kills)' : ''}</div>`;
+  if (over) {
+    state = 'matchover'; releaseMouse();
+    overlay(`<h2 style="color:${t ? TEAM_HEX[t] : '#fff'}">${t ? head + ' THE MATCH' + (mine ? '!' : '') : "IT'S A DRAW"}</h2>${score}`
+      + `<div class="sub">${t ? (mine ? 'Your team wins!' : 'Your team lost this one.') : ''} Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
+  } else {
+    state = 'roundover';
+    overlay(`<h2 style="color:${t ? TEAM_HEX[t] : '#fff'}">${t ? head + ' THE ROUND' : 'DRAW'}</h2>${score}`, true);
+  }
+}
 let netReady = false, netQueue = null, IS_HOST = false;   // the room host can end the race for everyone
 function onNet(m) {
   if (netQueue) { netQueue.push(m); return; }        // still loading models: handle these afterwards
@@ -526,6 +571,8 @@ function onNet(m) {
         return;
       }
       WIN = m.win || WIN; round = m.round; setScores(m.scores); IS_HOST = !!m.host;
+      MODE = m.mode || 'rounds'; TEAMS = !!m.teams; setTeamData(m);
+      if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
       setHud(true);
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); }
       else {                                    // joined in the middle of a round: ride from the next one
@@ -536,7 +583,9 @@ function onNet(m) {
       break;
     }
     case 'round': {
-      round = m.round; setScores(m.scores);
+      round = m.round; setScores(m.scores); setTeamData(m);
+      if (MODE === 'timer') matchEnd = performance.now() + m.in + (m.dur || 0);
+      respawnAt = 0; $('respawn').classList.add('hidden');
       Sim.startRound(world);
       resetVisualsForRound();
       const t = performance.now();
@@ -562,7 +611,12 @@ function onNet(m) {
     case 'dead': {
       if (m.r !== round) break;
       const b = bikes[m.i];
-      if (!b || !b.alive) break;
+      if (!b) break;
+      // scores, kill feed and your respawn countdown (your own crash was already shown the moment it happened)
+      setTeamData(m);
+      killFeed(b, m.by >= 0 ? bikes[m.by] : null);
+      if (b === player && m.respawn) respawnAt = performance.now() + m.respawn;
+      if (!b.alive) break;
       if (b !== player) {                       // finish its trail right away
         for (const q of b.netPts) Sim.addPoints(world, b, q.f, q.p);
         b.netPts.length = 0; b.net.length = 0; b.x = m.x; b.z = m.z;
@@ -570,14 +624,31 @@ function onNet(m) {
       crash(b, m.x, m.z);
       break;
     }
+    case 'respawn': {                            // timer mode: a rider comes back (the server picked the spot)
+      if (m.r !== round) break;
+      const b = bikes[m.i]; if (!b) break;
+      b.netPts.length = 0; b.net.length = 0;
+      Sim.respawn(world, b, m.x, m.z, m.h, m.g);
+      b.model.root.visible = true; b.lean = 0; b.tuck = 0; b.ribbon.reset();
+      b.rx = b.x; b.rz = b.z; b.rh = b.h;
+      if (b === player) {
+        respawnAt = 0; $('respawn').classList.add('hidden');
+        lastSent = m.g + 1; camTarget = player; look.yaw = 0; look.pitch = 0;
+      } else b.net.push({ t: performance.now() - INTERP_DELAY, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
+      renderBoard(true);
+      break;
+    }
     case 'roundover':
     case 'matchover': {
-      setScores(m.scores);
-      showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
+      setScores(m.scores); setTeamData(m);
+      respawnAt = 0; $('respawn').classList.add('hidden');
+      if (TEAMS) showTeamResult(m.winnerTeam, m.t === 'matchover');
+      else showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
       break;
     }
     case 'stopped':                             // the host ended the race: everyone goes back to the room
       state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
+      respawnAt = 0; $('respawn').classList.add('hidden');
       overlay('<h2>RACE ENDED</h2><div class="sub">The host ended the race.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
       setTimeout(goToLobby, 2500);
       break;
@@ -678,18 +749,39 @@ function setHud(on) {
 }
 let boardKey = '';
 function renderBoard(force) {
-  const key = bikes.map(b => b.score + (b.alive ? 'a' : 'd')).join();
+  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join() + teamScores.A + ':' + teamScores.B;
   if (!force && key === boardKey) return;
   boardKey = key;
+  const row = (b, val) => `<div class="row${b.alive ? '' : ' dead'}"><span class="dot" style="background:${b.color}"></span><span class="nm">${esc(b.name)}${b === player ? ' (you)' : ''}</span><span>${val}</span></div>`;
+  const roomTxt = ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE';
+  if (TEAMS) {
+    // Team A / Team B with the team score (rounds won, or kills in timer mode) and each rider's kills
+    boardEl.innerHTML = ['A', 'B'].map(t => `<div class="team ${t}"><span>TEAM ${t}</span><span>${teamScores[t]}${MODE === 'timer' ? ' KILLS' : ''}</span></div>`
+      + bikes.filter(b => b.team === t).sort((a, b) => b.kills - a.kills).map(b => row(b, `${b.kills}<span class="k">K</span>`)).join('')).join('');
+    if (MODE === 'timer') aliveEl.textContent = `MOST KILLS WINS` + roomTxt;
+    else {
+      const left = t => bikes.filter(b => b.team === t && b.alive).length;
+      aliveEl.textContent = `ROUND ${round} · A ${left('A')} vs ${left('B')} B ALIVE · FIRST TO ${WIN}` + roomTxt;
+    }
+    return;
+  }
   const sorted = [...bikes].sort((a, b) => b.score - a.score);
-  boardEl.innerHTML = sorted.map(b => `<div class="row${b.alive ? '' : ' dead'}"><span class="dot" style="background:${b.color}"></span><span class="nm">${esc(b.name)}${b === player ? ' (you)' : ''}</span><span>${b.score}</span></div>`).join('');
+  boardEl.innerHTML = sorted.map(b => row(b, b.score)).join('');
   const n = bikes.filter(b => b.alive).length;
-  aliveEl.textContent = `${n} RIDER${n === 1 ? '' : 'S'} LEFT · FIRST TO ${WIN}` + (ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE');
+  aliveEl.textContent = `${n} RIDER${n === 1 ? '' : 'S'} LEFT · FIRST TO ${WIN}` + roomTxt;
 }
 let lastSec = -1, miniFrame = 0, lastSpd = -1, lastBoost = -1;
 function updateHud() {
-  const s = Math.floor(roundTime);
-  if (s !== lastSec) { lastSec = s; timerEl.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  // timer mode: match clock counting down; otherwise: time in this round
+  const s = MODE === 'timer' && matchEnd ? Math.max(0, Math.ceil((matchEnd - performance.now()) / 1000)) : Math.floor(roundTime);
+  if (s !== lastSec) {
+    lastSec = s; timerEl.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    timerEl.style.color = MODE === 'timer' && s <= 10 ? '#ff5a6e' : '';
+  }
+  if (respawnAt) {                               // "RESPAWN IN 2" while you're out (timer mode)
+    const r = Math.max(0, Math.ceil((respawnAt - performance.now()) / 1000));
+    const el = $('respawn'); el.classList.remove('hidden'); el.textContent = r > 0 ? `RESPAWN IN ${r}` : 'RESPAWNING…';
+  }
   const b = camTarget;
   const spd = Math.round(b.speed * 3.6 * (b.alive ? 1 : 0));
   if (spd !== lastSpd) { lastSpd = spd; spdEl.innerHTML = spd + '<small>km/h</small>'; }

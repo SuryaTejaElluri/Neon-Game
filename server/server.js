@@ -98,8 +98,14 @@ function attachFrameReader(socket, onText, onClose) {
 // Players are identified by a uid the browser keeps (localStorage), so when they go to the race
 // page and come back to the lobby they land back in the same room.
 const clients = new Map();   // connection id -> { id, uid, socket, name, color, room }
-const rooms = new Map();     // code -> { code, hostId(uid), isPublic, custom, state, touched, players:[{id(uid),name,color,away}] }
-const MIN_CUSTOM = 2;        // a custom (CREATE ROOM) race needs at least this many people
+const rooms = new Map();     // code -> { code, hostId(uid), isPublic, custom, mode, rounds, minutes, state, touched, players:[{id(uid),name,color,team,away}] }
+// Custom rooms (CREATE ROOM) are team matches, people only: Team A vs Team B, up to 3 each.
+//   mode 'rounds': no respawn, a round ends when a team is wiped out, first team to `rounds` round wins takes the match.
+//   mode 'timer' : respawn after a short wait, the team with the most kills when the clock runs out wins.
+// Quick Play rooms stay free-for-all rounds with AI riders filling the empty seats.
+const TEAM_MAX = 3;
+const ROUND_OPTS = [3, 5, 7], MINUTE_OPTS = [3, 5, 10];
+const RESPAWN_MS = 2500;
 let nextId = 1;
 const cleanUid = u => (/^[a-z0-9]{8,32}$/i.test(String(u || '')) ? String(u) : null);
 
@@ -112,9 +118,15 @@ const cleanMap = m => (m === 'random' ? 'random' : Cat.validMap(m));
 const cleanName = n => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Rider';
 
 function roomView(room) {
-  return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS, min: room.custom ? MIN_CUSTOM : 1,
+  return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
+           teamMax: TEAM_MAX, mode: room.mode || 'rounds', rounds: room.rounds || 5, minutes: room.minutes || 5,
            map: room.map || 'stadium',
-           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, away: !!p.away })) };
+           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team || null, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, away: !!p.away })) };
+}
+const teamCount = (room, t) => room.players.filter(p => p.team === t).length;
+function newCustomRoom(client, msg) {
+  return { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, custom: true, mode: 'rounds', rounds: 5, minutes: 5,
+           state: 'lobby', players: [], map: cleanMap(msg.map) };
 }
 function socketsOf(uid) { return [...clients.values()].filter(c => c.uid === uid); }
 function broadcast(room, obj) { for (const p of room.players) for (const c of socketsOf(p.id)) if (c.room === room.code) wsSend(c.socket, obj); }
@@ -129,7 +141,8 @@ function addToRoom(client, room, preferColor) {
   } else {
     const used = new Set(room.players.map(p => p.color));
     const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c));
-    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, away: false });
+    const team = room.custom ? (teamCount(room, 'A') <= teamCount(room, 'B') ? 'A' : 'B') : null;   // join the smaller team
+    room.players.push({ id: client.uid, name: client.name, color, team, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, away: false });
   }
   client.room = room.code;
   sendRoom(room);
@@ -197,7 +210,7 @@ function handle(client, msg) {
       break;
     case 'create': {
       if (client.room) leaveRoom(client, true);
-      const room = { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, custom: true, state: 'lobby', players: [], map: cleanMap(msg.map) };
+      const room = newCustomRoom(client, msg);
       rooms.set(room.code, room);
       addToRoom(client, room, client.color);
       break;
@@ -235,12 +248,27 @@ function handle(client, msg) {
       const room = rooms.get(client.room); if (!room || room.hostId !== client.uid) return;
       room.isPublic = !!msg.isPublic; sendRoom(room); break;
     }
+    case 'settings': {                                // host picks the match mode (custom rooms)
+      const room = rooms.get(client.room); if (!room || room.hostId !== client.uid || !room.custom || room.race) return;
+      if (msg.mode === 'rounds' || msg.mode === 'timer') room.mode = msg.mode;
+      if (ROUND_OPTS.includes(msg.rounds)) room.rounds = msg.rounds;
+      if (MINUTE_OPTS.includes(msg.minutes)) room.minutes = msg.minutes;
+      sendRoom(room); break;
+    }
+    case 'team': {                                    // host moves a player to the other team
+      const room = rooms.get(client.room); if (!room || room.hostId !== client.uid || !room.custom || room.race) return;
+      const p = room.players.find(p => p.id === msg.id); if (!p) return;
+      const to = p.team === 'A' ? 'B' : 'A';
+      if (teamCount(room, to) >= TEAM_MAX) return err(`Team ${to} is full.`);
+      p.team = to; sendRoom(room); break;
+    }
     case 'start': {
       const room = rooms.get(client.room);
       if (!room || room.hostId !== client.uid) return err('Only the host can start.');
       if (room.race) return err('A race is still running in this room.');
       const here = room.players.filter(p => !p.away);
-      if (room.custom && here.length < MIN_CUSTOM) return err('You need at least one friend in the room to start.');
+      if (room.custom && !(here.some(p => p.team === 'A') && here.some(p => p.team === 'B')))
+        return err('Both teams need at least one rider.');
       room.players = here;
       const fillAI = !room.custom;                    // custom rooms: people only
       startRace(room, fillAI);
@@ -265,10 +293,12 @@ function handle(client, msg) {
       client.room = room.code; client.raceIdx = idx;
       const p = room.players.find(p => p.id === client.uid); if (p) p.away = false;
       race.connected.add(client.uid);
-      wsSend(client.socket, { t: 'race-info', roster: race.roster, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round, phase: race.phase, win: race.win, map: race.map });
+      wsSend(client.socket, { t: 'race-info', roster: race.roster, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
+        phase: race.phase, win: race.win, map: race.map, mode: race.mode, teams: race.teams, teamScores: race.teamScores, kills: race.kills,
+        left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration });
       if (race.phase === 'play' || race.phase === 'countdown') {
-        // joined mid-round (e.g. page refresh): sit this round out
-        const b = race.world.bikes[idx]; if (b.alive) markDead(room, idx, b.x, b.z);
+        // joined mid-round (e.g. page refresh): sit this round out (timer mode: back in after the respawn wait)
+        const b = race.world.bikes[idx]; if (b.alive) markDead(room, idx, b.x, b.z, -1);
       }
       maybeBeginRace(room);
       break;
@@ -287,7 +317,8 @@ function handle(client, msg) {
       const room = rooms.get(client.room), race = room && room.race;
       if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play') return;
       const b = race.world.bikes[client.raceIdx];
-      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z);
+      const by = Number.isInteger(msg.by) && msg.by >= 0 && msg.by < race.roster.length ? msg.by : -1;
+      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by);
       break;
     }
   }
@@ -300,21 +331,35 @@ function handle(client, msg) {
 // =====================================================================
 const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
 const WIN = 5, SNAP_EVERY = 3;                       // snapshot every 3 ticks = 20 Hz
+// Team colours (trails + bikes) so everyone can tell the sides apart at a glance
+const TEAM_COLORS = { A: ['#1e8cff', '#22d3ee', '#7c5cff'], B: ['#ff3b5c', '#ff8a2b', '#ff4fd8'] };
 
 function startRace(room, fillAI) {
   if (room.race) endRace(room);
-  const roster = room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, kind: 'human' }));
+  const teams = !!room.custom;
+  const used = { A: 0, B: 0 };
+  const roster = room.players.map(p => ({
+    id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, kind: 'human',
+    team: teams ? p.team : null, color: teams ? TEAM_COLORS[p.team][used[p.team]++ % 3] : p.color,
+  }));
   if (fillAI) {
-    const used = new Set(roster.map(r => r.color));
-    const free = PALETTE.filter(c => !used.has(c));
+    const usedC = new Set(roster.map(r => r.color));
+    const free = PALETTE.filter(c => !usedC.has(c));
     let n = 0;
-    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), kind: 'ai' });
+    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), kind: 'ai', team: null });
   }
   const world = Sim.createWorld();
   roster.forEach((r, i) => world.bikes.push(Sim.newBike(i, r)));
+  const mode = teams ? (room.mode || 'rounds') : 'rounds';
   room.state = 'racing';
   room.race = {
-    roster, world, win: WIN, map: Cat.resolveMap(room.map), phase: 'waiting', round: 0, scores: roster.map(() => 0),
+    roster, world, teams, mode,
+    win: teams ? (room.rounds || 5) : WIN,                       // rounds to win the match
+    duration: mode === 'timer' ? (room.minutes || 5) * 60000 : 0, endsAt: 0,
+    map: Cat.resolveMap(room.map), phase: 'waiting', round: 0,
+    scores: roster.map(() => 0),                                  // free-for-all: rounds won per rider
+    teamScores: { A: 0, B: 0 },                                   // rounds mode: rounds won / timer mode: kills
+    kills: roster.map(() => 0), respawnAt: roster.map(() => 0),
     connected: new Set(), waitUntil: Date.now() + 10000, phaseEnd: 0,
     last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
   };
@@ -342,23 +387,71 @@ function beginRound(room) {
   race.round++;
   Sim.startRound(race.world);
   race.sent = race.roster.map(() => 0);
+  race.respawnAt = race.roster.map(() => 0);
   race.phase = 'countdown'; race.phaseEnd = Date.now() + 3000;
-  raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores });
+  raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores, teamScores: race.teamScores, kills: race.kills, dur: race.duration });
 }
-function markDead(room, i, x, z) {
+// i crashed; `by` = index of the rider whose trail it hit (-1: wall, contact or left the race)
+function markDead(room, i, x, z, by = -1) {
   const race = room.race, b = race.world.bikes[i];
   b.alive = false;
-  raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 });
+  const r = race.roster;
+  const kill = by >= 0 && by !== i && (!race.teams || r[by].team !== r[i].team);
+  if (kill) {
+    race.kills[by]++;
+    if (race.mode === 'timer' && race.teams) race.teamScores[r[by].team]++;
+  }
+  if (race.mode === 'timer') race.respawnAt[i] = Date.now() + RESPAWN_MS;
+  raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
+                   by: kill ? by : -1, kills: race.kills, teamScores: race.teamScores, respawn: race.mode === 'timer' ? RESPAWN_MS : 0 });
+}
+function riderOnline(room, i) {
+  const r = room.race.roster[i];
+  return r.kind === 'ai' || raceSockets(room).some(c => c.uid === r.id);
+}
+// Timer mode: bring dead riders back on their own side. Everyone (owner included) applies the same respawn.
+function doRespawns(room) {
+  const race = room.race, w = race.world, now = Date.now();
+  w.bikes.forEach((b, i) => {
+    if (b.alive || !race.respawnAt[i] || now < race.respawnAt[i] || !riderOnline(room, i)) return;
+    race.respawnAt[i] = 0;
+    const s = Sim.respawnSpot(w, b), g = b.n;
+    Sim.respawn(w, b, s.x, s.z, s.h, g);
+    race.sent[i] = g;
+    const r3 = v => Math.round(v * 1000) / 1000;
+    raceSend(room, { t: 'respawn', r: race.round, i, x: r3(s.x), z: r3(s.z), h: r3(s.h), g });
+  });
+}
+function finish(room, phase, extra) {
+  const race = room.race;
+  race.phase = phase;
+  race.phaseEnd = Date.now() + (phase === 'matchover' ? 1500 : 3000);
+  raceSend(room, Object.assign({ t: phase, scores: race.scores, teamScores: race.teamScores, kills: race.kills }, extra));
 }
 function checkRoundEnd(room) {
-  const race = room.race, alive = race.world.bikes.filter(b => b.alive);
+  const race = room.race, w = race.world;
+  if (race.mode === 'timer') {                                  // the clock decides
+    if (race.endsAt && Date.now() >= race.endsAt) {
+      const { A, B } = race.teamScores;
+      finish(room, 'matchover', { winnerTeam: A > B ? 'A' : B > A ? 'B' : null, winner: -1 });
+    }
+    return;
+  }
+  if (race.teams) {                                             // team rounds: last team standing
+    const alive = new Set(w.bikes.filter(b => b.alive).map(b => race.roster[b.id].team));
+    if (alive.size > 1) return;
+    const t = alive.size === 1 ? [...alive][0] : null;
+    if (t) race.teamScores[t]++;
+    const over = !!t && race.teamScores[t] >= race.win;
+    finish(room, over ? 'matchover' : 'roundover', { winnerTeam: t, winner: -1 });
+    return;
+  }
+  const alive = w.bikes.filter(b => b.alive);                    // free-for-all: last rider standing
   if (alive.length > 1) return;
-  const w = alive.length === 1 ? alive[0].id : -1;
-  if (w >= 0) race.scores[w]++;
-  const over = w >= 0 && race.scores[w] >= race.win;
-  race.phase = over ? 'matchover' : 'roundover';
-  race.phaseEnd = Date.now() + (over ? 1500 : 3000);
-  raceSend(room, { t: over ? 'matchover' : 'roundover', winner: w, scores: race.scores });
+  const win = alive.length === 1 ? alive[0].id : -1;
+  if (win >= 0) race.scores[win]++;
+  const over = win >= 0 && race.scores[win] >= race.win;
+  finish(room, over ? 'matchover' : 'roundover', { winner: win, winnerTeam: null });
 }
 function snapshot(room) {
   const race = room.race, out = [];
@@ -383,16 +476,23 @@ function raceTick(room) {
   else if (now - race.lastHuman > 15000 && race.phase !== 'waiting') { endRace(room); return; }
 
   if (race.phase === 'waiting') { maybeBeginRace(room); return; }
-  if (race.phase === 'countdown' && now >= race.phaseEnd) { race.phase = 'play'; race.acc = 0; }
+  if (race.phase === 'countdown' && now >= race.phaseEnd) {
+    race.phase = 'play'; race.acc = 0;
+    if (race.mode === 'timer' && !race.endsAt) race.endsAt = now + race.duration;
+  }
   if (race.phase === 'roundover' && now >= race.phaseEnd) { beginRound(room); return; }
   if (race.phase === 'matchover' && now >= race.phaseEnd) { endRace(room); return; }
   if (race.phase !== 'play') return;
 
   const w = race.world, T = Sim.C.TICK;
+  if (race.mode === 'timer') {
+    doRespawns(room);
+    if (race.ticks % 300 === 0) Sim.compact(w);                  // keep the collision grid small in long matches
+  }
   while (race.acc >= T && race.phase === 'play') {
     race.acc -= T;
-    // once every human is out, let the AIs finish the round 3x faster
-    const humanAlive = w.bikes.some((b, i) => b.alive && race.roster[i].kind === 'human');
+    // rounds mode: once every human is out, let the AIs finish the round 3x faster
+    const humanAlive = race.mode === 'timer' || w.bikes.some((b, i) => b.alive && race.roster[i].kind === 'human');
     for (let k = 0; k < (humanAlive ? 1 : 3) && race.phase === 'play'; k++) {
       Sim.advance(w, T);
       const humans = w.bikes.filter((b, i) => b.alive && race.roster[i].kind === 'human');
@@ -400,7 +500,7 @@ function raceTick(room) {
         if (!b.alive || race.roster[i].kind !== 'ai') return;
         const target = humans.length ? humans[i % humans.length] : null;
         const hit = Sim.step(w, b, Sim.aiInput(w, b, target));
-        if (hit) markDead(room, i, hit.x, hit.z);
+        if (hit) markDead(room, i, hit.x, hit.z, hit.by);
       });
       // AI bikes touching anyone
       for (let i = 0; i < w.bikes.length; i++) for (let j = i + 1; j < w.bikes.length; j++) {
