@@ -23,6 +23,18 @@
     NOSE: 1.25, TAIL: 1.3, // bike front / ribbon start offsets (m)
     CONTACT: 1.8,         // bike-to-bike crash distance (m)
   };
+  // Power-ups: three fixed spots down the middle of the arena. Each time a spot comes back,
+  // it carries the NEXT power in the cycle (speed -> jump -> ghost -> speed ...), so the powers swap places.
+  //   speed: much faster for a few seconds, no boost used
+  //   jump : leap over trails (the trail under you keeps going)
+  //   ghost: invincible: ride through trails and other bikes (arena walls still count)
+  const PW = {
+    TYPES: ['speed', 'jump', 'ghost'],
+    SPOTS: [[0, -52], [0, 0], [0, 52]],
+    RADIUS: 3.4, RESPAWN: 8,
+    DUR: { speed: 4, jump: 1.1, ghost: 4 },
+    SUPER: 54, JUMP_H: 4.2,
+  };
 
   // ---------------------------------------------------------------- world
   function createWorld(half) {
@@ -36,6 +48,7 @@
       x: 0, z: 0, h: 0, px0: 0, pz0: 0, h0: 0, speed: C.CRUISE, steer: 0, boost: 100, boosting: false, alive: true,
       px: [], pz: [], pd: [], pt: [], n: 0, tail: 0, odo: 0,
       aiSteer: 0, aiBoost: false, aiTimer: id, chaos: 3 + Math.random() * 6, aggro: 0.2 + Math.random() * 0.8,
+      pw: null, fx: { speed: 0, jump: 0, ghost: 0 },      // held power + seconds left on active ones
     };
   }
   function clearGrid(w) { for (const c of w.cells) c.length = 0; }
@@ -127,6 +140,7 @@
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.px.length = b.pz.length = b.pd.length = b.pt.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
     b.aiSteer = 0; b.aiBoost = false;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
   }
   // Team spawn: team A on the west side facing east, team B on the east side facing west.
@@ -139,6 +153,7 @@
     b.x = x; b.z = z; b.h = h; b.px0 = x; b.pz0 = z; b.h0 = h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.aiSteer = 0; b.aiBoost = false;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined;
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
@@ -231,13 +246,15 @@
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     if (!b.alive) return null;
     const T = C.TICK;
+    fxTick(b, T);
+    const fast = b.fx.speed > 0;
     b.steer += (input.steer - b.steer) * Math.min(1, T * 9);
-    b.boosting = !!input.boost && b.boost > 0;
-    const target = b.boosting ? C.BOOSTS : input.brake ? C.MINS : input.accel ? C.MAXS : C.CRUISE;
+    b.boosting = fast || (!!input.boost && b.boost > 0);
+    const target = fast ? PW.SUPER : b.boosting ? C.BOOSTS : input.brake ? C.MINS : input.accel ? C.MAXS : C.CRUISE;
     const up = (b.boosting ? C.ACC * 2.2 : C.ACC) * T, down = (input.brake ? C.DEC * 2 : C.DEC) * T;
     b.speed += Math.max(-down, Math.min(up, target - b.speed));
-    b.boost = b.boosting ? Math.max(0, b.boost - 32 * T) : Math.min(100, b.boost + 7 * T);
-    const k = (b.speed - C.MINS) / (C.BOOSTS - C.MINS);
+    b.boost = b.boosting && !fast ? Math.max(0, b.boost - 32 * T) : Math.min(100, b.boost + 7 * T);
+    const k = Math.min(1, (b.speed - C.MINS) / (C.BOOSTS - C.MINS));
     b.h -= b.steer * (2.5 - 1.15 * k) * T;            // tighter turns at low speed
 
     const fx = Math.cos(b.h), fz = -Math.sin(b.h);
@@ -246,12 +263,49 @@
     const bx = b.x + fx * C.NOSE, bz = b.z + fz * C.NOSE;
 
     if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
-    const t = sweep(w, b, ax, az, bx, bz);
+    const t = passing(b) ? -1 : sweep(w, b, ax, az, bx, bz);     // jumping / invincible: trails can't stop you
     if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by: w.hitBy }; }
 
     const rx = b.x - fx * C.TAIL, rz = b.z - fz * C.TAIL;
     if (Math.hypot(rx - b.px[b.n - 1], rz - b.pz[b.n - 1]) >= C.PT_SPACING) pushPoint(w, b, rx, rz);
     return null;
+  }
+
+  // ---------------------------------------------------------------- power-ups
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; }
+  // true while a bike can't be stopped by trails or other bikes
+  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0; }
+  // height of a jumping bike (for drawing)
+  function jumpY(b) { return b.fx.jump > 0 ? PW.JUMP_H * Math.sin(Math.PI * (1 - b.fx.jump / PW.DUR.jump)) : 0; }
+  function createPowers() { return PW.SPOTS.map(([x, z], k) => ({ x, z, type: PW.TYPES[k % 3], active: true, timer: 0 })); }
+  // Count down empty spots; returns the indexes that just came back (with the next power type).
+  function powerTick(spots, dt) {
+    const back = [];
+    spots.forEach((s, k) => {
+      if (s.active) return;
+      s.timer -= dt;
+      if (s.timer <= 0) { s.active = true; s.type = PW.TYPES[(PW.TYPES.indexOf(s.type) + 1) % 3]; back.push(k); }
+    });
+    return back;
+  }
+  // Bike b moved from (x0,z0) to (x1,z1): grab a power if it passed over an active spot and holds none.
+  // Returns the spot index or -1.
+  function pickup(spots, b, x0, z0, x1, z1) {
+    if (!b.alive || b.pw) return -1;
+    for (let k = 0; k < spots.length; k++) {
+      const s = spots[k]; if (!s.active) continue;
+      const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz;
+      const t = L > 0 ? Math.max(0, Math.min(1, ((s.x - x0) * dx + (s.z - z0) * dz) / L)) : 0;
+      if (Math.hypot(x0 + dx * t - s.x, z0 + dz * t - s.z) < PW.RADIUS) {
+        s.active = false; s.timer = PW.RESPAWN; b.pw = s.type; return k;
+      }
+    }
+    return -1;
+  }
+  // Fire the held power. Returns its type or null.
+  function usePower(b) {
+    if (!b.alive || !b.pw) return null;
+    const t = b.pw; b.pw = null; b.fx[t] = PW.DUR[t]; return t;
   }
 
   // Add trail points received from the network for bike b (index `from` = index of first point)
@@ -271,5 +325,5 @@
     return out;
   }
 
-  return { C, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

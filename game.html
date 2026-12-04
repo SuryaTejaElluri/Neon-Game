@@ -43,6 +43,11 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #feed{position:fixed;right:16px;top:58px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}
 #feed div{padding:5px 12px;font-size:13px;font-weight:700;border-radius:8px;background:rgba(20,32,58,.72);animation:feedIn .2s ease-out}
 @keyframes feedIn{from{opacity:0;transform:translateX(20px)}}
+#pwr{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);padding:6px 14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;letter-spacing:.05em;transition:opacity .2s}
+#pwr.none{opacity:.45}
+#pwr .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.15)}
+#pwr .bar{width:90px;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+#pwr .bar i{display:block;height:100%;background:#fff}
 #respawn{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:.06em;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.35);pointer-events:none}
 </style>
 </head>
@@ -50,13 +55,14 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <div id="board" class="panel hidden"></div>
 <div id="timer" class="panel hidden">00:00</div>
 <div id="alive" class="hidden"></div>
-<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>Space</kbd>Boost<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
+<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>Space</kbd>Boost<br><kbd>E</kbd>Use power<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
 <div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost"><i></i></div></div>
 <canvas id="mini" width="190" height="190" class="hidden"></canvas>
 <div id="count" class="hidden"></div>
 <div id="ov"><h2>LOADING…</h2></div>
 <div id="fps" class="panel"></div>
 <div id="feed"></div>
+<div id="pwr" class="panel hidden none"><span class="ic"></span><span class="lbl">NO POWER</span></div>
 <div id="respawn" class="hidden"></div>
 
 <script src="config.js"></script>
@@ -161,8 +167,9 @@ function makeBikeModel(pair, hex) {
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.2),
     new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
   pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04; root.add(pad);
+  const bubble = ghostBubble(); root.add(bubble);
   scene.add(root);
-  return { root, lean, wheels, rider };
+  return { root, lean, wheels, rider, bubble };
 }
 
 // ======================================================================
@@ -274,6 +281,79 @@ function burst(x, z, hex) {
     pLife[i] = rand(.7, 1.4);
   }
 }
+// ======================================================================
+// Power-up spots (positions + cycle live in js/sim.js; the server decides pickups online)
+// ======================================================================
+const PW = Sim.PW;
+const POWER_STYLE = {
+  speed: { color: '#ffd60a', name: 'SPEED', icon: '⚡' },
+  jump:  { color: '#39ff88', name: 'JUMP', icon: '⤒' },
+  ghost: { color: '#b77bff', name: 'INVINCIBLE', icon: '🛡' },
+};
+// Icon textures drawn once (bolt / double arrow / shield) so they look the same on every PC
+const powerTex = {};
+for (const type of PW.TYPES) {
+  powerTex[type] = canvasTex(128, 128, (g, W) => {
+    const c = POWER_STYLE[type].color;
+    g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
+    g.lineWidth = 7; g.strokeStyle = c; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke();
+    g.fillStyle = c; g.strokeStyle = c; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+    if (type === 'speed') { g.moveTo(72, 18); g.lineTo(38, 70); g.lineTo(62, 70); g.lineTo(54, 110); g.lineTo(90, 54); g.lineTo(66, 54); g.closePath(); g.fill(); }
+    else if (type === 'jump') { g.lineWidth = 12; g.moveTo(36, 80); g.lineTo(64, 52); g.lineTo(92, 80); g.moveTo(36, 56); g.lineTo(64, 28); g.lineTo(92, 56); g.stroke(); g.fillRect(40, 96, 48, 8); }
+    else { g.moveTo(64, 22); g.lineTo(96, 34); g.lineTo(92, 72); g.quadraticCurveTo(84, 98, 64, 108); g.quadraticCurveTo(44, 98, 36, 72); g.lineTo(32, 34); g.closePath(); g.fill();
+           g.fillStyle = 'rgba(10,20,40,.6)'; g.beginPath(); g.arc(64, 62, 14, 0, 7); g.fill(); }
+  });
+}
+const spot3d = PW.SPOTS.map(([x, z]) => {
+  const grp = new THREE.Group(); grp.position.set(x, 0, z);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(PW.RADIUS - 0.5, PW.RADIUS, 40), ringMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; grp.add(ring);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 9, 24, 1, true), beamMat);
+  beam.position.y = 4.5; grp.add(beam);
+  const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: powerTex.speed, depthWrite: false }));
+  icon.scale.set(3.2, 3.2, 1); icon.position.y = 2.6; grp.add(icon);
+  scene.add(grp);
+  return { grp, ring, ringMat, beamMat, icon };
+});
+let spots = Sim.createPowers();
+function showSpot(k) {
+  const s = spots[k], v = spot3d[k], col = new THREE.Color(POWER_STYLE[s.type].color);
+  v.ringMat.color.copy(col); v.beamMat.color.copy(col);
+  v.icon.material.map = powerTex[s.type]; v.icon.material.needsUpdate = true;
+  v.icon.visible = s.active; v.beamMat.opacity = s.active ? .16 : 0; v.ringMat.opacity = s.active ? .8 : .18;
+}
+function setSpots(list) {                       // from the server: [{type, active}]
+  spots = Sim.createPowers();
+  if (list) list.forEach((s, k) => { if (spots[k]) { spots[k].type = s.type; spots[k].active = s.active; } });
+  spots.forEach((_, k) => showSpot(k));
+}
+setSpots(null);
+function animateSpots(time) {
+  spot3d.forEach((v, k) => {
+    if (!spots[k].active) return;
+    v.icon.position.y = 2.6 + Math.sin(time * 2.4 + k) * 0.35;
+    v.ring.rotation.z = time * 0.8;
+  });
+}
+// Ghost bubble shown around invincible riders
+const ghostGeo = new THREE.SphereGeometry(2.3, 24, 16);
+function ghostBubble() {
+  const m = new THREE.Mesh(ghostGeo, new THREE.MeshBasicMaterial({ color: POWER_STYLE.ghost.color, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.y = 1; m.visible = false; return m;
+}
+function gotPower(b, k) {                        // b picked up the power at spot k
+  spots[k].active = false; spots[k].timer = PW.RESPAWN; showSpot(k);
+  if (b === player) beep(1040, .18);
+}
+function firePower() {                            // E key: use the power you're holding
+  if (state !== 'play' || !player || !player.alive || !player.pw) return;
+  const type = Sim.usePower(player);
+  if (!type) return;
+  if (ONLINE) send({ t: 'use' });
+  beep(type === 'jump' ? 660 : 1320, .22);
+}
 function updateParticles(dt) {
   for (let i = 0; i < PMAX; i++) {
     if (pLife[i] <= 0) continue;
@@ -370,6 +450,7 @@ function beginCountdown(ms) {
 // ---------------- practice rounds (local AI)
 function startRound() {
   Sim.startRound(world);
+  setSpots(null);
   resetVisualsForRound();
   camTarget = state === 'demo' ? bikes[1] : player;
   if (state === 'demo') return;
@@ -441,6 +522,7 @@ function keyInput() {
 }
 function crash(b, x, z) {
   b.alive = false;
+  b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = 0;      // powers are lost when you crash
   b.model.root.visible = false;
   burst(x, z, b.color);
   const d = Math.hypot(camTarget.x - x, camTarget.z - z);
@@ -453,10 +535,14 @@ function tickPractice() {
   for (const b of bikes) {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
     const hit = Sim.step(world, b, input);
-    if (hit) crash(b, hit.x, hit.z);
+    if (hit) { crash(b, hit.x, hit.z); continue; }
+    const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
+    if (k >= 0) { gotPower(b, k); if (b !== player || demo) Sim.usePower(b); }
   }
+  for (const k of Sim.powerTick(spots, TICK)) showSpot(k);
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
+    if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
     if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) { crash(a, a.x, a.z); crash(c, c.x, c.z); }
   }
   roundTime += TICK;
@@ -471,8 +557,8 @@ function tickOnline() {
   Sim.advance(world, TICK);
   const hit = Sim.step(world, me, keyInput());
   if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
-  else if (wasAlive) {
-    for (const o of bikes) if (o !== me && o.alive && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+  else if (wasAlive && !Sim.passing(me)) {
+    for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
       crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
@@ -573,6 +659,7 @@ function onNet(m) {
       WIN = m.win || WIN; round = m.round; setScores(m.scores); IS_HOST = !!m.host;
       MODE = m.mode || 'rounds'; TEAMS = !!m.teams; setTeamData(m);
       if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
+      setSpots(m.spots);
       setHud(true);
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); }
       else {                                    // joined in the middle of a round: ride from the next one
@@ -587,6 +674,7 @@ function onNet(m) {
       if (MODE === 'timer') matchEnd = performance.now() + m.in + (m.dur || 0);
       respawnAt = 0; $('respawn').classList.add('hidden');
       Sim.startRound(world);
+      setSpots(m.spots);
       resetVisualsForRound();
       const t = performance.now();
       for (const b of bikes) b.net.push({ t, x: b.x, z: b.z, h: b.h, s: b.speed, st: 0, bo: 0 });
@@ -638,6 +726,23 @@ function onNet(m) {
       renderBoard(true);
       break;
     }
+    case 'power': {                              // someone grabbed a power (the server decided who was first)
+      if (m.r !== round) break;
+      const b = bikes[m.i]; if (!b || !spots[m.k]) break;
+      spots[m.k].type = m.type; gotPower(b, m.k); b.pw = m.type;
+      break;
+    }
+    case 'spot': {                               // a spot came back with the next power in the cycle
+      if (m.r !== round || !spots[m.k]) break;
+      spots[m.k].active = true; spots[m.k].type = m.type; showSpot(m.k);
+      break;
+    }
+    case 'used': {                               // someone fired their power (yours already started when you pressed E)
+      if (m.r !== round) break;
+      const b = bikes[m.i]; if (!b || b === player) break;
+      b.pw = null; b.fx[m.type] = PW.DUR[m.type];
+      break;
+    }
     case 'roundover':
     case 'matchover': {
       setScores(m.scores); setTeamData(m);
@@ -672,7 +777,7 @@ function updateVisuals(dt, alpha, time) {
   for (const b of bikes) {
     let x, z, h;
     if (ONLINE && b !== player) {             // remote rider: smooth playback of network data
-      if (b.alive) sampleRemote(b, rt);
+      if (b.alive) { sampleRemote(b, rt); Sim.fxTick(b, dt); }
       x = b.x; z = b.z; h = b.h;
     } else {
       x = b.px0 + (b.x - b.px0) * alpha; z = b.pz0 + (b.z - b.pz0) * alpha; h = lerpAngle(b.h0, b.h, alpha);
@@ -680,8 +785,11 @@ function updateVisuals(dt, alpha, time) {
     b.rx = x; b.rz = z; b.rh = h;
     if (b.alive) {
       const m = b.model;
-      m.root.position.set(x, 0, z);
+      m.root.position.set(x, Sim.jumpY(b), z);
       m.root.rotation.y = h;
+      const ghost = b.fx.ghost > 0;
+      m.bubble.visible = ghost;
+      if (ghost) m.bubble.material.opacity = 0.16 + 0.1 * Math.sin(time * 12) + (b.fx.ghost < 1 ? 0.12 * Math.sin(time * 30) : 0);
       const leanTarget = b.steer * (0.25 + 0.35 * Math.min(1, b.speed / MAXS));
       b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
       m.lean.rotation.x = b.lean;
@@ -744,7 +852,7 @@ function updateCamera(dt) {
 // HUD
 // ======================================================================
 function setHud(on) {
-  for (const id of ['board', 'timer', 'help', 'speedo', 'mini', 'alive']) $(id).classList.toggle('hidden', !on);
+  for (const id of ['board', 'timer', 'help', 'speedo', 'mini', 'alive', 'pwr']) $(id).classList.toggle('hidden', !on);
   if (on) renderBoard(true);
 }
 let boardKey = '';
@@ -788,7 +896,25 @@ function updateHud() {
   const bo = Math.round(player.boost);
   if (bo !== lastBoost) { lastBoost = bo; boostEl.style.width = bo + '%'; }
   renderBoard(false);
+  updatePowerHud();
   if (++miniFrame % 3 === 0) drawMini();
+}
+// Power slot above the speedometer: what you hold (press E) or what's running (with a time bar)
+let pwrKey = '';
+function updatePowerHud() {
+  const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0);
+  const key = (p.pw || '') + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0);
+  if (key === pwrKey) return; pwrKey = key;
+  const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl');
+  if (act) {
+    const st = POWER_STYLE[act];
+    el.className = 'panel'; ic.textContent = st.icon; ic.style.background = st.color + '55';
+    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> <span class="bar"><i style="width:${Math.round(100 * f[act] / PW.DUR[act])}%;background:${st.color}"></i></span>`;
+  } else if (p.pw) {
+    const st = POWER_STYLE[p.pw];
+    el.className = 'panel'; ic.textContent = st.icon; ic.style.background = st.color + '55';
+    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> · PRESS <kbd>E</kbd>`;
+  } else { el.className = 'panel none'; ic.textContent = ''; ic.style.background = ''; lbl.textContent = 'NO POWER'; }
 }
 function drawMini() {
   const W = mini.width, c = W / 2, sc = (W / 2 - 14) / HALF;
@@ -807,6 +933,11 @@ function drawMini() {
     mctx.stroke();
   }
   mctx.globalAlpha = 1;
+  spots.forEach(s => {                           // power spots
+    if (!s.active) return;
+    mctx.fillStyle = POWER_STYLE[s.type].color;
+    mctx.save(); mctx.translate(c + s.x * sc, c + s.z * sc); mctx.rotate(Math.PI / 4); mctx.fillRect(-4, -4, 8, 8); mctx.restore();
+  });
   for (const b of bikes) {
     if (!b.alive) continue;
     mctx.fillStyle = b.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = b === player ? 2.5 : 1.5;
@@ -833,6 +964,7 @@ addEventListener('keydown', e => {
   held[e.code] = true;
   if (e.repeat) return;
   initAudio();
+  if (e.code === 'KeyE') { firePower(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(); return; }
   if (ONLINE) return;
   if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
@@ -912,6 +1044,7 @@ function frame(now) {
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   updateParticles(dt);
+  animateSpots(now / 1000);
   updateCamera(dt);
   MAP.update(dt, now / 1000, camera);
   renderer.render(scene, camera);
