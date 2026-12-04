@@ -45,3 +45,32 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 ```
 
 Add `-- bike:hornet cap:pirate` (etc.) to build only some items.
+
+## Accounts and Google sign-in
+
+Players can still play as guests. **SIGN IN** (top right of the lobby) lets them create an account with
+email + password or **Continue with Google**; their name, colour, bike, rider, cap, jacket and map are then
+saved to the account and come back on any device.
+
+- Server code: `server/auth.js` (API at `/api/*`), `server/db.js` (storage), `server/schema.sql` (tables).
+- Tables: `users`, `profiles`, `sessions`. The server creates them on start; nothing to run by hand.
+- Without `DATABASE_URL` (e.g. at home) accounts live in memory and vanish when the server stops.
+
+### Railway variables (game service)
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (reference to the Postgres service) |
+| `GOOGLE_CLIENT_ID` | the Client ID from Google Cloud (ends in `.apps.googleusercontent.com`) |
+
+### Google Cloud setup (once)
+
+1. https://console.cloud.google.com → create a project (e.g. "Neon Rush").
+2. **Google Auth Platform → Branding** (OAuth consent screen): app name, support email, audience **External**.
+3. **Clients → Create client → Web application**.
+4. **Authorized JavaScript origins**: `https://neon-game-production.up.railway.app`, `http://localhost:8080`, `http://localhost`.
+   No redirect URI is needed (the button uses a popup).
+5. Copy the **Client ID** into Railway's `GOOGLE_CLIENT_ID`. The client secret is not used.
+6. While the app is in *Testing*, only the test users you add can sign in; press **Publish app** to open it to everyone.
+
+Local test with Google: `$env:GOOGLE_CLIENT_ID="…"; npm start`

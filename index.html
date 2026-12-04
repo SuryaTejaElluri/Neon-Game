@@ -259,6 +259,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 <script src="js/bike.js"></script>
 <script src="js/lobby-bg.js"></script>
 <script src="js/inventory.js"></script>
+<script src="js/account.js"></script>
 <script>
 (() => {
 'use strict';
@@ -499,6 +500,15 @@ nameIn.addEventListener('change', () => {
   profile.name = nameIn.value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || profile.name;
   nameIn.value = profile.name; NR.saveProfile(profile); paintAvatar();
   send(hello());
+});
+// ---------------- Account: sign in with email or Google (js/account.js); the profile then follows the player
+NRAccount.init({
+  profile, mount: $('me'), toast,
+  onProfile() {
+    profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider);
+    nameIn.value = profile.name; paintAvatar(); showGearNames(); showBike();
+    send(hello());
+  },
 });
 function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket }; }
 

@@ -5,6 +5,7 @@
 //   PORT=9000 node server/server.js  -> another port
 //
 // - Serves the game files (index.html = lobby, game.html = race).
+// - Accounts API at /api/* (server/auth.js, tables in server/schema.sql).
 // - WebSocket at /ws for rooms: create, join by code, quick play.
 //   Only the host starts (and can end) a race. Rooms made with CREATE ROOM
 //   are people-only (no AI riders); Quick Play rooms fill empty seats with AI.
@@ -18,6 +19,7 @@ const crypto = require('crypto');
 
 const Sim = require('../js/sim.js');               // same physics the browsers run
 const Cat = require('../js/catalog.js');           // bikes + riders players can pick
+const handleApi = require('./auth.js');            // accounts: sign up / sign in / Google / saved profile
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = path.resolve(__dirname, '..');
@@ -32,6 +34,7 @@ const MIME = {
 };
 const server = http.createServer((req, res) => {
   let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (urlPath.startsWith('/api/')) return handleApi(req, res, urlPath);
   if (urlPath === '/') urlPath = '/index.html';
   const file = path.resolve(ROOT, '.' + urlPath);
   // only serve files inside the game folder, never the server code itself
