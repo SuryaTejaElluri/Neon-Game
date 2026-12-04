@@ -106,13 +106,17 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .inv-panel{position:absolute;left:20px;top:84px;bottom:20px;width:min(560px,44vw);display:flex;flex-direction:column;gap:12px;padding:18px;background:rgba(18,30,56,.84)}
 .inv-head{display:flex;align-items:center;gap:14px}
 .inv-head h2{font-size:24px;letter-spacing:.14em;font-weight:900}
-.inv-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.inv-tab{border:0;border-radius:10px;padding:9px 4px;font:800 13px "Segoe UI",sans-serif;letter-spacing:.08em;color:#fff;background:rgba(255,255,255,.12);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:background .15s}
+.inv-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.inv-tab{border:0;border-radius:10px;padding:9px 4px;font:800 12px "Segoe UI",sans-serif;letter-spacing:.08em;color:#fff;background:rgba(255,255,255,.12);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:background .15s}
 .inv-tab:hover{background:rgba(255,255,255,.2)}
 .inv-tab .ic{font-size:20px}
 .inv-tab.on{background:linear-gradient(#3aa0ff,#1f6fe0);box-shadow:0 4px 0 #154c9e}
 .inv-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:start;padding:3px}
 .inv-grid .pick{font-size:12px;padding:5px 5px 8px;min-width:0;overflow-wrap:anywhere}
+.pick .swatch{aspect-ratio:16/10;border-radius:6px;margin-bottom:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.pick .rar{position:absolute;left:8px;top:8px;padding:1px 5px;border-radius:4px;font-size:9px;letter-spacing:.06em;background:#5b6b88}
+.pick .rar.rare{background:#2f7be0}.pick .rar.epic{background:#9b3be0}.pick .rar.legendary{background:linear-gradient(90deg,#ff9a1f,#ff3bd4)}
+.pick.locked .swatch{filter:none}
 .pick .none{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;font-size:34px;opacity:.45}
 .inv-info{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.08);min-height:58px}
 .inv-info b{display:block;font-size:18px;letter-spacing:.06em}
@@ -291,6 +295,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 <script src="js/catalog.js"></script>
 <script src="js/bike.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/trails.js"></script>
 <script src="js/lobby-bg.js"></script>
 <script src="js/inventory.js"></script>
 <script src="js/account.js"></script>
@@ -308,7 +313,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const CAT = window.NRCatalog;
 const profile = NR.loadProfile();
 profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider);
-profile.cap = CAT.validCap(profile.cap); profile.jacket = CAT.validJacket(profile.jacket);
+profile.cap = CAT.validCap(profile.cap); profile.jacket = CAT.validJacket(profile.jacket); profile.trail = CAT.validTrail(profile.trail);
 function showGearNames() {
   const b = CAT.bike(profile.bike), r = CAT.rider(profile.rider);
   const extras = [profile.cap !== 'none' ? CAT.cap(profile.cap).name : '', profile.jacket !== 'none' ? CAT.jacket(profile.jacket).name : ''].filter(Boolean);
@@ -424,6 +429,39 @@ const poolTex = canvasTex(256, 256, g => {
 const pool = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
 pool.rotation.x = -Math.PI / 2; pool.position.y = 0.13; scene.add(pool);
 
+// ---- trail preview: your light trail curls back from the bike and around the stage (js/trails.js look)
+const trailPrev = (() => {
+  const N = 90, pos = new Float32Array(N * 6), dist = new Float32Array(N * 2), side = new Float32Array(N * 2), idx = [];
+  const H = 0.62, SCALE = 2.3;                       // stage is small: stretch distances so patterns read like on the track
+  let d = 0, px = 0, pz = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), ang = Math.PI + t * Math.PI * 1.75;        // starts behind the bike (local -x)
+    const r = 0.95 + 1.35 * Math.min(1, t / 0.35) ** 0.8;               // widens out to the stage edge
+    const x = Math.cos(ang) * r, z = -Math.sin(ang) * r;
+    if (i) d += Math.hypot(x - px, z - pz) * SCALE; px = x; pz = z;
+    pos.set([x, 0.125, z, x, 0.125 + H, z], i * 6);
+    // dist grows towards the bike (head), like a real trail
+    dist[i * 2] = dist[i * 2 + 1] = -d; side[i * 2 + 1] = 1;
+    if (i < N - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  for (let i = 0; i < N * 2; i++) dist[i] += d;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('dist', new THREE.BufferAttribute(dist, 1));
+  geo.setAttribute('side', new THREE.BufferAttribute(side, 1));
+  geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); mesh.frustumCulled = false; mesh.renderOrder = 2;
+  podium.add(mesh);
+  return { mesh, len: d };
+})();
+function showTrail() {
+  trailPrev.mesh.material.dispose();
+  trailPrev.mesh.material = NRTrails.material(THREE, profile.trail, profile.color);
+  // fade out the far end only (tail), keep the bike end bright
+  trailPrev.mesh.material.uniforms.tail.value = -6; trailPrev.mesh.material.uniforms.head.value = trailPrev.len + 2.5;
+}
+showTrail();
+
 // the player's bike + rider (model files load on demand; switching is instant once loaded)
 let bike = { root: new THREE.Group(), wheels: [] }, showToken = 0;
 podium.add(bike.root);
@@ -517,6 +555,7 @@ function loop(now) {
   px += (tpx - px) * (1 - Math.exp(-dt * 3)); py += (tpy - py) * (1 - Math.exp(-dt * 3));
   camera.position.set(camBase.x - px * 0.9, camBase.y + py * 0.35, camBase.z); camera.lookAt(camAim);
   BG.update(dt, now / 1000);
+  trailPrev.mesh.material.uniforms.time.value = now / 1000;
   renderer.render(scene, camera);
   frames++;
   if (now - fpsT > 1000) { $('fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' FPS'; frames = 0; fpsT = now; }
@@ -566,12 +605,12 @@ nameIn.addEventListener('change', () => {
 NRAccount.init({
   profile, mount: $('me'), toast,
   onProfile() {
-    profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider);
-    nameIn.value = profile.name; paintAvatar(); showGearNames(); showBike();
+    profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider); profile.trail = CAT.validTrail(profile.trail);
+    nameIn.value = profile.name; paintAvatar(); showGearNames(); showBike(); showTrail();
     send(hello());
   },
 });
-function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket }; }
+function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, trail: profile.trail }; }
 
 // ---------------- Inventory: full-screen picker for bike, rider, cap and jacket (js/inventory.js)
 inv = NRInventory.create({
@@ -579,7 +618,8 @@ inv = NRInventory.create({
   onPick(kind, id) {
     profile[kind] = id;
     NR.saveProfile(profile);
-    showGearNames(); showBike();
+    showGearNames();
+    if (kind === 'trail') showTrail(); else showBike();
     if (kind === 'rider') warmGear();
     send(hello());                                   // friends in your room see the change
   },

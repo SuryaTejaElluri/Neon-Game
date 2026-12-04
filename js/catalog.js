@@ -72,10 +72,39 @@
     { id: 'windbreaker', name: 'Windbreaker', desc: 'Colour-block windbreaker with a hood.' },
     { id: 'samurai', name: 'Samurai',   desc: 'Lacquered armour plates with gold cords.' },
   ];
+  // Light-trail looks (drawn by js/trails.js). Cosmetic only: every trail is the same wall in the game.
+  // locked: not given at sign-in; earned later (free spin / rewards). swatch: CSS used for the inventory tile.
+  const trails = [
+    { id: 'classic',    name: 'Classic Neon', rarity: 'common',    desc: 'The original glowing light wall.',
+      swatch: 'linear-gradient(180deg,#fff 0 8%,#22e3ff 14%,#0b6f9c 100%)' },
+    { id: 'pulse',      name: 'Pulse',        rarity: 'common',    desc: 'Energy pulses race along the wall towards you.',
+      swatch: 'repeating-linear-gradient(90deg,#0b3c66 0 22px,#3ad1ff 30px,#fff 33px,#0b3c66 34px)' },
+    { id: 'circuit',    name: 'Circuit',      rarity: 'rare',      desc: 'Glowing circuit-board traces flow through the wall.',
+      swatch: 'linear-gradient(90deg,transparent 46%,#7dffb0 46% 54%,transparent 54%) 0 0/22px 22px,linear-gradient(0deg,transparent 46%,#7dffb0 46% 54%,transparent 54%) 0 0/34px 22px,#073326' },
+    { id: 'frost',      name: 'Frost',        rarity: 'rare',      desc: 'See-through ice with twinkling glints and a frosty edge.',
+      swatch: 'radial-gradient(circle at 30% 30%,#fff 0 3px,transparent 4px),radial-gradient(circle at 70% 60%,#fff 0 2px,transparent 3px),linear-gradient(180deg,#f2fbff,#9fdcff 40%,#3a7fc0)' },
+    { id: 'rainbow',    name: 'Rainbow',      rarity: 'rare',      desc: 'Every colour flowing down the wall.',
+      swatch: 'linear-gradient(90deg,#ff3b3b,#ffb13b,#fff23b,#3bff6e,#3bd5ff,#6a5bff,#ff3bd4)' },
+    { id: 'speedlines', name: 'Speed Lines',  rarity: 'rare',      desc: 'Anime speed lines streaking past.',
+      swatch: 'repeating-linear-gradient(0deg,#fff 0 7px,#14162a 7px 9px,#fff 9px 15px,#14162a 15px 16px)' },
+    { id: 'blaze',      name: 'Blaze',        rarity: 'epic',      locked: true, desc: 'A wall of flickering flames that throws embers.',
+      swatch: 'radial-gradient(ellipse 30% 60% at 25% 100%,#fff3b0,transparent),radial-gradient(ellipse 30% 75% at 70% 100%,#ffd23b,transparent),linear-gradient(0deg,#ff6a00,#c4160a 60%,#3a0a05)' },
+    { id: 'lightning',  name: 'Lightning',    rarity: 'epic',      locked: true, desc: 'Crackling electric arcs with sudden flashes.',
+      swatch: 'linear-gradient(115deg,transparent 40%,#fff 44%,#9fe4ff 46%,transparent 50%),linear-gradient(65deg,transparent 52%,#cfefff 55%,transparent 58%),#0b1a44' },
+    { id: 'glitch',     name: 'Glitch',       rarity: 'epic',      locked: true, desc: 'Broken pixels, scanlines and colour tears.',
+      swatch: 'linear-gradient(90deg,#ff2bd6 0 20%,transparent 20% 55%,#19fff0 55% 70%,transparent 70%) 0 0/100% 9px,repeating-linear-gradient(0deg,#111 0 2px,#2a2a3a 2px 4px)' },
+    { id: 'galaxy',     name: 'Galaxy',       rarity: 'legendary', locked: true, desc: 'A slice of deep space full of stars and nebula.',
+      swatch: 'radial-gradient(circle at 20% 30%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 75% 65%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 55% 25%,#fff 0 1px,transparent 1.5px),radial-gradient(ellipse at 60% 60%,#7b2bd6,transparent 60%),radial-gradient(ellipse at 30% 40%,#2b5bff,transparent 55%),#090416' },
+    { id: 'sakura',     name: 'Sakura',       rarity: 'legendary', locked: true, desc: 'Soft pink ribbon shedding cherry petals.',
+      swatch: 'radial-gradient(ellipse 7px 4px at 30% 40%,#ff6fa8 98%,transparent),radial-gradient(ellipse 6px 3px at 70% 65%,#ff8fc0 98%,transparent),linear-gradient(0deg,#ffb3d1,#ffe9f2)' },
+  ];
   const has = (list, id) => list.some(x => x.id === id);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;
   return {
-    bikes, riders, maps, caps, jackets,
+    bikes, riders, maps, caps, jackets, trails,
+    trail: id => trails.find(t => t.id === id) || trails[0],
+    validTrail: id => (has(trails, id) ? id : 'classic'),
+    randomTrail: () => pick(trails),
     cap: id => caps.find(c => c.id === id) || caps[0],
     jacket: id => jackets.find(j => j.id === id) || jackets[0],
     validCap: id => (has(caps, id) ? id : 'none'),

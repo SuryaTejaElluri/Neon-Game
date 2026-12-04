@@ -24,6 +24,7 @@
     def('rider', 'kai');
     def('cap', 'none');
     def('jacket', 'none');
+    def('trail', 'classic');
     if (changed) NR.saveProfile(p);
     return p;
   };

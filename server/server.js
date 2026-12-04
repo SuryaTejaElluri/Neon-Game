@@ -124,7 +124,7 @@ function roomView(room) {
   return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
            teamMax: TEAM_MAX, mode: room.mode || 'rounds', rounds: room.rounds || 5, minutes: room.minutes || 5,
            map: room.map || 'stadium',
-           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team || null, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, away: !!p.away })) };
+           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team || null, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, away: !!p.away })) };
 }
 const teamCount = (room, t) => room.players.filter(p => p.team === t).length;
 function newCustomRoom(client, msg) {
@@ -139,13 +139,13 @@ function addToRoom(client, room, preferColor) {
   const existing = room.players.find(p => p.id === client.uid);
   if (existing) {                                   // coming back from a race
     existing.away = false; existing.name = client.name;
-    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket;
+    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket; existing.trail = client.trail;
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
     const used = new Set(room.players.map(p => p.color));
     const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c));
     const team = room.custom ? (teamCount(room, 'A') <= teamCount(room, 'B') ? 'A' : 'B') : null;   // join the smaller team
-    room.players.push({ id: client.uid, name: client.name, color, team, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, away: false });
+    room.players.push({ id: client.uid, name: client.name, color, team, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, trail: client.trail, away: false });
   }
   client.room = room.code;
   sendRoom(room);
@@ -181,7 +181,7 @@ setInterval(() => {
 }, 60 * 1000);
 
 function onConnect(socket, req) {
-  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', userId: null };
+  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', trail: 'classic', userId: null };
   clients.set(client.id, client);
   // signed-in players: the browser's session cookie comes with the WebSocket request -> their account id
   handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } }).catch(() => {});
@@ -207,10 +207,11 @@ function handle(client, msg) {
       if (msg.rider !== undefined) client.rider = Cat.validRider(msg.rider);
       if (msg.cap !== undefined) client.cap = Cat.validCap(msg.cap);
       if (msg.jacket !== undefined) client.jacket = Cat.validJacket(msg.jacket);
+      if (msg.trail !== undefined) client.trail = Cat.validTrail(msg.trail);
       wsSend(client.socket, { t: 'welcome', id: client.uid });
       if (client.room) {                              // name changed while in a room
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
-        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; sendRoom(room); }
+        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; p.trail = client.trail; sendRoom(room); }
       }
       break;
     case 'create': {
@@ -399,14 +400,14 @@ function startRace(room, fillAI) {
   const teams = !!room.custom;
   const used = { A: 0, B: 0 };
   const roster = room.players.map(p => ({
-    id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, kind: 'human', userId: accountOf(p.id),
+    id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, kind: 'human', userId: accountOf(p.id),
     team: teams ? p.team : null, color: teams ? TEAM_COLORS[p.team][used[p.team]++ % 3] : p.color,
   }));
   if (fillAI) {
     const usedC = new Set(roster.map(r => r.color));
     const free = PALETTE.filter(c => !usedC.has(c));
     let n = 0;
-    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), kind: 'ai', team: null });
+    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), trail: Cat.randomTrail(), kind: 'ai', team: null });
   }
   const world = Sim.createWorld(Sim.arenaHalf(roster.length));   // bigger arena for more riders
   roster.forEach((r, i) => world.bikes.push(Sim.newBike(i, r)));

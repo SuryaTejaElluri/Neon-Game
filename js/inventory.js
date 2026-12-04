@@ -3,7 +3,7 @@
 // player's 3D biker on the right (the lobby page moves its camera).
 //   const inv = NRInventory.create({ el, catalog, profile, esc, onPick, onTab, onClose })
 //   inv.open() / inv.close() / inv.isOpen()
-//   onPick(kind, id)  – player picked an item (kind: bike | rider | cap | jacket)
+//   onPick(kind, id)  – player picked an item (kind: bike | rider | cap | jacket | trail)
 //   onTab(kind)       – a tab was shown (the page frames the camera for it)
 // To add a slot: add a tab here, a list in js/catalog.js and models in blender/build_models.py.
 // =====================================================================
@@ -14,6 +14,7 @@
     { kind: 'rider',  label: 'RIDER',  ic: '🧑‍🚀', list: C => C.riders },
     { kind: 'cap',    label: 'CAP',    ic: '🧢', list: C => C.caps },
     { kind: 'jacket', label: 'JACKET', ic: '🧥', list: C => C.jackets },
+    { kind: 'trail',  label: 'TRAIL',  ic: '✨', list: C => C.trails },
   ];
   window.NRInventory = {
     create(opt) {
@@ -37,13 +38,15 @@
         const t = TABS.find(t => t.kind === tab), cur = profile[tab];
         $('.inv-grid').innerHTML = t.list(C).map(it => `
           <div class="pick${it.id === cur ? ' on' : ''}${owns(tab, it.id) ? '' : ' locked'}" data-id="${it.id}" title="${esc(it.desc)}">${owns(tab, it.id) ? '' : '<span class="lock">🔒</span>'}
-            ${it.id === 'none' ? '<div class="none">✕</div>' : `<img src="models/thumbs/${tab}-${it.id}.png" alt="" loading="lazy">`}
+            ${it.id === 'none' ? '<div class="none">✕</div>'
+              : it.swatch ? `<div class="swatch" style="background:${it.swatch}"></div><span class="rar ${it.rarity}">${it.rarity.toUpperCase()}</span>`
+              : `<img src="models/thumbs/${tab}-${it.id}.png" alt="" loading="lazy">`}
             ${esc(it.name.toUpperCase())}</div>`).join('');
         const it = itemOf(tab, cur);
         $('.inv-info b').textContent = it.name;
-        $('.inv-info span').textContent = it.desc;
+        $('.inv-info span').textContent = it.desc + (it.locked && !owns(tab, it.id) ? ' (Locked: win it from rewards.)' : '');
         $('.inv-line').textContent = [C.bike(profile.bike).name, C.rider(profile.rider).name,
-          profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.jacket !== 'none' ? C.jacket(profile.jacket).name : ''].filter(Boolean).join(' · ');
+          profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.jacket !== 'none' ? C.jacket(profile.jacket).name : '', C.trail(profile.trail).name + ' trail'].filter(Boolean).join(' · ');
       }
       function show(kind) { tab = kind; render(); opt.onTab && opt.onTab(kind); }
 

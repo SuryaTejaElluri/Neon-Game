@@ -105,7 +105,7 @@
       const close = () => box.classList.remove('open');
 
       // ---- state
-      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, map: profile.map });
+      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, trail: profile.trail, map: profile.map });
       // ---- inventory + level
       let owned = null;
       function setStats(st) {
@@ -140,7 +140,7 @@
       function signedIn(data, quiet) {
         user = data.user;
         setInventory(data.inventory); setStats(data.stats);
-        for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'jacket', 'map']) if (data.profile && data.profile[k]) profile[k] = data.profile[k];
+        for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'jacket', 'trail', 'map']) if (data.profile && data.profile[k]) profile[k] = data.profile[k];
         save.call(NR, profile);
         btn.textContent = 'ACCOUNT'; btn.classList.add('in'); btn.title = user.email;
         menu.querySelector('.who').textContent = 'Signed in as ' + user.email;

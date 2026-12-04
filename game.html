@@ -32,6 +32,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 .sub{font-size:16px;font-weight:600;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.4)}
 .btn{background:linear-gradient(#3aa0ff,#1f6fe0);border:0;color:#fff;padding:14px 34px;font-size:20px;font-weight:800;letter-spacing:.06em;cursor:pointer;border-radius:12px;min-width:280px;box-shadow:0 5px 0 #154c9e,0 10px 20px rgba(0,0,0,.25);font-family:inherit}
 .btn:hover{filter:brightness(1.1)}
+.btn.red{background:linear-gradient(#ff5a5a,#d62f3f);box-shadow:0 5px 0 #8f1d2a,0 10px 20px rgba(0,0,0,.25)}
 .btn.alt{background:linear-gradient(#5b6b88,#3f4b63);box-shadow:0 5px 0 #2a3246,0 10px 20px rgba(0,0,0,.25)}
 #count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:170px;font-weight:900;text-shadow:0 6px 0 #1b4fa0,0 10px 30px rgba(0,0,0,.35);pointer-events:none}
 #fps{position:fixed;right:16px;top:16px;padding:6px 12px;font:600 13px "Segoe UI",sans-serif}
@@ -70,6 +71,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <script src="js/catalog.js"></script>
 <script src="js/bike.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/trails.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/maps.js"></script>
 <script>
@@ -113,10 +115,10 @@ const INTERP_DELAY = 100;            // ms: remote riders are shown this far in 
 const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
 function practiceRoster() {
   const C = window.NRCatalog;
-  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket), kind: 'you' }];
+  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket), trail: C.validTrail(PROFILE.trail), kind: 'you' }];
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
-  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket(), kind: 'ai' });
+  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket(), trail: C.randomTrail(), kind: 'ai' });
   return list;
 }
 
@@ -179,23 +181,7 @@ function makeBikeModel(pair, hex) {
 // ======================================================================
 // Light ribbons (one growing mesh per bike, only new vertices are uploaded)
 // ======================================================================
-const ribbonVS = `
-  attribute float dist; attribute float side; varying float vD; varying float vY;
-  void main(){ vD = dist; vY = side;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const ribbonFS = `
-  uniform vec3 color; uniform float tail; uniform float head; uniform float time;
-  varying float vD; varying float vY;
-  void main(){
-    float edge = smoothstep(0.82, 1.0, vY);
-    float base = smoothstep(0.12, 0.0, vY);
-    float flow = 0.9 + 0.1 * sin(vD * 0.7 - time * 18.0);
-    float a = (0.42 + 0.3 * vY + edge * 0.5 + base * 0.3) * flow;
-    a *= smoothstep(tail, tail + 10.0, vD) * (1.0 - smoothstep(head - 2.5, head, vD));
-    vec3 c = mix(color, vec3(1.0), edge * 0.65);
-    gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
-    #include <colorspace_fragment>
-  }`;
+// the look of each trail (classic, pulse, blaze ...) comes from js/trails.js
 const sharedIndex = (() => {
   const idx = new Uint32Array((CAP - 1) * 6);
   for (let i = 0; i < CAP - 1; i++) {
@@ -211,7 +197,7 @@ const sharedSide = (() => {                  // 0 on the bottom edge of the ligh
 })();
 
 class Ribbon {
-  constructor(hex) {
+  constructor(hex, trail) {
     this.pos = new Float32Array(CAP * 6);
     this.dist = new Float32Array(CAP * 2);
     this.geo = new THREE.BufferGeometry();
@@ -221,11 +207,7 @@ class Ribbon {
     this.geo.setAttribute('dist', this.distAttr);
     this.geo.setAttribute('side', sharedSide);
     this.geo.setIndex(sharedIndex);
-    this.mat = new THREE.ShaderMaterial({
-      uniforms: { color: { value: new THREE.Color(hex) }, tail: { value: 0 }, head: { value: 0 }, time: { value: 0 } },
-      vertexShader: ribbonVS, fragmentShader: ribbonFS,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    });
+    this.mat = NRTrails.material(THREE, trail, hex);
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
@@ -271,9 +253,9 @@ class Ribbon {
 // ======================================================================
 // Particles
 // ======================================================================
-const PMAX = 1200;
+const PMAX = 2000;
 const pPos = new Float32Array(PMAX * 3).fill(-999), pCol = new Float32Array(PMAX * 3);
-const pBase = new Float32Array(PMAX * 3), pVel = new Float32Array(PMAX * 3), pLife = new Float32Array(PMAX);
+const pBase = new Float32Array(PMAX * 3), pVel = new Float32Array(PMAX * 3), pLife = new Float32Array(PMAX), pGrav = new Float32Array(PMAX).fill(16);
 let pIdx = 0;
 const pGeo = new THREE.BufferGeometry();
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -289,7 +271,20 @@ function burst(x, z, hex, y = 0) {
     pVel[k] = Math.cos(a) * sp * (1 - up * .5); pVel[k + 1] = up * 14; pVel[k + 2] = Math.sin(a) * sp * (1 - up * .5);
     const w = Math.random() < .3;
     pBase[k] = w ? 1 : c.r; pBase[k + 1] = w ? 1 : c.g; pBase[k + 2] = w ? 1 : c.b;
-    pLife[i] = rand(.7, 1.4);
+    pLife[i] = rand(.7, 1.4); pGrav[i] = 16;
+  }
+}
+// particles a trail look sheds from the bike's tail (embers, petals, sparks ...; js/trails.js fx)
+function trailParticles(b, x, z, y, dt) {
+  const f = b.trailFx; if (!f) return;
+  b.fxAcc += f.rate * dt;
+  while (b.fxAcc >= 1) {
+    b.fxAcc--;
+    const i = pIdx++ % PMAX, k = i * 3, a = rand(0, 6.28), sp = rand(0, f.spread);
+    pPos[k] = x + rand(-.3, .3); pPos[k + 1] = y + rand(0.2, TRAIL_H); pPos[k + 2] = z + rand(-.3, .3);
+    pVel[k] = Math.cos(a) * sp; pVel[k + 1] = rand(f.up[0], f.up[1]); pVel[k + 2] = Math.sin(a) * sp;
+    pBase[k] = f.col[0]; pBase[k + 1] = f.col[1]; pBase[k + 2] = f.col[2];
+    pLife[i] = rand(f.life[0], f.life[1]); pGrav[i] = f.grav;
   }
 }
 // ======================================================================
@@ -369,7 +364,7 @@ function updateParticles(dt) {
   for (let i = 0; i < PMAX; i++) {
     if (pLife[i] <= 0) continue;
     const k = i * 3;
-    pLife[i] -= dt; pVel[k + 1] -= 16 * dt;
+    pLife[i] -= dt; pVel[k + 1] -= pGrav[i] * dt;
     pPos[k] += pVel[k] * dt; pPos[k + 1] += pVel[k + 1] * dt; pPos[k + 2] += pVel[k + 2] * dt;
     if (pPos[k + 1] < 0.05) { pPos[k + 1] = 0.05; pVel[k + 1] *= -0.35; pVel[k] *= .7; pVel[k + 2] *= .7; }
     const l = Math.max(0, Math.min(1, pLife[i]));
@@ -564,7 +559,7 @@ async function buildBikes(roster, youIdx) {
   roster.forEach((r, i) => {
     const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id, team: r.team });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color);
+    b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = LOW ? null : NRTrails.fx[r.trail]; b.fxAcc = 0;
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
     bikes.push(b);
   });
@@ -633,13 +628,21 @@ function showResult(w, over) {
     overlay(`<h2 style="color:${w ? w.color : '#fff'}">${w ? who + ' THE ROUND' + (w === player ? '!' : '') : 'DRAW'}</h2>`, true);
   }
 }
+function onlineMenu() {
+  overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div><button class="btn" data-act="resume">RESUME</button>`
+    + (IS_HOST ? `<button class="btn alt" data-act="stop">END RACE FOR EVERYONE</button>` : '')
+    + `<button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+}
+// in-game confirm (no browser pop-up): the host must press a second, red button to end the race
+function confirmStop() {
+  overlay(`<h2>END RACE?</h2><div class="sub">This ends the race for everyone and sends all riders back to the room.</div>`
+    + `<button class="btn red" data-act="stop-yes">YES, END RACE</button><button class="btn alt" data-act="stop-no">CANCEL</button>`);
+}
 function pause() {
   if (ONLINE) {                       // the race keeps going for everyone else: just open the menu
     if (menuOpen || state === 'matchover' || state === 'connecting') return;
     menuOpen = true; releaseMouse();
-    overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div><button class="btn" data-act="resume">RESUME</button>`
-      + (IS_HOST ? `<button class="btn alt" data-act="stop">END RACE FOR EVERYONE</button>` : '')
-      + `<button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+    onlineMenu();
     return;
   }
   if (state !== 'play' && state !== 'countdown') return;
@@ -747,7 +750,7 @@ function connect() {
   overlay(`<h2>CONNECTING…</h2><div class="sub">Room ${esc(ROOM)}</div>`);
   try { sock = new WebSocket(url); } catch (e) { return netFail('Could not reach the game server.'); }
   sock.onopen = () => {
-    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket });
+    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket, trail: PROFILE.trail });
     send({ t: 'race', code: ROOM });
   };
   sock.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
@@ -959,6 +962,7 @@ function updateVisuals(dt, alpha, time) {
     const lx = b.alive ? x - fx * 1.3 : b.px[b.n - 1], lz = b.alive ? z - fz * 1.3 : b.pz[b.n - 1];
     const ld = b.odo + (b.alive ? Math.hypot(lx - b.px[b.n - 1], lz - b.pz[b.n - 1]) : 0);
     const last = b.n - 1;
+    if (b.alive) trailParticles(b, lx, lz, b.gy + b.jy, dt);
     b.ribbon.update(b, lx, lz, ld, b.alive ? b.gy : b.py[last] || 0, b.alive ? b.jy : b.pj[last] || 0, time);
   }
 }
@@ -1120,7 +1124,9 @@ ov.addEventListener('click', e => {
   if (a.dataset.act === 'play') newMatch();
   else if (a.dataset.act === 'menu') goToLobby();
   else if (a.dataset.act === 'resume') resume();
-  else if (a.dataset.act === 'stop') { if (confirm('End the race for everyone and go back to the room?')) send({ t: 'stop' }); }
+  else if (a.dataset.act === 'stop') confirmStop();
+  else if (a.dataset.act === 'stop-yes') send({ t: 'stop' });
+  else if (a.dataset.act === 'stop-no') onlineMenu();
 });
 
 // ======================================================================
