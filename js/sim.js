@@ -13,8 +13,8 @@
   const C = {
     HALF: 125,            // arena half-size (m) for 2-3 riders; see arenaHalf() for bigger races
     TICK: 1 / 60,         // fixed simulation step (s)
-    CRUISE: 17, MAXS: 30, BOOSTS: 44, MINS: 9,   // speeds (m/s)
-    ACC: 11, DEC: 7,
+    CRUISE: 44, MAXS: 52, BOOSTS: 52, MINS: 24,  // speeds (m/s): cruise is the old boost speed; there is no boost any more
+    ACC: 16, DEC: 10,
     PT_SPACING: 0.8,      // metres between trail points
     TRAIL_LIFE: 5,        // seconds a light wall stays before it disappears
     TRAIL_MAXPTS: 750,    // safety cap (points)
@@ -33,7 +33,7 @@
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
     DUR: { speed: 4, jump: 1.1, ghost: 4 },
-    SUPER: 54, JUMP_H: 4.2,
+    SUPER: 64, JUMP_H: 4.2,
   };
   // Ramps: a pair of wedges facing each other across a gap. Riding UP a wedge launches the bike
   // over the gap (a jump: trails can't stop it); riding down / across one does nothing.
@@ -47,25 +47,36 @@
   //   block: { x, z, a (angle), hl (half length), hw (half width), h (height), kind }
   //   ramp : { x, z, a (axis angle) }  -> two wedges at +-RAMP.OFF along the axis
   function layout(H) {
-    const blocks = [], ramps = [];
-    const rot = (x, z, a) => [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)];
-    for (let k = 0; k < 4; k++) {
-      const d = Math.PI / 4 + k * Math.PI / 2;
-      // inner pillars around the middle power spot
-      let [x, z] = rot(H * 0.25, 0, d); blocks.push({ x, z, a: d, hl: 2.2, hw: 2.2, h: 7, kind: 'pillar' });
-      // long low walls on the diagonals, across the riding lanes (tangential)
-      [x, z] = rot(H * 0.74, 0, d); blocks.push({ x, z, a: d + Math.PI / 2, hl: H * 0.085, hw: 1.3, h: 2.6, kind: 'wall' });
-    }
-    // jump ramps: left/right of the middle (axis east-west) and far north/south (axis north-south)
-    for (const sx of [-1, 1]) ramps.push({ x: sx * H * 0.27, z: 0, a: 0 });
+    const blocks = [], ramps = [];                   // blocks: none any more (the solid code stays for later use)
+    // jump ramps far north/south (axis north-south); two more in bigger arenas
     for (const sz of [-1, 1]) ramps.push({ x: 0, z: sz * H * 0.74, a: Math.PI / 2 });
-    if (H >= 145) {                                  // bigger arenas: more cover and two more ramps
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        blocks.push({ x: sx * H * 0.2, z: sz * H * 0.62, a: 0, hl: 2, hw: 2, h: 6, kind: 'pillar' });
-      }
-      for (const sx of [-1, 1]) ramps.push({ x: sx * H * 0.84, z: sx * H * 0.36, a: Math.PI / 2 });
-    }
-    return { blocks, ramps };
+    if (H >= 145) for (const sx of [-1, 1]) ramps.push({ x: sx * H * 0.84, z: sx * H * 0.36, a: Math.PI / 2 });
+    return { blocks, ramps, bridge: BRIDGE };
+  }
+  // ---------------------------------------------------------------- the arch bridge in the middle
+  // Runs east-west across the centre. Ride up either end (heading towards the middle) and over the top,
+  // or ride north-south straight through the half-circle tunnel underneath. Its solid sides crash you.
+  //   L: half length, W: deck width, HOLE: tunnel radius, TOP: deck height over the tunnel
+  const BRIDGE = { L: 36, W: 12, HOLE: 7.5, TOP: 9.5, FLAT: 10 };
+  const inBridge = (x, z, m = 0) => Math.abs(x) < BRIDGE.L + m && Math.abs(z) < BRIDGE.W / 2 + m;
+  // deck height at x (smooth climb from each end, flat-ish crown over the tunnel)
+  function deckY(x) {
+    const ax = Math.abs(x), B = BRIDGE;
+    if (ax >= B.L) return 0;
+    if (ax <= B.FLAT) return B.TOP + 0.6 * (1 - (ax / B.FLAT) ** 2);
+    const t = (B.L - ax) / (B.L - B.FLAT);
+    return B.TOP * t * t * (3 - 2 * t);
+  }
+  // height a bike is drawn at: its own deck state if known, else a guess from where it is and where it points
+  function bikeDeckY(b, x, z, h) {
+    if (b.onBridge !== undefined && b.local) return b.onBridge ? deckY(x) : 0;
+    if (!inBridge(x, z)) return 0;
+    return Math.abs(x) >= BRIDGE.HOLE || Math.abs(Math.cos(h)) > 0.6 ? deckY(x) : 0;
+  }
+  // ground bike nose at (x,z) heading h: 'mount' (rides up an end), 'crash' (hits a side / tunnel wall) or null
+  function bridgeContact(x, z, h) {
+    if (!inBridge(x, z) || Math.abs(x) < BRIDGE.HOLE) return null;
+    return Math.cos(h) * -Math.sign(x) > 0.5 ? 'mount' : 'crash';
   }
   // point (x,z) inside a block (grown by m metres)?
   function inBlock(o, x, z, m) {
@@ -109,6 +120,7 @@
 
   function addSeg(w, b, g) {         // segment from point g-1 to g
     const x1 = b.px[g - 1], z1 = b.pz[g - 1], x2 = b.px[g], z2 = b.pz[g];
+    if (inBridge(x1, z1, 0.5) || inBridge(x2, z2, 0.5)) return;   // on / under the bridge: trails don't block
     const ref = b.id * 1e7 + g;
     for (let cx = cl(w, Math.min(x1, x2)); cx <= cl(w, Math.max(x1, x2)); cx++)
       for (let cz = cl(w, Math.min(z1, z2)); cz <= cl(w, Math.max(z1, z2)); cz++) w.cells[cz * w.GN + cx].push(ref);
@@ -187,6 +199,20 @@
       }
       if (ok) best = Math.min(best, t0);
     }
+    {                                                 // the bridge's solid sides (the two halves beside the tunnel)
+      const B = BRIDGE, onIt = self && self.onBridge;
+      for (const sx of [-1, 1]) {
+        if (onIt || (Math.abs(dx) > 0.85 && dx * sx < 0 && Math.abs(oz) < B.W / 2 - 1)) continue;   // riding up this end: fine
+        const cx = sx * (B.L + B.HOLE) / 2, hl = (B.L - B.HOLE) / 2 + 1.2, hw = B.W / 2 + 1.2;
+        let t0 = 0, t1 = best, ok = true;
+        for (const [p, v, e] of [[ox - cx, dx, hl], [oz, dz, hw]]) {
+          if (Math.abs(v) < 1e-9) { if (Math.abs(p) > e) { ok = false; break; } continue; }
+          let a = (-e - p) / v, b2 = (e - p) / v; if (a > b2) [a, b2] = [b2, a];
+          t0 = Math.max(t0, a); t1 = Math.min(t1, b2); if (t0 > t1) { ok = false; break; }
+        }
+        if (ok) best = Math.min(best, t0);
+      }
+    }
     for (const o of w.bikes) {
       if (o === self || !o.alive) continue;
       const rx = o.x - ox, rz = o.z - oz, along = rx * dx + rz * dz;
@@ -204,7 +230,7 @@
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.px.length = b.pz.length = b.pd.length = b.pt.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.onBridge = false;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
   }
   // Team spawn: team A on the west side facing east, team B on the east side facing west.
@@ -217,7 +243,7 @@
     b.x = x; b.z = z; b.h = h; b.px0 = x; b.pz0 = z; b.h0 = h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.onBridge = false;
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
@@ -243,7 +269,7 @@
       const x = side ? side * (H * (0.35 + Math.random() * 0.4)) : (Math.random() - 0.5) * H * 1.2;
       const z = (Math.random() - 0.5) * H * 1.3;
       const h = side ? (side > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
-      if (hitBlock(w, x, z, 8)) continue;             // never inside / right next to a block
+      if (hitBlock(w, x, z, 8) || inBridge(x, z, 10)) continue;   // never inside / right next to a block or the bridge
       let near = 1e9;
       for (const o of w.bikes) if (o !== b && o.alive) near = Math.min(near, Math.hypot(o.x - x, o.z - z));
       const score = Math.min(60, ray(w, b, x, z, h, 60)) + Math.min(40, near) * 0.5;
@@ -270,7 +296,7 @@
 
   // ---------------------------------------------------------------- AI
   function aiThink(w, b, target) {
-    const look = 55;
+    const look = 90;
     const front = ray(w, b, b.x, b.z, b.h, look);
     const offs = [-1.25, -0.7, -0.32, -0.12, 0, 0.12, 0.32, 0.7, 1.25];
     let bestScore = -1e9, bestOff = 0;
@@ -278,7 +304,7 @@
       const d = ray(w, b, b.x, b.z, b.h + o, look);
       let score = d - Math.abs(o) * 5 + (Math.sign(o) === -Math.sign(b.aiSteer) ? 3 : 0) + Math.random() * b.chaos;
       const tx = b.x + Math.cos(b.h + o) * 20, tz = b.z - Math.sin(b.h + o) * 20;
-      score -= Math.max(0, Math.max(Math.abs(tx), Math.abs(tz)) - (w.HALF - 25)) * 0.8;
+      score -= Math.max(0, Math.max(Math.abs(tx), Math.abs(tz)) - (w.HALF - 40)) * 0.8;
       if (target && target.alive && target !== b && d > 25) {           // try to cut in front of the target
         const cx = target.x + Math.cos(target.h) * 18, cz = target.z - Math.sin(target.h) * 18;
         if (Math.hypot(cx - b.x, cz - b.z) < 70) {
@@ -290,18 +316,18 @@
       if (score > bestScore) { bestScore = score; bestOff = o; }
     }
     let steer = -Math.max(-1, Math.min(1, bestOff / 0.5));
-    if (front < 14) {
-      const l = ray(w, b, b.x, b.z, b.h + 0.9, 40), r = ray(w, b, b.x, b.z, b.h - 0.9, 40);
+    if (front < 26) {
+      const l = ray(w, b, b.x, b.z, b.h + 0.9, 60), r = ray(w, b, b.x, b.z, b.h - 0.9, 60);
       steer = l > r ? -1 : 1;
     }
     b.aiSteer = steer;
-    if (b.aiBoost) b.aiBoost = front > 30 && b.boost > 5;
-    else b.aiBoost = front > 52 && b.boost > 50 && Math.random() < .04;
+    b.aiBoost = false;
+    b.aiBrake = front < 34;                          // ease off when something is close
   }
   // Input for an AI bike this tick (thinks every 4 ticks)
   function aiInput(w, b, target) {
     if (--b.aiTimer <= 0) { aiThink(w, b, target); b.aiTimer = 4; }
-    return { steer: b.aiSteer, accel: true, brake: false, boost: b.aiBoost };
+    return { steer: b.aiSteer, accel: !b.aiBrake, brake: !!b.aiBrake, boost: false };
   }
 
   // ---------------------------------------------------------------- one physics step
@@ -314,13 +340,12 @@
     fxTick(b, T);
     const fast = b.fx.speed > 0;
     b.steer += (input.steer - b.steer) * Math.min(1, T * 9);
-    b.boosting = fast || (!!input.boost && b.boost > 0);
-    const target = fast ? PW.SUPER : b.boosting ? C.BOOSTS : input.brake ? C.MINS : input.accel ? C.MAXS : C.CRUISE;
-    const up = (b.boosting ? C.ACC * 2.2 : C.ACC) * T, down = (input.brake ? C.DEC * 2 : C.DEC) * T;
+    b.boosting = fast;                                  // no boost key any more: only the speed power
+    const target = fast ? PW.SUPER : input.brake ? C.MINS : input.accel ? C.MAXS : C.CRUISE;
+    const up = (fast ? C.ACC * 2.2 : C.ACC) * T, down = (input.brake ? C.DEC * 2 : C.DEC) * T;
     b.speed += Math.max(-down, Math.min(up, target - b.speed));
-    b.boost = b.boosting && !fast ? Math.max(0, b.boost - 32 * T) : Math.min(100, b.boost + 7 * T);
-    const k = Math.min(1, (b.speed - C.MINS) / (C.BOOSTS - C.MINS));
-    b.h -= b.steer * (2.5 - 1.15 * k) * T;            // tighter turns at low speed
+    const k = Math.max(0, Math.min(1, (b.speed - C.MINS) / (PW.SUPER - C.MINS)));
+    b.h -= b.steer * (2.8 - 1.0 * k) * T;             // tighter turns at low speed
 
     const fx = Math.cos(b.h), fz = -Math.sin(b.h);
     const ax = b.x + fx * C.NOSE, az = b.z + fz * C.NOSE;
@@ -328,6 +353,12 @@
     const bx = b.x + fx * C.NOSE, bz = b.z + fz * C.NOSE;
 
     if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1 || hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
+    if (b.onBridge) { if (!inBridge(b.x, b.z, 0.5)) b.onBridge = false; }      // rolled off an end (or the side)
+    else if (b.fx.jump <= 0) {
+      const c = bridgeContact(bx, bz, b.h);
+      if (c === 'mount') b.onBridge = true;
+      else if (c === 'crash') { b.alive = false; return { x: bx, z: bz, by: -1 }; }
+    }
     if (b.fx.jump <= 0 && onRampUp(w, b.x, b.z, b.h)) launch(b);
     const t = passing(b) ? -1 : sweep(w, b, ax, az, bx, bz);     // jumping / invincible: trails can't stop you
     if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by: w.hitBy }; }
@@ -340,11 +371,11 @@
   // ---------------------------------------------------------------- power-ups
   function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; }
   // true while a bike can't be stopped by trails or other bikes
-  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0; }
+  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || !!b.onBridge; }
   // height of a jumping bike (for drawing)
   function jumpY(b) { const d = b.jumpDur || PW.DUR.jump; return b.fx.jump > 0 ? (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * Math.max(0, 1 - b.fx.jump / d)) : 0; }
   // power spots down the middle, spaced with the arena size
-  function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }
+  function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the bridge tunnel
   function createPowers(half) { return powerSpots(half).map(([x, z], k) => ({ x, z, type: PW.TYPES[k % 3], active: true, timer: 0 })); }
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
@@ -363,6 +394,7 @@
     for (let k = 0; k < spots.length; k++) {
       const s = spots[k]; if (!s.active) continue;
       const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz;
+      if (inBridge(s.x, s.z) && Math.abs(dx) > Math.abs(dz)) continue;   // spot in the tunnel: riders on the deck pass over it
       const t = L > 0 ? Math.max(0, Math.min(1, ((s.x - x0) * dx + (s.z - z0) * dz) / L)) : 0;
       if (Math.hypot(x0 + dx * t - s.x, z0 + dz * t - s.z) < PW.RADIUS) {
         s.active = false; s.timer = PW.RESPAWN; b.pw = s.type; return k;
@@ -395,5 +427,5 @@
     return out;
   }
 
-  return { C, PW, RAMP, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, RAMP, BRIDGE, inBridge, deckY, bikeDeckY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

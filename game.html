@@ -55,8 +55,8 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <div id="board" class="panel hidden"></div>
 <div id="timer" class="panel hidden">00:00</div>
 <div id="alive" class="hidden"></div>
-<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>Space</kbd>Boost<br><kbd>E</kbd>Use power<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
-<div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost"><i></i></div></div>
+<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
+<div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost" style="display:none"><i></i></div></div>
 <canvas id="mini" width="190" height="190" class="hidden"></canvas>
 <div id="count" class="hidden"></div>
 <div id="ov"><h2>LOADING…</h2></div>
@@ -447,6 +447,43 @@ const world = Sim.createWorld(HALF);
 const bikes = world.bikes;            // sim bikes + render fields (model, ribbon, score…)
 buildCourse(world.layout);
 
+// ---------------- The arch bridge in the middle: ride over it east-west, or through the half-circle tunnel north-south.
+function buildBridge(B) {
+  const ramp = new Uint8Array([80, 160, 255]), grad = new THREE.DataTexture(ramp, 3, 1, THREE.RedFormat);
+  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+  // side profile (x along the bridge, y up): deck curve on top, half-circle tunnel cut out of the bottom
+  const shape = new THREE.Shape(), N = 48;
+  shape.moveTo(-B.L, 0);
+  for (let k = 0; k <= N; k++) { const x = -B.L + (2 * B.L) * k / N; shape.lineTo(x, Math.max(0.02, Sim.deckY(x))); }
+  shape.lineTo(B.L, 0); shape.lineTo(B.HOLE, 0);
+  for (let k = 1; k < 32; k++) { const a = Math.PI * k / 32; shape.lineTo(Math.cos(a) * B.HOLE, Math.sin(a) * B.HOLE); }
+  shape.lineTo(-B.HOLE, 0); shape.lineTo(-B.L, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: B.W, bevelEnabled: false, curveSegments: 1 });
+  geo.translate(0, 0, -B.W / 2);
+  // deck texture: dark road with a yellow centre line and chevrons pointing up from each end
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#20243f'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#ffcf33';
+  for (let x = 8; x < 512; x += 40) g.fillRect(x, 29, 22, 6);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
+  const uv = geo.attributes.uv, pos = geo.attributes.position;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, (pos.getX(k) + B.L) / 24, (pos.getZ(k) + B.W / 2) / B.W);
+  const side = new THREE.MeshToonMaterial({ color: 0xf4f1ff, gradientMap: grad });   // white arch faces
+  const deck = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, map: tex });
+  const mesh = new THREE.Mesh(geo, [side, deck]); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: 0x0b0d1a })));
+  // neon rails along both deck edges, and a glowing ring around the tunnel mouth on each face
+  const rail = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x22e3ff).multiplyScalar(1.4), toneMapped: false });
+  const ring = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3bd4).multiplyScalar(1.4), toneMapped: false });
+  const pts = []; for (let k = 0; k <= N; k++) { const x = -B.L + (2 * B.L) * k / N; pts.push(new THREE.Vector3(x, Sim.deckY(x) + 0.35, 0)); }
+  const railCurve = new THREE.CatmullRomCurve3(pts);
+  for (const z of [-B.W / 2 + 0.2, B.W / 2 - 0.2]) {
+    const r = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 96, 0.16, 6), rail); r.position.z = z; scene.add(r);
+  }
+  for (const z of [-B.W / 2 - 0.05, B.W / 2 + 0.05]) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(B.HOLE + 0.25, 0.22, 6, 48, Math.PI), ring); arc.position.z = z; scene.add(arc);
+  }
+}
+
 // ---------------- Course: solid blocks (crash like the wall) and jump ramps, same layout everywhere (js/sim.js)
 // Anime look: flat cel shading, black ink outlines, neon trims.
 function buildCourse(L) {
@@ -476,6 +513,7 @@ function buildCourse(L) {
     foot.position.y = -o.h / 2 + .25; m.add(foot);
     scene.add(m);
   });
+  buildBridge(Sim.BRIDGE);
   // ramps: two yellow wedges with black chevrons pointing up the slope, glowing lip at the top
   const R = Sim.RAMP;
   const slopeTex = tex(256, 256, (g, w, h) => {      // chevrons pointing up the slope (+u)
@@ -515,6 +553,7 @@ async function buildBikes(roster, youIdx) {
     bikes.push(b);
   });
   player = bikes[youIdx];
+  bikes.forEach(b => { b.local = !ONLINE || b === player; });     // bikes simulated here know if they're on the bridge
   camTarget = player;
 }
 function resetVisualsForRound() {
@@ -608,7 +647,7 @@ function keyInput() {
     steer: ((held.KeyD || held.ArrowRight) ? 1 : 0) - ((held.KeyA || held.ArrowLeft) ? 1 : 0),
     accel: !!(held.KeyW || held.ArrowUp),
     brake: !!(held.KeyS || held.ArrowDown),
-    boost: !!(held.Space || held.ShiftLeft || held.ShiftRight),
+    boost: false,                                   // no boost: the base speed is already the old boost speed
   };
 }
 function crash(b, x, z) {
@@ -634,6 +673,7 @@ function tickPractice() {
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
+    if (Sim.inBridge(a.x, a.z) || Sim.inBridge(c.x, c.z)) continue;   // one may be riding over the other
     if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) { crash(a, a.x, a.z); crash(c, c.x, c.z); }
   }
   roundTime += TICK;
@@ -649,7 +689,7 @@ function tickOnline() {
   const hit = Sim.step(world, me, keyInput());
   if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
-    for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+    for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && !Sim.inBridge(me.x, me.z) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
       crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
@@ -880,7 +920,7 @@ function updateVisuals(dt, alpha, time) {
     b.rx = x; b.rz = z; b.rh = h;
     if (b.alive) {
       const m = b.model;
-      m.root.position.set(x, Sim.jumpY(b), z);
+      m.root.position.set(x, Sim.bikeDeckY(b, x, z, h) + Sim.jumpY(b), z);
       m.root.rotation.y = h;
       const ghost = b.fx.ghost > 0;
       m.bubble.visible = ghost;
@@ -1019,6 +1059,10 @@ function drawMini() {
   mctx.strokeStyle = 'rgba(255,255,255,.35)'; mctx.lineWidth = 1.5;
   mctx.strokeRect(c - HALF * sc, c - HALF * sc, HALF * 2 * sc, HALF * 2 * sc);
   mctx.fillStyle = 'rgba(255,255,255,.55)';                 // blocks
+  { const B = Sim.BRIDGE;                                     // the bridge (tunnel gap in the middle)
+    mctx.fillStyle = 'rgba(255,255,255,.7)';
+    mctx.fillRect(c - B.L * sc, c - B.W / 2 * sc, (B.L - B.HOLE) * sc, B.W * sc);
+    mctx.fillRect(c + B.HOLE * sc, c - B.W / 2 * sc, (B.L - B.HOLE) * sc, B.W * sc); }
   for (const o of world.layout.blocks) {
     mctx.save(); mctx.translate(c + o.x * sc, c + o.z * sc); mctx.rotate(o.a);
     mctx.fillRect(-o.hl * sc - 1, -o.hw * sc - 1, o.hl * 2 * sc + 2, o.hw * 2 * sc + 2); mctx.restore();

@@ -594,6 +594,7 @@ function raceTick(room) {
         if (!a.alive || !c.alive) continue;
         if (race.roster[i].kind !== 'ai' && race.roster[j].kind !== 'ai') continue;   // humans judge themselves
         if (Sim.passing(a) || Sim.passing(c)) continue;                                // jumping / invincible
+        if (Sim.inBridge(a.x, a.z) || Sim.inBridge(c.x, c.z)) continue;               // one may be over the other
         if (Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
           if (race.roster[i].kind === 'ai') markDead(room, i, a.x, a.z);
           if (race.roster[j].kind === 'ai') markDead(room, j, c.x, c.z);
