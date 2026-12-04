@@ -372,7 +372,27 @@ function updateParticles(dt) {
 // ======================================================================
 // Audio
 // ======================================================================
-let actx = null, boomBuf = null, engine = null;
+let actx = null, boomBuf = null, engine = null, sfx = {};
+const SFX_EXTRA = [];               // add 'spawn' here once assets/sfx/spawn.mp3 is in place
+// Recorded sounds (assets/sfx): engine.mp3 loops as the bike engine (pitch follows speed),
+// spawn.mp3 plays when your bike spawns. Missing files just stay silent.
+function loadSfx(name) {
+  return fetch('assets/sfx/' + name + '.mp3').then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
+    .then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => (sfx[name] = buf)).catch(() => null);
+}
+function startEngineLoop() {
+  if (!actx || !sfx.engine || engine.src) return;
+  const src = actx.createBufferSource(), g = actx.createGain();
+  src.buffer = sfx.engine; src.loop = true; g.gain.value = 0;
+  src.connect(g).connect(actx.destination); src.start();
+  engine.src = src; engine.srcGain = g;
+  engine.gain.gain.cancelScheduledValues(0); engine.gain.gain.value = 0;     // recorded engine replaces the synth one
+}
+function playSfx(name, vol = 0.6) {
+  if (!actx || !sfx[name]) return;
+  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = sfx[name]; g.gain.value = vol;
+  s.connect(g).connect(actx.destination); s.start();
+}
 function initAudio() {
   if (actx) return;
   try {
@@ -387,6 +407,7 @@ function initAudio() {
     osc.connect(filt); osc2.connect(filt); filt.connect(gain).connect(actx.destination);
     osc.start(); osc2.start();
     engine = { osc, osc2, gain };
+    loadSfx('engine').then(startEngineLoop); for (const n of SFX_EXTRA) loadSfx(n);
   } catch (e) { actx = null; }
 }
 function boom(v) { if (!actx) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(actx.destination); s.start(); }
@@ -399,6 +420,11 @@ function beep(f, d) {
 function setEngine(speed, on) {
   if (!engine) return;
   const t = actx.currentTime;
+  if (engine.src) {                                   // recorded engine: faster playback = higher revs
+    engine.src.playbackRate.setTargetAtTime(0.7 + Math.min(1.2, speed / MAXS) * 0.6, t, .08);
+    engine.srcGain.gain.setTargetAtTime(on ? 0.32 : 0, t, .12);
+    return;
+  }
   engine.osc.frequency.setTargetAtTime(40 + speed * 3.2, t, .05);
   engine.osc2.frequency.setTargetAtTime(20 + speed * 1.6, t, .05);
   engine.gain.gain.setTargetAtTime(on ? .035 : 0, t, .1);
@@ -500,6 +526,7 @@ function resetVisualsForRound() {
   roundTime = 0; look.yaw = 0; look.pitch = 0;
 }
 function beginCountdown(ms) {
+  playSfx('spawn');
   hideOverlay(); menuOpen = false;
   state = 'countdown'; countdownEnd = performance.now() + ms; lastCount = 0;
   countEl.classList.remove('hidden');
@@ -785,7 +812,7 @@ function onNet(m) {
       b.model.root.visible = true; b.lean = 0; b.tuck = 0; b.ribbon.reset();
       b.rx = b.x; b.rz = b.z; b.rh = b.h;
       if (b === player) {
-        respawnAt = 0; $('respawn').classList.add('hidden');
+        respawnAt = 0; $('respawn').classList.add('hidden'); playSfx('spawn');
         lastSent = m.g + 1; camTarget = player; look.yaw = 0; look.pitch = 0;
       } else b.net.push({ t: performance.now() - INTERP_DELAY, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
       renderBoard(true);
