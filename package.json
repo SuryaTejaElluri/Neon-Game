@@ -1,0 +1,13 @@
+{
+  "name": "neon-rush",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D light-bike arena game with online multiplayer (Three.js + Node).",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

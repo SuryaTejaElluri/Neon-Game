@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lobby</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#7fb8ef;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas.gl{position:fixed;inset:0;display:block;cursor:grab}
+canvas.gl:active{cursor:grabbing}
+.panel{background:rgba(18,30,56,.74);border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.2)}
+/* top bar */
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 20px;pointer-events:none}
+#top>*{pointer-events:auto}
+#logo{font-size:30px;font-weight:900;letter-spacing:.08em;text-shadow:0 3px 0 #1b4fa0,0 6px 16px rgba(0,0,0,.3)}
+.spacer{flex:1}
+#net{padding:7px 12px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+#net i{width:9px;height:9px;border-radius:50%;background:#ff5a4f;display:inline-block}
+#net.on i{background:#39d36b}
+#me{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px}
+#me .av{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px}
+#me input{background:transparent;border:0;color:#fff;font:700 16px "Segoe UI",sans-serif;width:150px;outline:none;border-bottom:2px solid transparent;padding:2px 0}
+#me input:focus{border-bottom-color:#5fb2ff}
+#me .lv{font-size:11px;font-weight:800;background:#ffd60a;color:#3a2a00;border-radius:6px;padding:2px 7px}
+/* side columns */
+.col{position:fixed;top:84px;bottom:20px;width:330px;display:flex;flex-direction:column;gap:14px}
+#left{left:20px}
+#right{right:20px}
+h3{font-size:13px;letter-spacing:.18em;opacity:.8;margin:2px 4px}
+.card{padding:16px;display:flex;flex-direction:column;gap:12px}
+.btn{border:0;color:#fff;padding:15px 18px;font:800 18px "Segoe UI",sans-serif;letter-spacing:.06em;cursor:pointer;border-radius:12px;text-align:left;display:flex;align-items:center;gap:12px;transition:transform .08s,filter .15s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
+.btn small{display:block;font-size:12px;font-weight:600;letter-spacing:0;opacity:.85}
+.btn .ic{font-size:22px;width:28px;text-align:center}
+.primary{background:linear-gradient(#3aa0ff,#1f6fe0);box-shadow:0 5px 0 #154c9e}
+.green{background:linear-gradient(#3fd27a,#1fa557);box-shadow:0 5px 0 #157a3f}
+.purple{background:linear-gradient(#a06bff,#7442e0);box-shadow:0 5px 0 #4f2aa3}
+.grey{background:linear-gradient(#5b6b88,#3f4b63);box-shadow:0 5px 0 #2a3246}
+.red{background:linear-gradient(#ff6b5f,#e0392e);box-shadow:0 5px 0 #a3241b}
+.join{display:flex;gap:8px}
+.join input{flex:1;min-width:0;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;font:800 20px "Segoe UI",sans-serif;letter-spacing:.3em;text-transform:uppercase;padding:8px 12px;outline:none}
+.join input:focus{border-color:#5fb2ff}
+.join .btn{padding:10px 16px;font-size:16px}
+/* garage tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;border-radius:12px;padding:16px 12px;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-weight:800;letter-spacing:.05em;overflow:hidden;cursor:not-allowed;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.14)}
+.tile .ic{position:absolute;top:10px;left:12px;font-size:34px}
+.tile small{font-weight:600;font-size:12px;opacity:.75;letter-spacing:0}
+.tile .soon{position:absolute;top:10px;right:10px;font-size:10px;font-weight:800;background:rgba(0,0,0,.35);border-radius:6px;padding:3px 7px;letter-spacing:.08em}
+.tile.wide{grid-column:span 2;min-height:96px;background:linear-gradient(120deg,rgba(255,214,10,.35),rgba(255,120,40,.25));border-color:rgba(255,214,10,.4)}
+/* bike / rider picker */
+.garage{overflow-y:auto;max-height:100%}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick{position:relative;border-radius:10px;padding:4px 4px 6px;cursor:pointer;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:2px solid rgba(255,255,255,.12);text-align:center;font-size:11px;font-weight:800;letter-spacing:.05em;transition:transform .08s,border-color .15s}
+.pick:hover{border-color:rgba(255,255,255,.45)}
+.pick:active{transform:translateY(1px)}
+.pick.on{border-color:#5fb2ff;background:linear-gradient(160deg,rgba(95,178,255,.45),rgba(95,178,255,.12));box-shadow:0 0 0 2px rgba(95,178,255,.35)}
+.pick img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;pointer-events:none}
+.pick.on::after{content:'✓';position:absolute;top:4px;right:6px;font-size:12px;color:#fff;background:#1f6fe0;border-radius:50%;width:18px;height:18px;line-height:18px}
+.slot .gear{font-size:11px;font-weight:600;opacity:.65;margin-left:4px}
+/* small screens: the side panels need the room, the picked tiles already show your gear */
+@media (max-width:1100px){
+  #showcase{display:none}
+  .col{width:290px}
+  #left{left:12px}#right{right:12px}
+}
+/* phones / narrow windows: one scrolling column, the bike shows in the gap at the top */
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){
+  html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+  canvas.gl{touch-action:pan-y}
+  #top{position:relative;flex-wrap:wrap;gap:8px;padding:10px 12px}
+  #logo{font-size:22px;flex-basis:100%}
+  #logo+.spacer{display:none}
+  #me input{width:110px}
+  #fps{display:none}
+  .col{position:relative;top:auto;bottom:auto;left:auto!important;right:auto!important;width:calc(100% - 24px);max-width:520px;margin:0 auto 12px;overflow:visible!important}
+  #left{margin-top:42vh}
+  .garage{max-height:none;overflow:visible}
+  .btn{padding:12px 14px;font-size:16px}
+  #toast{top:12px;max-width:92vw}
+  /* lift the picture so its floor is under the bike; floor colour fills below the image */
+  #lobbyBg{background-size:auto 100vh!important;background-position:center -44vh!important;background-color:#67a2fa!important}
+
+}
+.col#left{overflow-y:auto}
+/* inventory button on the main screen */
+.inv-btn{background:linear-gradient(#ffb340,#ff7a1a);box-shadow:0 5px 0 #b24e00;padding:20px 18px;font-size:22px}
+.inv-btn .ic{font-size:28px;width:34px}
+.inv-btn small{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* inventory screen (js/inventory.js): list on the left, the biker on the right */
+html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!important}
+#inv{position:fixed;inset:0;pointer-events:none;z-index:5}
+#inv>*{pointer-events:auto}
+.inv-panel{position:absolute;left:20px;top:84px;bottom:20px;width:min(560px,44vw);display:flex;flex-direction:column;gap:12px;padding:18px;background:rgba(18,30,56,.84)}
+.inv-head{display:flex;align-items:center;gap:14px}
+.inv-head h2{font-size:24px;letter-spacing:.14em;font-weight:900}
+.inv-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.inv-tab{border:0;border-radius:10px;padding:9px 4px;font:800 13px "Segoe UI",sans-serif;letter-spacing:.08em;color:#fff;background:rgba(255,255,255,.12);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:background .15s}
+.inv-tab:hover{background:rgba(255,255,255,.2)}
+.inv-tab .ic{font-size:20px}
+.inv-tab.on{background:linear-gradient(#3aa0ff,#1f6fe0);box-shadow:0 4px 0 #154c9e}
+.inv-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:start;padding:3px}
+.inv-grid .pick{font-size:12px;padding:5px 5px 8px;min-width:0;overflow-wrap:anywhere}
+.pick .none{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;font-size:34px;opacity:.45}
+.inv-info{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.08);min-height:58px}
+.inv-info b{display:block;font-size:18px;letter-spacing:.06em}
+.inv-info span{font-size:13px;opacity:.8}
+.inv-label{position:absolute;bottom:18px;left:calc(min(560px,44vw) + 40px);right:20px;margin:0 auto;max-width:520px;padding:10px 18px;text-align:center}
+.inv-line{font-size:16px;font-weight:800;letter-spacing:.05em}
+.inv-label .hint{font-size:11px;opacity:.6;margin-top:4px}
+/* room: map preview */
+.roommap{display:flex;align-items:center;gap:10px;padding:6px;border-radius:10px;background:rgba(255,255,255,.08)}
+.roommap .thumb{width:104px;flex:none}
+.roommap div.txt{flex:1;min-width:0}
+.roommap b{font-size:15px;letter-spacing:.05em}
+/* map pictures (assets/maps/<id>.jpg) */
+.thumb{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#24324e}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.random{background:linear-gradient(135deg,#3c8fe6,#7cc35a 30%,#e0744c 55%,#1d3d72 80%);display:flex;align-items:center;justify-content:center}
+.thumb.random::before{content:'?';font-size:44px;font-weight:900;text-shadow:0 3px 10px rgba(0,0,0,.45)}
+.roommap .thumb.random::before{font-size:26px}
+/* map window (Create Room / Practice / host changes the room map) */
+.modal{position:fixed;inset:0;z-index:30;background:rgba(5,15,35,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px}
+.win{width:min(760px,100%,calc((100vh - 170px) * 1.75));min-width:min(320px,100%);max-height:100%;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:16px;background:rgba(18,30,56,.94)}
+.win-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.win-head h2{font-size:22px;letter-spacing:.12em;font-weight:900}
+.mapgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.mapc{border:3px solid rgba(255,255,255,.12);border-radius:12px;padding:0;cursor:pointer;background:none;color:#fff;position:relative;transition:transform .1s,border-color .15s;overflow:hidden}
+.mapc:hover{border-color:rgba(255,255,255,.5);transform:translateY(-2px)}
+.mapc .thumb{border-radius:0}
+.mapc .nm{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 7px;font:800 13px "Segoe UI",sans-serif;letter-spacing:.08em;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.mapc.on{border-color:#5fb2ff;box-shadow:0 0 0 3px rgba(95,178,255,.45)}
+.mapc.on::after{content:'✓';position:absolute;top:8px;right:8px;width:24px;height:24px;line-height:24px;border-radius:50%;background:#1f6fe0;font-weight:900;font-size:14px}
+.win-foot{display:flex;gap:10px;justify-content:flex-end}
+.win-foot .btn{padding:12px 22px;font-size:16px}
+/* showcase label */
+#showcase{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:12px 22px;text-align:center;min-width:280px}
+#showcase .bk{font-size:22px;font-weight:900;letter-spacing:.08em}
+#showcase .rd{font-size:13px;opacity:.85;margin-top:2px}
+#showcase .hint{font-size:11px;opacity:.6;margin-top:6px}
+/* room */
+.code{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.code b{font-size:38px;letter-spacing:.25em;font-weight:900}
+.mini{border:0;border-radius:8px;padding:7px 10px;font:700 13px "Segoe UI",sans-serif;color:#fff;background:rgba(255,255,255,.16);cursor:pointer}
+.mini:hover{background:rgba(255,255,255,.26)}
+.slots{display:flex;flex-direction:column;gap:6px}
+.slot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);font-weight:700}
+.slot .dot{width:14px;height:14px;border-radius:50%}
+.slot .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.empty{opacity:.45;font-weight:600}
+.tag{font-size:10px;font-weight:800;border-radius:5px;padding:2px 6px;letter-spacing:.06em}
+.tag.host{background:#ffd60a;color:#3a2a00}.tag.ok{background:#39d36b;color:#063}.tag.wait{background:rgba(255,255,255,.2)}.tag.you{background:#5fb2ff;color:#062a52}.tag.away{background:#ff9500;color:#3a1d00}
+.row{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.status{font-size:13px;opacity:.85;min-height:18px}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:10px 18px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;background:rgba(200,40,40,.9)}
+#toast.show{opacity:1}
+#toast.info{background:rgba(25,110,220,.92)}
+.hidden{display:none!important}
+#fps{position:fixed;left:50%;top:18px;transform:translateX(-50%);font:600 12px monospace;opacity:.6}
+/* phones / portrait tablets (same query as above; placed last so it wins): inventory list at the bottom, biker on top */
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){
+  html.inv-open,html.inv-open body{overflow:hidden}
+  .inv-panel{left:8px;right:8px;width:auto;top:auto;bottom:8px;height:57vh;padding:12px;gap:10px}
+  .inv-label{display:none}
+  .inv-head h2{font-size:20px}
+  .mapgrid{gap:10px}
+  .win{padding:14px}
+}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="logo">…</div>
+  <div class="spacer"></div>
+  <div id="net" class="panel"><i></i><span>Connecting…</span></div>
+  <div id="me" class="panel"><div class="av">R</div><input id="name" maxlength="16" spellcheck="false" title="Click to change your name"><span class="lv">LV 1</span></div>
+</div>
+
+<!-- Main menu -->
+<div id="left" class="col">
+  <div id="menu" class="panel card">
+    <h3>PLAY</h3>
+    <button class="btn primary" id="quick" data-net><span class="ic">⚡</span><span>QUICK PLAY<small>Join any open room, or open one</small></span></button>
+    <button class="btn green" id="create" data-net><span class="ic">＋</span><span>CREATE ROOM<small>Private room for your friends</small></span></button>
+    <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="btn purple" id="join" data-net>JOIN</button></div>
+    <button class="btn grey" id="practice"><span class="ic">🤖</span><span>PRACTICE<small>Solo vs 5 AI riders, no server needed</small></span></button>
+  </div>
+
+  <!-- Room (shown after create / join / quick play) -->
+  <div id="room" class="panel card hidden">
+    <div class="code"><div><h3>ROOM CODE</h3><b id="rcode">----</b></div><button class="mini" id="copy">Copy</button></div>
+    <div class="row" id="hostopts">
+      <label><input type="checkbox" id="public"> Public (Quick Play can join)</label>
+    </div>
+    <div class="row" id="hostopts2"><label><input type="checkbox" id="fillai" checked> Fill empty seats with AI riders</label></div>
+    <div class="roommap" id="roomMap"><div class="thumb" id="roomMapImg"></div><div class="txt"><h3>MAP</h3><b id="roomMapName"></b></div><button class="mini" id="changeMap">Change</button></div>
+    <div class="slots" id="slots"></div>
+    <div class="status" id="rstatus"></div>
+    <button class="btn green" id="ready">READY</button>
+    <button class="btn primary hidden" id="start">START RACE</button>
+    <button class="btn red" id="leave">LEAVE ROOM</button>
+  </div>
+
+</div>
+
+<!-- Right side: inventory (bike, rider, cap, jacket) + free spin (coming soon) -->
+<div id="right" class="col">
+  <button class="btn inv-btn" id="openInv"><span class="ic">🎒</span><span>INVENTORY<small id="gearLine"></small></span></button>
+  <div class="panel card">
+    <div class="tiles">
+      <div class="tile wide" title="Coming soon"><span class="ic">🎡</span><span class="soon">SOON</span>FREE SPIN<small>Spin daily for rewards</small></div>
+    </div>
+  </div>
+</div>
+
+<!-- Inventory screen (built by js/inventory.js) -->
+<div id="inv" class="hidden"></div>
+
+<!-- Map window: opens for Create Room, Practice, and when the host changes the room map -->
+<div id="mapWin" class="modal hidden">
+  <div class="win panel" role="dialog" aria-labelledby="mapWinTitle">
+    <div class="win-head"><h2 id="mapWinTitle">CHOOSE A MAP</h2><button class="mini" id="mapWinX" title="Close">✕</button></div>
+    <div class="mapgrid" id="mapGrid"></div>
+    <div class="win-foot"><button class="btn grey" id="mapCancel">CANCEL</button><button class="btn green" id="mapOk">CREATE ROOM</button></div>
+  </div>
+</div>
+
+<div id="showcase" class="panel"><div class="bk" id="bikeName">VOLT MK I</div><div class="rd" id="riderName">Rider: Racer 01</div><div class="rd" id="gearDesc" style="opacity:.65;font-size:12px"></div><div class="hint">Drag to rotate</div></div>
+<div id="toast" class="panel"></div>
+<div id="fps"></div>
+
+<script src="config.js"></script>
+<script src="three.global.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/bike.js"></script>
+<script src="js/lobby-bg.js"></script>
+<script src="js/inventory.js"></script>
+<script>
+(() => {
+'use strict';
+const THREE = window.THREE, NR = window.NR;
+const CFG = window.GAME_CONFIG || {};
+const GAME_NAME = CFG.name || 'Untitled';
+document.title = GAME_NAME + ' – Lobby';
+const $ = id => document.getElementById(id);
+$('logo').textContent = GAME_NAME.toUpperCase();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const CAT = window.NRCatalog;
+const profile = NR.loadProfile();
+profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider);
+profile.cap = CAT.validCap(profile.cap); profile.jacket = CAT.validJacket(profile.jacket);
+function showGearNames() {
+  const b = CAT.bike(profile.bike), r = CAT.rider(profile.rider);
+  const extras = [profile.cap !== 'none' ? CAT.cap(profile.cap).name : '', profile.jacket !== 'none' ? CAT.jacket(profile.jacket).name : ''].filter(Boolean);
+  $('bikeName').textContent = b.name;
+  $('riderName').textContent = 'Rider: ' + r.name + (extras.length ? ' · ' + extras.join(' · ') : '');
+  $('gearDesc').textContent = b.desc;
+  $('gearLine').textContent = [b.name, r.name, ...extras].join(' · ');
+}
+showGearNames();
+
+// =====================================================================
+// 3D showcase: just the player's bike + rider on a podium (light scene)
+// =====================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.domElement.className = 'gl';
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 4000);
+
+// Background: painted image behind the canvas + lights for the bike (js/lobby-bg.js)
+const BG = NRLobbyBG.build(THREE, scene, renderer, { GAME_NAME });
+const rim = new THREE.DirectionalLight(0x9fd0ff, 1.2); rim.position.set(-5, 3, -4); scene.add(rim);   // edge light on the bike
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// podium
+const podium = new THREE.Group(); scene.add(podium);
+// low, wide pad that rests on the arena floor of the background picture
+const base = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.14, 64), new THREE.MeshStandardMaterial({ color: 0x4a6aa8, metalness: .45, roughness: .3 }));
+base.position.y = -0.07; podium.add(base);
+const topDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 0.02, 64), new THREE.MeshStandardMaterial({ color: 0x3a4a68, metalness: .7, roughness: .12 }));
+topDisc.position.y = 0.0; podium.add(topDisc);
+const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(profile.color).multiplyScalar(1.5), toneMapped: false });
+const ring = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.035, 8, 96), ringMat);
+ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; podium.add(ring);
+const shadowTex = canvasTex(128, 128, g => {
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+});
+const blob = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+blob.rotation.x = -Math.PI / 2; blob.position.y = 0.015; podium.add(blob);
+// contact shadow on the floor around the pad (does not spin with it)
+const groundShadow = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 7.4), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.75, depthWrite: false }));
+groundShadow.rotation.x = -Math.PI / 2; groundShadow.position.y = -0.135; scene.add(groundShadow);
+
+// the player's bike + rider (model files load on demand; switching is instant once loaded)
+let bike = { root: new THREE.Group(), wheels: [] }, showToken = 0;
+podium.add(bike.root);
+function showBike() {
+  const token = ++showToken;
+  NR.loadGear(THREE, profile).then(pair => {
+    if (token !== showToken) return;                 // a newer pick arrived meanwhile
+    podium.remove(bike.root);
+    bike = NR.makeBike(THREE, pair, profile.color);
+    bike.root.scale.setScalar(0.001); bike.pop = 0;  // little "pop in" animation
+    podium.add(bike.root);
+  }).catch(err => toast('Could not load model: ' + err.message));
+}
+showBike();
+
+// camera framing: bike centred between the two side panels
+// low eye height so the pad's perspective matches the flat floor in the picture
+const camBase = new THREE.Vector3(), camAim = new THREE.Vector3(0, 0.95, 0);
+const PHONE_MQ = '(max-width:760px), (max-width:1100px) and (orientation:portrait)';   // keep in sync with the CSS
+// The view eases between framings: lobby (bike centred), inventory (bike on the right half; close-up for cap / jacket)
+//   ox / oy: screen shift as a fraction of the window (setViewOffset, same perspective), dist: camera distance, aim: look-at height
+const view = { ox: 0, oy: 0, dist: 7.6, aim: 0.95, eye: 1.3 }, viewGoal = { ...view };
+let viewSnap = true;
+function frame() {
+  camera.aspect = innerWidth / innerHeight;
+  const phone = matchMedia(PHONE_MQ).matches, aspect = camera.aspect;
+  const fitWidth = 3.3 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);   // distance to fit ~6.6 units across
+  const close = inv && inv.isOpen() && (inv.tab() === 'cap' || inv.tab() === 'jacket' || inv.tab() === 'rider');
+  let g;
+  if (inv && inv.isOpen()) {
+    if (phone) g = close ? { ox: 0, oy: 0.2, dist: Math.max(4, fitWidth * 0.5), aim: 1.4, eye: 1.7 } : { ox: 0, oy: 0.2, dist: Math.max(8, fitWidth * 0.9), aim: 0.9, eye: 1.4 };
+    else g = !close ? { ox: -0.17, oy: -0.06, dist: 7.4, aim: 0.85, eye: 1.3 }
+      : { cap: { ox: -0.17, oy: 0.1, dist: 2.6, aim: 1.62, eye: 1.9 }, jacket: { ox: -0.17, oy: 0.08, dist: 3.4, aim: 1.4, eye: 1.75 }, rider: { ox: -0.17, oy: 0.02, dist: 4.6, aim: 1.2, eye: 1.6 } }[inv.tab()];
+  } else {
+    // lobby: pad lands on the picture's floor below the barrier; phones lift it into the gap above the panels
+    g = phone ? { ox: 0, oy: 0.17, dist: Math.max(9.5, fitWidth), aim: 0.95, eye: 1.3 } : { ox: 0, oy: -0.1, dist: aspect < 1.4 ? 9.5 : 7.6, aim: 0.95, eye: 1.3 };
+  }
+  Object.assign(viewGoal, g);
+  if (viewSnap) { Object.assign(view, g); viewSnap = false; }
+  applyView();
+}
+function applyView() {
+  camera.setViewOffset(innerWidth, innerHeight, Math.round(innerWidth * view.ox), Math.round(innerHeight * view.oy), innerWidth, innerHeight);
+  camera.updateProjectionMatrix();
+  camBase.set(0, view.eye, view.dist); camAim.set(0, view.aim, 0);
+}
+function easeView(dt) {
+  let moving = false; const k = 1 - Math.exp(-dt * 6);
+  for (const key in viewGoal) { const d = viewGoal[key] - view[key]; if (Math.abs(d) > 1e-4) { view[key] += d * k; moving = true; } }
+  if (moving) applyView();
+}
+let inv = null;    // inventory screen, created below
+// gentle parallax: the view drifts a little with the mouse
+let px = 0, py = 0, tpx = 0, tpy = 0;
+addEventListener('pointermove', e => { tpx = e.clientX / innerWidth - 0.5; tpy = e.clientY / innerHeight - 0.5; });
+frame();
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); frame(); });
+
+// drag to rotate, slow auto-spin otherwise
+let yaw = -0.6, vel = 0, dragging = false, lastX = 0, lastDrag = 0;
+renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; renderer.domElement.setPointerCapture(e.pointerId); });
+addEventListener('pointerup', () => { dragging = false; lastDrag = performance.now(); });
+addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; yaw += dx * 0.008; vel = dx * 0.008; });
+
+let last = performance.now(), frames = 0, fpsT = last;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!dragging) {
+    vel *= Math.exp(-dt * 3);
+    yaw += vel + (now - lastDrag > 2500 ? dt * 0.35 : 0);
+  }
+  podium.rotation.y = yaw;
+  if (bike.pop !== undefined && bike.pop < 1) {
+    bike.pop = Math.min(1, bike.pop + dt * 4);
+    const k = 1 - Math.pow(1 - bike.pop, 3);
+    bike.root.scale.setScalar(0.85 + 0.15 * k + Math.sin(bike.pop * Math.PI) * 0.06);
+  }
+  for (const w of bike.wheels) w.rotation.z -= dt * 1.5;
+  easeView(dt);
+  px += (tpx - px) * (1 - Math.exp(-dt * 3)); py += (tpy - py) * (1 - Math.exp(-dt * 3));
+  camera.position.set(camBase.x - px * 0.9, camBase.y + py * 0.35, camBase.z); camera.lookAt(camAim);
+  BG.update(dt, now / 1000);
+  renderer.render(scene, camera);
+  frames++;
+  if (now - fpsT > 1000) { $('fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' FPS'; frames = 0; fpsT = now; }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// =====================================================================
+// Profile UI
+// =====================================================================
+const nameIn = $('name');
+nameIn.value = profile.name;
+function paintAvatar() {
+  const av = document.querySelector('#me .av');
+  av.textContent = (profile.name[0] || 'R').toUpperCase(); av.style.background = profile.color;
+}
+paintAvatar();
+nameIn.addEventListener('change', () => {
+  profile.name = nameIn.value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || profile.name;
+  nameIn.value = profile.name; NR.saveProfile(profile); paintAvatar();
+  send(hello());
+});
+function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket }; }
+
+// ---------------- Inventory: full-screen picker for bike, rider, cap and jacket (js/inventory.js)
+inv = NRInventory.create({
+  el: $('inv'), catalog: CAT, profile, esc,
+  onPick(kind, id) {
+    profile[kind] = id;
+    NR.saveProfile(profile);
+    showGearNames(); showBike();
+    if (kind === 'rider') warmGear();
+    send(hello());                                   // friends in your room see the change
+  },
+  onTab: () => frame(),
+  onClose: () => frame(),
+});
+$('openInv').onclick = () => { inv.open(); frame(); warmGear(); };
+// warm the cache so switching feels instant (caps / jackets are per rider, so only the current rider's)
+let warmed = '';
+function warmGear() {
+  if (warmed === profile.rider) return; warmed = profile.rider;
+  const L = (k, id) => NR.loadModel(THREE, k, id).catch(() => {});
+  for (const b of CAT.bikes) L('bike', b.id);
+  for (const r of CAT.riders) L('rider', r.id);
+  for (const c of CAT.caps) if (c.id !== 'none') L('cap', c.id + '--' + profile.rider);
+  for (const j of CAT.jackets) if (j.id !== 'none') L('jacket', j.id + '--' + profile.rider);
+}
+setTimeout(() => { for (const b of CAT.bikes) NR.loadModel(THREE, 'bike', b.id).catch(() => {}); }, 1500);
+nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') nameIn.blur(); });
+
+let toastTimer = 0;
+function toast(msg, info) {
+  const t = $('toast'); t.textContent = msg; t.className = 'panel show' + (info ? ' info' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'panel' + (info ? ' info' : ''), 2800);
+}
+
+// =====================================================================
+// Room server connection
+// =====================================================================
+let ws = null, online = false, room = null, myReady = false;
+const WS_URL = location.protocol.startsWith('http') ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` : 'ws://localhost:8080/ws';
+
+function setOnline(on) {
+  online = on;
+  $('net').classList.toggle('on', on);
+  $('net').querySelector('span').textContent = on ? 'Online' : 'Offline';
+  $('net').title = on ? '' : 'Room server not running. Start it with: node server/server.js';
+  document.querySelectorAll('[data-net]').forEach(b => b.disabled = !on);
+}
+function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+function connect() {
+  try { ws = new WebSocket(WS_URL); } catch (e) { setOnline(false); setTimeout(connect, 3000); return; }
+  ws.onopen = () => {
+    setOnline(true);
+    send(hello());
+    const back = sessionStorage.getItem('nr_room');                 // returning from a race
+    if (back) send({ t: 'join', code: back, rejoin: true });
+  };
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (m.t === 'room') { room = m.room; sessionStorage.setItem('nr_room', room.code); showRoom(); }
+    else if (m.t === 'left') { room = null; sessionStorage.removeItem('nr_room'); showMenu(); }
+    else if (m.t === 'error') toast(m.msg);
+    else if (m.t === 'start') launchRace(m.room, m.fillAI, m.map);
+  };
+  ws.onclose = () => {
+    const wasOnline = online; setOnline(false);
+    if (room) { room = null; showMenu(); if (wasOnline) toast('Lost connection to the room server.'); }
+    setTimeout(connect, 3000);
+  };
+}
+setOnline(false);
+connect();
+
+// =====================================================================
+// Menu / room UI
+// =====================================================================
+$('quick').onclick = () => send({ t: 'quick', map: profile.map });
+$('create').onclick = () => openMapWin('create');
+$('join').onclick = () => {
+  const code = $('code').value.trim().toUpperCase();
+  if (code.length !== 4) return toast('Room codes have 4 letters.');
+  send({ t: 'join', code });
+};
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
+$('practice').onclick = () => openMapWin('practice');
+function startPractice(map) {
+  sessionStorage.removeItem('nr_match'); sessionStorage.removeItem('nr_room');
+  if (room) send({ t: 'leave' });
+  location.href = 'game.html?map=' + CAT.resolveMap(map);
+}
+
+// ---------------- Map window: pick a map (pictures in assets/maps/) for Create Room, Practice, or (host) the room map
+if (!profile.map) profile.map = 'stadium';
+const MAP_OPTS = () => [...CAT.maps, { id: 'random', name: 'Random', desc: 'A different map each race' }];
+const mapName = id => (id === 'random' ? 'Random' : CAT.map(id).name);
+const mapThumb = id => id === 'random' ? '<div class="thumb random"></div>'
+  : `<div class="thumb"><img src="assets/maps/${CAT.validMap(id)}.jpg" alt=""></div>`;
+let mapMode = null, mapChoice = 'stadium';
+function openMapWin(mode) {
+  mapMode = mode;
+  mapChoice = mode === 'room' && room ? (room.map || 'stadium') : profile.map;
+  $('mapWinTitle').textContent = mode === 'room' ? 'ROOM MAP' : 'CHOOSE A MAP';
+  $('mapOk').textContent = { create: 'CREATE ROOM', practice: 'START PRACTICE', room: 'SET MAP' }[mode];
+  renderMapWin();
+  $('mapWin').classList.remove('hidden');
+}
+function closeMapWin() { $('mapWin').classList.add('hidden'); mapMode = null; }
+function renderMapWin() {
+  $('mapGrid').innerHTML = MAP_OPTS().map(m => `<button class="mapc${m.id === mapChoice ? ' on' : ''}" data-map="${m.id}" title="${esc(m.desc)}">
+      ${mapThumb(m.id)}<span class="nm">${esc(m.name.toUpperCase())}</span></button>`).join('');
+}
+$('mapGrid').addEventListener('click', e => { const b = e.target.closest('.mapc'); if (b) { mapChoice = b.dataset.map; renderMapWin(); } });
+$('mapGrid').addEventListener('dblclick', e => { if (e.target.closest('.mapc')) $('mapOk').click(); });
+$('mapCancel').onclick = $('mapWinX').onclick = closeMapWin;
+$('mapWin').addEventListener('click', e => { if (e.target === $('mapWin')) closeMapWin(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && mapMode) closeMapWin(); });
+$('mapOk').onclick = () => {
+  const mode = mapMode, map = mapChoice;
+  if (mode !== 'room') { profile.map = map; NR.saveProfile(profile); }       // remembered for next time (and Quick Play)
+  closeMapWin();
+  if (mode === 'create') send({ t: 'create', isPublic: false, map });
+  else if (mode === 'practice') startPractice(map);
+  else if (mode === 'room' && room && room.hostId === profile.uid) send({ t: 'map', map });
+};
+$('changeMap').onclick = () => openMapWin('room');
+function renderRoomMap() {
+  if (!room) return;
+  const id = room.map || 'stadium', host = room.hostId === profile.uid;
+  $('roomMapImg').outerHTML = mapThumb(id).replace('class="thumb', 'id="roomMapImg" class="thumb');
+  $('roomMapName').textContent = mapName(id).toUpperCase();
+  $('changeMap').classList.toggle('hidden', !host);
+}
+$('leave').onclick = () => send({ t: 'leave' });
+$('ready').onclick = () => { myReady = !myReady; send({ t: 'ready', ready: myReady }); };
+$('start').onclick = () => send({ t: 'start', fillAI: $('fillai').checked });
+$('public').onchange = () => send({ t: 'public', isPublic: $('public').checked });
+$('copy').onclick = () => {
+  if (!room) return;
+  navigator.clipboard?.writeText(room.code).then(() => toast('Room code copied: ' + room.code, true), () => toast('Code: ' + room.code, true));
+};
+
+function showMenu() { $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); myReady = false; if (mapMode === 'room') closeMapWin(); }
+function showRoom() {
+  $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
+  const me = room.players.find(p => p.id === profile.uid);
+  const host = room.hostId === profile.uid;
+  myReady = !!(me && me.ready);
+  $('rcode').textContent = room.code;
+  $('public').checked = room.isPublic;
+  $('hostopts').classList.toggle('hidden', !host);
+  $('hostopts2').classList.toggle('hidden', !host);
+  let html = '';
+  for (let i = 0; i < room.max; i++) {
+    const p = room.players[i];
+    if (!p) { html += `<div class="slot empty"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">Waiting for rider…</span></div>`; continue; }
+    const tags = [
+      p.id === profile.uid ? '<span class="tag you">YOU</span>' : '',
+      p.id === room.hostId ? '<span class="tag host">HOST</span>' : '',
+      p.away ? '<span class="tag away">IN RACE</span>' : (p.id === room.hostId ? '' : (p.ready ? '<span class="tag ok">READY</span>' : '<span class="tag wait">NOT READY</span>')),
+    ].join('');
+    html += `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tags}</div>`;
+  }
+  $('slots').innerHTML = html;
+  $('ready').classList.toggle('hidden', host);
+  $('ready').textContent = myReady ? 'NOT READY' : 'READY';
+  $('ready').className = 'btn ' + (myReady ? 'grey' : 'green') + (host ? ' hidden' : '');
+  $('start').classList.toggle('hidden', !host);
+  const others = room.players.filter(p => p.id !== room.hostId && !p.away);
+  const waiting = others.filter(p => !p.ready).length;
+  $('rstatus').textContent = host
+    ? (others.length === 0 ? 'Share the code with friends, or start now vs AI.' : waiting ? `Waiting for ${waiting} rider${waiting > 1 ? 's' : ''} to get ready…` : 'Everyone is ready!')
+    : (myReady ? 'Waiting for the host to start…' : 'Press READY when you are set.');
+  $('start').disabled = host && waiting > 0;
+  renderRoomMap();
+}
+
+// Everyone in the room gets this at the same moment; the lobby page closes and the race page loads.
+function launchRace(r, fillAI, map) {
+  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: profile.uid, players: r.players, fillAI, map }));
+  sessionStorage.setItem('nr_room', r.code);
+  location.href = 'game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'stadium');
+}
+})();
+</script>
+</body>
+</html>

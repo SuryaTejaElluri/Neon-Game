@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loading…</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#8cc4f5;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas.gl{position:fixed;inset:0;display:block}
+.panel{background:rgba(20,32,58,.72);border-radius:10px;backdrop-filter:blur(4px);box-shadow:0 4px 18px rgba(0,0,0,.18)}
+#board{position:fixed;top:16px;left:16px;padding:8px 0;min-width:210px;font-size:15px;font-weight:600}
+#board .row{display:flex;align-items:center;gap:10px;padding:4px 14px}
+#board .row.dead{opacity:.4}
+#board .dot{width:14px;height:14px;border-radius:50%}
+#board .nm{flex:1}
+#timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:8px 26px;font-size:30px;font-weight:800;letter-spacing:.06em}
+#alive{position:fixed;top:66px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;opacity:.9;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+#help{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:14px;line-height:2}
+kbd{display:inline-block;min-width:24px;text-align:center;background:rgba(255,255,255,.18);border-radius:4px;padding:0 6px;margin-right:6px;font-family:inherit;font-weight:700}
+#speedo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:8px 18px;display:flex;align-items:center;gap:14px;font-weight:700}
+#spd{font-size:26px;min-width:64px;text-align:right}
+#spd small{font-size:12px;opacity:.7;margin-left:3px}
+#boost{width:180px;height:10px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
+#boost i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3fd0ff,#9b6bff)}
+#mini{position:fixed;right:16px;bottom:16px;width:190px;height:190px;border-radius:50%;background:rgba(20,32,58,.72);box-shadow:0 0 0 3px rgba(255,255,255,.55),0 4px 18px rgba(0,0,0,.2)}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:14px;background:rgba(14,30,60,.35)}
+#ov.clear{background:transparent;pointer-events:none}
+#ov.hide{display:none}
+h1{font-size:68px;font-weight:900;letter-spacing:.08em;text-shadow:0 4px 0 #1b4fa0,0 8px 24px rgba(0,0,0,.35)}
+h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.3)}
+.sub{font-size:16px;font-weight:600;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.btn{background:linear-gradient(#3aa0ff,#1f6fe0);border:0;color:#fff;padding:14px 34px;font-size:20px;font-weight:800;letter-spacing:.06em;cursor:pointer;border-radius:12px;min-width:280px;box-shadow:0 5px 0 #154c9e,0 10px 20px rgba(0,0,0,.25);font-family:inherit}
+.btn:hover{filter:brightness(1.1)}
+.btn.alt{background:linear-gradient(#5b6b88,#3f4b63);box-shadow:0 5px 0 #2a3246,0 10px 20px rgba(0,0,0,.25)}
+#count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:170px;font-weight:900;text-shadow:0 6px 0 #1b4fa0,0 10px 30px rgba(0,0,0,.35);pointer-events:none}
+#fps{position:fixed;right:16px;top:16px;padding:6px 12px;font:600 13px "Segoe UI",sans-serif}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="board" class="panel hidden"></div>
+<div id="timer" class="panel hidden">00:00</div>
+<div id="alive" class="hidden"></div>
+<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>Space</kbd>Boost<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
+<div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost"><i></i></div></div>
+<canvas id="mini" width="190" height="190" class="hidden"></canvas>
+<div id="count" class="hidden"></div>
+<div id="ov"><h2>LOADING…</h2></div>
+<div id="fps" class="panel"></div>
+
+<script src="config.js"></script>
+<script src="three.global.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/bike.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/maps.js"></script>
+<script>
+(() => {
+'use strict';
+const THREE = window.THREE;
+const CFG = window.GAME_CONFIG || {};
+const GAME_NAME = CFG.name || 'Untitled';
+const TAGLINE = CFG.tagline || '';
+document.title = GAME_NAME;
+if (!THREE || !window.NRCatalog || !window.NRSim || !window.NRMaps) {
+  document.getElementById('ov').innerHTML = '<h2>Missing files</h2><div class="sub">three.global.js, js/catalog.js and js/sim.js must sit next to game.html.</div>';
+  return;
+}
+
+// ======================================================================
+// Config
+// ======================================================================
+const Sim = window.NRSim;             // shared physics/AI/collisions (js/sim.js, also runs on the server)
+const HALF = Sim.C.HALF;             // arena half-size (metres)
+const TICK = Sim.C.TICK;             // fixed simulation step
+const CRUISE = Sim.C.CRUISE, MAXS = Sim.C.MAXS;
+const TRAIL_H = 1.35, CAP = 2200;
+let WIN = 5;
+// ---------------- Who is riding
+// Online: arrived from the lobby with ?room=CODE  -> the server sends the roster.
+// Practice: no room -> you + local AI riders.
+const PARAMS = new URLSearchParams(location.search);
+const ROOM = PARAMS.get('room');
+const PROFILE = NR.loadProfile();
+let MATCH = null;
+try { MATCH = JSON.parse(sessionStorage.getItem('nr_match') || 'null'); } catch (e) {}
+if (!ROOM || !MATCH || MATCH.room !== ROOM) MATCH = null;
+const ONLINE = !!ROOM;
+const INTERP_DELAY = 100;            // ms: remote riders are shown this far in the past, so motion is smooth
+const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
+function practiceRoster() {
+  const C = window.NRCatalog;
+  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket), kind: 'you' }];
+  const free = NR.PALETTE.filter(c => c !== PROFILE.color);
+  let ai = 0;
+  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket(), kind: 'ai' });
+  return list;
+}
+
+// ======================================================================
+// Renderer / scene
+// ======================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+let pixelRatio = Math.min(devicePixelRatio, 1.5);
+renderer.setPixelRatio(pixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.domElement.className = 'gl';
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 4000);
+
+// ---------------- Map theme (js/maps.js builds ONLY the chosen one: scenery, sky, lights)
+const MAP_ID = window.NRCatalog.validMap(PARAMS.get('map'));
+const MAP = NRMaps.build(THREE, scene, renderer, { map: MAP_ID, HALF, GAME_NAME });
+const sky = MAP.sky, sun = MAP.sun, SUN_DIR = MAP.sunDir;
+
+// ---------------- Helpers
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ======================================================================
+// Bike + rider models (made in Blender, see blender/build_models.py; loaded by js/bike.js)
+// ======================================================================
+
+const glowTex = canvasTex(128, 128, (g) => {
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+});
+
+function makeBikeModel(pair, hex) {
+  const color = new THREE.Color(hex);
+  const { root, lean, wheels, rider } = NR.makeBike(THREE, pair, hex);
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.2),
+    new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04; root.add(pad);
+  scene.add(root);
+  return { root, lean, wheels, rider };
+}
+
+// ======================================================================
+// Light ribbons (one growing mesh per bike, only new vertices are uploaded)
+// ======================================================================
+const ribbonVS = `
+  attribute float dist; varying float vD; varying float vY;
+  void main(){ vD = dist; vY = position.y / ${TRAIL_H.toFixed(3)};
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const ribbonFS = `
+  uniform vec3 color; uniform float tail; uniform float head; uniform float time;
+  varying float vD; varying float vY;
+  void main(){
+    float edge = smoothstep(0.82, 1.0, vY);
+    float base = smoothstep(0.12, 0.0, vY);
+    float flow = 0.9 + 0.1 * sin(vD * 0.7 - time * 18.0);
+    float a = (0.42 + 0.3 * vY + edge * 0.5 + base * 0.3) * flow;
+    a *= smoothstep(tail, tail + 10.0, vD) * (1.0 - smoothstep(head - 2.5, head, vD));
+    vec3 c = mix(color, vec3(1.0), edge * 0.65);
+    gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
+    #include <colorspace_fragment>
+  }`;
+const sharedIndex = (() => {
+  const idx = new Uint32Array((CAP - 1) * 6);
+  for (let i = 0; i < CAP - 1; i++) {
+    const a = i * 2, o = i * 6;
+    idx[o] = a; idx[o + 1] = a + 1; idx[o + 2] = a + 2;
+    idx[o + 3] = a + 1; idx[o + 4] = a + 3; idx[o + 5] = a + 2;
+  }
+  return new THREE.BufferAttribute(idx, 1);
+})();
+
+class Ribbon {
+  constructor(hex) {
+    this.pos = new Float32Array(CAP * 6);
+    this.dist = new Float32Array(CAP * 2);
+    this.geo = new THREE.BufferGeometry();
+    this.posAttr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
+    this.distAttr = new THREE.BufferAttribute(this.dist, 1).setUsage(THREE.DynamicDrawUsage);
+    this.geo.setAttribute('position', this.posAttr);
+    this.geo.setAttribute('dist', this.distAttr);
+    this.geo.setIndex(sharedIndex);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { color: { value: new THREE.Color(hex) }, tail: { value: 0 }, head: { value: 0 }, time: { value: 0 } },
+      vertexShader: ribbonVS, fragmentShader: ribbonFS,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(this.geo, this.mat);
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+    this.reset();
+  }
+  reset() { this.base = 0; this.written = 0; this.geo.setDrawRange(0, 0); }
+  write(r, x, z, d) {
+    const o = r * 6;
+    this.pos[o] = x; this.pos[o + 1] = 0.03; this.pos[o + 2] = z;
+    this.pos[o + 3] = x; this.pos[o + 4] = TRAIL_H; this.pos[o + 5] = z;
+    this.dist[r * 2] = d; this.dist[r * 2 + 1] = d;
+  }
+  // b: bike with trail arrays; (lx, lz, ld): live point at the bike's tail
+  update(b, lx, lz, ld, time) {
+    const n = b.n;
+    let from;
+    if (n + 1 - this.base > CAP) {                 // compact: keep only tail..n
+      this.base = b.tail;
+      for (let g = b.tail; g < n; g++) this.write(g - this.base, b.px[g], b.pz[g], b.pd[g]);
+      this.written = n; from = 0;
+    } else {
+      from = this.written - this.base;
+      for (let g = this.written; g < n; g++) this.write(g - this.base, b.px[g], b.pz[g], b.pd[g]);
+      this.written = n;
+    }
+    const live = n - this.base;
+    this.write(live, lx, lz, ld);
+    from = Math.max(0, Math.min(from, live));
+    this.posAttr.clearUpdateRanges(); this.distAttr.clearUpdateRanges();
+    this.posAttr.addUpdateRange(from * 6, (live - from + 1) * 6);
+    this.distAttr.addUpdateRange(from * 2, (live - from + 1) * 2);
+    this.posAttr.needsUpdate = true; this.distAttr.needsUpdate = true;
+    const start = Math.max(0, b.tail - this.base);
+    this.geo.setDrawRange(start * 6, Math.max(0, live - start) * 6);
+    this.mat.uniforms.tail.value = b.n > 0 ? b.pd[b.tail] : 0;
+    this.mat.uniforms.head.value = ld;
+    this.mat.uniforms.time.value = time;
+  }
+}
+
+// ======================================================================
+// Particles
+// ======================================================================
+const PMAX = 1200;
+const pPos = new Float32Array(PMAX * 3).fill(-999), pCol = new Float32Array(PMAX * 3);
+const pBase = new Float32Array(PMAX * 3), pVel = new Float32Array(PMAX * 3), pLife = new Float32Array(PMAX);
+let pIdx = 0;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const points = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.7, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+points.frustumCulled = false; scene.add(points);
+function burst(x, z, hex) {
+  const c = new THREE.Color(hex);
+  for (let n = 0; n < 200; n++) {
+    const i = pIdx++ % PMAX, k = i * 3;
+    const a = rand(0, 6.28), up = Math.random(), sp = rand(4, 22);
+    pPos[k] = x; pPos[k + 1] = 0.9; pPos[k + 2] = z;
+    pVel[k] = Math.cos(a) * sp * (1 - up * .5); pVel[k + 1] = up * 14; pVel[k + 2] = Math.sin(a) * sp * (1 - up * .5);
+    const w = Math.random() < .3;
+    pBase[k] = w ? 1 : c.r; pBase[k + 1] = w ? 1 : c.g; pBase[k + 2] = w ? 1 : c.b;
+    pLife[i] = rand(.7, 1.4);
+  }
+}
+function updateParticles(dt) {
+  for (let i = 0; i < PMAX; i++) {
+    if (pLife[i] <= 0) continue;
+    const k = i * 3;
+    pLife[i] -= dt; pVel[k + 1] -= 16 * dt;
+    pPos[k] += pVel[k] * dt; pPos[k + 1] += pVel[k + 1] * dt; pPos[k + 2] += pVel[k + 2] * dt;
+    if (pPos[k + 1] < 0.05) { pPos[k + 1] = 0.05; pVel[k + 1] *= -0.35; pVel[k] *= .7; pVel[k + 2] *= .7; }
+    const l = Math.max(0, Math.min(1, pLife[i]));
+    pCol[k] = pBase[k] * l; pCol[k + 1] = pBase[k + 1] * l; pCol[k + 2] = pBase[k + 2] * l;
+    if (pLife[i] <= 0) pPos[k + 1] = -999;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+}
+
+// ======================================================================
+// Audio
+// ======================================================================
+let actx = null, boomBuf = null, engine = null;
+function initAudio() {
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const len = actx.sampleRate * .6 | 0;
+    boomBuf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = boomBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+    const osc = actx.createOscillator(), osc2 = actx.createOscillator(), gain = actx.createGain(), filt = actx.createBiquadFilter();
+    osc.type = 'sawtooth'; osc2.type = 'square'; filt.type = 'lowpass'; filt.frequency.value = 900;
+    gain.gain.value = 0;
+    osc.connect(filt); osc2.connect(filt); filt.connect(gain).connect(actx.destination);
+    osc.start(); osc2.start();
+    engine = { osc, osc2, gain };
+  } catch (e) { actx = null; }
+}
+function boom(v) { if (!actx) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(actx.destination); s.start(); }
+function beep(f, d) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.type = 'triangle';
+  g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+}
+function setEngine(speed, on) {
+  if (!engine) return;
+  const t = actx.currentTime;
+  engine.osc.frequency.setTargetAtTime(40 + speed * 3.2, t, .05);
+  engine.osc2.frequency.setTargetAtTime(20 + speed * 1.6, t, .05);
+  engine.gain.gain.setTargetAtTime(on ? .035 : 0, t, .1);
+}
+
+// ======================================================================
+// Game state
+// ======================================================================
+const $ = id => document.getElementById(id);
+const ov = $('ov'), countEl = $('count'), boardEl = $('board'), timerEl = $('timer'), aliveEl = $('alive');
+const spdEl = $('spd'), boostEl = $('boost').firstElementChild, fpsEl = $('fps');
+const mini = $('mini'), mctx = mini.getContext('2d');
+let state = ONLINE ? 'connecting' : 'demo', pausedFrom = null, roundTime = 0;
+let countdownEnd = 0, roundTimer = 0, lastCount = 0, camShake = 0;
+let menuOpen = false;                 // online: Esc menu is open (an online race can't be paused)
+const held = Object.create(null);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const world = Sim.createWorld(HALF);
+const bikes = world.bikes;            // sim bikes + render fields (model, ribbon, score…)
+let player = null, camTarget = null;
+
+// Loads just the bikes/riders used in this race, then builds them. Returns a Promise.
+async function buildBikes(roster, youIdx) {
+  overlay('<h2>LOADING BIKES…</h2>');
+  const pairs = await Promise.all(roster.map(r => NR.loadGear(THREE, r)));
+  roster.forEach((r, i) => {
+    const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
+    b.score = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
+    b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color);
+    b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
+    bikes.push(b);
+  });
+  player = bikes[youIdx];
+  camTarget = player;
+}
+function resetVisualsForRound() {
+  for (const b of bikes) {
+    b.model.root.visible = true; b.ribbon.reset();
+    b.lean = 0; b.tuck = 0; b.net.length = 0; b.netPts.length = 0;
+    b.rx = b.x; b.rz = b.z; b.rh = b.h;
+  }
+  roundTime = 0; look.yaw = 0; look.pitch = 0;
+}
+function beginCountdown(ms) {
+  hideOverlay(); menuOpen = false;
+  state = 'countdown'; countdownEnd = performance.now() + ms; lastCount = 0;
+  countEl.classList.remove('hidden');
+}
+// ---------------- practice rounds (local AI)
+function startRound() {
+  Sim.startRound(world);
+  resetVisualsForRound();
+  camTarget = state === 'demo' ? bikes[1] : player;
+  if (state === 'demo') return;
+  beginCountdown(3000);
+}
+function newMatch() {
+  bikes.forEach(b => { b.score = 0; });
+  setHud(true);
+  state = 'starting';
+  startRound();
+}
+function endRound() {
+  if (state === 'demo') { startRound(); return; }
+  const alive = bikes.filter(b => b.alive);
+  const w = alive.length === 1 ? alive[0] : null;
+  if (w) w.score++;
+  showResult(w, !!(w && w.score >= WIN));
+}
+// ---------------- shared
+let leaving = false;
+function goToLobby() { leaving = true; if (sock) try { sock.close(); } catch (e) {} location.href = 'index.html'; }
+function showResult(w, over) {
+  renderBoard(true);
+  setEngine(0, false);
+  menuOpen = false;
+  const who = w ? (w === player ? 'YOU WIN' : esc(w.name).toUpperCase() + ' WINS') : '';
+  if (over) {
+    state = 'matchover';
+    releaseMouse();
+    overlay(`<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` + (ONLINE
+      ? `<div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`
+      : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
+  } else {
+    state = 'roundover'; roundTimer = performance.now() + 2600;
+    overlay(`<h2 style="color:${w ? w.color : '#fff'}">${w ? who + ' THE ROUND' + (w === player ? '!' : '') : 'DRAW'}</h2>`, true);
+  }
+}
+function pause() {
+  if (ONLINE) {                       // the race keeps going for everyone else: just open the menu
+    if (menuOpen || state === 'matchover' || state === 'connecting') return;
+    menuOpen = true; releaseMouse();
+    overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div><button class="btn" data-act="resume">RESUME</button><button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+    return;
+  }
+  if (state !== 'play' && state !== 'countdown') return;
+  pausedFrom = state; state = 'paused'; countEl.classList.add('hidden'); setEngine(0, false);
+  releaseMouse();
+  overlay(`<h2>PAUSED</h2><button class="btn" data-act="resume">RESUME</button><button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+}
+function resume() {
+  if (ONLINE) { if (menuOpen) { menuOpen = false; hideOverlay(); } return; }
+  if (state !== 'paused') return;
+  hideOverlay(); state = 'countdown'; countdownEnd = performance.now() + (pausedFrom === 'play' ? 1500 : 3000);
+  lastCount = 0; countEl.classList.remove('hidden');
+}
+
+// ======================================================================
+// Simulation (physics, trails, collisions and AI live in js/sim.js)
+// ======================================================================
+function keyInput() {
+  return {
+    steer: ((held.KeyD || held.ArrowRight) ? 1 : 0) - ((held.KeyA || held.ArrowLeft) ? 1 : 0),
+    accel: !!(held.KeyW || held.ArrowUp),
+    brake: !!(held.KeyS || held.ArrowDown),
+    boost: !!(held.Space || held.ShiftLeft || held.ShiftRight),
+  };
+}
+function crash(b, x, z) {
+  b.alive = false;
+  b.model.root.visible = false;
+  burst(x, z, b.color);
+  const d = Math.hypot(camTarget.x - x, camTarget.z - z);
+  if (b === camTarget) camShake = 1.2; else if (d < 40) camShake = Math.max(camShake, .6 * (1 - d / 40));
+  if (state !== 'demo') boom(b === player ? .5 : .25 * Math.max(.2, 1 - d / 120));
+}
+function tickPractice() {
+  const demo = state === 'demo';
+  Sim.advance(world, TICK);
+  for (const b of bikes) {
+    const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
+    const hit = Sim.step(world, b, input);
+    if (hit) crash(b, hit.x, hit.z);
+  }
+  for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
+    const a = bikes[i], c = bikes[j];
+    if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) { crash(a, a.x, a.z); crash(c, c.x, c.z); }
+  }
+  roundTime += TICK;
+  let alive = 0; for (const b of bikes) if (b.alive) alive++;
+  if (alive <= 1) endRound();
+}
+// Online: only YOUR bike is simulated here (instant controls). Everyone else arrives from the server.
+let round = 0, stTick = 0, lastSent = 1, serverPlaying = false;
+const r3 = v => Math.round(v * 1000) / 1000;
+function tickOnline() {
+  const me = player, wasAlive = me.alive;
+  Sim.advance(world, TICK);
+  const hit = Sim.step(world, me, keyInput());
+  if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z }); }
+  else if (wasAlive) {
+    for (const o of bikes) if (o !== me && o.alive && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+      crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z }); break;
+    }
+  }
+  if (me.alive && serverPlaying && ++stTick % 3 === 0) {          // 20 updates per second
+    const from = Math.max(1, lastSent - 2);                         // small overlap; the server ignores repeats
+    send({ t: 'st', r: round, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
+    lastSent = me.n;
+  }
+  roundTime += TICK;
+}
+// Remote rider at render time rt: interpolate between received poses, apply trail points that are due
+function sampleRemote(b, rt) {
+  const buf = b.net;
+  if (buf.length) {
+    while (buf.length >= 2 && buf[1].t <= rt) buf.shift();
+    const a = buf[0], c = buf[1];
+    if (c && rt >= a.t) {
+      const k = (rt - a.t) / Math.max(1, c.t - a.t);
+      b.x = a.x + (c.x - a.x) * k; b.z = a.z + (c.z - a.z) * k; b.h = lerpAngle(a.h, c.h, k);
+      b.speed = c.s; b.steer = c.st; b.boosting = !!c.bo;
+    } else if (!c && rt > a.t) {                                    // ran out of data: keep going straight briefly
+      const e = Math.min(250, rt - a.t) / 1000;
+      b.x = a.x + Math.cos(a.h) * a.s * e; b.z = a.z - Math.sin(a.h) * a.s * e; b.h = a.h;
+      b.speed = a.s; b.steer = a.st; b.boosting = !!a.bo;
+    } else { b.x = a.x; b.z = a.z; b.h = a.h; b.speed = a.s; b.steer = a.st; }
+  }
+  const q = b.netPts;
+  while (q.length && q[0].t <= rt) { const m = q.shift(); Sim.addPoints(world, b, m.f, m.p); }
+}
+
+// ======================================================================
+// Network (online races only)
+// ======================================================================
+let sock = null;
+function send(o) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(o)); }
+function connect() {
+  const url = location.protocol === 'file:' ? 'ws://localhost:8080/ws'
+    : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+  overlay(`<h2>CONNECTING…</h2><div class="sub">Room ${esc(ROOM)}</div>`);
+  try { sock = new WebSocket(url); } catch (e) { return netFail('Could not reach the game server.'); }
+  sock.onopen = () => {
+    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket });
+    send({ t: 'race', code: ROOM });
+  };
+  sock.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
+  sock.onclose = () => { if (!leaving && state !== 'matchover') netFail('Lost connection to the game server.'); };
+}
+function netFail(msg) {
+  state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
+  overlay(`<h2>DISCONNECTED</h2><div class="sub">${esc(msg)}</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
+}
+function setScores(scores) { bikes.forEach((b, i) => { b.score = scores[i] || 0; }); }
+let netReady = false, netQueue = null;
+function onNet(m) {
+  if (netQueue) { netQueue.push(m); return; }        // still loading models: handle these afterwards
+  switch (m.t) {
+    case 'race-info': {
+      if (!netReady) {
+        netQueue = [];
+        buildBikes(m.roster, m.you).then(() => {
+          netReady = true;
+          const q = netQueue; netQueue = null;
+          onNet(m); for (const x of q) onNet(x);
+        }).catch(e => netFail('Could not load the bike models (' + e.message + ').'));
+        return;
+      }
+      WIN = m.win || WIN; round = m.round; setScores(m.scores);
+      setHud(true);
+      if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); }
+      else {                                    // joined in the middle of a round: ride from the next one
+        state = 'spectate';
+        for (const b of bikes) { b.alive = false; b.model.root.visible = false; }
+        overlay('<h2>JOINING…</h2><div class="sub">You will ride from the next round.</div>', true);
+      }
+      break;
+    }
+    case 'round': {
+      round = m.round; setScores(m.scores);
+      Sim.startRound(world);
+      resetVisualsForRound();
+      const t = performance.now();
+      for (const b of bikes) b.net.push({ t, x: b.x, z: b.z, h: b.h, s: b.speed, st: 0, bo: 0 });
+      camTarget = player; lastSent = 1; stTick = 0; serverPlaying = false;
+      beginCountdown(m.in);
+      renderBoard(true);
+      break;
+    }
+    case 'snap': {
+      if (m.r !== round || !(state === 'play' || state === 'countdown' || state === 'roundover')) break;
+      serverPlaying = true;
+      const t = performance.now();
+      for (const s of m.b) {
+        const b = bikes[s.i];
+        if (!b || b === player || !b.alive) continue;
+        b.net.push({ t, x: s.x, z: s.z, h: s.h, s: s.s, st: s.st, bo: s.bo });
+        if (b.net.length > 40) b.net.shift();
+        if (s.p && s.p.length) b.netPts.push({ t, f: s.f, p: s.p });
+      }
+      break;
+    }
+    case 'dead': {
+      if (m.r !== round) break;
+      const b = bikes[m.i];
+      if (!b || !b.alive) break;
+      if (b !== player) {                       // finish its trail right away
+        for (const q of b.netPts) Sim.addPoints(world, b, q.f, q.p);
+        b.netPts.length = 0; b.net.length = 0; b.x = m.x; b.z = m.z;
+      }
+      crash(b, m.x, m.z);
+      break;
+    }
+    case 'roundover':
+    case 'matchover': {
+      setScores(m.scores);
+      showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
+      break;
+    }
+    case 'norace':
+      state = 'matchover';
+      overlay('<h2>RACE NOT FOUND</h2><div class="sub">It may have already finished.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
+      break;
+  }
+}
+
+// ======================================================================
+// Visual update, camera
+// ======================================================================
+const camPos = new THREE.Vector3(0, 60, 120), camLook = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+let orbit = 0;
+const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+
+function updateVisuals(dt, alpha, time) {
+  const rt = performance.now() - INTERP_DELAY;
+  for (const b of bikes) {
+    let x, z, h;
+    if (ONLINE && b !== player) {             // remote rider: smooth playback of network data
+      if (b.alive) sampleRemote(b, rt);
+      x = b.x; z = b.z; h = b.h;
+    } else {
+      x = b.px0 + (b.x - b.px0) * alpha; z = b.pz0 + (b.z - b.pz0) * alpha; h = lerpAngle(b.h0, b.h, alpha);
+    }
+    b.rx = x; b.rz = z; b.rh = h;
+    if (b.alive) {
+      const m = b.model;
+      m.root.position.set(x, 0, z);
+      m.root.rotation.y = h;
+      const leanTarget = b.steer * (0.25 + 0.35 * Math.min(1, b.speed / MAXS));
+      b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
+      m.lean.rotation.x = b.lean;
+      for (const w of m.wheels) w.rotation.z -= b.speed * dt / 0.52;
+      if (m.rider) {
+        // tuck down when boosting, lean the body further into turns than the bike
+        b.tuck = (b.tuck || 0) + ((b.boosting ? 1 : 0) - (b.tuck || 0)) * (1 - Math.exp(-dt * 6));
+        m.rider.rotation.z = -0.16 * b.tuck;
+        m.rider.rotation.x = b.lean * 0.4;
+      }
+    }
+    const fx = Math.cos(h), fz = -Math.sin(h);
+    const lx = b.alive ? x - fx * 1.3 : b.px[b.n - 1], lz = b.alive ? z - fz * 1.3 : b.pz[b.n - 1];
+    const ld = b.odo + (b.alive ? Math.hypot(lx - b.px[b.n - 1], lz - b.pz[b.n - 1]) : 0);
+    b.ribbon.update(b, lx, lz, ld, time);
+  }
+}
+function updateCamera(dt) {
+  let rate = 6, fov = 62;
+  if (state === 'demo' || state === 'starting' || !camTarget || state === 'connecting' || state === 'waiting' || state === 'spectate') {
+    orbit += dt * 0.07;
+    tmpV.set(Math.cos(orbit) * 150, 55, Math.sin(orbit) * 150); tmpL.set(0, 0, 0); rate = 2;
+  } else {
+    if (!camTarget.alive) {                     // spectate: follow the nearest surviving rider
+      let best = null, bd = 1e9;
+      for (const b of bikes) if (b.alive) { const d = Math.hypot(b.x - camTarget.x, b.z - camTarget.z); if (d < bd) { bd = d; best = b; } }
+      if (best) camTarget = best;
+    }
+    // Mouse look: swing the camera around the bike; it eases back behind you when the mouse rests.
+    const idle = performance.now() - look.lastMove > 1400;
+    if (idle) {
+      const kk = 1 - Math.exp(-dt * 2.5);
+      look.yaw += Math.atan2(Math.sin(-look.yaw), Math.cos(-look.yaw)) * kk;
+      look.pitch += (0 - look.pitch) * kk;
+    }
+    const b = camTarget, ang = b.rh + look.yaw, fx = Math.cos(ang), fz = -Math.sin(ang);
+    const back = (6.4 + b.speed * 0.06) * look.zoom;
+    const elev = 0.32 + look.pitch;                         // camera elevation angle
+    const horiz = back * Math.cos(elev), up = 0.6 + back * Math.sin(elev);
+    tmpV.set(b.rx - fx * horiz, Math.max(0.6, up), b.rz - fz * horiz);
+    tmpL.set(b.rx + fx * 7, 1.1, b.rz + fz * 7);
+    rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55;
+  }
+  const k = 1 - Math.exp(-dt * rate);
+  camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * (rate + 4)));
+  camera.position.copy(camPos);
+  if (camShake > 0) {
+    camera.position.x += rand(-.5, .5) * camShake; camera.position.y += rand(-.5, .5) * camShake;
+    camShake *= Math.exp(-dt * 5); if (camShake < .01) camShake = 0;
+  }
+  camera.lookAt(camLook);
+  if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix(); }
+  sky.position.copy(camera.position);
+  // shadows only where the action is
+  sun.target.position.set(camLook.x, 0, camLook.z);
+  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 120);
+}
+
+// ======================================================================
+// HUD
+// ======================================================================
+function setHud(on) {
+  for (const id of ['board', 'timer', 'help', 'speedo', 'mini', 'alive']) $(id).classList.toggle('hidden', !on);
+  if (on) renderBoard(true);
+}
+let boardKey = '';
+function renderBoard(force) {
+  const key = bikes.map(b => b.score + (b.alive ? 'a' : 'd')).join();
+  if (!force && key === boardKey) return;
+  boardKey = key;
+  const sorted = [...bikes].sort((a, b) => b.score - a.score);
+  boardEl.innerHTML = sorted.map(b => `<div class="row${b.alive ? '' : ' dead'}"><span class="dot" style="background:${b.color}"></span><span class="nm">${esc(b.name)}${b === player ? ' (you)' : ''}</span><span>${b.score}</span></div>`).join('');
+  const n = bikes.filter(b => b.alive).length;
+  aliveEl.textContent = `${n} RIDER${n === 1 ? '' : 'S'} LEFT · FIRST TO ${WIN}` + (ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE');
+}
+let lastSec = -1, miniFrame = 0, lastSpd = -1, lastBoost = -1;
+function updateHud() {
+  const s = Math.floor(roundTime);
+  if (s !== lastSec) { lastSec = s; timerEl.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  const b = camTarget;
+  const spd = Math.round(b.speed * 3.6 * (b.alive ? 1 : 0));
+  if (spd !== lastSpd) { lastSpd = spd; spdEl.innerHTML = spd + '<small>km/h</small>'; }
+  const bo = Math.round(player.boost);
+  if (bo !== lastBoost) { lastBoost = bo; boostEl.style.width = bo + '%'; }
+  renderBoard(false);
+  if (++miniFrame % 3 === 0) drawMini();
+}
+function drawMini() {
+  const W = mini.width, c = W / 2, sc = (W / 2 - 14) / HALF;
+  mctx.clearRect(0, 0, W, W);
+  mctx.save();
+  mctx.beginPath(); mctx.arc(c, c, c - 2, 0, 7); mctx.clip();
+  mctx.strokeStyle = 'rgba(255,255,255,.35)'; mctx.lineWidth = 1.5;
+  mctx.strokeRect(c - HALF * sc, c - HALF * sc, HALF * 2 * sc, HALF * 2 * sc);
+  mctx.lineWidth = 2;
+  for (const b of bikes) {
+    if (b.n < 2) continue;
+    mctx.strokeStyle = b.color; mctx.globalAlpha = .8;
+    mctx.beginPath(); mctx.moveTo(c + b.px[b.tail] * sc, c + b.pz[b.tail] * sc);
+    for (let g = b.tail + 3; g < b.n; g += 3) mctx.lineTo(c + b.px[g] * sc, c + b.pz[g] * sc);
+    if (b.alive) mctx.lineTo(c + b.x * sc, c + b.z * sc);
+    mctx.stroke();
+  }
+  mctx.globalAlpha = 1;
+  for (const b of bikes) {
+    if (!b.alive) continue;
+    mctx.fillStyle = b.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = b === player ? 2.5 : 1.5;
+    mctx.beginPath(); mctx.arc(c + b.x * sc, c + b.z * sc, b === player ? 5 : 4, 0, 7); mctx.fill(); mctx.stroke();
+  }
+  mctx.restore();
+}
+function overlay(html, clear) { ov.innerHTML = html; ov.className = clear ? 'clear' : ''; }
+function hideOverlay() { ov.className = 'hide'; }
+ov.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  initAudio(); a.blur();
+  if (a.dataset.act === 'play') newMatch();
+  else if (a.dataset.act === 'menu') goToLobby();
+  else if (a.dataset.act === 'resume') resume();
+});
+
+// ======================================================================
+// Input
+// ======================================================================
+addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  held[e.code] = true;
+  if (e.repeat) return;
+  initAudio();
+  if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(); return; }
+  if (ONLINE) return;
+  if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
+  if (state === 'matchover' && e.code === 'Enter') newMatch();
+  if (state === 'roundover' && e.code === 'Enter') startRound();
+});
+addEventListener('keyup', e => { held[e.code] = false; });
+// ---------------- Mouse look
+// Click the game to capture the mouse (Esc releases it and pauses). Dragging also works without capture.
+// Mouse wheel zooms the chase camera in/out.
+const look = { yaw: 0, pitch: 0, zoom: 1, lastMove: 0, dragging: false };
+const SENS = 0.0028;
+const canvasEl = renderer.domElement;
+const locked = () => document.pointerLockElement === canvasEl;
+function inGame() { return state === 'play' || state === 'countdown'; }
+canvasEl.addEventListener('mousedown', e => {
+  if (!inGame()) return;
+  initAudio();
+  look.dragging = true;
+  if (!locked() && canvasEl.requestPointerLock) {
+    try { const p = canvasEl.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
+  }
+});
+addEventListener('mouseup', () => { look.dragging = false; });
+addEventListener('mousemove', e => {
+  if (!inGame() || !(locked() || look.dragging)) return;
+  look.yaw -= e.movementX * SENS;
+  look.pitch = Math.max(-0.28, Math.min(0.95, look.pitch + e.movementY * SENS));
+  look.yaw = Math.atan2(Math.sin(look.yaw), Math.cos(look.yaw));
+  look.lastMove = performance.now();
+});
+canvasEl.addEventListener('wheel', e => {
+  if (!inGame()) return;
+  e.preventDefault();
+  look.zoom = Math.max(0.6, Math.min(2.2, look.zoom * (e.deltaY > 0 ? 1.1 : 1 / 1.1)));
+}, { passive: false });
+document.addEventListener('pointerlockchange', () => {
+  if (!locked() && state === 'play') pause();      // Esc while captured releases the mouse → pause
+});
+function releaseMouse() { if (locked()) document.exitPointerLock(); look.dragging = false; }
+
+const AUTO_PAUSE = !location.search.includes('nopause');   // ?nopause is for testing only
+addEventListener('blur', () => { for (const k in held) held[k] = false; if (AUTO_PAUSE) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && AUTO_PAUSE) pause(); });
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+});
+
+// ======================================================================
+// Main loop: fixed 60 Hz simulation + interpolated rendering
+// ======================================================================
+let last = performance.now(), acc = 0, frames = 0, fpsT = last, workSum = 0, lowFpsStreak = 0, highFpsStreak = 0;
+const MAX_PR = Math.min(devicePixelRatio, 1.5);
+function frame(now) {
+  const t0 = performance.now();
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.1) dt = 0.1;
+
+  if (state === 'countdown') {
+    const rem = countdownEnd - now;
+    if (rem <= 0) { state = 'play'; acc = 0; countEl.classList.add('hidden'); beep(880, .25); }
+    else { const n = Math.ceil(rem / 1000); if (n !== lastCount) { lastCount = n; countEl.textContent = n; beep(440, .15); } }
+  }
+  const running = state === 'play' || state === 'demo';
+  if (running) {
+    acc += dt;
+    const ff = !ONLINE && state === 'play' && !player.alive ? 2 : 1;      // practice: speed up once you're out
+    let guard = 0;
+    while (acc >= TICK && (state === 'play' || state === 'demo')) {
+      for (let k = 0; k < ff && (state === 'play' || state === 'demo'); k++) ONLINE ? tickOnline() : tickPractice();
+      acc -= TICK;
+      if (++guard > 6) { acc = 0; break; }
+    }
+  }
+  if (!ONLINE && state === 'roundover' && now >= roundTimer) startRound();
+
+  updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
+  updateParticles(dt);
+  updateCamera(dt);
+  MAP.update(dt, now / 1000, camera);
+  renderer.render(scene, camera);
+  if (camTarget && state !== 'demo' && state !== 'connecting' && state !== 'waiting' && state !== 'spectate') updateHud();
+  if (camTarget) setEngine(camTarget.speed, state === 'play' && player.alive && !menuOpen);
+
+  frames++; workSum += performance.now() - t0;
+  if (now - fpsT >= 1000) {
+    const fps = Math.round(frames * 1000 / (now - fpsT)), work = workSum / frames;
+    fpsEl.textContent = `${fps} FPS · ${work.toFixed(1)} ms`;
+    window.__perf = { fps, msPerFrame: +work.toFixed(2), pixelRatio };
+    // Dynamic resolution: if the GPU can't keep up, render slightly fewer pixels.
+    // (fps under 15 means the tab is throttled/in the background, not a slow GPU, so it's ignored)
+    if (fps < 54 && fps > 15 && !document.hidden && running) {
+      highFpsStreak = 0;
+      if (++lowFpsStreak >= 2 && pixelRatio > 0.75) { pixelRatio = Math.max(0.75, pixelRatio - 0.15); renderer.setPixelRatio(pixelRatio); lowFpsStreak = 0; }
+    } else if (fps >= 58) {
+      lowFpsStreak = 0;
+      if (++highFpsStreak >= 5 && pixelRatio < MAX_PR) { pixelRatio = Math.min(MAX_PR, pixelRatio + 0.1); renderer.setPixelRatio(pixelRatio); highFpsStreak = 0; }
+    } else { lowFpsStreak = 0; highFpsStreak = 0; }
+    frames = 0; workSum = 0; fpsT = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+// The lobby (index.html) is a separate page; arriving here means "race now".
+if (ONLINE) connect();
+else buildBikes(practiceRoster(), 0).then(newMatch).catch(e => overlay('<h2>Could not load bikes</h2><div class="sub">' + esc(e.message) + '</div>'));
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

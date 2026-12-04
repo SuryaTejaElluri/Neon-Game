@@ -1,0 +1,420 @@
+// =====================================================================
+// Neon Rush room server  (Node.js, no packages needed)
+//
+//   node server/server.js            -> http://localhost:8080
+//   PORT=9000 node server/server.js  -> another port
+//
+// - Serves the game files (index.html = lobby, game.html = race).
+// - WebSocket at /ws for rooms: create, join by code, quick play,
+//   ready-up, host starts the race.
+// Friends on the same Wi-Fi can join at http://<this-PC's-IP>:8080.
+// =====================================================================
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const Sim = require('../js/sim.js');               // same physics the browsers run
+const Cat = require('../js/catalog.js');           // bikes + riders players can pick
+
+const PORT = Number(process.env.PORT) || 8080;
+const ROOT = path.resolve(__dirname, '..');
+const MAX_PLAYERS = 6;
+const PALETTE = ['#1e8cff', '#ff3b30', '#ffd60a', '#2fd158', '#b25cff', '#ff9500'];
+
+// ---------------------------------------------------------------- static files
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.glb': 'model/gltf-binary', '.ico': 'image/x-icon',
+};
+const server = http.createServer((req, res) => {
+  let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (urlPath === '/') urlPath = '/index.html';
+  const file = path.resolve(ROOT, '.' + urlPath);
+  // only serve files inside the game folder, never the server code itself
+  if (!file.startsWith(ROOT + path.sep) || file.startsWith(path.join(ROOT, 'server') + path.sep)) {
+    res.writeHead(403); return res.end('Forbidden');
+  }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+// ---------------------------------------------------------------- minimal WebSocket (RFC 6455)
+const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+server.on('upgrade', (req, socket) => {
+  if ((req.url || '').split('?')[0] !== '/ws' || (req.headers.upgrade || '').toLowerCase() !== 'websocket') {
+    socket.destroy(); return;
+  }
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { socket.destroy(); return; }
+  const accept = crypto.createHash('sha1').update(key + GUID).digest('base64');
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+               `Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  socket.setNoDelay(true);
+  onConnect(socket);
+});
+
+function wsSend(socket, obj) {
+  if (socket.destroyed) return;
+  const payload = Buffer.from(JSON.stringify(obj));
+  let header;
+  if (payload.length < 126) header = Buffer.from([0x81, payload.length]);
+  else if (payload.length < 65536) { header = Buffer.alloc(4); header[0] = 0x81; header[1] = 126; header.writeUInt16BE(payload.length, 2); }
+  else { header = Buffer.alloc(10); header[0] = 0x81; header[1] = 127; header.writeBigUInt64BE(BigInt(payload.length), 2); }
+  socket.write(Buffer.concat([header, payload]));
+}
+
+function attachFrameReader(socket, onText, onClose) {
+  let buf = Buffer.alloc(0);
+  socket.on('data', chunk => {
+    buf = Buffer.concat([buf, chunk]);
+    while (buf.length >= 2) {
+      const opcode = buf[0] & 0x0f, masked = (buf[1] & 0x80) !== 0;
+      let len = buf[1] & 0x7f, off = 2;
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+      if (len > 1 << 20) { socket.destroy(); return; }            // 1 MB message limit
+      const maskOff = off; if (masked) off += 4;
+      if (buf.length < off + len) return;
+      let data = buf.subarray(off, off + len);
+      if (masked) { const m = buf.subarray(maskOff, maskOff + 4); data = Buffer.from(data.map((b, i) => b ^ m[i & 3])); }
+      buf = buf.subarray(off + len);
+      if (opcode === 0x1) onText(data.toString('utf8'));
+      else if (opcode === 0x8) { try { socket.end(Buffer.from([0x88, 0])); } catch (e) {} onClose(); return; }
+      else if (opcode === 0x9) socket.write(Buffer.concat([Buffer.from([0x8a, data.length]), data]));   // pong
+    }
+  });
+  socket.on('close', onClose);
+  socket.on('error', onClose);
+}
+
+// ---------------------------------------------------------------- rooms
+// Players are identified by a uid the browser keeps (localStorage), so when they go to the race
+// page and come back to the lobby they land back in the same room.
+const clients = new Map();   // connection id -> { id, uid, socket, name, color, room }
+const rooms = new Map();     // code -> { code, hostId(uid), isPublic, state, touched, players:[{id(uid),name,color,ready,away}] }
+let nextId = 1;
+const cleanUid = u => (/^[a-z0-9]{8,32}$/i.test(String(u || '')) ? String(u) : null);
+
+function makeCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';                   // no 0/O/1/I confusion
+  let c; do { c = Array.from({ length: 4 }, () => A[crypto.randomInt(A.length)]).join(''); } while (rooms.has(c));
+  return c;
+}
+const cleanMap = m => (m === 'random' ? 'random' : Cat.validMap(m));
+const cleanName = n => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Rider';
+
+function roomView(room) {
+  return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, state: room.state, max: MAX_PLAYERS, map: room.map || 'stadium',
+           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, ready: p.ready, away: !!p.away })) };
+}
+function socketsOf(uid) { return [...clients.values()].filter(c => c.uid === uid); }
+function broadcast(room, obj) { for (const p of room.players) for (const c of socketsOf(p.id)) if (c.room === room.code) wsSend(c.socket, obj); }
+function sendRoom(room) { room.touched = Date.now(); broadcast(room, { t: 'room', room: roomView(room) }); }
+
+function addToRoom(client, room, preferColor) {
+  const existing = room.players.find(p => p.id === client.uid);
+  if (existing) {                                   // coming back from a race
+    existing.away = false; existing.name = client.name; existing.ready = false;
+    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket;
+    if (room.state === 'racing' && !room.race) room.state = 'lobby';
+  } else {
+    const used = new Set(room.players.map(p => p.color));
+    const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c));
+    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, ready: false, away: false });
+  }
+  client.room = room.code;
+  sendRoom(room);
+}
+// explicit = player pressed Leave. Otherwise (tab closed / went to the race page) keep their seat while racing.
+function leaveRoom(client, explicit) {
+  const room = rooms.get(client.room);
+  client.room = null;
+  if (!room) return;
+  if (!explicit && room.state === 'racing') {
+    const p = room.players.find(p => p.id === client.uid); if (p) p.away = true;
+    room.touched = Date.now();
+    // a racer closed the race page: their bike is out for this round
+    const race = room.race;
+    if (race && client.raceIdx !== undefined && (race.phase === 'play' || race.phase === 'countdown')) {
+      const b = race.world.bikes[client.raceIdx]; if (b && b.alive) markDead(room, client.raceIdx, b.x, b.z);
+    }
+    return;
+  }
+  room.players = room.players.filter(p => p.id !== client.uid);
+  if (!room.players.length) { rooms.delete(room.code); return; }
+  if (room.hostId === client.uid) room.hostId = (room.players.find(p => !p.away) || room.players[0]).id;   // hand host on
+  sendRoom(room);
+}
+// Remove rooms nobody has come back to for 10 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    const anyoneHere = room.players.some(p => socketsOf(p.id).some(c => c.room === room.code));
+    if (!anyoneHere && now - room.touched > 10 * 60 * 1000) rooms.delete(room.code);
+  }
+}, 60 * 1000);
+
+function onConnect(socket) {
+  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none' };
+  clients.set(client.id, client);
+  let closed = false;
+  attachFrameReader(socket, text => {
+    let msg; try { msg = JSON.parse(text); } catch (e) { return; }
+    if (msg.t !== 'hello' && !client.uid) return;     // must say hello first
+    handle(client, msg);
+  }, () => {
+    if (closed) return; closed = true;
+    leaveRoom(client, false); clients.delete(client.id);
+  });
+}
+
+function handle(client, msg) {
+  const err = m => wsSend(client.socket, { t: 'error', msg: m });
+  switch (msg.t) {
+    case 'hello':
+      client.uid = cleanUid(msg.uid) || crypto.randomBytes(8).toString('hex');
+      client.name = cleanName(msg.name);
+      client.color = PALETTE.includes(msg.color) ? msg.color : null;
+      if (msg.bike !== undefined) client.bike = Cat.validBike(msg.bike);
+      if (msg.rider !== undefined) client.rider = Cat.validRider(msg.rider);
+      if (msg.cap !== undefined) client.cap = Cat.validCap(msg.cap);
+      if (msg.jacket !== undefined) client.jacket = Cat.validJacket(msg.jacket);
+      wsSend(client.socket, { t: 'welcome', id: client.uid });
+      if (client.room) {                              // name changed while in a room
+        const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
+        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; sendRoom(room); }
+      }
+      break;
+    case 'create': {
+      if (client.room) leaveRoom(client, true);
+      const room = { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, state: 'lobby', players: [], map: cleanMap(msg.map) };
+      rooms.set(room.code, room);
+      addToRoom(client, room, client.color);
+      break;
+    }
+    case 'join': {
+      const room = rooms.get(String(msg.code || '').toUpperCase().trim());
+      if (!room) { if (msg.rejoin) return wsSend(client.socket, { t: 'left' }); return err('No room with that code.'); }
+      const seated = room.players.some(p => p.id === client.uid);
+      if (!seated) {
+        if (room.state !== 'lobby') return err('That room is racing right now. Try again in a moment.');
+        if (room.players.length >= MAX_PLAYERS) return err('That room is full.');
+      }
+      if (client.room === room.code) return;
+      if (client.room) leaveRoom(client, true);
+      addToRoom(client, room, client.color);
+      break;
+    }
+    case 'quick': {                                   // join an open public room, or open a new one
+      if (client.room) leaveRoom(client, true);
+      const open = [...rooms.values()].filter(r => r.isPublic && r.state === 'lobby' && r.players.length < MAX_PLAYERS)
+                                     .sort((a, b) => b.players.length - a.players.length)[0];
+      if (open) addToRoom(client, open, client.color);
+      else {
+        const room = { code: makeCode(), hostId: client.uid, isPublic: true, state: 'lobby', players: [], map: cleanMap(msg.map) };
+        rooms.set(room.code, room); addToRoom(client, room, client.color);
+      }
+      break;
+    }
+    case 'leave': leaveRoom(client, true); wsSend(client.socket, { t: 'left' }); break;
+    case 'ready': {
+      const room = rooms.get(client.room); if (!room) return;
+      const p = room.players.find(p => p.id === client.uid); if (p) p.ready = !!msg.ready;
+      sendRoom(room); break;
+    }
+    case 'map': {                                     // host picks the map theme (or 'random')
+      const room = rooms.get(client.room); if (!room || room.hostId !== client.uid) return;
+      room.map = cleanMap(msg.map); sendRoom(room); break;
+    }
+    case 'public': {
+      const room = rooms.get(client.room); if (!room || room.hostId !== client.uid) return;
+      room.isPublic = !!msg.isPublic; sendRoom(room); break;
+    }
+    case 'start': {
+      const room = rooms.get(client.room);
+      if (!room || room.hostId !== client.uid) return err('Only the host can start.');
+      if (room.race) return err('A race is still running in this room.');
+      const notReady = room.players.filter(p => p.id !== room.hostId && !p.ready && !p.away);
+      if (notReady.length) return err(`Waiting for ${notReady.map(p => p.name).join(', ')} to get ready.`);
+      room.players = room.players.filter(p => !p.away);
+      startRace(room, msg.fillAI !== false);
+      broadcast(room, { t: 'start', room: roomView(room), fillAI: msg.fillAI !== false, map: room.race.map });
+      break;
+    }
+    // ---------------- messages from the race page (game.html)
+    case 'race': {                                   // race page connected
+      const room = rooms.get(String(msg.code || '').toUpperCase());
+      const race = room && room.race;
+      const idx = race ? race.roster.findIndex(r => r.id === client.uid) : -1;
+      if (idx < 0) return wsSend(client.socket, { t: 'norace' });
+      client.room = room.code; client.raceIdx = idx;
+      const p = room.players.find(p => p.id === client.uid); if (p) p.away = false;
+      race.connected.add(client.uid);
+      wsSend(client.socket, { t: 'race-info', roster: race.roster, you: idx, scores: race.scores, round: race.round, phase: race.phase, win: race.win, map: race.map });
+      if (race.phase === 'play' || race.phase === 'countdown') {
+        // joined mid-round (e.g. page refresh): sit this round out
+        const b = race.world.bikes[idx]; if (b.alive) markDead(room, idx, b.x, b.z);
+      }
+      maybeBeginRace(room);
+      break;
+    }
+    case 'st': {                                     // a player's own bike state + new trail points
+      const room = rooms.get(client.room), race = room && room.race;
+      if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play') return;
+      const b = race.world.bikes[client.raceIdx];
+      if (!b.alive) return;
+      const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+      b.x = num(msg.x); b.z = num(msg.z); b.h = num(msg.h); b.speed = num(msg.s); b.steer = num(msg.st); b.boosting = !!msg.bo;
+      if (Array.isArray(msg.p) && msg.p.length <= 400) Sim.addPoints(race.world, b, msg.f | 0, msg.p.map(num));
+      break;
+    }
+    case 'crash': {                                  // a player reports their own crash
+      const room = rooms.get(client.room), race = room && room.race;
+      if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play') return;
+      const b = race.world.bikes[client.raceIdx];
+      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z);
+      break;
+    }
+  }
+}
+
+// =====================================================================
+// Races. The server is the referee: rounds, scores, AI riders.
+// Each player's own bike is simulated on their PC (instant controls) and
+// streamed here; the server relays everyone to everyone 20x per second.
+// =====================================================================
+const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
+const WIN = 5, SNAP_EVERY = 3;                       // snapshot every 3 ticks = 20 Hz
+
+function startRace(room, fillAI) {
+  if (room.race) endRace(room);
+  const roster = room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, kind: 'human' }));
+  if (fillAI) {
+    const used = new Set(roster.map(r => r.color));
+    const free = PALETTE.filter(c => !used.has(c));
+    let n = 0;
+    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), kind: 'ai' });
+  }
+  const world = Sim.createWorld();
+  roster.forEach((r, i) => world.bikes.push(Sim.newBike(i, r)));
+  room.state = 'racing';
+  room.race = {
+    roster, world, win: WIN, map: Cat.resolveMap(room.map), phase: 'waiting', round: 0, scores: roster.map(() => 0),
+    connected: new Set(), waitUntil: Date.now() + 10000, phaseEnd: 0,
+    last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
+  };
+  room.race.timer = setInterval(() => raceTick(room), 5);
+}
+function endRace(room) {
+  if (!room.race) return;
+  clearInterval(room.race.timer);
+  room.race = null;
+  room.state = 'lobby';
+  room.players.forEach(p => { p.ready = false; });
+}
+function raceSockets(room) {
+  return [...clients.values()].filter(c => c.room === room.code && c.raceIdx !== undefined);
+}
+function raceSend(room, obj) { for (const c of raceSockets(room)) wsSend(c.socket, obj); }
+
+function maybeBeginRace(room) {
+  const race = room.race;
+  if (!race || race.phase !== 'waiting') return;
+  const humans = race.roster.filter(r => r.kind === 'human');
+  if (humans.every(h => race.connected.has(h.id)) || Date.now() > race.waitUntil) beginRound(room);
+}
+function beginRound(room) {
+  const race = room.race;
+  race.round++;
+  Sim.startRound(race.world);
+  race.sent = race.roster.map(() => 0);
+  race.phase = 'countdown'; race.phaseEnd = Date.now() + 3000;
+  raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores });
+}
+function markDead(room, i, x, z) {
+  const race = room.race, b = race.world.bikes[i];
+  b.alive = false;
+  raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 });
+}
+function checkRoundEnd(room) {
+  const race = room.race, alive = race.world.bikes.filter(b => b.alive);
+  if (alive.length > 1) return;
+  const w = alive.length === 1 ? alive[0].id : -1;
+  if (w >= 0) race.scores[w]++;
+  const over = w >= 0 && race.scores[w] >= race.win;
+  race.phase = over ? 'matchover' : 'roundover';
+  race.phaseEnd = Date.now() + (over ? 1500 : 3000);
+  raceSend(room, { t: over ? 'matchover' : 'roundover', winner: w, scores: race.scores });
+}
+function snapshot(room) {
+  const race = room.race, out = [];
+  race.world.bikes.forEach((b, i) => {
+    const f = race.sent[i], p = Sim.pointsFrom(b, f);
+    race.sent[i] = b.n;
+    const r3 = v => Math.round(v * 1000) / 1000;
+    out.push({ i, x: r3(b.x), z: r3(b.z), h: r3(b.h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, a: b.alive ? 1 : 0, f, p });
+  });
+  raceSend(room, { t: 'snap', r: race.round, b: out });
+}
+function raceTick(room) {
+  const race = room.race; if (!race) return;
+  const now = Date.now();
+  const t = process.hrtime.bigint();
+  race.acc += Number(t - race.last) / 1e9; race.last = t;
+  if (race.acc > 0.25) race.acc = 0.25;
+
+  // nobody left watching -> close the race, room goes back to the lobby
+  const humansOnline = raceSockets(room).length;
+  if (humansOnline) race.lastHuman = now;
+  else if (now - race.lastHuman > 15000 && race.phase !== 'waiting') { endRace(room); return; }
+
+  if (race.phase === 'waiting') { maybeBeginRace(room); return; }
+  if (race.phase === 'countdown' && now >= race.phaseEnd) { race.phase = 'play'; race.acc = 0; }
+  if (race.phase === 'roundover' && now >= race.phaseEnd) { beginRound(room); return; }
+  if (race.phase === 'matchover' && now >= race.phaseEnd) { endRace(room); return; }
+  if (race.phase !== 'play') return;
+
+  const w = race.world, T = Sim.C.TICK;
+  while (race.acc >= T && race.phase === 'play') {
+    race.acc -= T;
+    // once every human is out, let the AIs finish the round 3x faster
+    const humanAlive = w.bikes.some((b, i) => b.alive && race.roster[i].kind === 'human');
+    for (let k = 0; k < (humanAlive ? 1 : 3) && race.phase === 'play'; k++) {
+      Sim.advance(w, T);
+      const humans = w.bikes.filter((b, i) => b.alive && race.roster[i].kind === 'human');
+      w.bikes.forEach((b, i) => {
+        if (!b.alive || race.roster[i].kind !== 'ai') return;
+        const target = humans.length ? humans[i % humans.length] : null;
+        const hit = Sim.step(w, b, Sim.aiInput(w, b, target));
+        if (hit) markDead(room, i, hit.x, hit.z);
+      });
+      // AI bikes touching anyone
+      for (let i = 0; i < w.bikes.length; i++) for (let j = i + 1; j < w.bikes.length; j++) {
+        const a = w.bikes[i], c = w.bikes[j];
+        if (!a.alive || !c.alive) continue;
+        if (race.roster[i].kind !== 'ai' && race.roster[j].kind !== 'ai') continue;   // humans judge themselves
+        if (Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
+          if (race.roster[i].kind === 'ai') markDead(room, i, a.x, a.z);
+          if (race.roster[j].kind === 'ai') markDead(room, j, c.x, c.z);
+        }
+      }
+      race.ticks++;
+      if (race.ticks % SNAP_EVERY === 0) snapshot(room);
+      checkRoundEnd(room);
+    }
+  }
+}
+
+server.listen(PORT, () => {
+  const nets = require('os').networkInterfaces();
+  const lan = Object.values(nets).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => n.address);
+  console.log(`Neon Rush server running:`);
+  console.log(`  This PC:      http://localhost:${PORT}`);
+  for (const ip of lan) console.log(`  Same Wi-Fi:   http://${ip}:${PORT}`);
+});

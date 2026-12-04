@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- Dev tool: renders one map theme for its lobby picture (assets/maps/<id>.jpg).
+     Open tools/map-thumb.html?map=canyon, or run tools/make-map-thumbs.ps1 to make all of them. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#000}</style></head>
+<body>
+<script src="../config.js"></script>
+<script src="../three.global.js"></script>
+<script src="../js/catalog.js"></script>
+<script src="../js/sim.js"></script>
+<script src="../js/maps.js"></script>
+<script>
+const THREE = window.THREE;
+const id = window.NRCatalog.validMap(new URLSearchParams(location.search).get('map'));
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(640, 360);   // fixed picture size
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, 640 / 360, 0.5, 4000);
+const HALF = window.NRSim ? NRSim.C.HALF : 120;
+const MAP = NRMaps.build(THREE, scene, renderer, { map: id, HALF, GAME_NAME: (window.GAME_CONFIG || {}).name || '' });
+// view across the arena from a raised corner, toward the scenery
+camera.position.set(-HALF * 0.55, 13, HALF * 0.95);
+camera.lookAt(HALF * 0.6, 16, -HALF * 1.6);
+let t = 0;
+function loop() { t += 1 / 60; MAP.update(1 / 60, t, camera); renderer.render(scene, camera); requestAnimationFrame(loop); }
+loop();
+</script>
+</body></html>

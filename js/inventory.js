@@ -1,0 +1,66 @@
+// =====================================================================
+// Inventory screen (lobby only): full screen, item list on the left, the
+// player's 3D biker on the right (the lobby page moves its camera).
+//   const inv = NRInventory.create({ el, catalog, profile, esc, onPick, onTab, onClose })
+//   inv.open() / inv.close() / inv.isOpen()
+//   onPick(kind, id)  – player picked an item (kind: bike | rider | cap | jacket)
+//   onTab(kind)       – a tab was shown (the page frames the camera for it)
+// To add a slot: add a tab here, a list in js/catalog.js and models in blender/build_models.py.
+// =====================================================================
+(function () {
+  'use strict';
+  const TABS = [
+    { kind: 'bike',   label: 'BIKE',   ic: '🏍️', list: C => C.bikes },
+    { kind: 'rider',  label: 'RIDER',  ic: '🧑‍🚀', list: C => C.riders },
+    { kind: 'cap',    label: 'CAP',    ic: '🧢', list: C => C.caps },
+    { kind: 'jacket', label: 'JACKET', ic: '🧥', list: C => C.jackets },
+  ];
+  window.NRInventory = {
+    create(opt) {
+      const { el, catalog: C, profile, esc } = opt;
+      let tab = 'bike', open = false;
+      el.innerHTML = `
+        <div class="inv-panel panel">
+          <div class="inv-head"><button class="mini inv-back" title="Back to the lobby (Esc)">← BACK</button><h2>INVENTORY</h2></div>
+          <div class="inv-tabs">${TABS.map(t => `<button class="inv-tab" data-tab="${t.kind}"><span class="ic">${t.ic}</span>${t.label}</button>`).join('')}</div>
+          <div class="inv-grid"></div>
+          <div class="inv-info"><b></b><span></span></div>
+        </div>
+        <div class="inv-label panel"><div class="inv-line"></div><div class="hint">Drag to rotate</div></div>`;
+      const $ = s => el.querySelector(s);
+      const itemOf = (kind, id) => C[kind](id);
+
+      function render() {
+        el.querySelectorAll('.inv-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+        const t = TABS.find(t => t.kind === tab), cur = profile[tab];
+        $('.inv-grid').innerHTML = t.list(C).map(it => `
+          <div class="pick${it.id === cur ? ' on' : ''}" data-id="${it.id}" title="${esc(it.desc)}">
+            ${it.id === 'none' ? '<div class="none">✕</div>' : `<img src="models/thumbs/${tab}-${it.id}.png" alt="" loading="lazy">`}
+            ${esc(it.name.toUpperCase())}</div>`).join('');
+        const it = itemOf(tab, cur);
+        $('.inv-info b').textContent = it.name;
+        $('.inv-info span').textContent = it.desc;
+        $('.inv-line').textContent = [C.bike(profile.bike).name, C.rider(profile.rider).name,
+          profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.jacket !== 'none' ? C.jacket(profile.jacket).name : ''].filter(Boolean).join(' · ');
+      }
+      function show(kind) { tab = kind; render(); opt.onTab && opt.onTab(kind); }
+
+      el.querySelector('.inv-tabs').addEventListener('click', e => { const b = e.target.closest('.inv-tab'); if (b) show(b.dataset.tab); });
+      $('.inv-grid').addEventListener('click', e => {
+        const p = e.target.closest('.pick'); if (!p || profile[tab] === p.dataset.id) return;
+        opt.onPick(tab, p.dataset.id); render();
+      });
+      $('.inv-back').addEventListener('click', () => api.close());
+      addEventListener('keydown', e => { if (open && e.key === 'Escape') api.close(); });
+
+      const api = {
+        isOpen: () => open,
+        tab: () => tab,
+        open() { open = true; el.classList.remove('hidden'); document.documentElement.classList.add('inv-open'); scrollTo(0, 0); show(tab); },
+        close() { if (!open) return; open = false; el.classList.add('hidden'); document.documentElement.classList.remove('inv-open'); opt.onClose && opt.onClose(); },
+        refresh: render,
+      };
+      return api;
+    },
+  };
+})();

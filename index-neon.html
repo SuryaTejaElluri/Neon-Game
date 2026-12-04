@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Trails 3D</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#02030a;color:#cfefff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas.gl{position:fixed;inset:0;display:block}
+#hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:22px;font-size:13px;letter-spacing:.1em;pointer-events:none;text-shadow:0 0 6px #000}
+.p{display:flex;align-items:center;gap:8px;transition:opacity .2s;background:#02030a99;padding:5px 10px;border-radius:4px}
+.p.dead{opacity:.3}
+.sw{width:10px;height:10px;border-radius:2px}
+.sc{font-weight:800;font-size:18px;min-width:14px}
+.bb{width:56px;height:5px;background:#ffffff22;border-radius:3px;overflow:hidden}
+.bb i{display:block;height:100%;width:100%}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#02030a88;gap:14px}
+#ov.clear{background:transparent;pointer-events:none}
+#ov.hide{display:none}
+h1{font-size:64px;letter-spacing:.25em;font-weight:800;color:#e9fdff;text-shadow:0 0 12px #00f0ff,0 0 40px #00f0ff88}
+.sub{letter-spacing:.5em;font-size:14px;color:#7fe9ff;margin-top:-8px;margin-bottom:6px}
+h2{font-size:34px;letter-spacing:.15em;text-shadow:0 0 18px currentColor}
+.btn{background:#02030aaa;border:1px solid #00f0ff88;color:#dff;padding:10px 22px;font-size:15px;letter-spacing:.12em;cursor:pointer;border-radius:4px;min-width:320px;font-family:inherit}
+.btn:hover{background:#00f0ff22;box-shadow:0 0 16px #00f0ff55}
+.small{font-size:13px;opacity:.8;line-height:1.9;background:#02030a99;padding:8px 16px;border-radius:4px}
+kbd{border:1px solid #fff4;border-radius:3px;padding:0 5px;font-family:inherit}
+#count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:150px;font-weight:800;color:#e9fdff;text-shadow:0 0 30px #00f0ff;pointer-events:none}
+#mmwrap{position:fixed;bottom:14px;right:14px;width:170px;height:170px;border:1px solid #00f0ff55;background:#02030acc;border-radius:4px;padding:4px;pointer-events:none}
+#mmwrap.center{right:auto;left:50%;transform:translateX(-50%)}
+#mmwrap canvas{position:absolute;inset:4px;width:160px;height:160px;image-rendering:pixelated}
+#split{position:fixed;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#00f0ff66;box-shadow:0 0 12px #00f0ff;display:none}
+#fps{position:fixed;left:10px;bottom:8px;font:12px monospace;opacity:.5}
+.hidden{display:none!important}
+</style>
+<script src="three.global.js"></script>
+</head>
+<body>
+<div id="split"></div>
+<div id="hud"></div>
+<div id="mmwrap" class="hidden"><canvas id="mm" width="160" height="160"></canvas><canvas id="mmh" width="160" height="160"></canvas></div>
+<div id="count" class="hidden"></div>
+<div id="ov"><h2 style="color:#7fe9ff">LOADING 3D ENGINE…</h2></div>
+<div id="fps"></div>
+<script>
+setTimeout(() => { if (!window.__loaded) document.getElementById('ov').innerHTML =
+  '<h2 style="color:#ff8a1f">Could not start the 3D engine</h2><div class="small">Make sure <b>three.global.js</b> is in the same folder as this page,<br>and that your browser supports WebGL.</div>'; }, 4000);
+</script>
+<script type="module">
+const THREE = window.THREE;
+window.__loaded = true;
+
+// ================= Config =================
+const N = 160;                 // arena is N x N cells
+const TICK = 1 / 60;           // fixed simulation step
+const SPEED = 26, BOOST_SPEED = 44; // cells per second
+const WALL_H = 1.7, WIN = 5;
+const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];          // up(-z) right(+x) down(+z) left(-x)
+const YAW = [Math.PI/2, 0, -Math.PI/2, Math.PI];    // bike model faces +x
+const PALETTE = [
+  { name: 'CYAN',   c: '#00f0ff' },
+  { name: 'EMBER',  c: '#ff8a1f' },
+  { name: 'VIOLET', c: '#ff2bd6' },
+  { name: 'VOLT',   c: '#a6ff2e' },
+];
+const SPAWNS = [[N/6|0, N/2|0, 1], [N*5/6|0, N/2|0, 3], [N/2|0, N/6|0, 2], [N/2|0, N*5/6|0, 0]];
+const wx = c => c - N / 2 + 0.5;    // cell coord -> world coord
+
+// ================= Renderer / scene =================
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.domElement.className = 'gl';
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x02030a);
+scene.fog = new THREE.Fog(0x02030a, 70, 280);
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const gridTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#03060e'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(0,200,255,.20)'; g.lineWidth = 2;
+  g.beginPath();
+  for (let i = 1; i < 8; i++) { const p = i * 32; g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); }
+  g.stroke();
+  g.strokeStyle = 'rgba(0,240,255,.75)'; g.lineWidth = 4; g.strokeRect(0, 0, w, h);
+});
+gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping;
+gridTex.repeat.set(N / 8, N / 8);
+gridTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+const wallTex = canvasTex(4, 128, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(.12, '#9a9a9a');
+  gr.addColorStop(.7, '#383838'); gr.addColorStop(1, '#6a6a6a');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const glowTex = canvasTex(128, 128, (g) => {
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+});
+
+// Floor
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(N, N), new THREE.MeshBasicMaterial({ map: gridTex }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const outer = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshBasicMaterial({ color: 0x01020a }));
+outer.rotation.x = -Math.PI / 2; outer.position.y = -0.02; scene.add(outer);
+
+// Arena border walls
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const borderMat = new THREE.MeshBasicMaterial({ color: 0x00c8ff, map: wallTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+for (let i = 0; i < 4; i++) {
+  const m = new THREE.Mesh(unitBox, borderMat);
+  const along = i < 2;
+  m.scale.set(along ? N : 0.3, 5, along ? 0.3 : N);
+  m.position.set(along ? 0 : (i === 2 ? -N/2 : N/2), 2.5, along ? (i === 0 ? -N/2 : N/2) : 0);
+  scene.add(m);
+}
+
+// Distant city silhouettes
+{
+  const COUNT = 260;
+  const city = new THREE.InstancedMesh(unitBox, new THREE.MeshBasicMaterial({ color: 0x07101f }), COUNT);
+  const tops = new THREE.InstancedMesh(unitBox, new THREE.MeshBasicMaterial({ color: 0x0a6a8a }), COUNT);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  for (let i = 0; i < COUNT; i++) {
+    const a = Math.random() * Math.PI * 2, r = 140 + Math.random() * 150;
+    const w = 6 + Math.random() * 14, h = 10 + Math.random() * 70;
+    p.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); s.set(w, h, w);
+    city.setMatrixAt(i, m4.compose(p, q, s));
+    p.y = h; s.set(w * 1.01, 0.4, w * 1.01);
+    tops.setMatrixAt(i, m4.compose(p, q, s));
+  }
+  scene.add(city, tops);
+}
+
+// Stars
+{
+  const pos = new Float32Array(1500 * 3);
+  for (let i = 0; i < 1500; i++) {
+    const a = Math.random() * Math.PI * 2, e = Math.random() * 0.9 + 0.08, r = 600;
+    pos[i*3] = Math.cos(a) * Math.cos(e) * r; pos[i*3+1] = Math.sin(e) * r; pos[i*3+2] = Math.sin(a) * Math.cos(e) * r;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9fdfff, size: 1.6, sizeAttenuation: false, fog: false })));
+}
+
+scene.add(new THREE.HemisphereLight(0x88ccff, 0x101020, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(50, 80, 30); scene.add(sun);
+
+const trailGroup = new THREE.Group(); scene.add(trailGroup);
+
+// ================= Bike model =================
+const wheelGeo = new THREE.TorusGeometry(0.42, 0.085, 10, 28);
+const hubGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.16, 20);
+const bodyGeo = new THREE.BoxGeometry(1.9, 0.42, 0.42);
+const noseGeo = new THREE.BoxGeometry(0.7, 0.3, 0.38);
+const canopyGeo = new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+const stripeGeo = new THREE.BoxGeometry(1.8, 0.05, 0.44);
+const padGeo = new THREE.PlaneGeometry(5, 3);
+
+function makeBike(color) {
+  const col = new THREE.Color(color);
+  const neon = new THREE.MeshBasicMaterial({ color: col });
+  const darkMat = new THREE.MeshPhongMaterial({ color: 0x1c2638, emissive: col.clone().multiplyScalar(0.22), specular: 0xbbddff, shininess: 90 });
+  const group = new THREE.Group(), inner = new THREE.Group(); group.add(inner);
+  inner.scale.setScalar(1.3);
+  const wheels = [];
+  for (const x of [-0.85, 0.85]) {
+    const w = new THREE.Mesh(wheelGeo, neon); w.position.set(x, 0.5, 0); inner.add(w); wheels.push(w);
+    const hub = new THREE.Mesh(hubGeo, darkMat); hub.rotation.x = Math.PI / 2; hub.position.set(x, 0.5, 0); inner.add(hub);
+  }
+  const body = new THREE.Mesh(bodyGeo, darkMat); body.position.set(0, 0.8, 0); inner.add(body);
+  const nose = new THREE.Mesh(noseGeo, darkMat); nose.position.set(1.05, 0.72, 0); nose.rotation.z = -0.35; inner.add(nose);
+  const canopy = new THREE.Mesh(canopyGeo, darkMat); canopy.scale.set(1.7, 0.9, 1); canopy.position.set(0.05, 1.0, 0); inner.add(canopy);
+  const stripe = new THREE.Mesh(stripeGeo, neon); stripe.position.set(0, 0.66, 0); inner.add(stripe);
+  const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false }));
+  head.scale.set(1.4, 1.4, 1); head.position.set(1.35, 0.75, 0); inner.add(head);
+  const pad = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pad.rotation.x = -Math.PI / 2; pad.position.y = 0.03; group.add(pad);
+  scene.add(group);
+  return { group, inner, wheels };
+}
+
+// ================= Trails =================
+function newSeg(b, sx, sz, dir) {
+  const wall = new THREE.Mesh(unitBox, b.wallMat), top = new THREE.Mesh(unitBox, b.topMat);
+  wall.rotation.y = top.rotation.y = (dir % 2 === 0) ? Math.PI / 2 : 0;
+  trailGroup.add(wall, top);
+  const s = { sx, sz, dir, wall, top };
+  setSegEnd(s, sx, sz);
+  return s;
+}
+function setSegEnd(s, ex, ez) {
+  const len = Math.abs(ex - s.sx) + Math.abs(ez - s.sz);
+  const mx = wx((s.sx + ex) / 2), mz = wx((s.sz + ez) / 2);
+  s.wall.position.set(mx, WALL_H / 2, mz); s.wall.scale.set(len + 0.1, WALL_H, 0.1);
+  s.top.position.set(mx, WALL_H, mz);       s.top.scale.set(len + 0.14, 0.07, 0.16);
+}
+
+// ================= Particles =================
+const PMAX = 900;
+const pPos = new Float32Array(PMAX * 3).fill(-999), pCol = new Float32Array(PMAX * 3);
+const pBase = new Float32Array(PMAX * 3), pVel = new Float32Array(PMAX * 3), pLife = new Float32Array(PMAX);
+let pIdx = 0;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const points = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.45, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+points.frustumCulled = false; scene.add(points);
+const rings = [];
+const ringGeo = new THREE.RingGeometry(0.8, 1, 48);
+function burst(x, z, color) {
+  const c = new THREE.Color(color);
+  for (let n = 0; n < 140; n++) {
+    const i = pIdx++ % PMAX;
+    const a = Math.random() * Math.PI * 2, up = Math.random(), sp = 4 + Math.random() * 16;
+    pPos[i*3] = x; pPos[i*3+1] = 0.8; pPos[i*3+2] = z;
+    pVel[i*3] = Math.cos(a) * sp * (1 - up * .5); pVel[i*3+1] = up * 12; pVel[i*3+2] = Math.sin(a) * sp * (1 - up * .5);
+    const white = Math.random() < .25;
+    pBase[i*3] = white ? 1 : c.r; pBase[i*3+1] = white ? 1 : c.g; pBase[i*3+2] = white ? 1 : c.b;
+    pLife[i] = 0.7 + Math.random() * 0.6;
+  }
+  const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.1, z); ring.userData.t = 0;
+  scene.add(ring); rings.push(ring);
+}
+function updateParticles(dt) {
+  for (let i = 0; i < PMAX; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt;
+    const k = i * 3;
+    pVel[k+1] -= 14 * dt;
+    pPos[k] += pVel[k] * dt; pPos[k+1] += pVel[k+1] * dt; pPos[k+2] += pVel[k+2] * dt;
+    if (pPos[k+1] < 0.05) { pPos[k+1] = 0.05; pVel[k+1] *= -0.4; pVel[k] *= 0.7; pVel[k+2] *= 0.7; }
+    const l = Math.max(0, Math.min(1, pLife[i]));
+    pCol[k] = pBase[k] * l; pCol[k+1] = pBase[k+1] * l; pCol[k+2] = pBase[k+2] * l;
+    if (pLife[i] <= 0) pPos[k+1] = -999;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i]; r.userData.t += dt;
+    const t = r.userData.t / 0.7;
+    r.scale.setScalar(1 + t * 14); r.material.opacity = Math.max(0, 1 - t);
+    if (t >= 1) { scene.remove(r); r.material.dispose(); rings.splice(i, 1); }
+  }
+}
+
+// ================= Audio =================
+let actx = null, boomBuf = null;
+function initAudio() {
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const len = actx.sampleRate * 0.5 | 0;
+    boomBuf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = boomBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  } catch (e) { actx = null; }
+}
+function boom(v) { if (!actx) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(actx.destination); s.start(); }
+function beep(f, d) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = f;
+  g.gain.setValueAtTime(.06, actx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+}
+
+// ================= Minimap =================
+const mm = document.getElementById('mm').getContext('2d');
+const mmh = document.getElementById('mmh').getContext('2d');
+const mmWrap = document.getElementById('mmwrap');
+
+// ================= Game state =================
+const grid = new Uint8Array(N * N);
+const vis = new Uint32Array(N * N), Q = new Int32Array(N * N); let stamp = 0;
+let state = 'demo', pausedFrom = null, mode = 0;   // mode 0 = attract demo, 1 solo, 2 two players + AI, 3 duel
+let bikes = [], views = [], camMode = 'chase';
+let countdownEnd = 0, roundTimer = 0, lastCount = 0;
+const held = Object.create(null);
+const blocked = (x, z) => x < 0 || z < 0 || x >= N || z >= N || grid[z * N + x] !== 0;
+
+const $ = id => document.getElementById(id);
+const ov = $('ov'), hud = $('hud'), countEl = $('count'), fpsEl = $('fps'), splitEl = $('split');
+
+function makeView(bike) {
+  return { bike, cam: new THREE.PerspectiveCamera(70, 1, 0.1, 1200), pos: new THREE.Vector3(0, 120, 120), look: new THREE.Vector3(), shake: 0, orbit: 0 };
+}
+
+function createBikes(m) {
+  for (const b of bikes) scene.remove(b.model.group);
+  bikes = [];
+  const n = m === 3 ? 2 : 4;
+  for (let i = 0; i < n; i++) {
+    const p = PALETTE[i], human = m > 0 && (i === 0 || (i === 1 && m >= 2));
+    const col = new THREE.Color(p.c);
+    bikes.push({
+      id: i, color: p.c, human, score: 0,
+      name: human ? (m === 1 ? 'YOU' : 'P' + (i + 1)) : p.name,
+      model: makeBike(p.c),
+      wallMat: new THREE.MeshBasicMaterial({ color: col, map: wallTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      topMat: new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color(1, 1, 1), 0.55) }),
+      x: 0, z: 0, dir: 0, move: 0, speed: SPEED, queue: [], seg: null,
+      alive: true, boost: 100, boosting: false, yaw: 0, lean: 0, hx: 0, hz: 0,
+      chaos: 3 + Math.random() * 8,
+    });
+  }
+}
+
+function newMatch(m) {
+  mode = m;
+  createBikes(m);
+  views = m === 0 ? [makeView(null)] : m === 1 ? [makeView(bikes[0])] : [makeView(bikes[0]), makeView(bikes[1])];
+  splitEl.style.display = views.length > 1 ? 'block' : 'none';
+  mmWrap.classList.toggle('hidden', m === 0);
+  mmWrap.classList.toggle('center', views.length > 1);
+  buildHud();
+  startRound();
+}
+
+function startRound() {
+  grid.fill(0);
+  trailGroup.clear();
+  mm.clearRect(0, 0, N, N);
+  bikes.forEach((b, i) => {
+    const s = SPAWNS[i];
+    b.x = s[0]; b.z = s[1]; b.dir = s[2]; b.move = 0; b.speed = SPEED;
+    b.queue.length = 0; b.alive = true; b.boost = 100; b.boosting = false;
+    b.yaw = YAW[b.dir]; b.lean = 0; b.hx = b.x; b.hz = b.z;
+    b.model.group.visible = true;
+    grid[b.z * N + b.x] = b.id + 1;
+    mm.fillStyle = b.color; mm.fillRect(b.x, b.z, 1, 1);
+    b.seg = newSeg(b, b.x, b.z, b.dir);
+  });
+  for (const v of views) v.shake = 0;
+  if (mode === 0) { state = 'demo'; return; }
+  hideOverlay();
+  startCountdown(2000);
+}
+function startCountdown(ms) { state = 'countdown'; countdownEnd = performance.now() + ms; lastCount = 0; countEl.classList.remove('hidden'); }
+
+function endRound() {
+  if (mode === 0) { startRound(); return; }
+  const alive = bikes.filter(b => b.alive);
+  const w = alive.length === 1 ? alive[0] : null;
+  if (w) w.score++;
+  const title = w ? (w.name === 'YOU' ? 'YOU TAKE THE ROUND' : w.name + ' TAKES THE ROUND') : 'DRAW';
+  if (w && w.score >= WIN) {
+    state = 'matchover';
+    overlay(`<h2 style="color:${w.color}">${w.name === 'YOU' ? 'YOU WIN THE MATCH' : w.name + ' WINS THE MATCH'}</h2>
+      <div class="small">${bikes.map(b => `<span style="color:${b.color}">${b.name} ${b.score}</span>`).join(' &nbsp;&middot;&nbsp; ')}</div>
+      <button class="btn" data-act="m${mode}">REMATCH</button><button class="btn" data-act="menu">MENU</button>`);
+  } else {
+    state = 'roundover'; roundTimer = performance.now() + 2400;
+    overlay(`<h2 style="color:${w ? w.color : '#fff'}">${title}</h2>`, true);
+  }
+}
+
+// ================= Simulation =================
+function boostHeld(b) {
+  if (b.id === 0) return mode === 1
+    ? !!(held.Space || held.ShiftLeft || held.ShiftRight || held.KeyW || held.ArrowUp)
+    : !!(held.Space || held.ShiftLeft || held.KeyW);
+  return !!(held.ArrowUp || held.ShiftRight || held.Enter || held.NumpadEnter || held.Numpad0);
+}
+
+function crash(b) {
+  b.alive = false;
+  b.model.group.visible = false;
+  setSegEnd(b.seg, b.hx, b.hz);
+  burst(wx(b.hx), wx(b.hz), b.color);
+  for (const v of views) {
+    if (v.bike === b) v.shake = 1.2;
+    else if (v.bike && v.bike.alive) {
+      const d = Math.hypot(v.bike.hx - b.hx, v.bike.hz - b.hz);
+      if (d < 30) v.shake = Math.max(v.shake, 0.5 * (1 - d / 30));
+    }
+  }
+  if (mode !== 0) boom(b.human ? .4 : .2);
+}
+
+function step(b) {
+  const d = DIRS[b.dir], nx = b.x + d[0], nz = b.z + d[1];
+  if (blocked(nx, nz)) { b.hx = b.x + d[0] * 0.5; b.hz = b.z + d[1] * 0.5; crash(b); return; }
+  b.x = nx; b.z = nz;
+  grid[nz * N + nx] = b.id + 1;
+  mm.fillStyle = b.color; mm.fillRect(nx, nz, 1, 1);
+  let nd = b.dir;
+  if (b.human) {
+    while (b.queue.length) { const q = b.queue.shift(); if (q !== b.dir && q !== (b.dir + 2) % 4) { nd = q; break; } }
+  } else nd = aiThink(b);
+  if (nd !== b.dir) {
+    setSegEnd(b.seg, b.x, b.z);
+    b.dir = nd;
+    b.seg = newSeg(b, b.x, b.z, nd);
+  }
+}
+
+function tick() {
+  for (const b of bikes) {
+    if (!b.alive) continue;
+    if (b.human) b.boosting = boostHeld(b);
+    if (b.boosting && b.boost > 0) { b.speed = BOOST_SPEED; b.boost = Math.max(0, b.boost - 0.9); }
+    else { b.speed = SPEED; b.boost = Math.min(100, b.boost + 0.18); }
+    b.move += b.speed * TICK;
+    while (b.move >= 1 && b.alive) { b.move -= 1; step(b); }
+  }
+  let alive = 0; for (const b of bikes) if (b.alive) alive++;
+  if (alive <= 1) endRound();
+}
+
+// ================= AI =================
+function flood(sx, sz, cap) {
+  stamp++;
+  let h = 0, t = 0, n = 0;
+  const s = sz * N + sx; vis[s] = stamp; Q[t++] = s;
+  while (h < t && n < cap) {
+    const c = Q[h++]; n++;
+    const x = c % N, z = (c / N) | 0; let k;
+    if (x > 0)     { k = c - 1; if (!grid[k] && vis[k] !== stamp) { vis[k] = stamp; Q[t++] = k; } }
+    if (x < N - 1) { k = c + 1; if (!grid[k] && vis[k] !== stamp) { vis[k] = stamp; Q[t++] = k; } }
+    if (z > 0)     { k = c - N; if (!grid[k] && vis[k] !== stamp) { vis[k] = stamp; Q[t++] = k; } }
+    if (z < N - 1) { k = c + N; if (!grid[k] && vis[k] !== stamp) { vis[k] = stamp; Q[t++] = k; } }
+  }
+  return n;
+}
+function aiThink(b) {
+  const opts = [b.dir, (b.dir + 3) % 4, (b.dir + 1) % 4];
+  let best = -Infinity, bestDir = b.dir, bestRun = 0;
+  for (let k = 0; k < 3; k++) {
+    const d = opts[k], dx = DIRS[d][0], dz = DIRS[d][1];
+    const nx = b.x + dx, nz = b.z + dz;
+    if (blocked(nx, nz)) continue;
+    let run = 1; while (run < 40 && !blocked(nx + dx * run, nz + dz * run)) run++;
+    let score = flood(nx, nz, 700) + Math.min(run, 20) * 3 + (k === 0 ? 6 : 0) + Math.random() * b.chaos;
+    for (const o of bikes) {
+      if (o === b || !o.alive) continue;
+      const ox = o.x + DIRS[o.dir][0], oz = o.z + DIRS[o.dir][1];
+      if (ox === nx && oz === nz) score -= 600;
+      else if (Math.abs(ox - nx) + Math.abs(oz - nz) === 1) score -= 40;
+    }
+    if (score > best) { best = score; bestDir = d; bestRun = run; }
+  }
+  if (b.boosting) b.boosting = b.boost > 5 && bestRun > 14;
+  else b.boosting = b.boost > 50 && bestRun > 30 && Math.random() < .03;
+  return bestDir;
+}
+
+// ================= Visual update =================
+const tmpP = new THREE.Vector3(), tmpL = new THREE.Vector3();
+function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+
+function updateBikes(dt, extra) {
+  for (const b of bikes) {
+    if (!b.alive) continue;
+    const d = DIRS[b.dir];
+    const m = Math.min(0.999, b.move + (state === 'play' || state === 'demo' ? b.speed * extra : 0));
+    b.hx = b.x + d[0] * m; b.hz = b.z + d[1] * m;
+    const g = b.model.group;
+    g.position.set(wx(b.hx), 0, wx(b.hz));
+    const diff = wrapAngle(YAW[b.dir] - b.yaw);
+    b.yaw += diff * (1 - Math.exp(-dt * 18));
+    g.rotation.y = b.yaw;
+    const targetLean = Math.max(-0.55, Math.min(0.55, -diff * 0.7));
+    b.lean += (targetLean - b.lean) * (1 - Math.exp(-dt * 12));
+    b.model.inner.rotation.x = b.lean;
+    for (const w of b.model.wheels) w.rotation.z -= b.speed * dt / 0.42;
+    // trail follows just behind the bike
+    const s = b.seg, dist = Math.abs(b.hx - s.sx) + Math.abs(b.hz - s.sz), e = Math.max(0, dist - 0.9);
+    setSegEnd(s, s.sx + d[0] * e, s.sz + d[1] * e);
+  }
+}
+
+function updateCamera(v, dt, now) {
+  const b = v.bike, cam = v.cam;
+  let rate = 3, fov = 70;
+  if (!b) {                                   // menu: slow orbit
+    v.orbit += dt * 0.08;
+    tmpP.set(Math.cos(v.orbit) * 120, 55, Math.sin(v.orbit) * 120); tmpL.set(0, 0, 0); rate = 2;
+  } else if (!b.alive) {                      // spectating: arena overview
+    tmpP.set(0, 135, 95); tmpL.set(0, 0, 8); rate = 2;
+  } else if (camMode === 'chase') {
+    const fx = Math.cos(b.yaw), fz = -Math.sin(b.yaw), px = wx(b.hx), pz = wx(b.hz);
+    tmpP.set(px - fx * 6.5, 3.0, pz - fz * 6.5); tmpL.set(px + fx * 8, 1.0, pz + fz * 8);
+    rate = 12; fov = b.speed > SPEED ? 84 : 70;
+  } else {                                    // high follow cam
+    const px = wx(b.hx), pz = wx(b.hz);
+    tmpP.set(px, 55, pz + 32); tmpL.set(px, 0, pz); rate = 8;
+  }
+  const k = 1 - Math.exp(-dt * rate);
+  v.pos.lerp(tmpP, k); v.look.lerp(tmpL, k);
+  cam.position.copy(v.pos);
+  if (v.shake > 0) {
+    cam.position.x += (Math.random() - .5) * v.shake; cam.position.y += (Math.random() - .5) * v.shake;
+    v.shake *= Math.exp(-dt * 6); if (v.shake < 0.01) v.shake = 0;
+  }
+  cam.lookAt(v.look);
+  if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 6)); cam.updateProjectionMatrix(); }
+}
+
+function renderViews() {
+  const W = innerWidth, H = innerHeight;
+  renderer.setScissorTest(true);
+  views.forEach((v, i) => {
+    const vw = Math.floor(W / views.length), x = i * vw;
+    renderer.setViewport(x, 0, vw, H); renderer.setScissor(x, 0, vw, H);
+    const aspect = vw / H;
+    if (v.cam.aspect !== aspect) { v.cam.aspect = aspect; v.cam.updateProjectionMatrix(); }
+    renderer.render(scene, v.cam);
+  });
+}
+
+function drawMinimapHeads() {
+  mmh.clearRect(0, 0, N, N);
+  for (const b of bikes) {
+    if (!b.alive) continue;
+    mmh.fillStyle = '#fff'; mmh.fillRect(Math.round(b.hx) - 1, Math.round(b.hz) - 1, 3, 3);
+  }
+}
+
+// ================= HUD / overlay =================
+let hudRefs = [];
+function buildHud() {
+  hud.innerHTML = '';
+  if (mode === 0) { hudRefs = []; return; }
+  hudRefs = bikes.map(b => {
+    const el = document.createElement('div'); el.className = 'p';
+    el.innerHTML = `<span class="sw" style="background:${b.color};box-shadow:0 0 8px ${b.color}"></span>
+      <span>${b.name}</span><span class="sc">0</span><span class="bb"><i style="background:${b.color}"></i></span>`;
+    hud.appendChild(el);
+    return { el, sc: el.querySelector('.sc'), bar: el.querySelector('i'), score: -1, boost: -1, alive: null };
+  });
+}
+function updateHud() {
+  hudRefs.forEach((r, i) => {
+    const b = bikes[i];
+    if (r.score !== b.score) { r.score = b.score; r.sc.textContent = b.score; }
+    const bo = Math.round(b.boost); if (r.boost !== bo) { r.boost = bo; r.bar.style.width = bo + '%'; }
+    if (r.alive !== b.alive) { r.alive = b.alive; r.el.classList.toggle('dead', !b.alive); }
+  });
+}
+function overlay(html, clear) { ov.innerHTML = html; ov.className = clear ? 'clear' : ''; }
+function hideOverlay() { ov.className = 'hide'; }
+
+function showMenu() {
+  countEl.classList.add('hidden');
+  newMatch(0);
+  overlay(`<h1>NEON TRAILS</h1><div class="sub">3D</div>
+    <button class="btn" data-act="m1">1 &middot; SOLO vs 3 AI</button>
+    <button class="btn" data-act="m2">2 &middot; TWO PLAYERS + 2 AI (split screen)</button>
+    <button class="btn" data-act="m3">3 &middot; TWO-PLAYER DUEL (split screen)</button>
+    <div class="small">Steering is relative to your bike: turn <b>left</b> or <b>right</b>.<br>
+    Solo: <kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> turn &middot; <kbd>Space</kbd>/<kbd>W</kbd>/<kbd>Shift</kbd> boost<br>
+    P1: <kbd>A</kbd>/<kbd>D</kbd> turn &middot; <kbd>W</kbd>/<kbd>Space</kbd> boost &nbsp;|&nbsp; P2: <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> turn &middot; <kbd>&uarr;</kbd>/<kbd>Right Shift</kbd> boost<br>
+    <kbd>C</kbd> switch camera &middot; <kbd>P</kbd>/<kbd>Esc</kbd> pause &middot; first to ${WIN} wins</div>`);
+}
+function pause() {
+  if (state !== 'play' && state !== 'countdown') return;
+  pausedFrom = state; state = 'paused'; countEl.classList.add('hidden');
+  overlay(`<h2 style="color:#dff">PAUSED</h2><button class="btn" data-act="resume">RESUME</button><button class="btn" data-act="menu">QUIT TO MENU</button>`);
+}
+function resume() { if (state !== 'paused') return; hideOverlay(); startCountdown(pausedFrom === 'play' ? 1000 : 2000); }
+
+ov.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  initAudio(); a.blur();
+  const act = a.dataset.act;
+  if (/^m[123]$/.test(act)) newMatch(+act[1]);
+  else if (act === 'menu') showMenu();
+  else if (act === 'resume') resume();
+});
+
+// ================= Input =================
+function turn(b, delta) {
+  if (!b || !b.human || !b.alive) return;
+  const last = b.queue.length ? b.queue[b.queue.length - 1] : b.dir;
+  if (b.queue.length < 2) b.queue.push((last + delta + 4) % 4);
+}
+addEventListener('keydown', e => {
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+  held[e.code] = true;
+  if (e.repeat) return;
+  initAudio();
+  if (e.code === 'KeyC') { camMode = camMode === 'chase' ? 'top' : 'chase'; return; }
+  if (state === 'demo') { if (/^Digit[123]$/.test(e.code)) newMatch(+e.code[5]); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { state === 'paused' ? resume() : pause(); return; }
+  if (state === 'matchover') { if (e.code === 'Space' || e.code === 'Enter') newMatch(mode); return; }
+  if (state === 'roundover') { if (e.code === 'Space') startRound(); return; }
+  if (state !== 'play' && state !== 'countdown') return;
+  const p1 = bikes[0], p2 = mode >= 2 ? bikes[1] : null;
+  if (e.code === 'KeyA') turn(p1, -1);
+  else if (e.code === 'KeyD') turn(p1, 1);
+  else if (e.code === 'ArrowLeft') turn(mode === 1 ? p1 : p2, -1);
+  else if (e.code === 'ArrowRight') turn(mode === 1 ? p1 : p2, 1);
+});
+addEventListener('keyup', e => { held[e.code] = false; });
+addEventListener('blur', () => { for (const k in held) held[k] = false; pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+
+// ================= Main loop: fixed 60 Hz simulation, render every frame =================
+let last = performance.now(), acc = 0, frames = 0, fpsT = last, workSum = 0;
+function frame(now) {
+  const t0 = performance.now();
+  let dt = (now - last) / 1000; last = now;
+  if (dt > 0.1) dt = 0.1;
+
+  if (state === 'countdown') {
+    const rem = countdownEnd - now;
+    if (rem <= 0) { state = 'play'; acc = 0; countEl.classList.add('hidden'); beep(880, .2); }
+    else {
+      const num = Math.min(3, Math.ceil(rem / (2000 / 3)));
+      if (num !== lastCount) { lastCount = num; countEl.textContent = num; beep(440, .12); }
+    }
+  }
+  if (state === 'play' || state === 'demo') {
+    acc += dt;
+    const mult = (state === 'play' && !bikes.some(b => b.human && b.alive)) ? 3 : 1; // fast-forward once humans are out
+    let guard = 0;
+    while (acc >= TICK && (state === 'play' || state === 'demo')) {
+      for (let k = 0; k < mult && (state === 'play' || state === 'demo'); k++) tick();
+      acc -= TICK;
+      if (++guard > 8) { acc = 0; break; }
+    }
+  }
+  if (state === 'roundover' && now >= roundTimer) startRound();
+
+  updateBikes(dt, acc);
+  updateParticles(dt);
+  for (const v of views) updateCamera(v, dt, now);
+  renderViews();
+  if (mode !== 0) { updateHud(); drawMinimapHeads(); }
+
+  frames++; workSum += performance.now() - t0;
+  if (now - fpsT >= 500) {
+    const work = workSum / frames;
+    window.__perf = { fps: Math.round(frames * 1000 / (now - fpsT)), msPerFrame: +work.toFixed(2) };
+    fpsEl.textContent = window.__perf.fps + ' FPS · ' + work.toFixed(1) + ' ms/frame';
+    frames = 0; workSum = 0; fpsT = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+showMenu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

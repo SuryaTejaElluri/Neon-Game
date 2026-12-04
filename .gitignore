@@ -1,0 +1,14 @@
+# Raw Blender exports: the game loads the .glb.js copies; rebuild with blender/build_models.py
+models/**/*.glb
+
+# Node / OS / editor clutter
+node_modules/
+npm-debug.log*
+.env
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.blend1
+__pycache__/
