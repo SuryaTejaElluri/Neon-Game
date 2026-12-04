@@ -11,7 +11,18 @@
 //   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
 // Google ID tokens are checked here against Google's public keys (no extra packages).
-// Env: DATABASE_URL (Railway Postgres), GOOGLE_CLIENT_ID (Google Cloud OAuth client).
+// Env: DATABASE_URL (Railway Postgres), GOOGLE_CLIENT_ID (Google Cloud OAuth client),
+//      ADMIN_EMAILS (comma-separated; those accounts, once Google has verified the email, get the admin dashboard).
+// Admin API (admin.html), every call checks the signed-in user is an admin:
+//   GET    /api/admin/overview                 -> counts + live players/rooms
+//   GET    /api/admin/users?q=&page=           -> { users, total, pageSize }
+//   GET    /api/admin/user/<id>                -> account, profile, stats, inventory, history, log
+//   PUT    /api/admin/user/<id>                { name, coins, xp | level, matches, wins, banned, profile:{...} }
+//   POST   /api/admin/user/<id>/items          { grant:[{kind,id}], revoke:[{kind,id}], all:'grant'|'revoke' }
+//   POST   /api/admin/user/<id>/signout        (ends every session of that player)
+//   DELETE /api/admin/user/<id>/history
+//   DELETE /api/admin/user/<id>                (deletes the account)
+//   GET    /api/admin/log
 // =====================================================================
 'use strict';
 const crypto = require('crypto');
@@ -21,11 +32,15 @@ const Cat = require('../js/catalog.js');
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const COOKIE = 'nr_sess';
 const SESSION_DAYS = 30;
+const ADMIN_EMAILS = new Set((process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean));
+// admin = listed email AND proven by Google (a password sign-up can't claim an admin email)
+const isAdmin = u => !!u && !u.banned_at && u.email_verified && ADMIN_EMAILS.has(u.email);
 const PALETTE = ['#1e8cff', '#ff3b30', '#ffd60a', '#2fd158', '#b25cff', '#ff9500'];
 
 let ready = db.init().then(() => {
   console.log(`  Accounts:     ${db.kind === 'postgres' ? 'Postgres database' : 'in memory (set DATABASE_URL to keep accounts)'}`);
   console.log(`  Google login: ${GOOGLE_CLIENT_ID ? 'on' : 'off (set GOOGLE_CLIENT_ID)'}`);
+  console.log(`  Admins:       ${ADMIN_EMAILS.size ? ADMIN_EMAILS.size + ' email(s) in ADMIN_EMAILS' : 'none (set ADMIN_EMAILS)'}`);
   setInterval(() => db.cleanup().catch(() => {}), 6 * 3600e3).unref();
 }).catch(err => { console.error('Database setup failed:', err.message); throw err; });
 ready.catch(() => {});
@@ -156,9 +171,10 @@ async function recordMatch(userId, m) {
   await db.addMatch(userId, row, HISTORY_KEEP);
 }
 const lastPractice = new Map();
-const publicUser = u => ({ id: String(u.id), name: u.name, email: u.email, avatar: u.avatar_url || null, google: !!u.google_sub, password: !!u.password_hash });
+const publicUser = u => ({ id: String(u.id), name: u.name, email: u.email, avatar: u.avatar_url || null, google: !!u.google_sub, password: !!u.password_hash, admin: isAdmin(u) });
 
 async function startSession(req, res, user, localProfile) {
+  if (user.banned_at) return send(res, 403, { error: 'This account has been banned.' });
   await db.updateUser(user.id, { last_login_at: new Date() });
   await db.grantItems(user.id, STARTER, 'starter');
   if (!(await db.getProfile(user.id)))                // first login: keep what they picked as a guest (if they own it)
@@ -169,7 +185,8 @@ async function startSession(req, res, user, localProfile) {
 }
 async function currentUser(req) {
   const t = cookies(req)[COOKIE];
-  return t ? db.sessionUser(sha(t)) : null;
+  const u = t ? await db.sessionUser(sha(t)) : null;
+  return u && !u.banned_at ? u : null;
 }
 
 // ---------------------------------------------------------------- routes
@@ -252,6 +269,97 @@ async function route(req, res, url) {
       details: { bike: Cat.validBike(b.bike), rider: Cat.validRider(b.rider) } });
     return send(res, 200, { stats: statsView(await db.stats(u.id)) });
   }
+  if (url.startsWith('/api/admin/')) return adminRoute(req, res, url, m);
+  send(res, 404, { error: 'Not found' });
+}
+
+// ---------------------------------------------------------------- admin dashboard API
+let liveStats = () => ({});                  // the room server plugs in its live numbers (players online, rooms, races)
+const ITEM_KINDS = Object.keys(KINDS);
+const catalogItems = kind => Cat[KINDS[kind]].filter(it => it.id !== 'none');
+const validItem = x => x && ITEM_KINDS.includes(x.kind) && catalogItems(x.kind).some(it => it.id === x.id);
+const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+async function adminRoute(req, res, url, m) {
+  const admin = await currentUser(req);
+  if (!isAdmin(admin)) return send(res, 403, { error: 'Admins only.' });
+  const log = (target, action, details) => {
+    console.log(`[admin] ${admin.email} -> ${action} user ${target ?? '-'}`, details ? JSON.stringify(details).slice(0, 300) : '');
+    return db.logAdmin(admin.id, target, action, details);
+  };
+  if (url === '/api/admin/overview' && m === 'GET')
+    return send(res, 200, { ...(await db.overview()), live: liveStats(), storage: db.kind, catalog: Object.fromEntries(ITEM_KINDS.map(k => [k, catalogItems(k)])) });
+  if (url === '/api/admin/log' && m === 'GET') return send(res, 200, { log: await db.adminLog(null, 100) });
+  if (url === '/api/admin/users' && m === 'GET') {
+    const sp = new URL(req.url, 'http://x').searchParams, PAGE = 25;
+    const q = String(sp.get('q') || '').trim().slice(0, 80), page = int(sp.get('page'), 0, 1e6);
+    const r = await db.listUsers(q, PAGE, page * PAGE);
+    return send(res, 200, { users: r.users.map(u => ({ ...u, level: level(u.xp), admin: isAdmin(u) })), total: r.total, pageSize: PAGE });
+  }
+  const mm = url.match(/^\/api\/admin\/user\/(\d+)(\/(items|signout|history))?$/);
+  if (!mm) return send(res, 404, { error: 'Not found' });
+  const id = Number(mm[1]), sub = mm[3];
+  const user = await db.userById(id);
+  if (!user) return send(res, 404, { error: 'No such player.' });
+  const detail = async () => {
+    const u = await db.userById(id);
+    const [profile, inventory, stats, history, sessions, alog] = await Promise.all([db.getProfile(id), db.inventory(id), db.stats(id), db.history(id), db.sessionCount(id), db.adminLog(id, 30)]);
+    return { user: { ...publicUser(u), email_verified: u.email_verified, created_at: u.created_at, last_login_at: u.last_login_at, banned_at: u.banned_at || null },
+             profile: profile || {}, inventory, stats: statsView(stats), history, sessions, log: alog };
+  };
+  if (!sub && m === 'GET') return send(res, 200, await detail());
+
+  const self = String(id) === String(admin.id);          // Postgres returns BIGINT ids as strings
+  if (!sub && m === 'PUT') {
+    const b = await readJSON(req), changes = {};
+    if (b.name !== undefined) { const n = cleanName(b.name); if (!n) return send(res, 400, { error: 'Name is empty.' }); await db.updateUser(id, { name: n }); changes.name = n; }
+    if (b.banned !== undefined) {
+      if (self) return send(res, 400, { error: "You can't ban yourself." });
+      await db.updateUser(id, { banned_at: b.banned ? new Date() : null });
+      if (b.banned) await db.deleteUserSessions(id);
+      changes.banned = !!b.banned;
+    }
+    if (['coins', 'xp', 'level', 'matches', 'wins'].some(k => b[k] !== undefined)) {
+      const cur = await db.stats(id);
+      const st = { coins: b.coins !== undefined ? int(b.coins, 0, 1e9) : cur.coins,
+                   xp: b.level !== undefined ? (int(b.level, 1, 10000) - 1) * 100 : b.xp !== undefined ? int(b.xp, 0, 1e9) : cur.xp,
+                   matches: b.matches !== undefined ? int(b.matches, 0, 1e9) : cur.matches, wins: b.wins !== undefined ? int(b.wins, 0, 1e9) : cur.wins };
+      await db.setStats(id, st); Object.assign(changes, st);
+    }
+    if (b.profile && typeof b.profile === 'object') {
+      // equipping an item the player doesn't own gives it to them first
+      const give = ITEM_KINDS.filter(k => b.profile[k] && b.profile[k] !== 'none').map(k => ({ kind: k, id: b.profile[k] })).filter(validItem);
+      if (give.length) await db.grantItems(id, give, 'admin');
+      const p = cleanProfile(b.profile, (await db.getProfile(id)) || { name: user.name }, await ownedSet(id));
+      await db.saveProfile(id, p); changes.profile = p;
+    }
+    await log(id, 'edit', changes);
+    return send(res, 200, await detail());
+  }
+  if (sub === 'items' && m === 'POST') {
+    const b = await readJSON(req);
+    const all = ITEM_KINDS.flatMap(k => catalogItems(k).map(it => ({ kind: k, id: it.id })));
+    const grant = b.all === 'grant' ? all : (Array.isArray(b.grant) ? b.grant : []).filter(validItem).slice(0, 500);
+    const revoke = b.all === 'revoke' ? all : (Array.isArray(b.revoke) ? b.revoke : []).filter(validItem).slice(0, 500);
+    if (grant.length) await db.grantItems(id, grant, 'admin');
+    if (revoke.length) {
+      await db.revokeItems(id, revoke);
+      // anything equipped that's gone falls back to the default
+      const p = (await db.getProfile(id)) || {}, owned = await ownedSet(id), fix = { bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', trail: 'classic' };
+      let changed = false;
+      for (const k of ITEM_KINDS) if (p[k] && p[k] !== 'none' && !owned.has(k + ':' + p[k])) { p[k] = fix[k]; changed = true; }
+      if (changed) await db.saveProfile(id, p);
+    }
+    await log(id, 'items', { grant: b.all === 'grant' ? 'ALL' : grant.map(x => x.kind + ':' + x.id), revoke: b.all === 'revoke' ? 'ALL' : revoke.map(x => x.kind + ':' + x.id) });
+    return send(res, 200, await detail());
+  }
+  if (sub === 'signout' && m === 'POST') { await db.deleteUserSessions(id); await log(id, 'signout'); return send(res, 200, await detail()); }
+  if (sub === 'history' && m === 'DELETE') { await db.clearHistory(id); await log(id, 'clear-history'); return send(res, 200, await detail()); }
+  if (!sub && m === 'DELETE') {
+    if (self || isAdmin(user)) return send(res, 400, { error: "Admin accounts can't be deleted here." });
+    await log(id, 'delete', { email: user.email, name: user.name });
+    await db.deleteUser(id);
+    return send(res, 200, { deleted: true });
+  }
   send(res, 404, { error: 'Not found' });
 }
 
@@ -266,6 +374,8 @@ module.exports.userFromCookie = async header => {
   const t = cookies({ headers: { cookie: header } })[COOKIE];
   if (!t) return null;
   await ready;
-  return db.sessionUser(sha(t));
+  const u = await db.sessionUser(sha(t));
+  return u && !u.banned_at ? u : null;
 };
 module.exports.recordMatch = recordMatch;
+module.exports.setLiveStats = fn => { liveStats = fn; };

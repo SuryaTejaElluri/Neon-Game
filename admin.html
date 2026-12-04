@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0b1020;--panel:#141b33;--panel2:#1b2442;--line:rgba(255,255,255,.08);--txt:#e8eeff;--mut:#8f9bc0;--blue:#3aa0ff;--green:#2fd158;--red:#ff4d5e;--gold:#ffc53a;--pink:#ff3bd4}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:8px 12px;background:var(--panel2);font-weight:700}
+button:hover{filter:brightness(1.2)}
+button.blue{background:linear-gradient(#3aa0ff,#1f6fe0)}button.green{background:linear-gradient(#36d66a,#1fa34c)}
+button.red{background:linear-gradient(#ff5a5a,#d62f3f)}button.ghost{background:transparent;border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+input,select{background:#0e1428;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input:focus,select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:#0e1430;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px;letter-spacing:.12em;font-weight:900}
+header h1 b{color:var(--gold)}
+header .sp{flex:1}header .who{color:var(--mut);font-size:13px}
+header a{color:var(--txt);text-decoration:none;background:var(--panel2);padding:7px 12px;border-radius:8px;font-weight:700;font-size:13px}
+main{padding:18px 22px;display:flex;flex-direction:column;gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card .v{font-size:26px;font-weight:900}.card .l{color:var(--mut);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.card.live .v{color:var(--green)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(380px,1fr);gap:18px;align-items:start}
+@media (max-width:1050px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ph h2{margin:0;font-size:14px;letter-spacing:.1em;flex:1}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;letter-spacing:.08em;color:var(--mut);text-align:left;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover{background:rgba(255,255,255,.04)}tbody tr.on{background:rgba(58,160,255,.14)}
+.u{display:flex;align-items:center;gap:9px;min-width:0}
+.av{width:30px;height:30px;border-radius:50%;flex:none;background:#2a3560 center/cover;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
+.u .t{min-width:0}.u .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.u .e{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.05em;padding:1px 6px;border-radius:5px;margin-right:3px;background:#2a3560}
+.tag.g{background:#1d4ea8}.tag.a{background:#8a5b00;color:#ffe08a}.tag.b{background:#7a1622;color:#ffc2c8}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pager{display:flex;align-items:center;gap:8px;padding:10px 14px;color:var(--mut);font-size:13px}.pager .sp{flex:1}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+/* detail */
+.det .top{display:flex;gap:14px;align-items:center;padding:14px}
+.det .top .av{width:54px;height:54px;font-size:22px}
+.det .top .n{font-size:20px;font-weight:900}.det .top .e{color:var(--mut)}
+.tabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border-radius:0;border-bottom:2px solid transparent;padding:10px 12px;color:var(--mut)}
+.tabs button.on{color:var(--txt);border-color:var(--blue)}
+.sec{padding:14px;display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px}.fld span{font-size:11px;letter-spacing:.08em;color:var(--mut);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}.meta b{color:var(--mut);font-weight:600}
+h3{margin:4px 0 0;font-size:12px;letter-spacing:.1em;color:var(--mut)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.it{position:relative;border:2px solid var(--line);border-radius:10px;padding:4px 4px 6px;text-align:center;font-size:11px;font-weight:800;cursor:pointer;background:#10172e;opacity:.45}
+.it.own{opacity:1;border-color:rgba(47,209,88,.65)}.it.eq{border-color:var(--blue);box-shadow:0 0 0 2px rgba(58,160,255,.35)}
+.it img,.it .sw{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;margin-bottom:3px;background:#0b1020}
+.it .lk{position:absolute;top:6px;right:6px;font-size:11px}
+.it .rar{position:absolute;top:6px;left:6px;font-size:8px;padding:0 4px;border-radius:3px;background:#5b6b88}
+.rar.rare{background:#2f7be0}.rar.epic{background:#9b3be0}.rar.legendary{background:linear-gradient(90deg,#ff9a1f,#ff3bd4)}
+.hint{color:var(--mut);font-size:12px}
+.log{font-size:12px;display:flex;flex-direction:column}.log div{padding:6px 14px;border-bottom:1px solid var(--line);color:var(--mut)}.log b{color:var(--txt)}
+/* toast + confirm */
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(80px);background:#1f2b52;padding:10px 18px;border-radius:10px;font-weight:700;transition:transform .25s;z-index:20}
+#toast.show{transform:translateX(-50%)}#toast.err{background:#7a1622}
+#conf{position:fixed;inset:0;background:rgba(5,10,25,.6);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+#conf.open{display:flex}#conf .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:420px;width:100%}
+#conf h2{margin:0 0 6px;font-size:18px}#conf p{color:var(--mut);margin:0 0 16px}
+#gate{max-width:460px;margin:80px auto;text-align:center}#gate a{color:var(--blue)}
+</style>
+</head>
+<body>
+<header><h1>NEON RUSH · <b>ADMIN</b></h1><div class="sp"></div><span class="who" id="who"></span><a href="index.html">← Lobby</a></header>
+<div id="gate" class="hidden" style="display:none"></div>
+<main id="app" style="display:none">
+  <div class="cards" id="cards"></div>
+  <div class="wrap">
+    <div class="panel">
+      <div class="ph"><h2>PLAYERS</h2><input id="q" placeholder="Search name, email or id" style="width:260px"><button class="ghost" id="reload" title="Refresh">↻</button></div>
+      <div style="overflow:auto"><table><thead><tr><th>PLAYER</th><th>LV</th><th>COINS</th><th>WINS / MATCHES</th><th>ITEMS</th><th>LAST SEEN</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="pager"><span id="count"></span><span class="sp"></span><button class="ghost" id="prev">‹ Prev</button><span id="pg"></span><button class="ghost" id="next">Next ›</button></div>
+    </div>
+    <div class="panel det" id="det"><div class="empty">Pick a player on the left.</div></div>
+  </div>
+  <div class="panel"><div class="ph"><h2>RECENT ADMIN ACTIONS</h2></div><div class="log" id="glog"></div></div>
+</main>
+<div id="toast"></div>
+<div id="conf"><div class="box"><h2></h2><p></p><div class="row" style="justify-content:flex-end"><button class="ghost" data-c="no">Cancel</button><button class="red" data-c="yes">Confirm</button></div></div></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KIND_LABEL = { bike: 'Bikes', rider: 'Riders', cap: 'Caps', jacket: 'Jackets', trail: 'Trails' };
+let CAT = {}, page = 0, total = 0, pageSize = 25, sel = null, cur = null, tab = 'profile';
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || 'Request failed (' + r.status + ')'); e.status = r.status; throw e; }
+  return d;
+}
+let tt = 0;
+function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' err' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = '', 2600); }
+function confirmBox(title, text, okLabel = 'Confirm') {
+  return new Promise(res => {
+    const c = $('conf'); c.querySelector('h2').textContent = title; c.querySelector('p').textContent = text; c.querySelector('[data-c=yes]').textContent = okLabel;
+    c.classList.add('open');
+    c.onclick = e => { const b = e.target.closest('[data-c]'); if (!b && e.target !== c) return; c.classList.remove('open'); res(!!b && b.dataset.c === 'yes'); };
+  });
+}
+const ago = t => { if (!t) return '—'; const s = (Date.now() - new Date(t)) / 1000;
+  return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; };
+const date = t => t ? new Date(t).toLocaleString() : '—';
+const avatar = u => { const url = /^https:\/\/[^"'()\\\s]+$/.test(u.avatar || u.avatar_url || '') ? (u.avatar || u.avatar_url) : '';
+  return `<div class="av" style="${url ? `background-image:url('${url}');color:transparent` : ''}">${esc((u.name || '?')[0].toUpperCase())}</div>`; };
+const tags = u => (u.google ? '<span class="tag g">GOOGLE</span>' : '') + (u.admin ? '<span class="tag a">ADMIN</span>' : '') + (u.banned_at ? '<span class="tag b">BANNED</span>' : '');
+
+// ---------------- start: check access
+api('GET', '/api/me').then(me => {
+  if (!me.user || !me.user.admin) {
+    $('gate').style.display = 'block';
+    $('gate').innerHTML = me.user
+      ? `<h2>No access</h2><p>${esc(me.user.email)} is not an admin account.</p><p><a href="index.html">Back to the lobby</a></p>`
+      : `<h2>Admins only</h2><p>Sign in with Google in the <a href="index.html">lobby</a> first, then come back here.</p>`;
+    return;
+  }
+  $('who').textContent = 'Signed in as ' + me.user.email;
+  $('app').style.display = 'flex';
+  loadOverview(); loadUsers(); loadLog();
+}).catch(e => { $('gate').style.display = 'block'; $('gate').textContent = e.message; });
+
+async function loadOverview() {
+  const o = await api('GET', '/api/admin/overview'); CAT = o.catalog; const L = o.live || {};
+  const card = (v, l, cls = '') => `<div class="card ${cls}"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`;
+  $('cards').innerHTML = card(o.users, 'Players') + card(o.new_today, 'New (24h)') + card(o.active_today, 'Signed in (24h)') + card(o.matches_today, 'Matches (24h)')
+    + card(o.banned, 'Banned') + card(L.connections ?? 0, 'Online now', 'live') + card((L.races ?? 0) + ' / ' + (L.rooms ?? 0), 'Races / rooms', 'live')
+    + (o.storage === 'memory' ? card('memory', 'Storage (not saved!)') : '');
+}
+async function loadLog() {
+  const { log } = await api('GET', '/api/admin/log');
+  $('glog').innerHTML = log.length ? log.slice(0, 25).map(l => `<div>${esc(date(l.at))} · <b>${esc(l.admin_email || '?')}</b> ${esc(l.action)} <b>${esc(l.target_email || ('#' + l.target_id))}</b></div>`).join('')
+    : '<div>No admin actions yet.</div>';
+}
+async function loadUsers() {
+  const q = $('q').value.trim();
+  const d = await api('GET', `/api/admin/users?q=${encodeURIComponent(q)}&page=${page}`);
+  total = d.total; pageSize = d.pageSize;
+  $('rows').innerHTML = d.users.length ? d.users.map(u => `<tr data-id="${esc(u.id)}" class="${String(u.id) === String(sel) ? 'on' : ''}">
+      <td><div class="u">${avatar(u)}<div class="t"><div class="n">${esc(u.name)} ${tags(u)}</div><div class="e">${esc(u.email)} · #${esc(u.id)}</div></div></div></td>
+      <td class="num">${u.level}</td><td class="num">${u.coins}</td><td class="num">${u.wins} / ${u.matches}</td><td class="num">${u.items}</td><td class="num">${ago(u.last_login_at)}</td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty">No players found.</td></tr>`;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  $('count').textContent = total + ' player' + (total === 1 ? '' : 's');
+  $('pg').textContent = (page + 1) + ' / ' + pages;
+  $('prev').disabled = page === 0; $('next').disabled = page + 1 >= pages;
+}
+let qT = 0;
+$('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { page = 0; loadUsers(); }, 250); });
+$('prev').onclick = () => { page--; loadUsers(); };
+$('next').onclick = () => { page++; loadUsers(); };
+$('reload').onclick = () => { loadOverview(); loadUsers(); loadLog(); if (sel) openUser(sel); };
+$('rows').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openUser(tr.dataset.id); });
+
+// ---------------- one player
+async function openUser(id) {
+  sel = id;
+  document.querySelectorAll('#rows tr').forEach(tr => tr.classList.toggle('on', tr.dataset.id === String(id)));
+  try { cur = await api('GET', '/api/admin/user/' + id); renderDet(); }
+  catch (e) { toast(e.message, true); }
+}
+function renderDet() {
+  const { user: u, stats: s } = cur;
+  $('det').innerHTML = `
+    <div class="top">${avatar(u)}<div style="min-width:0"><div class="n">${esc(u.name)} ${tags(u)}</div><div class="e">${esc(u.email)} · #${esc(u.id)}</div></div></div>
+    <div class="tabs">${[['profile', 'Profile'], ['inventory', 'Inventory'], ['history', 'Matches'], ['log', 'Changes']].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="sec" id="sec"></div>`;
+  renderTab();
+}
+function renderTab() {
+  const { user: u, stats: s, profile: p } = cur, el = $('sec');
+  if (tab === 'profile') {
+    const opt = (kind, v) => (kind === 'cap' || kind === 'jacket' ? [{ id: 'none', name: 'None' }] : []).concat(CAT[kind] || [])
+      .map(it => `<option value="${esc(it.id)}" ${it.id === v ? 'selected' : ''}>${esc(it.name)}${ownedSet().has(kind + ':' + it.id) || it.id === 'none' ? '' : ' (will be given)'}</option>`).join('');
+    el.innerHTML = `
+      <div class="meta"><b>Joined</b><span>${esc(date(u.created_at))}</span><b>Last sign-in</b><span>${esc(date(u.last_login_at))}</span>
+        <b>Login</b><span>${u.google ? 'Google' : ''}${u.google && u.password ? ' + ' : ''}${u.password ? 'Email/password' : ''}${u.email_verified ? ' · email verified' : ''}</span>
+        <b>Active sessions</b><span>${cur.sessions}</span>${u.banned_at ? `<b>Banned</b><span>${esc(date(u.banned_at))}</span>` : ''}</div>
+      <h3>NAME & PROGRESS</h3>
+      <div class="grid2">
+        <label class="fld"><span>NAME</span><input id="f-name" maxlength="16" value="${esc(u.name)}"></label>
+        <label class="fld"><span>LEVEL</span><input id="f-level" type="number" min="1" max="10000" value="${s.level}"></label>
+        <label class="fld"><span>XP (100 per level)</span><input id="f-xp" type="number" min="0" value="${s.xp}"></label>
+        <label class="fld"><span>COINS</span><input id="f-coins" type="number" min="0" value="${s.coins}"></label>
+        <label class="fld"><span>MATCHES</span><input id="f-matches" type="number" min="0" value="${s.matches}"></label>
+        <label class="fld"><span>WINS</span><input id="f-wins" type="number" min="0" value="${s.wins}"></label>
+      </div>
+      <div class="row"><button class="blue" id="saveP">Save name & progress</button><span class="hint">Changing LEVEL sets XP to the start of that level.</span></div>
+      <h3>EQUIPPED</h3>
+      <div class="grid2">${Object.keys(KIND_LABEL).map(k => `<label class="fld"><span>${k.toUpperCase()}</span><select data-eq="${k}">${opt(k, p[k] || (k === 'trail' ? 'classic' : k === 'cap' || k === 'jacket' ? 'none' : ''))}</select></label>`).join('')}</div>
+      <div class="row"><button class="blue" id="saveEq">Save equipped</button><span class="hint">Items they don't own are given to them.</span></div>
+      <h3>ACCOUNT</h3>
+      <div class="row">
+        <button class="ghost" id="signout">Sign out everywhere</button>
+        <button class="ghost" id="clearH">Clear match history</button>
+        ${u.admin ? '' : `<button class="${u.banned_at ? 'green' : 'red'}" id="ban">${u.banned_at ? 'Unban' : 'Ban player'}</button><button class="red" id="del">Delete account</button>`}
+      </div>`;
+    let levelTouched = false;
+    $('f-level').oninput = () => { levelTouched = true; $('f-xp').value = (Math.max(1, +$('f-level').value || 1) - 1) * 100; };
+    $('f-xp').oninput = () => { levelTouched = false; $('f-level').value = 1 + Math.floor((+$('f-xp').value || 0) / 100); };
+    $('saveP').onclick = () => act(() => api('PUT', '/api/admin/user/' + u.id, { name: $('f-name').value, xp: +$('f-xp').value, coins: +$('f-coins').value,
+      matches: +$('f-matches').value, wins: +$('f-wins').value }), 'Saved.');
+    $('saveEq').onclick = () => { const prof = {}; el.querySelectorAll('[data-eq]').forEach(s => { prof[s.dataset.eq] = s.value; });
+      act(() => api('PUT', '/api/admin/user/' + u.id, { profile: prof }), 'Equipped items saved.'); };
+    $('signout').onclick = () => act(() => api('POST', `/api/admin/user/${u.id}/signout`), 'Signed out everywhere.');
+    $('clearH').onclick = async () => { if (await confirmBox('Clear match history?', `All saved matches of ${u.name} are removed. Stats stay as they are.`, 'Clear'))
+      act(() => api('DELETE', `/api/admin/user/${u.id}/history`), 'History cleared.'); };
+    if ($('ban')) $('ban').onclick = async () => {
+      const ban = !u.banned_at;
+      if (ban && !(await confirmBox('Ban ' + u.name + '?', 'They are signed out at once and can’t sign in until you unban them.', 'Ban'))) return;
+      act(() => api('PUT', '/api/admin/user/' + u.id, { banned: ban }), ban ? 'Player banned.' : 'Player unbanned.');
+    };
+    if ($('del')) $('del').onclick = async () => {
+      if (!(await confirmBox('Delete ' + u.name + '’s account?', `The account (${u.email}), inventory, progress and history are deleted for good. This can’t be undone.`, 'Delete for good'))) return;
+      try { await api('DELETE', '/api/admin/user/' + u.id); toast('Account deleted.'); sel = cur = null; $('det').innerHTML = '<div class="empty">Pick a player on the left.</div>'; loadUsers(); loadOverview(); loadLog(); }
+      catch (e) { toast(e.message, true); }
+    };
+  } else if (tab === 'inventory') {
+    const own = ownedSet();
+    const all = Object.values(CAT).reduce((n, l) => n + l.length, 0);
+    el.innerHTML = `<div class="row"><b>${cur.inventory.length} / ${all} items owned</b><span class="sp" style="flex:1"></span>
+        <button class="green" id="giveAll">Give every item</button><button class="ghost" id="takeAll">Remove every item</button></div>
+      <div class="hint">Click an item to give it or take it away. Green border = owned, blue = equipped. Starter items come back at their next sign-in.</div>
+      ${Object.keys(KIND_LABEL).map(k => `<div class="row"><h3 style="flex:1">${KIND_LABEL[k].toUpperCase()}</h3><button class="ghost" data-kall="${k}">Give all ${KIND_LABEL[k].toLowerCase()}</button></div>
+        <div class="items">${(CAT[k] || []).map(it => `<div class="it${own.has(k + ':' + it.id) ? ' own' : ''}${cur.profile[k] === it.id ? ' eq' : ''}" data-k="${k}" data-i="${esc(it.id)}" title="${esc(it.desc || '')}">
+          ${it.locked ? '<span class="lk">🔒</span>' : ''}${it.rarity ? `<span class="rar ${esc(it.rarity)}">${esc(it.rarity.toUpperCase())}</span>` : ''}
+          ${it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : `<img src="models/thumbs/${k}-${esc(it.id)}.png" alt="" loading="lazy">`}${esc(it.name)}</div>`).join('')}</div>`).join('')}`;
+    el.querySelectorAll('.it').forEach(t => t.onclick = () => {
+      const item = { kind: t.dataset.k, id: t.dataset.i }, has = t.classList.contains('own');
+      act(() => api('POST', `/api/admin/user/${cur.user.id}/items`, has ? { revoke: [item] } : { grant: [item] }), has ? 'Item removed.' : 'Item given.');
+    });
+    el.querySelectorAll('[data-kall]').forEach(b => b.onclick = () => act(() => api('POST', `/api/admin/user/${cur.user.id}/items`,
+      { grant: (CAT[b.dataset.kall] || []).map(it => ({ kind: b.dataset.kall, id: it.id })) }), 'All ' + KIND_LABEL[b.dataset.kall].toLowerCase() + ' given.'));
+    $('giveAll').onclick = () => act(() => api('POST', `/api/admin/user/${cur.user.id}/items`, { all: 'grant' }), 'Every item given.');
+    $('takeAll').onclick = async () => { if (await confirmBox('Remove every item?', 'Equipped items fall back to the defaults. Free starter items return at their next sign-in.', 'Remove all'))
+      act(() => api('POST', `/api/admin/user/${cur.user.id}/items`, { all: 'revoke' }), 'Every item removed.'); };
+  } else if (tab === 'history') {
+    el.innerHTML = cur.history.length ? `<table><thead><tr><th>WHEN</th><th>MODE</th><th>MAP</th><th>RESULT</th><th>PLACE</th><th>SCORE</th><th>KILLS</th></tr></thead><tbody>
+      ${cur.history.map(h => `<tr style="cursor:default"><td>${esc(ago(h.played_at))}</td><td>${esc(h.mode)}</td><td>${esc(h.map || '—')}</td><td>${esc(h.result)}</td><td class="num">${esc(h.place ?? '—')} / ${esc(h.players)}</td><td class="num">${esc(h.score)}</td><td class="num">${esc(h.kills)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">No matches saved.</div>';
+  } else {
+    el.innerHTML = cur.log.length ? `<div class="log" style="margin:-14px">${cur.log.map(l => `<div>${esc(date(l.at))} · <b>${esc(l.admin_email || '?')}</b> ${esc(l.action)} <span>${esc(JSON.stringify(l.details)).slice(0, 220)}</span></div>`).join('')}</div>`
+      : '<div class="empty">No admin changes for this player.</div>';
+  }
+}
+$('det').addEventListener('click', e => { const b = e.target.closest('.tabs button'); if (b) { tab = b.dataset.tab; renderDet(); } });
+const ownedSet = () => new Set((cur?.inventory || []).map(x => x.kind + ':' + x.id));
+async function act(fn, ok) {
+  try { const d = await fn(); if (d && d.user) cur = d; renderDet(); toast(ok); loadUsers(); loadOverview(); loadLog(); }
+  catch (e) { toast(e.message, true); if (e.status === 403) location.reload(); }
+}
+})();
+</script>
+</body>
+</html>

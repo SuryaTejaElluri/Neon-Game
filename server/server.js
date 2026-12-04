@@ -102,6 +102,12 @@ function attachFrameReader(socket, onText, onClose) {
 // page and come back to the lobby they land back in the same room.
 const clients = new Map();   // connection id -> { id, uid, socket, name, color, room }
 const rooms = new Map();     // code -> { code, hostId(uid), isPublic, custom, mode, rounds, minutes, state, touched, players:[{id(uid),name,color,team,away}] }
+// live numbers for the admin dashboard
+handleApi.setLiveStats(() => {
+  let racing = 0, races = 0;
+  for (const r of rooms.values()) if (r.race) { races++; racing += r.players.length; }
+  return { connections: clients.size, signedIn: [...clients.values()].filter(c => c.userId).length, rooms: rooms.size, races, racing };
+});
 // Custom rooms (CREATE ROOM) are team matches, people only: Team A vs Team B, up to 3 each.
 //   mode 'rounds': no respawn, a round ends when a team is wiped out, first team to `rounds` round wins takes the match.
 //   mode 'timer' : respawn after a short wait, the team with the most kills when the clock runs out wins.

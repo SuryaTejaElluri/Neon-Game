@@ -62,7 +62,7 @@
       // ---- top-bar button + signed-in menu
       const btn = document.createElement('button'); btn.id = 'acctBtn'; btn.textContent = 'SIGN IN'; mount.appendChild(btn);
       const menu = document.createElement('div'); menu.id = 'acctMenu'; menu.className = 'panel';
-      menu.innerHTML = '<div class="who"></div><div class="stats"></div><button type="button" class="hist">Match history</button><button type="button" class="out">Sign out</button>';
+      menu.innerHTML = '<div class="who"></div><div class="stats"></div><button type="button" class="hist">Match history</button><button type="button" class="adm" style="display:none">Admin dashboard</button><button type="button" class="out">Sign out</button>';
       document.body.appendChild(menu);
       const hist = document.createElement('div'); hist.id = 'hist';
       hist.innerHTML = '<div class="box panel" role="dialog" aria-modal="true" aria-label="Match history"><button class="x" type="button" aria-label="Close">×</button><h2>LAST 10 MATCHES</h2><div class="list"></div></div>';
@@ -144,6 +144,7 @@
         save.call(NR, profile);
         btn.textContent = 'ACCOUNT'; btn.classList.add('in'); btn.title = user.email;
         menu.querySelector('.who').textContent = 'Signed in as ' + user.email;
+        menu.querySelector('.adm').style.display = user.admin ? '' : 'none';     // the server decides who is an admin
         const av = document.querySelector('#me .av');
         if (av && user.avatar) { av.style.backgroundImage = `url("${user.avatar.replace(/["\\]/g, '')}")`; av.style.backgroundSize = 'cover'; av.style.color = 'transparent'; }
         close(); onProfile(profile);
@@ -199,6 +200,7 @@
       };
       addEventListener('click', e => { if (!menu.contains(e.target)) menu.style.display = 'none'; });
       menu.querySelector('.hist').onclick = openHistory;
+      menu.querySelector('.adm').onclick = () => { location.href = 'admin.html'; };
       hist.querySelector('.x').onclick = () => hist.classList.remove('open');
       hist.addEventListener('mousedown', e => { if (e.target === hist) hist.classList.remove('open'); });
       addEventListener('keydown', e => { if (e.key === 'Escape') hist.classList.remove('open'); });

@@ -61,3 +61,15 @@ CREATE TABLE IF NOT EXISTS match_history (
   details   JSONB       NOT NULL DEFAULT '{}'       -- bike/rider used, team, final scores
 );
 CREATE INDEX IF NOT EXISTS match_history_user_idx ON match_history(user_id, id DESC);
+
+-- Admin dashboard (admin.html): banned accounts can't sign in; every admin change is logged.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS admin_log (
+  id        BIGSERIAL   PRIMARY KEY,
+  admin_id  BIGINT,
+  target_id BIGINT,
+  action    TEXT        NOT NULL,
+  details   JSONB       NOT NULL DEFAULT '{}',
+  at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_log_target_idx ON admin_log(target_id, id DESC);

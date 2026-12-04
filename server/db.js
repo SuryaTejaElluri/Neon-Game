@@ -61,11 +61,41 @@ function pgStore(url) {
     history: async id => (await pool.query(`SELECT id, played_at, mode, map, result, place, players, score, kills, details
                                             FROM match_history WHERE user_id = $1 ORDER BY id DESC LIMIT 10`, [id])).rows,
     stats: async id => (await one('SELECT coins, xp, matches, wins FROM profiles WHERE user_id = $1', [id])) || { coins: 0, xp: 0, matches: 0, wins: 0 },
+    // ---- admin dashboard
+    listUsers: async (q, limit, offset) => {
+      const like = '%' + q.replace(/[\\%_]/g, m => '\\' + m) + '%';      // search text is literal (no wildcards)
+      const where = q ? 'WHERE u.email ILIKE $1 OR u.name ILIKE $1 OR u.id::text = $4' : 'WHERE $1::text IS NOT NULL AND $4::text IS NOT NULL';
+      const rows = (await pool.query(`SELECT u.id, u.email, u.name, u.email_verified, u.google_sub IS NOT NULL AS google, u.avatar_url,
+          u.created_at, u.last_login_at, u.banned_at, COALESCE(p.coins, 0) AS coins, COALESCE(p.xp, 0) AS xp,
+          COALESCE(p.matches, 0) AS matches, COALESCE(p.wins, 0) AS wins,
+          (SELECT count(*) FROM inventory i WHERE i.user_id = u.id)::int AS items, count(*) OVER ()::int AS total
+        FROM users u LEFT JOIN profiles p ON p.user_id = u.id ${where} ORDER BY u.id DESC LIMIT $2 OFFSET $3`, [like, limit, offset, q])).rows;
+      return { users: rows.map(({ total, ...r }) => r), total: rows.length ? rows[0].total : 0 };
+    },
+    overview: async () => one(`SELECT (SELECT count(*) FROM users)::int AS users,
+        (SELECT count(*) FROM users WHERE created_at > now() - interval '1 day')::int AS new_today,
+        (SELECT count(*) FROM users WHERE last_login_at > now() - interval '1 day')::int AS active_today,
+        (SELECT count(*) FROM users WHERE banned_at IS NOT NULL)::int AS banned,
+        (SELECT count(*) FROM match_history WHERE played_at > now() - interval '1 day')::int AS matches_today`),
+    setStats: (id, s) => pool.query(`INSERT INTO profiles (user_id, coins, xp, matches, wins) VALUES ($1, $2, $3, $4, $5)
+                                     ON CONFLICT (user_id) DO UPDATE SET coins = $2, xp = $3, matches = $4, wins = $5, updated_at = now()`,
+                                    [id, s.coins, s.xp, s.matches, s.wins]),
+    revokeItems: (id, items) => items.length && pool.query(
+      `DELETE FROM inventory WHERE user_id = $1 AND (kind, item_id) IN (SELECT * FROM unnest($2::text[], $3::text[]))`,
+      [id, items.map(x => x.kind), items.map(x => x.id)]),
+    clearHistory: id => pool.query('DELETE FROM match_history WHERE user_id = $1', [id]),
+    deleteUser: id => pool.query('DELETE FROM users WHERE id = $1', [id]),
+    sessionCount: async id => (await one('SELECT count(*)::int AS n FROM sessions WHERE user_id = $1 AND expires_at > now()', [id])).n,
+    logAdmin: (adminId, targetId, action, details) => pool.query('INSERT INTO admin_log (admin_id, target_id, action, details) VALUES ($1, $2, $3, $4)',
+                                                                 [adminId, targetId, action, details || {}]),
+    adminLog: async (targetId, limit) => (await pool.query(`SELECT l.id, l.at, l.action, l.details, l.target_id, a.email AS admin_email, t.email AS target_email
+        FROM admin_log l LEFT JOIN users a ON a.id = l.admin_id LEFT JOIN users t ON t.id = l.target_id
+        WHERE $1::bigint IS NULL OR l.target_id = $1 ORDER BY l.id DESC LIMIT $2`, [targetId, limit])).rows,
   };
 }
 
 function memoryStore() {
-  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map();
+  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), log = [];
   let nextId = 1, nextMatch = 1;
   const copy = u => (u ? { ...u } : null);
   return {
@@ -101,6 +131,31 @@ function memoryStore() {
     },
     history: async id => (hist.get(id) || []).map(x => ({ ...x })),
     stats: async id => ({ ...(stats.get(id) || { coins: 0, xp: 0, matches: 0, wins: 0 }) }),
+    // ---- admin dashboard
+    listUsers: async (q, limit, offset) => {
+      const ql = q.toLowerCase();
+      const all = users.filter(u => !q || u.email.includes(ql) || u.name.toLowerCase().includes(ql) || String(u.id) === q).slice().reverse();
+      return { total: all.length, users: all.slice(offset, offset + limit).map(u => {
+        const s = stats.get(u.id) || { coins: 0, xp: 0, matches: 0, wins: 0 };
+        return { id: u.id, email: u.email, name: u.name, email_verified: u.email_verified, google: !!u.google_sub, avatar_url: u.avatar_url,
+                 created_at: u.created_at, last_login_at: u.last_login_at, banned_at: u.banned_at || null, ...s, items: (inv.get(u.id) || []).length };
+      }) };
+    },
+    overview: async () => {
+      const day = Date.now() - 864e5;
+      let matches = 0; for (const l of hist.values()) matches += l.filter(m => m.played_at > day).length;
+      return { users: users.length, new_today: users.filter(u => u.created_at > day).length, active_today: users.filter(u => u.last_login_at > day).length,
+               banned: users.filter(u => u.banned_at).length, matches_today: matches };
+    },
+    setStats: async (id, s) => { stats.set(id, { coins: s.coins, xp: s.xp, matches: s.matches, wins: s.wins }); },
+    revokeItems: async (id, items) => { inv.set(id, (inv.get(id) || []).filter(x => !items.some(y => y.kind === x.kind && y.id === x.id))); },
+    clearHistory: async id => { hist.delete(id); },
+    deleteUser: async id => { const i = users.findIndex(u => u.id === id); if (i >= 0) users.splice(i, 1);
+      for (const m of [profiles, inv, hist, stats]) m.delete(id); for (const [h, s] of sessions) if (s.id === id) sessions.delete(h); },
+    sessionCount: async id => { let n = 0; for (const s of sessions.values()) if (s.id === id && s.expires > new Date()) n++; return n; },
+    logAdmin: async (adminId, targetId, action, details) => { log.unshift({ id: log.length + 1, at: new Date(), admin_id: adminId, target_id: targetId, action, details: details || {} }); },
+    adminLog: async (targetId, limit) => log.filter(l => targetId == null || l.target_id === targetId).slice(0, limit).map(l => ({
+      ...l, admin_email: (users.find(u => u.id === l.admin_id) || {}).email, target_email: (users.find(u => u.id === l.target_id) || {}).email })),
   };
 }
 
