@@ -373,12 +373,12 @@ function updateParticles(dt) {
 // Audio
 // ======================================================================
 let actx = null, boomBuf = null, engine = null, sfx = {};
-const SFX_EXTRA = ['spawn'];        // spawn.mp3: original rev made with ElevenLabs sound effects
-// Recorded sounds (assets/sfx): engine.mp3 loops as the bike engine (pitch follows speed),
-// spawn.mp3 plays when your bike spawns. Missing files just stay silent.
+// Recorded engine (assets/sfx/engine.wav): a steady part of the recording, cut so its end flows into its start,
+// loops without a gap (WAV, not MP3: MP3 adds silence at the start, which makes a loop stutter).
+// Pitch and volume follow the bike's speed. A missing file falls back to the synth engine.
 function loadSfx(name) {
-  return fetch('assets/sfx/' + name + '.mp3').then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
-    .then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => (sfx[name] = buf)).catch(() => null);
+  return fetch('assets/sfx/' + name).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
+    .then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).catch(() => null);
 }
 function startEngineLoop() {
   if (!actx || !sfx.engine || engine.src) return;
@@ -407,7 +407,7 @@ function initAudio() {
     osc.connect(filt); osc2.connect(filt); filt.connect(gain).connect(actx.destination);
     osc.start(); osc2.start();
     engine = { osc, osc2, gain };
-    loadSfx('engine').then(startEngineLoop); for (const n of SFX_EXTRA) loadSfx(n);
+    loadSfx('engine.wav').then(b => { if (b) { sfx.engine = b; startEngineLoop(); } });
   } catch (e) { actx = null; }
 }
 function boom(v) { if (!actx) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(actx.destination); s.start(); }
@@ -421,8 +421,11 @@ function setEngine(speed, on) {
   if (!engine) return;
   const t = actx.currentTime;
   if (engine.src) {                                   // recorded engine: faster playback = higher revs
-    engine.src.playbackRate.setTargetAtTime(0.7 + Math.min(1.2, speed / MAXS) * 0.6, t, .08);
-    engine.srcGain.gain.setTargetAtTime(on ? 0.32 : 0, t, .12);
+    // idle (countdown) ticks over low and quiet, riding speed maps 24..64 m/s onto 0.85..1.3x, so revs follow the bike
+    const k = Math.max(0, Math.min(1, (speed - Sim.C.MINS) / (PW.SUPER - Sim.C.MINS)));
+    const rate = on === 'idle' ? 0.72 : 0.85 + k * 0.45, vol = on === 'idle' ? 0.14 : on ? 0.3 + k * 0.08 : 0;
+    engine.src.playbackRate.setTargetAtTime(rate, t, on === 'idle' ? 0.25 : 0.12);
+    engine.srcGain.gain.setTargetAtTime(vol, t, on ? 0.2 : 0.08);
     return;
   }
   engine.osc.frequency.setTargetAtTime(40 + speed * 3.2, t, .05);
@@ -565,7 +568,6 @@ function resetVisualsForRound() {
   roundTime = 0; look.yaw = 0; look.pitch = 0;
 }
 function beginCountdown(ms) {
-  playSfx('spawn');
   hideOverlay(); menuOpen = false;
   state = 'countdown'; countdownEnd = performance.now() + ms; lastCount = 0;
   countEl.classList.remove('hidden');
@@ -852,7 +854,7 @@ function onNet(m) {
       b.model.root.visible = true; b.lean = 0; b.tuck = 0; b.ribbon.reset();
       b.rx = b.x; b.rz = b.z; b.rh = b.h;
       if (b === player) {
-        respawnAt = 0; $('respawn').classList.add('hidden'); playSfx('spawn');
+        respawnAt = 0; $('respawn').classList.add('hidden');
         lastSent = m.g + 1; camTarget = player; look.yaw = 0; look.pitch = 0;
       } else b.net.push({ t: performance.now() - INTERP_DELAY, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
       renderBoard(true);
@@ -1195,7 +1197,8 @@ function frame(now) {
   MAP.update(dt, now / 1000, camera);
   renderer.render(scene, camera);
   if (camTarget && state !== 'demo' && state !== 'connecting' && state !== 'waiting' && state !== 'spectate') updateHud();
-  if (camTarget) setEngine(camTarget.speed, state === 'play' && player.alive && !menuOpen);
+  if (camTarget) setEngine(camTarget.speed, state === 'play' && player.alive && !menuOpen ? true
+                                         : (state === 'countdown' || state === 'starting') && player && player.alive ? 'idle' : false);
 
   frames++; workSum += performance.now() - t0;
   if (now - fpsT >= 1000) {
