@@ -272,6 +272,7 @@
     }
     // GPU particles that wrap around the camera (snow, blowing sand). Zero CPU work per frame.
     function driftParticles(o) {
+      if (opt.low) return;                       // low graphics: no snow / blowing sand
       const N = o.count, pos = new Float32Array(N * 3);
       for (let i = 0; i < N; i++) { pos[i * 3] = rand(0, o.box[0]); pos[i * 3 + 1] = rand(0, o.box[1]); pos[i * 3 + 2] = rand(0, o.box[2]); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

@@ -16,6 +16,15 @@ canvas.gl:active{cursor:grabbing}
 #logo{font-size:30px;font-weight:900;letter-spacing:.08em;text-shadow:0 3px 0 #1b4fa0,0 6px 16px rgba(0,0,0,.3)}
 .spacer{flex:1}
 #net{padding:7px 12px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+#setBtn{width:40px;height:40px;border:0;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;font-size:20px;padding:0;transition:transform .2s}
+#setBtn:hover{transform:rotate(45deg)}
+#setWin .win{width:min(440px,100%)}
+.setrow{display:flex;flex-direction:column;gap:7px}
+.setrow .lbl{display:flex;justify-content:space-between;align-items:baseline;font:800 13px "Segoe UI",sans-serif;letter-spacing:.1em;opacity:.9}
+.setrow .lbl small{font-weight:600;letter-spacing:0;opacity:.6;font-size:12px}
+.setrow .seg button{padding:9px 4px;font-size:13px}
+.setrow input[type=range]{width:100%;accent-color:#3aa0ff}
+.setrow input[type=range]:disabled{opacity:.4}
 #net i{width:9px;height:9px;border-radius:50%;background:#ff5a4f;display:inline-block}
 #net.on i{background:#39d36b}
 #me{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px}
@@ -193,6 +202,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 <div id="top">
   <div id="logo">…</div>
   <div class="spacer"></div>
+  <button id="setBtn" class="panel" title="Settings" aria-label="Settings">⚙</button>
   <div id="net" class="panel"><i></i><span>Connecting…</span></div>
   <div id="me" class="panel"><div class="av">R</div><input id="name" maxlength="16" spellcheck="false" title="Click to change your name"><span class="lv">LV 1</span></div>
 </div>
@@ -250,6 +260,28 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
   </div>
 </div>
 
+<!-- Settings window: graphics, frame rate, sound (saved in this browser, js/settings.js) -->
+<div id="setWin" class="modal hidden">
+  <div class="win panel" role="dialog" aria-labelledby="setWinTitle">
+    <div class="win-head"><h2 id="setWinTitle">SETTINGS</h2><button class="mini" id="setWinX" title="Close">✕</button></div>
+    <div class="setrow">
+      <div class="lbl">GRAPHICS <small id="gfxDesc"></small></div>
+      <div class="seg" data-key="graphics"><button data-v="low">LOW</button><button data-v="high">HIGH</button></div>
+    </div>
+    <div class="setrow">
+      <div class="lbl">FRAME RATE <small>limit</small></div>
+      <div class="seg opts" data-key="fps"><button data-v="30">30 FPS</button><button data-v="60">60 FPS</button><button data-v="0">UNLIMITED</button></div>
+      <div class="seg" data-key="showFps"><button data-v="true">SHOW FPS</button><button data-v="false">HIDE FPS</button></div>
+    </div>
+    <div class="setrow">
+      <div class="lbl">MUSIC &amp; SOUND <small id="volTxt"></small></div>
+      <div class="seg" data-key="sound"><button data-v="true">🔊 ON</button><button data-v="false">🔇 OFF</button></div>
+      <input type="range" id="vol" min="0" max="100" step="5" aria-label="Volume">
+    </div>
+    <div class="win-foot"><button class="btn green" id="setOk">DONE</button></div>
+  </div>
+</div>
+
 <div id="showcase" class="panel"><div class="bk" id="bikeName">VOLT MK I</div><div class="rd" id="riderName">Rider: Racer 01</div><div class="rd" id="gearDesc" style="opacity:.65;font-size:12px"></div><div class="hint">Drag to rotate</div></div>
 <div id="toast" class="panel"></div>
 <div id="fps"></div>
@@ -258,6 +290,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 <script src="three.global.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/bike.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/lobby-bg.js"></script>
 <script src="js/inventory.js"></script>
 <script src="js/account.js"></script>
@@ -290,7 +323,9 @@ showGearNames();
 // 3D showcase: just the player's bike + rider on a podium (light scene)
 // =====================================================================
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const SET = window.NRSettings;
+const lobbyPR = () => (SET.get().graphics === 'low' ? 1 : Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(lobbyPR());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.domElement.className = 'gl';
@@ -463,7 +498,9 @@ addEventListener('pointerup', () => { dragging = false; lastDrag = performance.n
 addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; yaw += dx * 0.008; vel = dx * 0.008; });
 
 let last = performance.now(), frames = 0, fpsT = last;
+const fpsGate = SET.limiter();
 function loop(now) {
+  if (!fpsGate(now)) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!dragging) {
     vel *= Math.exp(-dt * 3);
@@ -486,6 +523,29 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// ---------------- Settings (gear button, top bar). Changes apply at once, nothing reloads.
+function applySettings(st) {
+  BG.setLow(st.graphics === 'low');                       // low: no snow / sky effects in the lobby
+  renderer.setPixelRatio(lobbyPR()); renderer.setSize(innerWidth, innerHeight);
+  $('fps').style.visibility = st.showFps ? '' : 'hidden';
+  $('setWin').querySelectorAll('.seg[data-key]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(st[seg.dataset.key]))));
+  $('gfxDesc').textContent = st.graphics === 'low' ? 'faster: no snow, shadows or weather' : 'snow, shadows and weather effects';
+  $('vol').value = Math.round(st.volume * 100); $('vol').disabled = !st.sound;
+  $('volTxt').textContent = st.sound ? 'volume ' + Math.round(st.volume * 100) + '%' : 'muted';
+}
+SET.on(applySettings); applySettings(SET.get());
+$('setWin').addEventListener('click', e => {
+  const b = e.target.closest('.seg[data-key] button'); if (!b) return;
+  const key = b.closest('.seg').dataset.key, v = b.dataset.v;
+  SET.set({ [key]: key === 'fps' ? +v : key === 'graphics' ? v : v === 'true' });
+});
+$('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }));
+const closeSettings = () => $('setWin').classList.add('hidden');
+$('setBtn').onclick = () => $('setWin').classList.remove('hidden');
+$('setWinX').onclick = $('setOk').onclick = closeSettings;
+$('setWin').addEventListener('pointerdown', e => { if (e.target === $('setWin')) closeSettings(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 
 // =====================================================================
 // Profile UI

@@ -69,6 +69,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <script src="three.global.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/bike.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/maps.js"></script>
 <script>
@@ -122,11 +123,13 @@ function practiceRoster() {
 // ======================================================================
 // Renderer / scene
 // ======================================================================
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-let pixelRatio = Math.min(devicePixelRatio, 1.5);
+// player settings from the lobby (js/settings.js). Low graphics: no shadows / weather particles / anti-aliasing, lower resolution.
+const SET = window.NRSettings, LOW = SET.get().graphics === 'low';
+const renderer = new THREE.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
+let pixelRatio = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !LOW;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -138,7 +141,7 @@ const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 40
 
 // ---------------- Map theme (js/maps.js builds ONLY the chosen one: scenery, sky, lights)
 const MAP_ID = window.NRCatalog.validMap(PARAMS.get('map'));
-const MAP = NRMaps.build(THREE, scene, renderer, { map: MAP_ID, HALF, GAME_NAME });
+const MAP = NRMaps.build(THREE, scene, renderer, { map: MAP_ID, HALF, GAME_NAME, low: LOW });
 const sky = MAP.sky, sun = MAP.sun, SUN_DIR = MAP.sunDir;
 
 // ---------------- Helpers
@@ -379,7 +382,9 @@ function updateParticles(dt) {
 // ======================================================================
 // Audio
 // ======================================================================
-let actx = null, boomBuf = null, engine = null, sfx = {};
+let actx = null, boomBuf = null, engine = null, sfx = {}, master = null;   // every sound goes through master (settings: on/off + volume)
+const masterLevel = st => (st.sound ? st.volume : 0);
+SET.on(st => { if (master) master.gain.setTargetAtTime(masterLevel(st), actx.currentTime, 0.05); });
 // Recorded engine (assets/sfx/engine.wav): a steady part of the recording, cut so its end flows into its start,
 // loops without a gap (WAV, not MP3: MP3 adds silence at the start, which makes a loop stutter).
 // Pitch and volume follow the bike's speed. A missing file falls back to the synth engine.
@@ -391,19 +396,20 @@ function startEngineLoop() {
   if (!actx || !sfx.engine || engine.src) return;
   const src = actx.createBufferSource(), g = actx.createGain();
   src.buffer = sfx.engine; src.loop = true; g.gain.value = 0;
-  src.connect(g).connect(actx.destination); src.start();
+  src.connect(g).connect(master); src.start();
   engine.src = src; engine.srcGain = g;
   engine.gain.gain.cancelScheduledValues(0); engine.gain.gain.value = 0;     // recorded engine replaces the synth one
 }
 function playSfx(name, vol = 0.6) {
   if (!actx || !sfx[name]) return;
   const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = sfx[name]; g.gain.value = vol;
-  s.connect(g).connect(actx.destination); s.start();
+  s.connect(g).connect(master); s.start();
 }
 function initAudio() {
   if (actx) return;
   try {
     actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = masterLevel(SET.get()); master.connect(actx.destination);
     const len = actx.sampleRate * .6 | 0;
     boomBuf = actx.createBuffer(1, len, actx.sampleRate);
     const d = boomBuf.getChannelData(0);
@@ -411,18 +417,18 @@ function initAudio() {
     const osc = actx.createOscillator(), osc2 = actx.createOscillator(), gain = actx.createGain(), filt = actx.createBiquadFilter();
     osc.type = 'sawtooth'; osc2.type = 'square'; filt.type = 'lowpass'; filt.frequency.value = 900;
     gain.gain.value = 0;
-    osc.connect(filt); osc2.connect(filt); filt.connect(gain).connect(actx.destination);
+    osc.connect(filt); osc2.connect(filt); filt.connect(gain).connect(master);
     osc.start(); osc2.start();
     engine = { osc, osc2, gain };
     loadSfx('engine.wav').then(b => { if (b) { sfx.engine = b; startEngineLoop(); } });
   } catch (e) { actx = null; }
 }
-function boom(v) { if (!actx) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(actx.destination); s.start(); }
+function boom(v) { if (!actx) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(master); s.start(); }
 function beep(f, d) {
   if (!actx) return;
   const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.type = 'triangle';
   g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d);
-  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  o.connect(g).connect(master); o.start(); o.stop(actx.currentTime + d);
 }
 function setEngine(speed, on) {
   if (!engine) return;
@@ -1179,8 +1185,11 @@ addEventListener('resize', () => {
 // Main loop: fixed 60 Hz simulation + interpolated rendering
 // ======================================================================
 let last = performance.now(), acc = 0, frames = 0, fpsT = last, workSum = 0, lowFpsStreak = 0, highFpsStreak = 0;
-const MAX_PR = Math.min(devicePixelRatio, 1.5);
+const MAX_PR = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
+const fpsGate = SET.limiter();
+if (!SET.get().showFps) fpsEl.style.display = 'none';
 function frame(now) {
+  if (!fpsGate(now)) { requestAnimationFrame(frame); return; }
   const t0 = performance.now();
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.1) dt = 0.1;
@@ -1220,10 +1229,11 @@ function frame(now) {
     window.__perf = { fps, msPerFrame: +work.toFixed(2), pixelRatio };
     // Dynamic resolution: if the GPU can't keep up, render slightly fewer pixels.
     // (fps under 15 means the tab is throttled/in the background, not a slow GPU, so it's ignored)
-    if (fps < 54 && fps > 15 && !document.hidden && running) {
+    const goal = SET.get().fps || 60;            // judge against the frame-rate limit the player picked
+    if (fps < goal * 0.9 && fps > 15 && !document.hidden && running) {
       highFpsStreak = 0;
       if (++lowFpsStreak >= 2 && pixelRatio > 0.75) { pixelRatio = Math.max(0.75, pixelRatio - 0.15); renderer.setPixelRatio(pixelRatio); lowFpsStreak = 0; }
-    } else if (fps >= 58) {
+    } else if (fps >= goal * 0.96) {
       lowFpsStreak = 0;
       if (++highFpsStreak >= 5 && pixelRatio < MAX_PR) { pixelRatio = Math.min(MAX_PR, pixelRatio + 0.1); renderer.setPixelRatio(pixelRatio); highFpsStreak = 0; }
     } else { lowFpsStreak = 0; highFpsStreak = 0; }

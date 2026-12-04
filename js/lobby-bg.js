@@ -41,6 +41,8 @@
         @keyframes nrMist{from{transform:translateX(0)}to{transform:translateX(20%)}}
         @keyframes nrRays{0%{opacity:.25}50%{opacity:.6}100%{opacity:.35}}
         @keyframes nrSpin{from{rotate:-4deg}to{rotate:4deg}}
+        #lobbyBg.low .clouds,#lobbyBg.low .rays,#lobbyBg.low .mist{display:none}
+        #lobbyBg.low .img{animation:none}
         @media (prefers-reduced-motion: reduce){#lobbyBg *{animation:none!important}}`;
       document.head.appendChild(css);
       const bg = document.createElement('div');
@@ -98,7 +100,9 @@
               gl_FragColor = vec4(mix(vec3(0.82, 0.9, 1.0), vec3(1.0), 1.0 - d), a * alpha * vA); }`,
         });
         const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
+        effects.push(pts);
       };
+      const effects = [];                     // hidden on low graphics
       snowLayer(2200, [44, 16, 34], [0, 7.2, -9], 0.13, 0.95, 0.15);      // far: fine flakes behind and around the stage
       snowLayer(320, [12, 6, 9], [0, 2.6, 2.6], 0.11, 0.8, 1);      // near: big soft flakes drifting past the camera
       // glints on the floor around the stage
@@ -117,7 +121,7 @@
             void main(){ vec2 q = abs(gl_PointCoord - 0.5) * 2.0; float star = max(1.0 - q.x * 6.0 * q.y - q.y * q.y, 0.0) * (1.0 - length(q) * 0.7);
               gl_FragColor = vec4(vec3(1.0, 0.98, 0.9), clamp(star, 0.0, 1.0) * vA); }`,
         });
-        const g = new THREE.Points(geo, mat); g.frustumCulled = false; scene.add(g);
+        const g = new THREE.Points(geo, mat); g.frustumCulled = false; scene.add(g); effects.push(g);
       }
       const resize = () => { pxScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.55; };
       resize(); addEventListener('resize', () => setTimeout(resize, 0));
@@ -127,6 +131,8 @@
       let px = 0, py = 0, tx = 0, ty = 0;
       addEventListener('pointermove', e => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; });
       return {
+        // low graphics: no snow, glints or moving sky layers (just the picture)
+        setLow(low) { for (const o of effects) o.visible = !low; bg.classList.toggle('low', !!low); },
         update(dt, t) {
           dt = Math.min(dt || 0, 0.1); t = t || 0;
           time.value = t;
