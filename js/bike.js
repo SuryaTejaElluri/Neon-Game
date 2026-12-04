@@ -20,8 +20,8 @@
     def('uid', Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''));
     def('name', 'Rider' + Math.floor(1000 + Math.random() * 9000));
     def('color', NR.PALETTE[0]);
-    def('bike', 'volt-mk1');
-    def('rider', 'racer-01');
+    def('bike', 'storm');
+    def('rider', 'kai');
     def('cap', 'none');
     def('jacket', 'none');
     if (changed) NR.saveProfile(p);
@@ -59,6 +59,9 @@
       if (m.emissiveFactor && m.emissiveFactor.some(v => v > 0)) {      // e.g. the crown's gems
         mat.emissive.fromArray(m.emissiveFactor);
         mat.emissiveIntensity = (m.extensions && m.extensions.KHR_materials_emissive_strength || {}).emissiveStrength || 1;
+      }
+      if (c[3] < 1 || m.alphaMode === 'BLEND') {                        // glass domes (Bubble)
+        mat.transparent = true; mat.opacity = Math.max(0.12, c[3]); mat.depthWrite = false;
       }
       mat.name = m.name; return mat;
     });
@@ -125,6 +128,51 @@
       .then(([pair, capM, jacketM]) => ({ bike: pair.bike, rider: pair.rider, cap: capM, jacket: jacketM }));
   };
 
+  // ---------------- Anime look: cel shading (hard light bands) + dark ink outlines
+  // On by default; add ?toon=0 to the page URL to compare with the old smooth look.
+  NR.ANIME = !/[?&]toon=0/.test(location.search);
+  let toonRamp = null, outlineMats = {};
+  function ramp(THREE) {
+    if (!toonRamp) {
+      toonRamp = new THREE.DataTexture(new Uint8Array([105, 105, 190, 255]), 4, 1, THREE.RedFormat);
+      toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
+    }
+    return toonRamp;
+  }
+  // Outline = the same mesh drawn again, back faces only, pushed out along its normals (constant width on screen)
+  function outlineMat(THREE, color) {
+    const key = color.getHexString();
+    if (!outlineMats[key]) outlineMats[key] = new THREE.ShaderMaterial({
+      uniforms: { col: { value: color } },
+      vertexShader: `void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vec3 n = normalize(normalMatrix * normal); mv.xyz += n * 0.0032 * max(-mv.z, 1.0);
+        gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 col; void main(){ gl_FragColor = vec4(col, 1.0); }`,
+      side: THREE.BackSide,
+    });
+    return outlineMats[key];
+  }
+  function animeify(THREE, m) {
+    const cache = new Map(), meshes = [];
+    m.traverse(o => { if (o.isMesh) meshes.push(o); });
+    for (const o of meshes) {
+      const src = o.material;
+      if (src.isMeshBasicMaterial || src.transparent) continue;      // neon glow + glass stay as they are
+      let toon = cache.get(src);
+      if (!toon) {
+        toon = new THREE.MeshToonMaterial({ color: src.color.clone(), gradientMap: ramp(THREE) });
+        if (src.emissive) { toon.emissive.copy(src.emissive); toon.emissiveIntensity = src.emissiveIntensity; }
+        toon.name = src.name; cache.set(src, toon);
+      }
+      o.material = toon;
+      if (!o.geometry.attributes.normal) continue;
+      const ink = src.color.clone().multiplyScalar(0.22).lerp(new THREE.Color(0x0b0d1a), 0.55);
+      const line = new THREE.Mesh(o.geometry, outlineMat(THREE, ink));
+      line.raycast = () => {}; line.name = '';
+      o.add(line);
+    }
+  }
+
   // ---------------- A bike + rider in a player's colour
   // pair = { bike, rider } prototypes from NR.loadPair, or { bike, rider, cap, jacket } from NR.loadGear.
   // Returns { root, lean, wheels, rider }. root is NOT added to any scene.
@@ -156,6 +204,7 @@
       if (o.name === 'WheelFront' || o.name === 'WheelRear') wheels.push(o);
       if (o.name === 'Rider') rider = o;
     });
+    if (NR.ANIME) animeify(THREE, m);
     // cap + jacket share the rider's origin (the hip): parent them to the rider so they follow its lean / tuck
     if (rider) for (const g of gear) { const node = g.children[0] || g; rider.attach(node); }
     return { root, lean, wheels, rider };

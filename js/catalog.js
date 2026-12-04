@@ -8,6 +8,11 @@
   else root.NRCatalog = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const bikes = [
+    { id: 'storm',    name: 'STORM',     desc: 'White and teal sport bike with blade fairings.' },
+    { id: 'crimson',  name: 'CRIMSON',   desc: 'Red racer with a pointed nose and flame decals.' },
+    { id: 'nightfall',name: 'NIGHTFALL', desc: 'Black stealth bike with violet lines and a crescent.' },
+    { id: 'sakura',   name: 'SAKURA',    desc: 'White and pink with cherry blossoms.' },
+    { id: 'aegis',    name: 'AEGIS',     desc: 'Blue and gold armour with a shield fairing.' },
     { id: 'volt-mk1', name: 'VOLT MK I', desc: 'Sleek hull, hubless glowing wheels.' },
     { id: 'razor',    name: 'RAZOR',     desc: 'Low angular wedge with a rear wing.' },
     { id: 'titan',    name: 'TITAN',     desc: 'Heavy muscle bike, fat tyres, chrome pipes.' },
@@ -18,19 +23,22 @@
     { id: 'dragster', name: 'DRAGSTER',  desc: 'Long rail, giant rear slick, exposed engine.' },
     { id: 'orbit',    name: 'ORBIT',     desc: 'Pearl pod with a glass dome and ring wheels.' },
     { id: 'scrapper', name: 'SCRAPPER',  desc: 'Rusty junkyard build, knobby tyres, cargo rack.' },
+    { id: 'raptor',   name: 'RAPTOR',    desc: 'Dinosaur bike with a toothy head and a spiky tail.' },
+    { id: 'bamboo',   name: 'BAMBOO',    desc: 'Panda bike with round ears and a paw print.' },
+    { id: 'finbite',  name: 'FINBITE',   desc: 'Shark bike with a grin, gills and a tall fin.' },
+    { id: 'kitsune',  name: 'KITSUNE',   desc: 'Fox bike with pointed ears and a fluffy tail.' },
+    { id: 'leaper',   name: 'LEAPER',    desc: 'Frog bike with bulging eyes and spring legs.' },
+    { id: 'inferno',  name: 'INFERNO',   desc: 'Fire engine bike with a siren and a ladder.' },
+    { id: 'champion', name: 'CHAMPION',  desc: 'Wrestling bike with a mask, a cape and belt plates.' },
+    { id: 'scarab',   name: 'SCARAB',    desc: 'White and gold bike with a beetle nose and wings.' },
+    { id: 'arcane',   name: 'ARCANE',    desc: 'Starry wizard bike with an orb light and a hat tail.' },
+    { id: 'saucer',   name: 'SAUCER',    desc: 'Alien bike with a glass canopy and a saucer ring.' },
   ];
+  // One main character; players change his look with caps and jackets (outfits).
   const riders = [
-    { id: 'racer-01', name: 'Racer 01', desc: 'Classic racing suit and helmet.' },
-    { id: 'striker',  name: 'Striker',  desc: 'Armoured shoulders, crested helmet.' },
-    { id: 'spectre',  name: 'Spectre',  desc: 'Slim night suit, wrap-around light visor.' },
-    { id: 'bulwark',  name: 'Bulwark',  desc: 'Heavy armour, power pack and antennas.' },
-    { id: 'zephyr',   name: 'Zephyr',   desc: 'White suit, finned helmet, flowing scarf.' },
-    { id: 'knight',   name: 'Knight',   desc: 'Steel armour, plumed helm and a red cape.' },
-    { id: 'astro',    name: 'Astro',    desc: 'Space suit, bubble helmet, oxygen tanks.' },
-    { id: 'shadow',   name: 'Shadow',   desc: 'Black ninja wrap with a trailing red sash.' },
-    { id: 'robo',     name: 'Robo',     desc: 'Boxy yellow robot with a screen face.' },
-    { id: 'diver',    name: 'Diver',    desc: 'Brass diving helmet and an air tank.' },
+    { id: 'kai',      name: 'Kai',      desc: 'The lead racer: white hair, teal visor band.' },
   ];
+
   // Map themes (built in js/maps.js). Same arena size and rules on every map: only the look changes.
   const maps = [
     { id: 'stadium', name: 'Sunny Stadium', desc: 'Daytime stadium, green hills and a city skyline.' },
