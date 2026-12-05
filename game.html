@@ -116,7 +116,23 @@ if (!ROOM || !MATCH || MATCH.room !== ROOM) MATCH = null;
 const ONLINE = !!ROOM;
 // arena half-size (metres): bigger for more riders (AI included). Practice and Quick Play are always 6.
 const HALF = Sim.arenaHalf(ONLINE && MATCH && !MATCH.fillAI ? MATCH.players.length : 6);
-const INTERP_DELAY = 100;            // ms: remote riders are shown this far in the past, so motion is smooth
+// Remote riders are drawn a little in the past so their motion is smooth. Snapshots carry the server's
+// clock, so a packet that arrives late or in a bunch still lands at the right moment on the timeline.
+// The delay grows with the connection's jitter (bumpy wifi / mobile data) and shrinks when it is steady.
+const SNAP_MS = 1000 / 30;           // server snapshot interval
+let interpDelay = 90;                // ms, adapts in netClock()
+let netOff = null, netJit = 0;       // local time - server time on the fastest packets; average extra delay
+function netClock(ms) {              // server timestamp -> local time it belongs to
+  const now = performance.now();
+  if (typeof ms !== 'number') return now;
+  const sample = now - ms;
+  if (netOff === null || sample < netOff) netOff = sample;          // a faster packet: new best path
+  else netOff += (sample - netOff) * 0.003;                          // slowly follow route / clock drift
+  netJit += (Math.min(400, sample - netOff) - netJit) * 0.05;
+  const want = Math.min(260, Math.max(70, SNAP_MS * 1.6 + netJit * 2.5));
+  interpDelay += (want - interpDelay) * (want > interpDelay ? 0.2 : 0.01);   // grow fast, shrink slowly
+  return ms + netOff;
+}
 const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
 function practiceRoster() {
   const C = window.NRCatalog;
@@ -714,7 +730,7 @@ function tickOnline() {
     }
   }
   if (MODE === 'timer' && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
-  if (me.alive && serverPlaying && ++stTick % 3 === 0) {          // 20 updates per second
+  if (me.alive && serverPlaying && ++stTick % 2 === 0) {          // 30 updates per second
     const from = Math.max(1, lastSent - 2);                         // small overlap; the server ignores repeats
     send({ t: 'st', r: round, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
     lastSent = me.n;
@@ -838,7 +854,7 @@ function onNet(m) {
     case 'snap': {
       if (m.r !== round || !(state === 'play' || state === 'countdown' || state === 'roundover')) break;
       serverPlaying = true;
-      const t = performance.now();
+      const t = netClock(m.ms);
       for (const s of m.b) {
         const b = bikes[s.i];
         if (!b || b === player || !b.alive) continue;
@@ -874,7 +890,7 @@ function onNet(m) {
       if (b === player) {
         respawnAt = 0; $('respawn').classList.add('hidden');
         lastSent = m.g + 1; camTarget = player; look.yaw = 0; look.pitch = 0;
-      } else b.net.push({ t: performance.now() - INTERP_DELAY, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
+      } else b.net.push({ t: performance.now() - interpDelay, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
       renderBoard(true);
       break;
     }
@@ -925,7 +941,7 @@ let orbit = 0;
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
 function updateVisuals(dt, alpha, time) {
-  const rt = performance.now() - INTERP_DELAY;
+  const rt = performance.now() - interpDelay;
   for (const b of bikes) {
     let x, z, h;
     if (ONLINE && b !== player) {             // remote rider: smooth playback of network data

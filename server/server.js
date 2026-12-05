@@ -368,7 +368,7 @@ function handle(client, msg) {
 // streamed here; the server relays everyone to everyone 20x per second.
 // =====================================================================
 const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
-const WIN = 5, SNAP_EVERY = 3;                       // snapshot every 3 ticks = 20 Hz
+const WIN = 5, SNAP_EVERY = 2;                       // snapshot every 2 ticks = 30 Hz
 // Team colours (trails + bikes) so everyone can tell the sides apart at a glance
 const TEAM_COLORS = { A: ['#1e8cff', '#22d3ee', '#7c5cff'], B: ['#ff3b5c', '#ff8a2b', '#ff4fd8'] };
 
@@ -552,7 +552,8 @@ function snapshot(room) {
     const r3 = v => Math.round(v * 1000) / 1000;
     out.push({ i, x: r3(b.x), z: r3(b.z), h: r3(b.h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, a: b.alive ? 1 : 0, f, p });
   });
-  raceSend(room, { t: 'snap', r: race.round, b: out });
+  // ms = the moment this tick belongs to (ticks that run late in a catch-up burst keep their own times)
+  raceSend(room, { t: 'snap', r: race.round, ms: Math.round(Date.now() - race.acc * 1000), b: out });
 }
 function raceTick(room) {
   const race = room.race; if (!race) return;
