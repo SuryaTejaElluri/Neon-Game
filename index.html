@@ -392,6 +392,10 @@ html.inv-open #side,html.inv-open #menu,html.inv-open #joinBar,html.inv-open #ro
   #room{position:relative;right:auto;top:auto;bottom:auto;width:calc(100% - 24px);max-width:520px;margin:40vh auto 14px}
   html.in-room #side{display:none}
 }
+#links{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:14px;z-index:3;font:600 12px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
+#links a{color:rgba(225,235,255,.7);text-decoration:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}#links a:hover{color:#fff;text-decoration:underline}
+html.in-game #links,html.inv-open #links{display:none}
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){#links{position:relative;left:auto;bottom:auto;transform:none;justify-content:center;margin:0 auto 18px}}
 </style>
 </head>
 <body>
@@ -423,6 +427,7 @@ html.inv-open #side,html.inv-open #menu,html.inv-open #joinBar,html.inv-open #ro
 <div id="net" class="hud"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="15" width="4" height="6" rx="1"/><rect x="10" y="10" width="4" height="11" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></svg><span>Connecting...</span></div>
 
 <!-- Room (shown after create / join / quick play) -->
+<nav id="links"><a href="how-to-play.html">How to Play</a><a href="about.html">About</a><a href="privacy.html">Privacy</a></nav>
 <div id="room" class="panel card hidden">
   <div class="code"><div><h3>ROOM CODE</h3><b id="rcode">----</b></div><button class="mini" id="copy">Copy</button></div>
   <div class="row" id="hostopts">
