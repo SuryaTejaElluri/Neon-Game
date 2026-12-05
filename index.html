@@ -351,6 +351,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 #net{position:fixed;right:22px;bottom:22px;height:46px;display:flex!important;text-transform:none;letter-spacing:.01em;align-items:center;gap:10px;padding:0 16px;border-radius:10px;font:italic 800 16px var(--title);color:#45e07a;z-index:3}
 #net svg{width:22px;height:22px;fill:#45e07a}
 #net:not(.on){color:#ff6b6b}#net:not(.on) svg{fill:#ff6b6b}
+#net:not(.down){display:none!important}   /* clean lobby: only shown when the server can't be reached */
 #net i{display:none}
 
 /* room panel on the right while you are in a room */
@@ -868,7 +869,8 @@ const WS_URL = location.protocol.startsWith('http') ? `${location.protocol === '
 function setOnline(on) {
   online = on;
   $('net').classList.toggle('on', on);
-  $('net').querySelector('span').textContent = on ? 'Server: Online' : 'Server: Offline';
+  $('net').classList.toggle('down', !on);
+  $('net').querySelector('span').textContent = on ? 'Online' : 'Offline, reconnecting...';
   $('net').title = on ? '' : 'Room server not running. Start it with: node server/server.js';
   document.querySelectorAll('[data-net]').forEach(b => b.disabled = !on);
 }

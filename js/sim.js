@@ -78,14 +78,54 @@
   }
   // ground bike nose at (x,z) heading h: 'mount' (rides up an end, or onto a low end from any side),
   // 'wall' (hits a tall side / tunnel wall: the bike slides along it) or null
-  function bridgeContact(x, z, h) {
+  // The low ends can be ridden onto from any side; everywhere else the side is a wall. (Riding up an end
+  // always starts on the low part, so nothing else needs to mount: cutting diagonally into a tall side
+  // used to pop the bike up onto the deck.)
+  function bridgeContact(x, z) {
     if (!inBridge(x, z) || Math.abs(x) < BRIDGE.HOLE) return null;
-    return Math.cos(h) * -Math.sign(x) > 0.5 || deckY(x) < 2 ? 'mount' : 'wall';
+    return deckY(x) < 2 ? 'mount' : 'wall';
   }
   // turn a bike to run along the x axis ('x') or the z axis ('z'), keeping its forward sense
   function alignAlong(b, axis) {
     if (axis === 'x') b.h = Math.cos(b.h) >= 0 ? 0 : Math.PI;
     else b.h = -Math.sin(b.h) >= 0 ? -Math.PI / 2 : Math.PI / 2;
+  }
+  // inside the bridge's solid part (beside the tunnel, too high to ride onto)?
+  function inBridgeSolid(x, z) { return inBridge(x, z) && Math.abs(x) >= BRIDGE.HOLE && deckY(x) >= 2; }
+  // Bumped a solid side of the bridge. (ox,oz) = the nose before the move, (nx,nz) = the nose that went in.
+  // Glancing hits slide along the face; harder hits bounce off it like a ball off a wall.
+  function bridgeBounce(b, ox, oz, nx, nz) {
+    const B = BRIDGE;
+    let n;                                                      // unit normal of the face, pointing out of the solid
+    if (Math.abs(oz) >= B.W / 2) n = [0, Math.sign(oz) || 1];         // a long side
+    else if (Math.abs(ox) < B.HOLE) n = [-Math.sign(nx) || 1, 0];     // a tunnel wall (seen from inside the tunnel)
+    else n = Math.abs(Math.abs(oz) - B.W / 2) < Math.abs(Math.abs(ox) - B.HOLE) ? [0, Math.sign(oz) || 1] : [-Math.sign(ox) || 1, 0];
+    const fx = Math.cos(b.h), fz = -Math.sin(b.h), d = fx * n[0] + fz * n[1];   // d < 0: heading into the face
+    b.x = b.px0; b.z = b.pz0;                                   // back to where we were (outside the solid)
+    if (d > -0.55) {                                            // glancing (< ~33 degrees): slide along, keep moving
+      const tx = fx - d * n[0], tz = fz - d * n[1], l = Math.hypot(tx, tz) || 1;
+      b.h = Math.atan2(-tz / l, tx / l);
+      b.speed *= 0.97;
+      b.x += tx / l * b.speed * C.TICK; b.z += tz / l * b.speed * C.TICK;
+    } else {                                                    // head-on: bounce off
+      const rx = fx - 2 * d * n[0], rz = fz - 2 * d * n[1];
+      b.h = Math.atan2(-rz, rx);
+      b.speed = Math.max(C.MINS, b.speed * 0.65);
+      b.bumped = (b.bumped || 0) + 1;                           // for the game: sound / camera kick
+    }
+    // keep a little gap from the face, so the nose can't sit right on the edge (and pop onto the deck)
+    const GAP = 0.45;
+    if (n[1]) b.z = n[1] * Math.max(Math.abs(b.z), B.W / 2 + GAP);
+    else b.x = -n[0] * Math.min(Math.abs(b.x), B.HOLE - GAP);
+    b.steer = 0;                                                // let go of the turn so you don't steer straight back in
+    unstick(b);
+  }
+  // never leave a bike inside the solid part: push it out through the nearest face
+  function unstick(b) {
+    if (b.onBridge || !inBridgeSolid(b.x, b.z)) return;
+    const B = BRIDGE, side = B.W / 2 - Math.abs(b.z), tunnel = Math.abs(b.x) - B.HOLE;
+    if (side <= tunnel) b.z = Math.sign(b.z || 1) * (B.W / 2 + 0.6);
+    else b.x = Math.sign(b.x || 1) * (B.HOLE - 0.6);
   }
   // point (x,z) inside a block (grown by m metres)?
   function inBlock(o, x, z, m) {
@@ -384,15 +424,16 @@
         else b.onBridge = false;
       }
     }
-    else if (b.fx.jump <= 0) {
-      const c = bridgeContact(bx, bz, b.h);
-      if (c === 'mount') b.onBridge = true;
-      else if (c === 'wall') {
-        // bumped a solid side: step back and slide along the face that was hit (long side or tunnel wall)
-        b.x = b.px0; b.z = b.pz0;
-        alignAlong(b, Math.abs(az) >= BRIDGE.W / 2 ? 'x' : 'z');
-        return null;
+    else {
+      const c = bridgeContact(bx, bz);
+      if (c && b.fx.jump > 0) {
+        // in the air: high enough to clear the deck here -> land on it, else the side stops you like on the ground
+        if (deckY(bx) <= jumpY(b) + 0.3) { b.onBridge = true; b.fx.jump = 0; }
+        else { bridgeBounce(b, ax, az, bx, bz); return null; }
       }
+      else if (c === 'mount') b.onBridge = true;
+      else if (c === 'wall') { bridgeBounce(b, ax, az, bx, bz); return null; }
+      unstick(b);                                       // safety net: never end a step inside the bridge
     }
     if (b.fx.jump <= 0 && onRampUp(w, b.x, b.z, b.h)) launch(b);
     const t = passing(b) ? -1 : sweep(w, b, ax, az, bx, bz);     // jumping / invincible: trails can't stop you
@@ -462,5 +503,5 @@
     return out;
   }
 
-  return { C, PW, RAMP, BRIDGE, inBridge, deckY, bikeDeckY, rampY, groundY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, RAMP, BRIDGE, inBridge, inBridgeSolid, unstick, deckY, bikeDeckY, rampY, groundY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

@@ -191,12 +191,15 @@ const glowTex = canvasTex(128, 128, (g) => {
 function makeBikeModel(pair, hex) {
   const color = new THREE.Color(hex);
   const { root, lean, wheels, rider } = NR.makeBike(THREE, pair, hex);
+  // flip: a pivot at the bike's middle (not its wheels), so a backflip spins in place in the air
+  const flip = new THREE.Group(), PIV = 0.85;
+  root.remove(lean); flip.position.y = PIV; lean.position.y -= PIV; flip.add(lean); root.add(flip);
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.2),
     new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
   pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04; root.add(pad);
   const bubble = ghostBubble(); root.add(bubble);
   scene.add(root);
-  return { root, lean, wheels, rider, bubble };
+  return { root, lean, wheels, rider, bubble, flip };
 }
 
 // ======================================================================
@@ -699,8 +702,10 @@ function tickPractice() {
   Sim.advance(world, TICK);
   for (const b of bikes) {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
+    const bump0 = b.bumped || 0;
     const hit = Sim.step(world, b, input);
     if (hit) { crash(b, hit.x, hit.z); continue; }
+    if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the bridge
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) gotPower(b, k);
     if (b.pw && (b !== player || demo)) Sim.usePower(b);                 // (not during a spawn shield: then it fires once that ends)
@@ -722,7 +727,9 @@ const r3 = v => Math.round(v * 1000) / 1000;
 function tickOnline() {
   const me = player, wasAlive = me.alive;
   Sim.advance(world, TICK);
+  const bump0 = me.bumped || 0;
   const hit = Sim.step(world, me, keyInput());
+  if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the bridge
   if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
     for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && !Sim.inBridge(me.x, me.z) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
@@ -909,6 +916,7 @@ function onNet(m) {
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || b === player) break;
       b.pw = null; b.fx[m.type] = PW.DUR[m.type];
+      if (m.type === 'jump') { b.jumpDur = PW.DUR.jump; b.jumpH = PW.JUMP_H; }
       break;
     }
     case 'roundover':
@@ -970,6 +978,15 @@ function updateVisuals(dt, alpha, time) {
       const leanTarget = b.steer * (0.25 + 0.35 * Math.min(1, b.speed / MAXS));
       b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
       m.lean.rotation.x = b.lean;
+      // jumps (ramps and the Jump power): a full 360 backflip, finished just before landing
+      if (b.fx.jump > 0) {
+        const p = 1 - b.fx.jump / (b.jumpDur || Sim.PW.DUR.jump);
+        const q = Math.min(1, Math.max(0, (p - 0.06) / 0.8));
+        m.flip.rotation.z = Math.PI * 2 * q * q * (3 - 2 * q);   // nose up and over backwards
+      } else if (m.flip.rotation.z) {                        // jump cut short (landed on the bridge): finish the turn quickly
+        const r = m.flip.rotation.z, tgt = r > Math.PI ? Math.PI * 2 : 0, nr = r + (tgt - r) * (1 - Math.exp(-dt * 14));
+        m.flip.rotation.z = Math.abs(nr - tgt) < 0.02 ? 0 : nr;
+      }
       for (const w of m.wheels) w.rotation.z -= b.speed * dt / 0.52;
       if (m.rider) {
         // tuck down when boosting, lean the body further into turns than the bike
