@@ -73,6 +73,19 @@ function pgStore(url) {
     history: async id => (await pool.query(`SELECT id, played_at, mode, map, result, place, players, score, kills, details
                                             FROM match_history WHERE user_id = $1 ORDER BY id DESC LIMIT 10`, [id])).rows,
     stats: async id => (await one('SELECT coins, xp, matches, wins FROM profiles WHERE user_id = $1', [id])) || { coins: 0, xp: 0, matches: 0, wins: 0 },
+    // ---- Volts + daily free spin
+    addCoins: async (id, n) => {
+      await pool.query('INSERT INTO profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
+      await pool.query('UPDATE profiles SET coins = GREATEST(0, coins + $2), updated_at = now() WHERE user_id = $1', [id, n]);
+    },
+    lastSpin: async id => (await one('SELECT last_spin FROM profiles WHERE user_id = $1', [id]))?.last_spin || null,
+    // one atomic claim, so two clicks (or two tabs) can never get two spins
+    claimSpin: async (id, cooldownMs) => {
+      await pool.query('INSERT INTO profiles (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
+      return !!(await one(`UPDATE profiles SET last_spin = now() WHERE user_id = $1
+                           AND (last_spin IS NULL OR last_spin <= now() - make_interval(secs => $2)) RETURNING 1`, [id, cooldownMs / 1000]));
+    },
+    resetSpin: id => pool.query('UPDATE profiles SET last_spin = NULL WHERE user_id = $1', [id]),
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const like = '%' + q.replace(/[\\%_]/g, m => '\\' + m) + '%';      // search text is literal (no wildcards)
@@ -107,7 +120,7 @@ function pgStore(url) {
 }
 
 function memoryStore() {
-  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), log = [];
+  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), spins = new Map(), log = [];
   let nextId = 1, nextMatch = 1;
   const copy = u => (u ? { ...u } : null);
   return {
@@ -145,6 +158,11 @@ function memoryStore() {
     },
     history: async id => (hist.get(id) || []).map(x => ({ ...x })),
     stats: async id => ({ ...(stats.get(id) || { coins: 0, xp: 0, matches: 0, wins: 0 }) }),
+    // ---- Volts + daily free spin
+    addCoins: async (id, n) => { const s = stats.get(id) || { coins: 0, xp: 0, matches: 0, wins: 0 }; stats.set(id, s); s.coins = Math.max(0, s.coins + n); },
+    lastSpin: async id => spins.get(id) || null,
+    claimSpin: async (id, cooldownMs) => { const t = spins.get(id); if (t && Date.now() - t < cooldownMs) return false; spins.set(id, new Date()); return true; },
+    resetSpin: async id => { spins.delete(id); },
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const ql = q.toLowerCase();
@@ -165,7 +183,7 @@ function memoryStore() {
     revokeItems: async (id, items) => { inv.set(id, (inv.get(id) || []).filter(x => !items.some(y => y.kind === x.kind && y.id === x.id))); },
     clearHistory: async id => { hist.delete(id); },
     deleteUser: async id => { const i = users.findIndex(u => u.id === id); if (i >= 0) users.splice(i, 1);
-      for (const m of [profiles, inv, hist, stats]) m.delete(id); for (const [h, s] of sessions) if (s.id === id) sessions.delete(h); },
+      for (const m of [profiles, inv, hist, stats, spins]) m.delete(id); for (const [h, s] of sessions) if (s.id === id) sessions.delete(h); },
     sessionCount: async id => { let n = 0; for (const s of sessions.values()) if (s.id === id && s.expires > new Date()) n++; return n; },
     logAdmin: async (adminId, targetId, action, details) => { log.unshift({ id: log.length + 1, at: new Date(), admin_id: adminId, target_id: targetId, action, details: details || {} }); },
     adminLog: async (targetId, limit) => log.filter(l => targetId == null || l.target_id === targetId).slice(0, limit).map(l => ({

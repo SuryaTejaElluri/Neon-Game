@@ -112,10 +112,34 @@
     { id: 'void',       name: 'Void Rift',    rarity: 'legendary', locked: true, desc: 'A black tear in space with crackling purple edges.',
       swatch: 'linear-gradient(0deg,#c36bff 0 6%,transparent 18% 82%,#c36bff 94%),radial-gradient(circle at 30% 50%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 70% 40%,#fff 0 1px,transparent 1.5px),#05000c' },
   ];
+  // Daily free spin: 8 wheel segments (clockwise from the top). weight = chance out of the total.
+  // Item segments give a random item from that pool; an item you already own turns into Volts (DUPE_VOLTS).
+  const spinWheel = [
+    { id: 'v50',       type: 'volts', amount: 50,  label: '50',        sub: 'VOLTS',      weight: 22, color: '#2d6bff' },
+    { id: 'epic',      type: 'item',  pool: 'trail:epic',      label: 'EPIC',      sub: 'TRAIL',      weight: 12, color: '#8b3be0' },
+    { id: 'v100',      type: 'volts', amount: 100, label: '100',       sub: 'VOLTS',      weight: 16, color: '#1fa9e6' },
+    { id: 'bike',      type: 'item',  pool: 'bike',            label: 'BIKE',      sub: 'ANY BIKE',   weight: 10, color: '#14936a' },
+    { id: 'v25',       type: 'volts', amount: 25,  label: '25',        sub: 'VOLTS',      weight: 20, color: '#2d6bff' },
+    { id: 'legendary', type: 'item',  pool: 'trail:legendary', label: 'LEGEND',    sub: 'TRAIL',      weight: 4,  color: '#ff7a1f' },
+    { id: 'outfit',    type: 'item',  pool: 'outfit',          label: 'OUTFIT',    sub: 'CAP/JACKET', weight: 12, color: '#d43b8a' },
+    { id: 'v250',      type: 'volts', amount: 250, label: '250',       sub: 'VOLTS',      weight: 4,  color: '#e0a21a' },
+  ];
+  const DUPE_VOLTS = { common: 30, rare: 60, epic: 120, legendary: 300, bike: 80, cap: 50, jacket: 50 };
+  const SPIN_COOLDOWN_MS = 24 * 3600 * 1000;
+  // every item a spin segment can give: [{ kind, id }]
+  const spinPool = pool => {
+    if (pool === 'bike') return bikes.map(b => ({ kind: 'bike', id: b.id }));
+    if (pool === 'outfit') return [...caps.filter(c => c.id !== 'none').map(c => ({ kind: 'cap', id: c.id })),
+                                   ...jackets.filter(j => j.id !== 'none').map(j => ({ kind: 'jacket', id: j.id }))];
+    const [, rarity] = pool.split(':');
+    return trails.filter(t => t.rarity === rarity).map(t => ({ kind: 'trail', id: t.id }));
+  };
   const has = (list, id) => list.some(x => x.id === id);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;
   return {
     bikes, riders, maps, caps, jackets, trails,
+    spinWheel, spinPool, DUPE_VOLTS, SPIN_COOLDOWN_MS,
+    dupeVolts: (kind, id) => kind === 'trail' ? DUPE_VOLTS[(trails.find(t => t.id === id) || {}).rarity] || 30 : DUPE_VOLTS[kind] || 30,
     trail: id => trails.find(t => t.id === id) || trails[0],
     validTrail: id => (has(trails, id) ? id : 'classic'),
     randomTrail: () => pick(trails),

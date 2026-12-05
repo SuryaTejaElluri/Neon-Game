@@ -165,13 +165,18 @@
       // ---- inventory + level
       let owned = null;
       function setStats(st) {
-        const lv = document.querySelector('#me .lv'); if (lv) lv.textContent = 'LV ' + (st ? st.level : 1);
-        menu.querySelector('.stats').innerHTML = st ? `<div>${st.level}<small>LEVEL</small></div><div>${st.wins}<small>WINS</small></div><div>${st.matches}<small>MATCHES</small></div>` : '';
+        const lv = document.querySelector('#me .lv'); if (lv) lv.textContent = st ? st.level : 1;
+        menu.querySelector('.stats').innerHTML = st ? `<div>${st.level}<small>LEVEL</small></div><div>${st.coins | 0}<small>VOLTS</small></div><div>${st.wins}<small>WINS</small></div>` : '';
+        dispatchEvent(new CustomEvent('nr:stats', { detail: st || null }));        // the Volts counter and the free spin listen
       }
       function setInventory(list) {
         owned = list ? new Set(list.map(x => x.kind + ':' + x.id)) : null;
         NR.owns = owned ? (kind, id) => owned.has(kind + ':' + id) : null;
       }
+      // used by the free spin (js/spin.js) after the server hands out a prize
+      NRAccount.apply = d => { if (d.inventory) setInventory(d.inventory); if (d.stats) setStats(d.stats); };
+      NRAccount.signedIn = () => !!user;
+      NRAccount.openSignIn = () => open();
       const MODE = { quick: 'Quick Play', 'team-rounds': 'Team · rounds', 'team-timer': 'Team · timed', practice: 'Practice' };
       const RES = { win: 'WIN', loss: 'LOSS', draw: 'DRAW' };
       const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -206,6 +211,7 @@
         const av = document.querySelector('#me .av');
         if (av && user.avatar) { av.style.backgroundImage = `url("${user.avatar.replace(/["\\]/g, '')}")`; av.style.backgroundSize = 'cover'; av.style.color = 'transparent'; }
         close(); onProfile(profile);
+        dispatchEvent(new CustomEvent('nr:account', { detail: user }));
         if (user.needsName) openUsername(true);
         else if (!quiet) toast('Signed in as ' + user.name, true);
       }
@@ -214,6 +220,7 @@
         user = null; setInventory(null); setStats(null); btn.textContent = 'SIGN IN'; btn.classList.remove('in'); btn.title = ''; menu.style.display = 'none';
         const av = document.querySelector('#me .av'); if (av) { av.style.backgroundImage = ''; av.style.color = ''; }
         onProfile(profile);
+        dispatchEvent(new CustomEvent('nr:account', { detail: null }));
       }
 
       // every local save also goes to the account (batched)

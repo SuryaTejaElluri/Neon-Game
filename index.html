@@ -97,8 +97,6 @@ h3::before{content:"";width:14px;height:2px;background:var(--cyan)}
 .spin{padding:16px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
 .spin b{font-size:20px;font-weight:700;letter-spacing:.1em}
 .spin p{font-size:13px;color:var(--mute);line-height:1.4}
-.spin .bar{height:4px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
-.spin .bar i{display:block;height:100%;width:62%;background:linear-gradient(90deg,var(--amber),var(--pink))}
 
 /* bike / rider picker (inventory) */
 .garage{overflow-y:auto;max-height:100%}
@@ -258,58 +256,187 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
   .mapgrid{gap:10px}
   .win{padding:14px}
 }
+
+/* =====================================================================
+   Lobby v3: arcade layout (level card on top, tiles on the left, three big buttons at the bottom)
+   ===================================================================== */
+:root{--hud:rgba(14,26,66,.84);--hudLine:rgba(140,185,255,.32);--title:"Segoe UI",system-ui,sans-serif}
+.hud{background:var(--hud);border:2px solid var(--hudLine);border-radius:14px;box-shadow:0 6px 18px rgba(0,12,50,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.hud svg{display:block}
+#showcase{display:none!important}
+
+/* top bar */
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:14px 22px;pointer-events:none;z-index:4}
+#top>*{pointer-events:auto}
+#logo{height:70px;margin:-8px 0 -8px -6px}
+.sq{width:50px;height:50px;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff;transition:transform .15s,border-color .15s}
+.sq svg{width:28px;height:28px;transition:transform .4s}
+.sq:hover{border-color:#7fd0ff}.sq:hover svg{transform:rotate(60deg)}
+#setBtn{order:9}
+
+/* level card: star with the level, name, XP bar (account.js adds the SIGN IN / ACCOUNT button at the end) */
+#me.mecard{display:flex;align-items:center;gap:10px;height:56px;padding:0 12px 0 0;border-radius:14px 28px 28px 14px;margin-left:24px}
+#me .star{position:relative;width:70px;height:70px;margin:-12px -4px -12px -26px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+#me .star svg{width:100%;height:100%}
+#me .star .lv{position:absolute;inset:0;display:grid;place-items:center;padding-top:5px;background:none;border-radius:0;font:italic 900 21px var(--title);color:#fff;letter-spacing:0;
+  -webkit-text-stroke:1.5px #7a3d00;paint-order:stroke;text-shadow:0 2px 0 #7a3d00}
+#me .pinfo{display:flex;flex-direction:column;gap:5px;min-width:0}
+#me input{width:190px;font:italic 800 18px var(--title);letter-spacing:.01em;padding:0;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#me .xpbar{position:relative;width:220px;height:16px;border-radius:8px;background:rgba(0,8,30,.65);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);overflow:hidden}
+#me .xpbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:8px;background:linear-gradient(180deg,#5fd8ff,#2a6bff);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);transition:width .6s}
+#me .xpbar span{position:relative;display:block;text-align:center;font:italic 800 11px/16px var(--title);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#me .av{display:none}
+#me #acctBtn{margin-left:4px;border-radius:10px;padding:9px 13px;font:italic 800 12px var(--title);letter-spacing:.06em}
+
+/* Volts chip (built by js/spin.js) */
+#volts{border-radius:30px;height:50px;padding:0 6px 0 4px;gap:8px;order:8;background:var(--hud);border:2px solid var(--hudLine)}
+#volts .volt-ico{width:40px;height:40px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+#volts b{font:italic 800 22px var(--title);min-width:56px;text-align:right;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#volts small{display:none}
+#volts .plus{width:34px;height:34px;border:0;border-radius:9px;cursor:pointer;background:linear-gradient(180deg,#ffd84d,#ff9f1a);box-shadow:inset 0 -3px 0 rgba(150,70,0,.45),inset 0 1px 0 rgba(255,255,255,.6);display:grid;place-items:center;margin-left:4px}
+#volts .plus::before,#volts .plus::after{content:"";position:absolute;width:14px;height:4px;border-radius:2px;background:#fff;box-shadow:0 1px 0 rgba(120,50,0,.5)}
+#volts .plus::after{transform:rotate(90deg)}
+#volts .plus{position:relative}
+#volts .plus:hover{filter:brightness(1.08)}
+
+/* left tiles */
+#side{position:fixed;left:22px;top:50%;transform:translateY(-62%);display:flex;flex-direction:column;gap:14px;z-index:3}
+.tile{position:relative;width:118px;height:112px;border:2px solid var(--hudLine);border-radius:16px;background:var(--hud);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  box-shadow:0 6px 18px rgba(0,12,50,.35),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .12s,border-color .15s}
+.tile:hover{transform:translateY(-3px);border-color:#7fd0ff}
+.tile:active{transform:translateY(0)}
+.tile svg{width:52px;height:52px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.tile b{font:italic 800 16px var(--title);text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.tile small{font:italic 700 11px var(--title);color:#9fd8ff;margin-top:-3px;min-height:13px}
+.badge{position:absolute;top:-9px;right:-9px;min-width:28px;height:28px;padding:0 7px;border-radius:14px;background:linear-gradient(180deg,#ff5a5a,#d81b2b);border:2px solid #fff;
+  font:italic 900 15px/24px var(--title);color:#fff;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4);animation:badgePop 1.8s ease-in-out infinite}
+@keyframes badgePop{0%,80%,100%{transform:scale(1)}88%{transform:scale(1.18)}}
+
+/* the three big buttons */
+#menu{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;width:min(1360px,calc(100% - 300px));z-index:3}
+.big{position:relative;height:118px;border:0;padding:0 34px 0 40px;display:flex;align-items:center;gap:18px;color:#fff;cursor:pointer;text-align:left;
+  border-radius:18px;overflow:hidden;transform:skewX(-10deg);transition:transform .12s,filter .15s}
+.big::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%);pointer-events:none}
+.big::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:rgba(0,0,0,.25);pointer-events:none}
+.big:hover{transform:translateY(-3px) skewX(-10deg);filter:brightness(1.08)}
+.big:active{transform:translateY(1px) skewX(-10deg)}
+.big:disabled{filter:grayscale(.6) brightness(.8);cursor:not-allowed;transform:skewX(-10deg)}
+.big>svg,.big>span,.big>.chev{transform:skewX(10deg)}
+.big>svg{width:66px;height:66px;flex:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));position:relative;z-index:1}
+.big span{display:flex;flex-direction:column;position:relative;z-index:1;min-width:0}
+.big b{font:italic 900 34px/1 var(--title);letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 0 rgba(0,0,0,.28)}
+.big small{font:italic 700 17px var(--title);margin-top:7px;color:rgba(255,255,255,.92);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.big .chev{position:absolute;right:46px;bottom:20px;width:26px;height:16px;z-index:1}
+.big .chev::before,.big .chev::after{content:"";position:absolute;top:2px;width:9px;height:9px;border-top:4px solid #fff;border-right:4px solid #fff;transform:rotate(45deg)}
+.big .chev::before{left:0}.big .chev::after{left:12px}
+.big:hover .chev{animation:chevNudge .6s ease-in-out infinite}
+@keyframes chevNudge{0%,100%{transform:skewX(10deg)}50%{transform:skewX(10deg) translateX(5px)}}
+.big.blue{background:linear-gradient(180deg,#3fb2ff,#1767f2 60%,#0f4fd6)}
+.big.purple{background:linear-gradient(180deg,#b06bff,#7a32f0 60%,#5f1fd6)}
+.big.orange{background:linear-gradient(180deg,#ffd23f,#ffa212 55%,#f07a0a)}
+.big.orange b,.big.orange small{text-shadow:0 2px 0 rgba(150,60,0,.45)}
+
+/* bottom-left: join with a room code */
+#joinBar{position:fixed;left:22px;bottom:22px;width:min(470px,36vw);height:52px;display:flex;align-items:center;gap:10px;padding:0 6px 0 12px;z-index:3}
+#joinBar>svg{width:30px;height:30px;flex:none}
+#joinBar .sep{width:2px;height:26px;background:rgba(255,255,255,.3);flex:none}
+#joinBar input{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:italic 700 17px var(--title);letter-spacing:.06em;text-transform:uppercase}
+#joinBar input::placeholder{text-transform:none;letter-spacing:0;color:rgba(220,232,255,.55)}
+#joinBar button{height:38px;padding:0 18px;border:0;border-radius:9px;cursor:pointer;color:#fff;font:italic 900 15px var(--title);letter-spacing:.04em;background:linear-gradient(180deg,#b06bff,#6a26e6);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4)}
+#joinBar button:disabled{filter:grayscale(.7);opacity:.6;cursor:not-allowed}
+
+/* bottom-right: server status */
+#net{position:fixed;right:22px;bottom:22px;height:46px;display:flex!important;text-transform:none;letter-spacing:.01em;align-items:center;gap:10px;padding:0 16px;border-radius:10px;font:italic 800 16px var(--title);color:#45e07a;z-index:3}
+#net svg{width:22px;height:22px;fill:#45e07a}
+#net:not(.on){color:#ff6b6b}#net:not(.on) svg{fill:#ff6b6b}
+#net i{display:none}
+
+/* room panel on the right while you are in a room */
+#room{position:fixed;right:22px;top:92px;bottom:84px;width:360px;overflow-y:auto;z-index:3;border-radius:14px;background:rgba(10,18,48,.92);border:2px solid var(--hudLine)}
+#room .btn{clip-path:none;border-radius:10px}
+#room .btn.hero{font:italic 900 22px var(--title)}
+html.in-room #menu,html.in-room #joinBar{display:none!important}
+html.inv-open #side,html.inv-open #menu,html.inv-open #joinBar,html.inv-open #room,html.inv-open #net{display:none!important}
+
+/* narrower desktops */
+@media (max-width:1300px){
+  #menu{gap:16px;width:calc(100% - 200px);left:calc(50% + 70px)}
+  .big{height:100px;padding:0 24px 0 30px;gap:12px}
+  .big>svg{width:50px;height:50px}
+  .big b{font-size:25px}.big small{font-size:14px}
+  .big .chev{right:30px;bottom:14px}
+  .tile{width:104px;height:100px}.tile svg{width:44px;height:44px}
+  #me .xpbar{width:170px}#me input{width:150px}
+}
+/* phones / portrait: one column under the bike */
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){
+  #top{position:relative;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px 12px}
+  #logo{height:56px;margin:0;flex-basis:100%;object-fit:contain}
+  #top .spacer{display:none}
+  #me.mecard{margin-left:22px;height:50px}
+  #me .star{width:60px;height:60px;margin:-10px -4px -10px -24px}
+  #me .xpbar{width:120px}#me input{width:110px;font-size:16px}
+  #volts{height:46px}#volts b{font-size:18px;min-width:40px}#volts .volt-ico{width:32px;height:32px}
+  .sq{width:46px;height:46px}
+  #side{position:relative;left:auto;top:auto;transform:none;flex-direction:row;justify-content:center;margin:40vh auto 14px;width:calc(100% - 24px)}
+  .tile{flex:1;max-width:170px;height:92px}
+  #menu{position:relative;left:auto;bottom:auto;transform:none;grid-template-columns:1fr;gap:12px;width:calc(100% - 24px);max-width:520px;margin:0 auto 14px}
+  .big{height:84px;border-radius:16px;transform:skewX(-6deg)}
+  .big:hover{transform:translateY(-2px) skewX(-6deg)}.big:active,.big:disabled{transform:skewX(-6deg)}
+  .big>svg,.big>span,.big>.chev{transform:skewX(6deg)}
+  .big b{font-size:24px}.big small{font-size:14px}.big>svg{width:46px;height:46px}
+  #joinBar{position:relative;left:auto;bottom:auto;width:calc(100% - 24px);max-width:520px;margin:0 auto 12px}
+  #net{position:relative;right:auto;bottom:auto;width:max-content;margin:0 auto 16px}
+  #room{position:relative;right:auto;top:auto;bottom:auto;width:calc(100% - 24px);max-width:520px;margin:40vh auto 14px}
+  html.in-room #side{display:none}
+}
 </style>
 </head>
 <body>
 <div id="top">
   <img id="logo" src="assets/logo/logo.svg" alt="" draggable="false">
   <div class="spacer"></div>
-  <button id="setBtn" class="panel" title="Settings" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
-  <div id="net" class="panel"><i></i><span>Connecting…</span></div>
-  <div id="me" class="panel"><div class="av">R</div><input id="name" maxlength="16" spellcheck="false" title="Click to change your name"><span class="lv">LV 1</span></div>
+  <div id="me" class="hud mecard">
+    <div class="star"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff9a1a"/></linearGradient></defs><path d="M32 3l8.6 17.4 19.2 2.8-13.9 13.5 3.3 19.1L32 46.8 14.8 55.8l3.3-19.1L4.2 23.2l19.2-2.8z" fill="url(#gStar)" stroke="#7a3d00" stroke-width="3" stroke-linejoin="round"/><path d="M32 11l6 12.2 13.4 2-9.7 9.4 2.3 13.3L32 41.6l-12 6.3 2.3-13.3-9.7-9.4 13.4-2z" fill="#ffc533"/></svg><b class="lv">1</b></div>
+    <div class="pinfo"><input id="name" maxlength="16" spellcheck="false" title="Click to change your name"><div class="xpbar"><i id="xpFill"></i><span id="xpTxt">0 / 100 XP</span></div></div>
+    <div class="av">R</div>
+  </div>
+  <div class="spacer"></div>
+  <button id="setBtn" class="hud sq" title="Settings" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20.5 3h7l1.2 5.6a16 16 0 0 1 4.3 2.5l5.4-1.9 3.5 6-4.3 3.8a16 16 0 0 1 0 5l4.3 3.8-3.5 6-5.4-1.9a16 16 0 0 1-4.3 2.5L27.5 45h-7l-1.2-5.6a16 16 0 0 1-4.3-2.5l-5.4 1.9-3.5-6 4.3-3.8a16 16 0 0 1 0-5L6.1 15.2l3.5-6 5.4 1.9a16 16 0 0 1 4.3-2.5z" fill="#fff"/><circle cx="24" cy="24" r="6.5" fill="#1a2a5c"/></svg></button>
 </div>
 
-<!-- Main menu -->
-<div id="left" class="col">
-  <div id="menu" class="panel card">
-    <h3>PLAY</h3>
-    <button class="btn primary hero" id="quick" data-net><span>Quick Play<small>Jump into the next open race</small></span><span class="go"></span></button>
-    <button class="btn" id="create" data-net><span>Create Room<small>Team match with your friends</small></span><span class="go"></span></button>
-    <div class="join"><input id="code" maxlength="4" placeholder="ROOM CODE" autocomplete="off" spellcheck="false"><button class="btn purple" id="join" data-net>Join</button></div>
-    <div class="divider"></div>
-    <button class="btn" id="practice"><span>Practice<small>Ride solo against five AI riders</small></span><span class="go"></span></button>
-  </div>
-
-  <!-- Room (shown after create / join / quick play) -->
-  <div id="room" class="panel card hidden">
-    <div class="code"><div><h3>ROOM CODE</h3><b id="rcode">----</b></div><button class="mini" id="copy">Copy</button></div>
-    <div class="row" id="hostopts">
-      <label><input type="checkbox" id="public"> Public (Quick Play can join)</label>
-    </div>
-    <div class="roommap" id="roomMap"><div class="thumb" id="roomMapImg"></div><div class="txt"><h3>MAP</h3><b id="roomMapName"></b></div><button class="mini" id="changeMap">Change</button></div>
-    <div class="modebox hidden" id="modeBox">
-      <h3>MATCH MODE</h3>
-      <div class="seg" id="modeSeg"><button data-mode="rounds">ROUNDS</button><button data-mode="timer">TIMER</button></div>
-      <div class="seg opts" id="optSeg"></div>
-      <div class="mdesc" id="modeDesc"></div>
-    </div>
-    <div class="slots" id="slots"></div>
-    <div class="status" id="rstatus"></div>
-    <button class="btn primary hero hidden" id="start">Start Race</button>
-    <button class="btn red" id="leave">Leave Room</button>
-  </div>
-
+<!-- Left: inventory + free spin -->
+<div id="side">
+  <button class="tile" id="openInv" type="button"><span class="badge hidden" id="invBadge"></span><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gBag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#e86a12"/></linearGradient></defs><path d="M24 14v-3a8 8 0 0 1 16 0v3" fill="none" stroke="#8a3c06" stroke-width="4.5"/><rect x="10" y="14" width="44" height="44" rx="11" fill="url(#gBag)" stroke="#8a3c06" stroke-width="3"/><rect x="18" y="34" width="28" height="17" rx="5" fill="#ffcf73" stroke="#8a3c06" stroke-width="2.5"/><rect x="28" y="30" width="8" height="8" rx="2" fill="#8a3c06"/><path d="M14 22h36" stroke="#ffd79a" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg><b>Inventory</b><span id="gearLine" class="hidden"></span></button>
+  <button class="tile" id="spinTile" type="button"><span class="badge hidden" id="spinBadge">!</span><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#2a1a4a" stroke="#ffd34d" stroke-width="4"/><g stroke="#2a1a4a" stroke-width="1.5"><path d="M32 32V6a26 26 0 0 1 18.4 7.6z" fill="#ff4fa3"/><path d="M32 32l18.4-18.4A26 26 0 0 1 58 32z" fill="#ffd34d"/><path d="M32 32h26a26 26 0 0 1-7.6 18.4z" fill="#3fd6ff"/><path d="M32 32l18.4 18.4A26 26 0 0 1 32 58z" fill="#8a5cff"/><path d="M32 32v26a26 26 0 0 1-18.4-7.6z" fill="#ff4fa3"/><path d="M32 32L13.6 50.4A26 26 0 0 1 6 32z" fill="#ffd34d"/><path d="M32 32H6a26 26 0 0 1 7.6-18.4z" fill="#3fd6ff"/><path d="M32 32L13.6 13.6A26 26 0 0 1 32 6z" fill="#8a5cff"/></g><circle cx="32" cy="32" r="7" fill="#ffd34d" stroke="#7a3d00" stroke-width="2.5"/></svg><b>Free Spin</b><small id="spinWhen"></small></button>
 </div>
 
-<!-- Right side: inventory (bike, rider, cap, jacket) + free spin (coming soon) -->
-<div id="right" class="col">
-  <button class="btn inv-btn" id="openInv"><span>Inventory<small id="gearLine"></small></span><span class="go"></span></button>
-  <div class="panel spin">
-    <h3>Daily</h3>
-    <b>FREE SPIN</b>
-    <p>A free spin every day for coins, trails and gear. Arriving in a future update.</p>
-    <div class="bar"><i></i></div>
+<!-- Main menu: the three big buttons -->
+<div id="menu">
+  <button class="big blue" id="quick" data-net type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M38 2L10 36h18l-6 26 32-38H34z" fill="#fff" stroke="#0b3a9c" stroke-width="3" stroke-linejoin="round"/></svg><span><b>Quick Play</b><small>Jump into a race</small></span><i class="chev"></i></button>
+  <button class="big purple" id="create" data-net type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#f1e6ff" stroke="#4a1a9c" stroke-width="2.5"><circle cx="15" cy="22" r="7"/><path d="M3 50c0-9 5.5-15 12-15s12 6 12 15z"/><circle cx="49" cy="22" r="7"/><path d="M37 50c0-9 5.5-15 12-15s12 6 12 15z"/><circle cx="32" cy="18" r="9"/><path d="M16 54c0-12 7-19 16-19s16 7 16 19z"/></g></svg><span><b>Create Room</b><small>Play with your friends</small></span><i class="chev"></i></button>
+  <button class="big orange" id="practice" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#fff6dc" stroke-width="5"><circle cx="32" cy="32" r="20"/><path d="M32 4v14M32 46v14M4 32h14M46 32h14" stroke-linecap="round"/></g><circle cx="32" cy="32" r="9" fill="#fff6dc"/><circle cx="32" cy="32" r="4" fill="#e8700a"/></svg><span><b>Practice</b><small>Sharpen your skills</small></span><i class="chev"></i></button>
+</div>
+<div id="joinBar" class="hud"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="28" rx="8" fill="#fff"/><path d="M14 36l-2 8 10-8" fill="#fff"/><g fill="#1a2a5c"><rect x="11" y="18" width="5" height="8" rx="1.5"/><rect x="18" y="18" width="5" height="8" rx="1.5"/><rect x="25" y="18" width="5" height="8" rx="1.5"/><rect x="32" y="18" width="5" height="8" rx="1.5"/></g></svg><span class="sep"></span><input id="code" maxlength="4" placeholder="Enter a room code" autocomplete="off" spellcheck="false"><button id="join" data-net type="button">JOIN</button></div>
+<div id="net" class="hud"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="15" width="4" height="6" rx="1"/><rect x="10" y="10" width="4" height="11" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></svg><span>Connecting...</span></div>
+
+<!-- Room (shown after create / join / quick play) -->
+<div id="room" class="panel card hidden">
+  <div class="code"><div><h3>ROOM CODE</h3><b id="rcode">----</b></div><button class="mini" id="copy">Copy</button></div>
+  <div class="row" id="hostopts">
+    <label><input type="checkbox" id="public"> Public (Quick Play can join)</label>
   </div>
+  <div class="roommap" id="roomMap"><div class="thumb" id="roomMapImg"></div><div class="txt"><h3>MAP</h3><b id="roomMapName"></b></div><button class="mini" id="changeMap">Change</button></div>
+  <div class="modebox hidden" id="modeBox">
+    <h3>MATCH MODE</h3>
+    <div class="seg" id="modeSeg"><button data-mode="rounds">ROUNDS</button><button data-mode="timer">TIMER</button></div>
+    <div class="seg opts" id="optSeg"></div>
+    <div class="mdesc" id="modeDesc"></div>
+  </div>
+  <div class="slots" id="slots"></div>
+  <div class="status" id="rstatus"></div>
+  <button class="btn primary hero hidden" id="start">Start Race</button>
+  <button class="btn red" id="leave">Leave Room</button>
 </div>
 
 <!-- Inventory screen (built by js/inventory.js) -->
@@ -367,6 +494,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 <script src="js/lobby-bg.js"></script>
 <script src="js/inventory.js"></script>
 <script src="js/account.js"></script>
+<script src="js/spin.js"></script>
 <script>
 (() => {
 'use strict';
@@ -567,7 +695,7 @@ function frame() {
     // lobby: pad lands on the picture's floor below the barrier; phones lift it into the gap above the panels
     g = phone ? { ox: 0, oy: 0.17, dist: Math.max(9.5, fitWidth), aim: 0.95, eye: 1.3 } : { ox: 0, oy: 0, dist: aspect < 1.4 ? 9.5 : 7.6, aim: 0.95, eye: 1.3 };
     // desktop: shift the view so the stage's front edge sits low on screen, on the floor (never hanging in the sky)
-    if (!phone) g.oy = padScreenY(g) - 0.86;
+    if (!phone) { g.dist = aspect < 1.4 ? 10.5 : 8.8; g.oy = padScreenY(g) - 0.7; }   // stage sits above the big buttons
   }
   Object.assign(viewGoal, g);
   if (viewSnap) { Object.assign(view, g); viewSnap = false; }
@@ -695,7 +823,15 @@ inv = NRInventory.create({
   onTab: () => frame(),
   onClose: () => frame(),
 });
-$('openInv').onclick = () => { inv.open(); frame(); warmGear(); };
+$('openInv').onclick = () => { inv.open(); frame(); warmGear(); localStorage.removeItem('nr_new_items'); paintNewItems(); };
+// red badge on the Inventory tile: items won (free spin) since you last opened it
+function paintNewItems() { const n = +localStorage.getItem('nr_new_items') || 0; $('invBadge').textContent = n; $('invBadge').classList.toggle('hidden', !n); }
+addEventListener('nr:newitem', paintNewItems); paintNewItems();
+// level card: level in the star, XP towards the next level (100 XP per level, same as the server)
+addEventListener('nr:stats', e => {
+  const st = e.detail, xp = st ? st.xp % 100 : 0;
+  $('xpFill').style.width = xp + '%'; $('xpTxt').textContent = xp + ' / 100 XP';
+});
 // warm the cache so switching feels instant (caps / jackets are per rider, so only the current rider's)
 let warmed = '';
 function warmGear() {
@@ -710,6 +846,7 @@ setTimeout(() => { for (const b of CAT.bikes) NR.loadModel(THREE, 'bike', b.id).
 nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') nameIn.blur(); });
 
 let toastTimer = 0;
+window.NRToast = (m, info) => toast(m, info);
 function toast(msg, info) {
   const t = $('toast'); t.textContent = msg; t.className = 'panel show' + (info ? ' info' : '');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'panel' + (info ? ' info' : ''), 2800);
@@ -723,11 +860,8 @@ const WS_URL = location.protocol.startsWith('http') ? `${location.protocol === '
 
 function setOnline(on) {
   online = on;
-  // only a problem is worth a badge: show "server offline" if the connection stays down for a moment
   $('net').classList.toggle('on', on);
-  $('net').querySelector('span').textContent = 'Server offline';
-  clearTimeout(setOnline.t); $('net').classList.remove('off');
-  if (!on) setOnline.t = setTimeout(() => { if (!online) $('net').classList.add('off'); }, 2500);
+  $('net').querySelector('span').textContent = on ? 'Server: Online' : 'Server: Offline';
   $('net').title = on ? '' : 'Room server not running. Start it with: node server/server.js';
   document.querySelectorAll('[data-net]').forEach(b => b.disabled = !on);
 }
@@ -876,9 +1010,9 @@ $('slots').addEventListener('click', e => {
   const b = e.target.closest('[data-swap]'); if (b) send({ t: 'team', id: b.dataset.swap });
 });
 
-function showMenu() { $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
+function showMenu() { document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
 function showRoom() {
-  $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
+  document.documentElement.classList.add('in-room'); $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
   const me = room.players.find(p => p.id === profile.uid);
   const host = room.hostId === profile.uid;
   $('rcode').textContent = room.code;

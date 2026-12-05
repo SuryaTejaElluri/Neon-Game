@@ -78,3 +78,6 @@ CREATE INDEX IF NOT EXISTS admin_log_target_idx ON admin_log(target_id, id DESC)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS pid INTEGER UNIQUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS username_set BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE INDEX IF NOT EXISTS users_name_lower_idx ON users (lower(name));
+
+-- Volts (the in-game coins live in profiles.coins) and the daily free spin.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_spin TIMESTAMPTZ;

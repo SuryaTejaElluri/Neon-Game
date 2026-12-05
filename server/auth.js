@@ -9,6 +9,7 @@
 //   POST /api/logout
 //   PUT  /api/profile  { color, bike, rider, cap, jacket, trail, map }   (only items the player owns)
 //   GET  /api/history  -> { matches: [...newest 10], stats }
+//   GET  /api/spin     -> { signedIn, ready, nextIn (ms) }   POST /api/spin -> { prize, inventory, stats, ready, nextIn }
 //   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
 // Google ID tokens are checked here against Google's public keys (no extra packages).
@@ -21,6 +22,7 @@
 //   PUT    /api/admin/user/<id>                { name, coins, xp | level, matches, wins, banned, profile:{...} }
 //   POST   /api/admin/user/<id>/items          { grant:[{kind,id}], revoke:[{kind,id}], all:'grant'|'revoke' }
 //   POST   /api/admin/user/<id>/signout        (ends every session of that player)
+//   POST   /api/admin/user/<id>/spin           (gives the player their free spin back now)
 //   DELETE /api/admin/user/<id>/history
 //   DELETE /api/admin/user/<id>                (deletes the account)
 //   GET    /api/admin/log
@@ -283,8 +285,49 @@ async function route(req, res, url) {
       details: { bike: Cat.validBike(b.bike), rider: Cat.validRider(b.rider) } });
     return send(res, 200, { stats: statsView(await db.stats(u.id)) });
   }
+  if (url === '/api/spin' && m === 'GET') {
+    const u = await currentUser(req);
+    if (!u) return send(res, 200, { signedIn: false });
+    return send(res, 200, { signedIn: true, ...(await spinState(u.id)), stats: statsView(await db.stats(u.id)) });
+  }
+  if (url === '/api/spin' && m === 'POST') {
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { error: 'Sign in to use the free spin.' });
+    if (!(await db.claimSpin(u.id, Cat.SPIN_COOLDOWN_MS)))
+      return send(res, 429, { error: 'Your free spin is not ready yet.', ...(await spinState(u.id)) });
+    const prize = await rollSpin(u.id);
+    const [inventory, stats, state] = await Promise.all([db.inventory(u.id), db.stats(u.id), spinState(u.id)]);
+    return send(res, 200, { prize, inventory, stats: statsView(stats), ...state });
+  }
   if (url.startsWith('/api/admin/')) return adminRoute(req, res, url, m);
   send(res, 404, { error: 'Not found' });
+}
+
+// ---------------------------------------------------------------- daily free spin (wheel in js/catalog.js)
+async function spinState(id) {
+  const last = await db.lastSpin(id);
+  const next = last ? Math.max(0, new Date(last).getTime() + Cat.SPIN_COOLDOWN_MS - Date.now()) : 0;
+  return { ready: next === 0, nextIn: next };
+}
+// The server picks the segment and the prize; the browser only animates the wheel to it.
+async function rollSpin(id) {
+  const wheel = Cat.spinWheel, total = wheel.reduce((s, x) => s + x.weight, 0);
+  let r = crypto.randomInt(total), index = 0;
+  while (r >= wheel[index].weight) r -= wheel[index++].weight;
+  const seg = wheel[index];
+  if (seg.type === 'volts') {
+    await db.addCoins(id, seg.amount);
+    return { index, type: 'volts', volts: seg.amount };
+  }
+  const pool = Cat.spinPool(seg.pool), item = pool[crypto.randomInt(pool.length)];
+  const owned = await ownedSet(id);
+  if (owned.has(item.kind + ':' + item.id)) {                  // already yours: paid out in Volts instead
+    const volts = Cat.dupeVolts(item.kind, item.id);
+    await db.addCoins(id, volts);
+    return { index, type: 'item', kind: item.kind, id: item.id, duplicate: true, volts };
+  }
+  await db.grantItems(id, [item], 'spin');
+  return { index, type: 'item', kind: item.kind, id: item.id, duplicate: false, volts: 0 };
 }
 
 // ---------------------------------------------------------------- admin dashboard API
@@ -309,7 +352,7 @@ async function adminRoute(req, res, url, m) {
     const r = await db.listUsers(q, PAGE, page * PAGE);
     return send(res, 200, { users: r.users.map(u => ({ ...u, level: level(u.xp), admin: isAdmin(u) })), total: r.total, pageSize: PAGE });
   }
-  const mm = url.match(/^\/api\/admin\/user\/(\d+)(\/(items|signout|history))?$/);
+  const mm = url.match(/^\/api\/admin\/user\/(\d+)(\/(items|signout|history|spin))?$/);
   if (!mm) return send(res, 404, { error: 'Not found' });
   const id = Number(mm[1]), sub = mm[3];
   const user = await db.userById(id);
@@ -374,6 +417,7 @@ async function adminRoute(req, res, url, m) {
     await log(id, 'items', { grant: b.all === 'grant' ? 'ALL' : grant.map(x => x.kind + ':' + x.id), revoke: b.all === 'revoke' ? 'ALL' : revoke.map(x => x.kind + ':' + x.id) });
     return send(res, 200, await detail());
   }
+  if (sub === 'spin' && m === 'POST') { await db.resetSpin(id); await log(id, 'spin-reset'); return send(res, 200, await detail()); }
   if (sub === 'signout' && m === 'POST') { await db.deleteUserSessions(id); await log(id, 'signout'); return send(res, 200, await detail()); }
   if (sub === 'history' && m === 'DELETE') { await db.clearHistory(id); await log(id, 'clear-history'); return send(res, 200, await detail()); }
   if (!sub && m === 'DELETE') {

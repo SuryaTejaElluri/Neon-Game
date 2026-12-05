@@ -44,7 +44,7 @@
             ${esc(it.name.toUpperCase())}</div>`).join('');
         const it = itemOf(tab, cur);
         $('.inv-info b').textContent = it.name;
-        $('.inv-info span').textContent = it.desc + (it.locked && !owns(tab, it.id) ? ' (Locked: win it from rewards.)' : '');
+        $('.inv-info span').textContent = it.desc + (it.locked && !owns(tab, it.id) ? ' Locked: win it from the Free Spin.' : '');
         $('.inv-line').textContent = [C.bike(profile.bike).name, C.rider(profile.rider).name,
           profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.jacket !== 'none' ? C.jacket(profile.jacket).name : '', C.trail(profile.trail).name + ' trail'].filter(Boolean).join(' · ');
       }

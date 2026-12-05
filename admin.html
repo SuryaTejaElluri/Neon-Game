@@ -86,7 +86,7 @@ h3{margin:4px 0 0;font-size:12px;letter-spacing:.1em;color:var(--mut)}
   <div class="wrap">
     <div class="panel">
       <div class="ph"><h2>PLAYERS</h2><input id="q" placeholder="Search name, email or player ID" style="width:260px"><button class="ghost" id="reload" title="Refresh">↻</button></div>
-      <div style="overflow:auto"><table><thead><tr><th>PLAYER</th><th>LV</th><th>COINS</th><th>WINS / MATCHES</th><th>ITEMS</th><th>LAST SEEN</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div style="overflow:auto"><table><thead><tr><th>PLAYER</th><th>LV</th><th>VOLTS</th><th>WINS / MATCHES</th><th>ITEMS</th><th>LAST SEEN</th></tr></thead><tbody id="rows"></tbody></table></div>
       <div class="pager"><span id="count"></span><span class="sp"></span><button class="ghost" id="prev">‹ Prev</button><span id="pg"></span><button class="ghost" id="next">Next ›</button></div>
     </div>
     <div class="panel det" id="det"><div class="empty">Pick a player on the left.</div></div>
@@ -200,7 +200,7 @@ function renderTab() {
         <label class="fld"><span>NAME</span><input id="f-name" maxlength="16" value="${esc(u.name)}"></label>
         <label class="fld"><span>LEVEL</span><input id="f-level" type="number" min="1" max="10000" value="${s.level}"></label>
         <label class="fld"><span>XP (100 per level)</span><input id="f-xp" type="number" min="0" value="${s.xp}"></label>
-        <label class="fld"><span>COINS</span><input id="f-coins" type="number" min="0" value="${s.coins}"></label>
+        <label class="fld"><span>VOLTS</span><input id="f-coins" type="number" min="0" value="${s.coins}"></label>
         <label class="fld"><span>MATCHES</span><input id="f-matches" type="number" min="0" value="${s.matches}"></label>
         <label class="fld"><span>WINS</span><input id="f-wins" type="number" min="0" value="${s.wins}"></label>
       </div>
@@ -210,6 +210,7 @@ function renderTab() {
       <div class="row"><button class="blue" id="saveEq">Save equipped</button><span class="hint">Items they don't own are given to them.</span></div>
       <h3>ACCOUNT</h3>
       <div class="row">
+        <button class="ghost" id="spinReset">Give free spin now</button>
         <button class="ghost" id="signout">Sign out everywhere</button>
         <button class="ghost" id="clearH">Clear match history</button>
         ${u.admin ? '' : `<button class="${u.banned_at ? 'green' : 'red'}" id="ban">${u.banned_at ? 'Unban' : 'Ban player'}</button><button class="red" id="del">Delete account</button>`}
@@ -221,6 +222,7 @@ function renderTab() {
       matches: +$('f-matches').value, wins: +$('f-wins').value }), 'Saved.');
     $('saveEq').onclick = () => { const prof = {}; el.querySelectorAll('[data-eq]').forEach(s => { prof[s.dataset.eq] = s.value; });
       act(() => api('PUT', '/api/admin/user/' + u.id, { profile: prof }), 'Equipped items saved.'); };
+    $('spinReset').onclick = () => act(() => api('POST', `/api/admin/user/${u.id}/spin`), 'Free spin is ready for this player.');
     $('signout').onclick = () => act(() => api('POST', `/api/admin/user/${u.id}/signout`), 'Signed out everywhere.');
     $('clearH').onclick = async () => { if (await confirmBox('Clear match history?', `All saved matches of ${u.name} are removed. Stats stay as they are.`, 'Clear'))
       act(() => api('DELETE', `/api/admin/user/${u.id}/history`), 'History cleared.'); };
