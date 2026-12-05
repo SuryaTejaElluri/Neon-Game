@@ -1,5 +1,5 @@
 // =====================================================================
-// Neon Rush simulation: bike physics, light trails, collisions, AI.
+// Turbo Trails simulation: bike physics, light trails, collisions, AI.
 // The SAME file runs in the browser (window.NRSim) and on the server
 // (require('../js/sim.js')), so every machine moves bikes identically.
 // No rendering here – just numbers.

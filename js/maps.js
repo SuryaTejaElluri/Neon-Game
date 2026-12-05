@@ -1,5 +1,5 @@
 // =====================================================================
-// Neon Rush map themes. Only the chosen theme is built, so a race never
+// Turbo Trails map themes. Only the chosen theme is built, so a race never
 // pays for scenery it does not show.
 //   NRMaps.build(THREE, scene, renderer, { map, HALF, GAME_NAME })
 //   -> { sky, sun, sunDir, update(dt, timeSec, camera) }
@@ -118,18 +118,14 @@
         scene.add(m);
       }
 
-      // barrier walls with our banner
+      // barrier walls with a plain decorative stripe (no names or signs)
       const bannerTex = canvasTex(512, 96, (g, w, h) => {
         const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c.banner[0]); gr.addColorStop(1, c.banner[1]);
         g.fillStyle = gr; g.fillRect(0, 0, w, h);
-        g.fillStyle = 'rgba(255,255,255,.95)';
-        for (const x of [60, w - 60]) {
-          g.beginPath(); g.moveTo(x - 26, 22); g.lineTo(x, 72); g.lineTo(x + 26, 22); g.lineTo(x + 12, 22); g.lineTo(x, 48); g.lineTo(x - 12, 22); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.35)';
+        for (let x = 32; x < w; x += 64) {
+          g.beginPath(); g.moveTo(x - 20, 26); g.lineTo(x, 70); g.lineTo(x + 20, 26); g.lineTo(x + 10, 26); g.lineTo(x, 48); g.lineTo(x - 10, 26); g.closePath(); g.fill();
         }
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        let size = 44;
-        do { g.font = `900 ${size}px Segoe UI, sans-serif`; size -= 2; } while (g.measureText(GAME_NAME.toUpperCase()).width > w - 150 && size > 14);
-        g.fillText(GAME_NAME.toUpperCase(), w / 2, h / 2 + 2);
       });
       const wallMat = new THREE.MeshStandardMaterial({ color: c.wall, roughness: .5, metalness: .2 });
       const capMat = new THREE.MeshStandardMaterial({ color: c.cap, roughness: .35, metalness: .3 });
@@ -186,8 +182,6 @@
       const gate = new THREE.Group();
       for (const x of [-14, 14]) { const pp = new THREE.Mesh(new THREE.BoxGeometry(3, 12, 3), gateMat); pp.position.set(x, 6, 0); gate.add(pp); }
       const beam = new THREE.Mesh(new THREE.BoxGeometry(32, 3.2, 3.2), gateMat); beam.position.y = 12.5; gate.add(beam);
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(26, 2.6), new THREE.MeshBasicMaterial({ map: bannerTex, toneMapped: false }));
-      sign.position.set(0, 12.5, 1.62); gate.add(sign);
       gate.position.set(0, 0, -HALF - 6); scene.add(gate);
       // ground + apron
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: c.ground }));

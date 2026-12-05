@@ -1,4 +1,4 @@
-# Neon Rush
+# Turbo Trails
 
 A 3D light-bike arena game for the browser, built with Three.js, with online multiplayer.
 Ride, leave a glowing trail behind you, and make the other riders crash into it.
@@ -70,7 +70,7 @@ saved to the account and come back on any device.
 
 ### Google Cloud setup (once)
 
-1. https://console.cloud.google.com → create a project (e.g. "Neon Rush").
+1. https://console.cloud.google.com → create a project (e.g. "Turbo Trails").
 2. **Google Auth Platform → Branding** (OAuth consent screen): app name, support email, audience **External**.
 3. **Clients → Create client → Web application**.
 4. **Authorized JavaScript origins**: `https://neon-game-production.up.railway.app`, `http://localhost:8080`, `http://localhost`.

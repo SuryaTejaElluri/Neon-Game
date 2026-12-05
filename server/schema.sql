@@ -1,4 +1,4 @@
--- Neon Rush accounts. The server runs this on every start; it only creates what is missing.
+-- Turbo Trails accounts. The server runs this on every start; it only creates what is missing.
 
 -- One row per player account. A player can have a password, a Google login, or both.
 CREATE TABLE IF NOT EXISTS users (

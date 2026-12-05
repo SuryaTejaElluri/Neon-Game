@@ -1,5 +1,5 @@
 // =====================================================================
-// Neon Rush room server  (Node.js, no packages needed)
+// Turbo Trails room server  (Node.js, no packages needed)
 //
 //   node server/server.js            -> http://localhost:8080
 //   PORT=9000 node server/server.js  -> another port
@@ -623,7 +623,7 @@ function raceTick(room) {
 server.listen(PORT, () => {
   const nets = require('os').networkInterfaces();
   const lan = Object.values(nets).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => n.address);
-  console.log(`Neon Rush server running:`);
+  console.log(`Turbo Trails server running:`);
   console.log(`  This PC:      http://localhost:${PORT}`);
   for (const ip of lan) console.log(`  Same Wi-Fi:   http://${ip}:${PORT}`);
 });
