@@ -97,6 +97,20 @@
       swatch: 'radial-gradient(circle at 20% 30%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 75% 65%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 55% 25%,#fff 0 1px,transparent 1.5px),radial-gradient(ellipse at 60% 60%,#7b2bd6,transparent 60%),radial-gradient(ellipse at 30% 40%,#2b5bff,transparent 55%),#090416' },
     { id: 'sakura',     name: 'Sakura',       rarity: 'legendary', locked: true, desc: 'Soft pink ribbon shedding cherry petals.',
       swatch: 'radial-gradient(ellipse 7px 4px at 30% 40%,#ff6fa8 98%,transparent),radial-gradient(ellipse 6px 3px at 70% 65%,#ff8fc0 98%,transparent),linear-gradient(0deg,#ffb3d1,#ffe9f2)' },
+    { id: 'hex',        name: 'Hex Shield',   rarity: 'rare',      desc: 'A honeycomb force field in your colour, rippling with energy.',
+      swatch: 'radial-gradient(circle at 50% 50%,transparent 55%,#5fd0ff 58% 64%,transparent 67%) 0 0/22px 19px,linear-gradient(180deg,#0d2a4a,#1a5f9a)' },
+    { id: 'prism',      name: 'Prism',        rarity: 'rare',      desc: 'Holographic foil with a rainbow sheen and bright light sweeps.',
+      swatch: 'linear-gradient(115deg,transparent 35%,rgba(255,255,255,.9) 45%,transparent 55%),linear-gradient(135deg,#ffb3f0,#b3d4ff 30%,#b3ffe0 55%,#fff3b3 80%,#ffb3c8)' },
+    { id: 'plasma',     name: 'Plasma',       rarity: 'epic',      locked: true, desc: 'Swirling hot plasma with a white-hot core that throws sparks.',
+      swatch: 'radial-gradient(ellipse 60% 18% at 50% 50%,#fff,transparent),radial-gradient(ellipse at 25% 40%,#ff1fcf,transparent 60%),radial-gradient(ellipse at 75% 60%,#19d9ff,transparent 60%),#1a0630' },
+    { id: 'magma',      name: 'Magma',        rarity: 'epic',      locked: true, desc: 'Cracked rock with glowing lava flowing through it.',
+      swatch: 'linear-gradient(120deg,transparent 45%,#ffb43b 48%,#ff4a0a 50%,transparent 53%),linear-gradient(60deg,transparent 60%,#ff6a1a 62%,transparent 65%),linear-gradient(0deg,#ff5a0a,#2a0f0a 45%,#140806)' },
+    { id: 'helix',      name: 'Helix',        rarity: 'epic',      locked: true, desc: 'Two strands of light twisting around each other.',
+      swatch: 'radial-gradient(ellipse 18% 9% at 25% 30%,#7fe8ff,transparent),radial-gradient(ellipse 18% 9% at 25% 70%,#ff7ff0,transparent),radial-gradient(ellipse 18% 9% at 75% 70%,#7fe8ff,transparent),radial-gradient(ellipse 18% 9% at 75% 30%,#ff7ff0,transparent),#08102a' },
+    { id: 'aurora',     name: 'Aurora',       rarity: 'legendary', locked: true, desc: 'Shimmering curtains of northern lights.',
+      swatch: 'repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 2px,transparent 2px 9px),linear-gradient(0deg,#39ff9a,#2fd1b0 35%,#8a4bff 75%,#0a0a2a)' },
+    { id: 'void',       name: 'Void Rift',    rarity: 'legendary', locked: true, desc: 'A black tear in space with crackling purple edges.',
+      swatch: 'linear-gradient(0deg,#c36bff 0 6%,transparent 18% 82%,#c36bff 94%),radial-gradient(circle at 30% 50%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 70% 40%,#fff 0 1px,transparent 1.5px),#05000c' },
   ];
   const has = (list, id) => list.some(x => x.id === id);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;

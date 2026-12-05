@@ -283,7 +283,8 @@ function trailParticles(b, x, z, y, dt) {
     const i = pIdx++ % PMAX, k = i * 3, a = rand(0, 6.28), sp = rand(0, f.spread);
     pPos[k] = x + rand(-.3, .3); pPos[k + 1] = y + rand(0.2, TRAIL_H); pPos[k + 2] = z + rand(-.3, .3);
     pVel[k] = Math.cos(a) * sp; pVel[k + 1] = rand(f.up[0], f.up[1]); pVel[k + 2] = Math.sin(a) * sp;
-    pBase[k] = f.col[0]; pBase[k + 1] = f.col[1]; pBase[k + 2] = f.col[2];
+    const col = f.col || b.fxCol || (b.fxCol = new THREE.Color(b.color).toArray());   // null: the rider's colour
+    pBase[k] = col[0]; pBase[k + 1] = col[1]; pBase[k + 2] = col[2];
     pLife[i] = rand(f.life[0], f.life[1]); pGrav[i] = f.grav;
   }
 }
