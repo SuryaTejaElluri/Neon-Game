@@ -9,6 +9,12 @@ const fs = require('fs');
 const path = require('path');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+// Player IDs: 5 digits (10000-99999), random so they don't reveal how many players there are.
+const randomPid = () => 10000 + Math.floor(Math.random() * 90000);
+const PICK_PID = `(SELECT n FROM (SELECT 10000 + floor(random() * 90000)::int AS n FROM generate_series(1, 40)) c
+                   WHERE NOT EXISTS (SELECT 1 FROM users WHERE pid = c.n) LIMIT 1)`;
+const pidClash = e => e && e.code === '23505' && /pid/.test(e.constraint || e.detail || '');
+async function retryPid(fn) { for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (!pidClash(e) || i >= 5) throw e; } } }
 
 function pgStore(url) {
   const { Pool } = require('pg');
@@ -17,13 +23,19 @@ function pgStore(url) {
   const one = async (sql, args) => (await pool.query(sql, args)).rows[0] || null;
   return {
     kind: 'postgres',
-    init: () => pool.query(SCHEMA),
+    init: async () => {
+      await pool.query(SCHEMA);
+      // accounts made before player IDs existed get one now
+      for (const { id } of (await pool.query('SELECT id FROM users WHERE pid IS NULL')).rows)
+        await retryPid(() => pool.query(`UPDATE users SET pid = ${PICK_PID} WHERE id = $1`, [id]));
+    },
     userById: id => one('SELECT * FROM users WHERE id = $1', [id]),
     userByEmail: email => one('SELECT * FROM users WHERE email = $1', [email]),
     userByGoogle: sub => one('SELECT * FROM users WHERE google_sub = $1', [sub]),
-    createUser: u => one(`INSERT INTO users (email, email_verified, name, password_hash, google_sub, avatar_url)
-                          VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-                         [u.email, !!u.email_verified, u.name, u.password_hash || null, u.google_sub || null, u.avatar_url || null]),
+    createUser: u => retryPid(() => one(`INSERT INTO users (email, email_verified, name, password_hash, google_sub, avatar_url, pid)
+                          VALUES ($1, $2, $3, $4, $5, $6, ${PICK_PID}) RETURNING *`,
+                         [u.email, !!u.email_verified, u.name, u.password_hash || null, u.google_sub || null, u.avatar_url || null])),
+    nameTaken: async (name, exceptId) => !!(await one('SELECT 1 FROM users WHERE lower(name) = lower($1) AND id::text <> $2::text LIMIT 1', [name, String(exceptId || 0)])),
     updateUser: (id, f) => {
       const keys = Object.keys(f);
       return one(`UPDATE users SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1 RETURNING *`, [id, ...keys.map(k => f[k])]);
@@ -64,8 +76,8 @@ function pgStore(url) {
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const like = '%' + q.replace(/[\\%_]/g, m => '\\' + m) + '%';      // search text is literal (no wildcards)
-      const where = q ? 'WHERE u.email ILIKE $1 OR u.name ILIKE $1 OR u.id::text = $4' : 'WHERE $1::text IS NOT NULL AND $4::text IS NOT NULL';
-      const rows = (await pool.query(`SELECT u.id, u.email, u.name, u.email_verified, u.google_sub IS NOT NULL AS google, u.avatar_url,
+      const where = q ? "WHERE u.email ILIKE $1 OR u.name ILIKE $1 OR u.id::text = $4 OR u.pid::text = ltrim($4, '#')" : 'WHERE $1::text IS NOT NULL AND $4::text IS NOT NULL';
+      const rows = (await pool.query(`SELECT u.id, u.pid, u.email, u.name, u.email_verified, u.google_sub IS NOT NULL AS google, u.avatar_url,
           u.created_at, u.last_login_at, u.banned_at, COALESCE(p.coins, 0) AS coins, COALESCE(p.xp, 0) AS xp,
           COALESCE(p.matches, 0) AS matches, COALESCE(p.wins, 0) AS wins,
           (SELECT count(*) FROM inventory i WHERE i.user_id = u.id)::int AS items, count(*) OVER ()::int AS total
@@ -105,10 +117,12 @@ function memoryStore() {
     userByEmail: async email => copy(users.find(u => u.email === email)),
     userByGoogle: async sub => copy(users.find(u => u.google_sub === sub)),
     createUser: async u => {
-      const row = { id: nextId++, email: u.email, email_verified: !!u.email_verified, name: u.name, password_hash: u.password_hash || null,
+      let pid; do pid = randomPid(); while (users.some(x => x.pid === pid));
+      const row = { id: nextId++, pid, username_set: false, email: u.email, email_verified: !!u.email_verified, name: u.name, password_hash: u.password_hash || null,
                     google_sub: u.google_sub || null, avatar_url: u.avatar_url || null, created_at: new Date(), last_login_at: null };
       users.push(row); return copy(row);
     },
+    nameTaken: async (name, exceptId) => users.some(u => u.name.toLowerCase() === String(name).toLowerCase() && String(u.id) !== String(exceptId || 0)),
     updateUser: async (id, f) => { const u = users.find(u => u.id === id); Object.assign(u, f); return copy(u); },
     getProfile: async id => profiles.get(id) || null,
     saveProfile: async (id, data) => { profiles.set(id, data); },
@@ -134,10 +148,10 @@ function memoryStore() {
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const ql = q.toLowerCase();
-      const all = users.filter(u => !q || u.email.includes(ql) || u.name.toLowerCase().includes(ql) || String(u.id) === q).slice().reverse();
+      const all = users.filter(u => !q || u.email.includes(ql) || u.name.toLowerCase().includes(ql) || String(u.id) === q || String(u.pid) === q.replace(/^#/, '')).slice().reverse();
       return { total: all.length, users: all.slice(offset, offset + limit).map(u => {
         const s = stats.get(u.id) || { coins: 0, xp: 0, matches: 0, wins: 0 };
-        return { id: u.id, email: u.email, name: u.name, email_verified: u.email_verified, google: !!u.google_sub, avatar_url: u.avatar_url,
+        return { id: u.id, pid: u.pid, email: u.email, name: u.name, email_verified: u.email_verified, google: !!u.google_sub, avatar_url: u.avatar_url,
                  created_at: u.created_at, last_login_at: u.last_login_at, banned_at: u.banned_at || null, ...s, items: (inv.get(u.id) || []).length };
       }) };
     },

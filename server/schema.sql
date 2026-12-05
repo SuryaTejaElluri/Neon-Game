@@ -73,3 +73,8 @@ CREATE TABLE IF NOT EXISTS admin_log (
   at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS admin_log_target_idx ON admin_log(target_id, id DESC);
+
+-- Player ID (5 digits, unique, shown to players) and usernames (unique, chosen in a pop-up after the first sign-in).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS pid INTEGER UNIQUE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username_set BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE INDEX IF NOT EXISTS users_name_lower_idx ON users (lower(name));

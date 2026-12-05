@@ -2,11 +2,12 @@
 // Accounts API (JSON over HTTP), used by js/account.js in the lobby.
 //   GET  /api/config   -> { googleClientId, accounts }   (accounts: 'postgres' | 'memory')
 //   GET  /api/me       -> { user, profile }, or { user: null } for guests
-//   POST /api/signup   { email, password, name }
+//   POST /api/signup   { email, password }
+//   POST /api/username { name }   (signed in: pick / change the unique username; asked in a pop-up after the first sign-in)
 //   POST /api/login    { email, password }
 //   POST /api/google   { credential }   (the ID token from the "Sign in with Google" button)
 //   POST /api/logout
-//   PUT  /api/profile  { name, color, bike, rider, cap, jacket, trail, map }   (only items the player owns)
+//   PUT  /api/profile  { color, bike, rider, cap, jacket, trail, map }   (only items the player owns)
 //   GET  /api/history  -> { matches: [...newest 10], stats }
 //   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
@@ -49,6 +50,8 @@ ready.catch(() => {});
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const cleanName = s => String(s || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16);
 const cleanEmail = s => String(s || '').trim().toLowerCase();
+// usernames: 3-16 letters, digits or _ ; unique (ignoring upper/lower case)
+const USERNAME_RE = /^[A-Za-z0-9_]{3,16}$/;
 const okEmail = e => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 function send(res, code, obj, headers = {}) {
@@ -154,7 +157,7 @@ function cleanProfile(p, base = {}, owned = null) {
 async function accountView(user) {
   await db.grantItems(user.id, STARTER, 'starter');
   const [profile, inventory, stats] = await Promise.all([db.getProfile(user.id), db.inventory(user.id), db.stats(user.id)]);
-  return { user: publicUser(user), profile: profile || { name: user.name }, inventory, stats: statsView(stats) };
+  return { user: publicUser(user), profile: { ...(profile || {}), name: user.name }, inventory, stats: statsView(stats) };
 }
 
 // ---------------------------------------------------------------- match results (called by the room server and /api/matches)
@@ -171,7 +174,7 @@ async function recordMatch(userId, m) {
   await db.addMatch(userId, row, HISTORY_KEEP);
 }
 const lastPractice = new Map();
-const publicUser = u => ({ id: String(u.id), name: u.name, email: u.email, avatar: u.avatar_url || null, google: !!u.google_sub, password: !!u.password_hash, admin: isAdmin(u) });
+const publicUser = u => ({ id: String(u.id), pid: u.pid || null, needsName: !u.username_set, name: u.name, email: u.email, avatar: u.avatar_url || null, google: !!u.google_sub, password: !!u.password_hash, admin: isAdmin(u) });
 
 async function startSession(req, res, user, localProfile) {
   if (user.banned_at) return send(res, 403, { error: 'This account has been banned.' });
@@ -206,7 +209,7 @@ async function route(req, res, url) {
   }
   if (url === '/api/signup' && m === 'POST') {
     if (tooMany(req)) return send(res, 429, { error: 'Too many tries. Wait a few minutes.' });
-    const b = await readJSON(req), email = cleanEmail(b.email), pw = String(b.password || ''), name = cleanName(b.name) || email.split('@')[0].slice(0, 16);
+    const b = await readJSON(req), email = cleanEmail(b.email), pw = String(b.password || ''), name = email.split('@')[0].replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || 'Rider';
     if (!okEmail(email)) return send(res, 400, { error: 'Enter a valid email.' });
     if (pw.length < 8 || pw.length > 128) return send(res, 400, { error: 'Password needs at least 8 characters.' });
     if (await db.userByEmail(email)) return send(res, 409, { error: 'That email already has an account. Sign in instead.' });
@@ -246,10 +249,21 @@ async function route(req, res, url) {
   if (url === '/api/profile' && m === 'PUT') {
     const u = await currentUser(req);
     if (!u) return send(res, 401, { error: 'Not signed in' });
-    const profile = cleanProfile(await readJSON(req), (await db.getProfile(u.id)) || { name: u.name }, await ownedSet(u.id));
+    const b = await readJSON(req); delete b.name;           // the username only changes through /api/username
+    const profile = cleanProfile(b, (await db.getProfile(u.id)) || {}, await ownedSet(u.id));
+    profile.name = u.name;
     await db.saveProfile(u.id, profile);
-    if (profile.name && profile.name !== u.name) await db.updateUser(u.id, { name: profile.name });
     return send(res, 200, { profile });
+  }
+  if (url === '/api/username' && m === 'POST') {
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { error: 'Not signed in' });
+    const name = String((await readJSON(req)).name || '').trim();
+    if (!USERNAME_RE.test(name)) return send(res, 400, { error: 'Use 3 to 16 letters, numbers or _ (no spaces).' });
+    if (await db.nameTaken(name, u.id)) return send(res, 409, { error: 'That username is taken. Try another one.' });
+    const user = await db.updateUser(u.id, { name, username_set: true });
+    await db.saveProfile(u.id, { ...((await db.getProfile(u.id)) || {}), name });
+    return send(res, 200, await accountView(user));
   }
   if (url === '/api/history' && m === 'GET') {
     const u = await currentUser(req);
@@ -311,7 +325,13 @@ async function adminRoute(req, res, url, m) {
   const self = String(id) === String(admin.id);          // Postgres returns BIGINT ids as strings
   if (!sub && m === 'PUT') {
     const b = await readJSON(req), changes = {};
-    if (b.name !== undefined) { const n = cleanName(b.name); if (!n) return send(res, 400, { error: 'Name is empty.' }); await db.updateUser(id, { name: n }); changes.name = n; }
+    if (b.name !== undefined && b.name !== user.name) {
+      const n = String(b.name).trim();
+      if (!USERNAME_RE.test(n)) return send(res, 400, { error: 'Username: 3 to 16 letters, numbers or _ (no spaces).' });
+      if (await db.nameTaken(n, id)) return send(res, 409, { error: 'That username is taken.' });
+      await db.updateUser(id, { name: n, username_set: true }); changes.name = n;
+      await db.saveProfile(id, { ...((await db.getProfile(id)) || {}), name: n });
+    }
     if (b.banned !== undefined) {
       if (self) return send(res, 400, { error: "You can't ban yourself." });
       await db.updateUser(id, { banned_at: b.banned ? new Date() : null });
@@ -329,7 +349,9 @@ async function adminRoute(req, res, url, m) {
       // equipping an item the player doesn't own gives it to them first
       const give = ITEM_KINDS.filter(k => b.profile[k] && b.profile[k] !== 'none').map(k => ({ kind: k, id: b.profile[k] })).filter(validItem);
       if (give.length) await db.grantItems(id, give, 'admin');
-      const p = cleanProfile(b.profile, (await db.getProfile(id)) || { name: user.name }, await ownedSet(id));
+      const { name: _n, ...prof } = b.profile;
+      const p = cleanProfile(prof, (await db.getProfile(id)) || {}, await ownedSet(id));
+      p.name = (await db.userById(id)).name;
       await db.saveProfile(id, p); changes.profile = p;
     }
     await log(id, 'edit', changes);

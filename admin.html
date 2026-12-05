@@ -82,7 +82,7 @@ h3{margin:4px 0 0;font-size:12px;letter-spacing:.1em;color:var(--mut)}
   <div class="cards" id="cards"></div>
   <div class="wrap">
     <div class="panel">
-      <div class="ph"><h2>PLAYERS</h2><input id="q" placeholder="Search name, email or id" style="width:260px"><button class="ghost" id="reload" title="Refresh">↻</button></div>
+      <div class="ph"><h2>PLAYERS</h2><input id="q" placeholder="Search name, email or player ID" style="width:260px"><button class="ghost" id="reload" title="Refresh">↻</button></div>
       <div style="overflow:auto"><table><thead><tr><th>PLAYER</th><th>LV</th><th>COINS</th><th>WINS / MATCHES</th><th>ITEMS</th><th>LAST SEEN</th></tr></thead><tbody id="rows"></tbody></table></div>
       <div class="pager"><span id="count"></span><span class="sp"></span><button class="ghost" id="prev">‹ Prev</button><span id="pg"></span><button class="ghost" id="next">Next ›</button></div>
     </div>
@@ -153,7 +153,7 @@ async function loadUsers() {
   const d = await api('GET', `/api/admin/users?q=${encodeURIComponent(q)}&page=${page}`);
   total = d.total; pageSize = d.pageSize;
   $('rows').innerHTML = d.users.length ? d.users.map(u => `<tr data-id="${esc(u.id)}" class="${String(u.id) === String(sel) ? 'on' : ''}">
-      <td><div class="u">${avatar(u)}<div class="t"><div class="n">${esc(u.name)} ${tags(u)}</div><div class="e">${esc(u.email)} · #${esc(u.id)}</div></div></div></td>
+      <td><div class="u">${avatar(u)}<div class="t"><div class="n">${esc(u.name)} ${tags(u)}</div><div class="e">${esc(u.email)} · ID #${esc(u.pid || u.id)}</div></div></div></td>
       <td class="num">${u.level}</td><td class="num">${u.coins}</td><td class="num">${u.wins} / ${u.matches}</td><td class="num">${u.items}</td><td class="num">${ago(u.last_login_at)}</td></tr>`).join('')
     : `<tr><td colspan="6" class="empty">No players found.</td></tr>`;
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -178,7 +178,7 @@ async function openUser(id) {
 function renderDet() {
   const { user: u, stats: s } = cur;
   $('det').innerHTML = `
-    <div class="top">${avatar(u)}<div style="min-width:0"><div class="n">${esc(u.name)} ${tags(u)}</div><div class="e">${esc(u.email)} · #${esc(u.id)}</div></div></div>
+    <div class="top">${avatar(u)}<div style="min-width:0"><div class="n">${esc(u.name)} ${tags(u)}</div><div class="e">${esc(u.email)} · ID #${esc(u.pid || u.id)}</div></div></div>
     <div class="tabs">${[['profile', 'Profile'], ['inventory', 'Inventory'], ['history', 'Matches'], ['log', 'Changes']].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="sec" id="sec"></div>`;
   renderTab();

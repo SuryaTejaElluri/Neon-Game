@@ -1,7 +1,9 @@
 // =====================================================================
 // Lobby sign-in: email + password, or "Sign in with Google" (Google Identity Services).
 // Talks to /api/* (server/auth.js). Playing as a guest still works; signing in saves the
-// profile (name, colour, bike, rider, cap, jacket, map) to the account, so it follows the player.
+// profile (colour, bike, rider, cap, jacket, trail, map) to the account, so it follows the player.
+// Every account has a 5-digit player ID and a unique username; a pop-up asks for the username after
+// the first sign-in (and whenever the player clicks their name in the top bar).
 //   NRAccount.init({ profile, mount, onProfile(profile), toast(msg, info) })
 // =====================================================================
 (function () {
@@ -44,7 +46,22 @@
   #hist .res{font:900 13px "Segoe UI",sans-serif;text-align:center;border-radius:7px;padding:4px 0}
   #hist .win{background:#2fd158;color:#06210f}#hist .loss{background:#ff3b30}#hist .draw{background:#8e8e93}
   #hist .meta{opacity:.7;font-size:12px}
-  #hist .empty{opacity:.7;padding:18px 0;text-align:center}`;
+  #hist .empty{opacity:.7;padding:18px 0;text-align:center}
+  #acctMenu .pid{display:inline-block;font:900 12px "Segoe UI",sans-serif;letter-spacing:.08em;background:rgba(255,255,255,.1);border-radius:6px;padding:3px 7px;margin-bottom:8px}
+  #uname{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,10,24,.6);backdrop-filter:blur(3px)}
+  #uname.open{display:flex}
+  #uname .box{width:min(380px,92vw);padding:22px;position:relative;user-select:text}
+  #uname h2{font:900 22px "Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:4px}
+  #uname .sub{font-size:13px;opacity:.75;margin-bottom:14px}
+  #uname .pidbig{font:900 15px "Segoe UI",sans-serif;letter-spacing:.1em;background:rgba(255,255,255,.08);border-radius:9px;padding:9px 12px;margin-bottom:12px;display:flex;justify-content:space-between}
+  #uname .pidbig b{color:#ffd60a}
+  #uname input{display:block;width:100%;margin-bottom:6px;padding:12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:#fff;font:700 17px "Segoe UI",sans-serif;outline:none}
+  #uname input:focus{border-color:#5fb2ff}
+  #uname .hint{font-size:12px;opacity:.6;margin-bottom:10px}
+  #uname .go{width:100%;border:0;border-radius:10px;padding:12px;font:900 15px "Segoe UI",sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#2fd158,#1e8cff);cursor:pointer}
+  #uname .go:disabled{opacity:.5;cursor:wait}
+  #uname .err{min-height:18px;margin-top:8px;font-size:13px;color:#ff8a80}
+  #uname .x{position:absolute;top:10px;right:12px;border:0;background:none;color:#fff;font-size:22px;cursor:pointer;opacity:.7}`;
 
   async function api(method, url, body) {
     const r = await fetch(url, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -62,7 +79,7 @@
       // ---- top-bar button + signed-in menu
       const btn = document.createElement('button'); btn.id = 'acctBtn'; btn.textContent = 'SIGN IN'; mount.appendChild(btn);
       const menu = document.createElement('div'); menu.id = 'acctMenu'; menu.className = 'panel';
-      menu.innerHTML = '<div class="who"></div><div class="stats"></div><button type="button" class="hist">Match history</button><button type="button" class="adm" style="display:none">Admin dashboard</button><button type="button" class="out">Sign out</button>';
+      menu.innerHTML = '<div class="pid"></div><div class="who"></div><div class="stats"></div><button type="button" class="hist">Match history</button><button type="button" class="adm" style="display:none">Admin dashboard</button><button type="button" class="out">Sign out</button>';
       document.body.appendChild(menu);
       const hist = document.createElement('div'); hist.id = 'hist';
       hist.innerHTML = '<div class="box panel" role="dialog" aria-modal="true" aria-label="Match history"><button class="x" type="button" aria-label="Close">×</button><h2>LAST 10 MATCHES</h2><div class="list"></div></div>';
@@ -77,7 +94,6 @@
         <div class="or">or use email</div>
         <div class="tabs"><button type="button" data-m="login" class="on">Sign in</button><button type="button" data-m="signup">Create account</button></div>
         <form novalidate>
-          <input name="name" placeholder="Rider name" maxlength="16" autocomplete="nickname" style="display:none">
           <input name="email" type="email" placeholder="Email" autocomplete="email" required>
           <input name="password" type="password" placeholder="Password" autocomplete="current-password" minlength="8" required>
           <button class="go" type="submit">SIGN IN</button>
@@ -86,10 +102,51 @@
       document.body.appendChild(box);
       const q = s => box.querySelector(s), form = q('form'), err = q('.err');
 
+      // ---- username pop-up (first sign-in: must pick one; later: click your name to change it)
+      const un = document.createElement('div'); un.id = 'uname';
+      un.innerHTML = `<div class="box panel" role="dialog" aria-modal="true" aria-labelledby="unTitle">
+        <button class="x" type="button" aria-label="Close">×</button>
+        <h2 id="unTitle">CHOOSE YOUR USERNAME</h2><div class="sub">This is the name other riders see. It has to be unique.</div>
+        <div class="pidbig"><span>YOUR PLAYER ID</span><b></b></div>
+        <form novalidate><input name="u" maxlength="16" autocomplete="username" spellcheck="false" placeholder="Username">
+        <div class="hint">3 to 16 letters, numbers or _ (no spaces)</div>
+        <button class="go" type="submit">SAVE USERNAME</button><div class="err" aria-live="polite"></div></form></div>`;
+      document.body.appendChild(un);
+      const unForm = un.querySelector('form'), unErr = un.querySelector('.err');
+      function openUsername(first) {
+        if (!user) return;
+        un.querySelector('h2').textContent = first ? 'CHOOSE YOUR USERNAME' : 'CHANGE USERNAME';
+        un.querySelector('.x').style.display = first ? 'none' : '';      // the first time it can't be skipped
+        un.dataset.first = first ? '1' : '';
+        un.querySelector('.pidbig b').textContent = user.pid ? '#' + user.pid : '-';
+        unForm.u.value = first ? String(user.name || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) : user.name;
+        unErr.textContent = ''; un.classList.add('open');
+        setTimeout(() => { unForm.u.focus(); unForm.u.select(); }, 50);
+      }
+      const closeUsername = () => { if (!un.dataset.first) un.classList.remove('open'); };
+      un.querySelector('.x').onclick = closeUsername;
+      un.addEventListener('mousedown', e => { if (e.target === un) closeUsername(); });
+      addEventListener('keydown', e => { if (e.key === 'Escape' && un.classList.contains('open')) closeUsername(); });
+      unForm.u.addEventListener('input', () => { unErr.textContent = /^[A-Za-z0-9_]*$/.test(unForm.u.value) ? '' : 'Only letters, numbers and _'; });
+      unForm.onsubmit = async e => {
+        e.preventDefault();
+        const name = unForm.u.value.trim();
+        if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { unErr.textContent = 'Use 3 to 16 letters, numbers or _ (no spaces).'; return; }
+        const go = unForm.querySelector('.go'); go.disabled = true;
+        try {
+          const d = await api('POST', '/api/username', { name });
+          un.dataset.first = ''; un.classList.remove('open');
+          signedIn(d, true); toast('Username saved: ' + d.user.name, true);
+        } catch (x) { unErr.textContent = x.message; if (x.status === 401) { un.dataset.first = ''; un.classList.remove('open'); signedOut(); } }
+        finally { go.disabled = false; }
+      };
+      // the top-bar name box: guests type a name there; signed-in players change it through the pop-up
+      const nameBox = mount.querySelector('input');
+      if (nameBox) nameBox.addEventListener('mousedown', e => { if (user) { e.preventDefault(); openUsername(false); } });
+
       function setMode(m) {
         mode = m;
         box.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-        form.name.style.display = m === 'signup' ? 'block' : 'none';
         form.password.autocomplete = m === 'signup' ? 'new-password' : 'current-password';
         form.password.placeholder = m === 'signup' ? 'Password (8+ characters)' : 'Password';
         q('.go').textContent = m === 'signup' ? 'CREATE ACCOUNT' : 'SIGN IN';
@@ -98,7 +155,6 @@
       function open() {
         if (user) return;
         box.classList.add('open'); err.textContent = '';
-        if (mode === 'signup' && !form.name.value) form.name.value = profile.name;
         renderGoogle();
         setTimeout(() => form.email.focus(), 50);
       }
@@ -143,14 +199,18 @@
         for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'jacket', 'trail', 'map']) if (data.profile && data.profile[k]) profile[k] = data.profile[k];
         save.call(NR, profile);
         btn.textContent = 'ACCOUNT'; btn.classList.add('in'); btn.title = user.email;
-        menu.querySelector('.who').textContent = 'Signed in as ' + user.email;
+        menu.querySelector('.pid').textContent = user.pid ? 'ID #' + user.pid : '';
+        menu.querySelector('.who').textContent = user.name + ' · ' + user.email;
+        if (nameBox) { nameBox.readOnly = true; nameBox.title = 'Click to change your username'; }
         menu.querySelector('.adm').style.display = user.admin ? '' : 'none';     // the server decides who is an admin
         const av = document.querySelector('#me .av');
         if (av && user.avatar) { av.style.backgroundImage = `url("${user.avatar.replace(/["\\]/g, '')}")`; av.style.backgroundSize = 'cover'; av.style.color = 'transparent'; }
         close(); onProfile(profile);
-        if (!quiet) toast('Signed in as ' + user.name, true);
+        if (user.needsName) openUsername(true);
+        else if (!quiet) toast('Signed in as ' + user.name, true);
       }
       function signedOut() {
+        if (nameBox) { nameBox.readOnly = false; nameBox.title = 'Click to change your name'; }
         user = null; setInventory(null); setStats(null); btn.textContent = 'SIGN IN'; btn.classList.remove('in'); btn.title = ''; menu.style.display = 'none';
         const av = document.querySelector('#me .av'); if (av) { av.style.backgroundImage = ''; av.style.color = ''; }
         onProfile(profile);
@@ -212,7 +272,6 @@
       form.onsubmit = async e => {
         e.preventDefault(); err.textContent = '';
         const body = { email: form.email.value, password: form.password.value, profile: localProfile() };
-        if (mode === 'signup') body.name = form.name.value || profile.name;
         const go = q('.go'); go.disabled = true;
         try { signedIn(await api('POST', mode === 'signup' ? '/api/signup' : '/api/login', body)); form.password.value = ''; }
         catch (x) { err.textContent = x.message; }
@@ -222,7 +281,7 @@
       // ---- start: read server settings, restore a saved login
       api('GET', '/api/config').then(c => { cfg = c; }).catch(() => { btn.style.display = 'none'; })   // static hosting: no accounts
         .then(() => api('GET', '/api/me')).then(d => { if (d.user) signedIn(d, true); }).catch(() => {});
-      return { user: () => user, open, history: openHistory };
+      return { user: () => user, open, history: openHistory, username: () => openUsername(false) };
     },
   };
 })();

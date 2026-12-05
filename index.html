@@ -148,6 +148,12 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .mapc.on{border-color:#5fb2ff;box-shadow:0 0 0 3px rgba(95,178,255,.45)}
 .mapc.on::after{content:'✓';position:absolute;top:8px;right:8px;width:24px;height:24px;line-height:24px;border-radius:50%;background:#1f6fe0;font-weight:900;font-size:14px}
 .win-foot{display:flex;gap:10px;justify-content:flex-end}
+.wstep{font-size:12px;letter-spacing:.14em;font-weight:900;opacity:.8;margin-bottom:-6px}
+.wstep b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#1e8cff;margin-right:6px;font-size:11px}
+#msMode{padding:10px}
+/* no visible scrollbars anywhere in the lobby (wheel / touch scrolling still works) */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
 .win-foot .btn{padding:12px 22px;font-size:16px}
 /* showcase label */
 #showcase{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:12px 22px;text-align:center;min-width:280px}
@@ -255,10 +261,18 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 <!-- Inventory screen (built by js/inventory.js) -->
 <div id="inv" class="hidden"></div>
 
-<!-- Map window: opens for Create Room, Practice, and when the host changes the room map -->
+<!-- Map / match settings window: Create Room and Start Race (mode + map), Practice and Change map (map only) -->
 <div id="mapWin" class="modal hidden">
   <div class="win panel" role="dialog" aria-labelledby="mapWinTitle">
     <div class="win-head"><h2 id="mapWinTitle">CHOOSE A MAP</h2><button class="mini" id="mapWinX" title="Close">✕</button></div>
+    <!-- match mode (Create Room / Start Race of a team room), then the map -->
+    <div class="wstep" id="msStep1"><b>1</b>MATCH MODE</div>
+    <div class="modebox" id="msMode">
+      <div class="seg" id="msModeSeg"><button data-mode="rounds">🏁 ROUNDS</button><button data-mode="timer">⏱ TIMER</button></div>
+      <div class="seg opts" id="msOptSeg"></div>
+      <div class="mdesc" id="msDesc"></div>
+    </div>
+    <div class="wstep" id="msStep2"><b>2</b>MAP</div>
     <div class="mapgrid" id="mapGrid"></div>
     <div class="win-foot"><button class="btn grey" id="mapCancel">CANCEL</button><button class="btn green" id="mapOk">CREATE ROOM</button></div>
   </div>
@@ -710,14 +724,34 @@ const mapName = id => (id === 'random' ? 'Random' : CAT.map(id).name);
 const mapThumb = id => id === 'random' ? '<div class="thumb random"></div>'
   : `<div class="thumb"><img src="assets/maps/${CAT.validMap(id)}.jpg" alt=""></div>`;
 let mapMode = null, mapChoice = 'stadium';
+// match settings picked in the window: create = new team room, start = host starting the race
+const ms = { mode: 'rounds', rounds: 5, minutes: 5 };
 function openMapWin(mode) {
   mapMode = mode;
-  mapChoice = mode === 'room' && room ? (room.map || 'stadium') : profile.map;
-  $('mapWinTitle').textContent = mode === 'room' ? 'ROOM MAP' : 'CHOOSE A MAP';
-  $('mapOk').textContent = { create: 'CREATE ROOM', practice: 'START PRACTICE', room: 'SET MAP' }[mode];
-  renderMapWin();
+  mapChoice = (mode === 'room' || mode === 'start') && room ? (room.map || 'stadium') : profile.map;
+  const withMode = mode === 'create' || (mode === 'start' && room && room.custom);
+  if (mode === 'start' && room) Object.assign(ms, { mode: room.mode || 'rounds', rounds: room.rounds || 5, minutes: room.minutes || 5 });
+  else if (mode === 'create') Object.assign(ms, profile.match || {});
+  for (const id of ['msStep1', 'msMode']) $(id).classList.toggle('hidden', !withMode);
+  $('msStep2').classList.toggle('hidden', !withMode);
+  $('mapWinTitle').textContent = { create: 'CREATE ROOM', start: 'MATCH SETTINGS', room: 'ROOM MAP', practice: 'CHOOSE A MAP' }[mode];
+  $('mapOk').textContent = { create: 'CREATE ROOM', practice: 'START PRACTICE', room: 'SET MAP', start: 'START RACE' }[mode];
+  renderMatchSet(); renderMapWin();
   $('mapWin').classList.remove('hidden');
 }
+function renderMatchSet() {
+  const timer = ms.mode === 'timer';
+  $('msModeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === ms.mode));
+  $('msOptSeg').innerHTML = (timer ? MINUTE_OPTS : ROUND_OPTS).map(v => `<button class="${(timer ? ms.minutes : ms.rounds) === v ? 'on' : ''}" data-opt="${v}">${timer ? v + ' MIN' : 'FIRST TO ' + v}</button>`).join('');
+  $('msDesc').textContent = timer
+    ? `Respawn after you crash. The team with the most kills after ${ms.minutes} minutes wins.`
+    : `No respawn. A round ends when one team is wiped out. First team to win ${ms.rounds} rounds wins.`;
+}
+$('msModeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) { ms.mode = b.dataset.mode; renderMatchSet(); } });
+$('msOptSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-opt]'); if (!b) return;
+  ms[ms.mode === 'timer' ? 'minutes' : 'rounds'] = +b.dataset.opt; renderMatchSet();
+});
 function closeMapWin() { $('mapWin').classList.add('hidden'); mapMode = null; }
 function renderMapWin() {
   $('mapGrid').innerHTML = MAP_OPTS().map(m => `<button class="mapc${m.id === mapChoice ? ' on' : ''}" data-map="${m.id}" title="${esc(m.desc)}">
@@ -730,9 +764,15 @@ $('mapWin').addEventListener('click', e => { if (e.target === $('mapWin')) close
 addEventListener('keydown', e => { if (e.key === 'Escape' && mapMode) closeMapWin(); });
 $('mapOk').onclick = () => {
   const mode = mapMode, map = mapChoice;
-  if (mode !== 'room') { profile.map = map; NR.saveProfile(profile); }       // remembered for next time (and Quick Play)
+  if (mode === 'create' || mode === 'practice') { profile.map = map; NR.saveProfile(profile); }   // remembered for next time (and Quick Play)
+  if (mode === 'create') { profile.match = { ...ms }; NR.saveProfile(profile); }
   closeMapWin();
-  if (mode === 'create') send({ t: 'create', isPublic: false, map });
+  if (mode === 'create') send({ t: 'create', isPublic: false, map, mode: ms.mode, rounds: ms.rounds, minutes: ms.minutes });
+  else if (mode === 'start' && room && room.hostId === profile.uid) {
+    // the server handles these in order: settings, map, then start
+    if (room.custom) send({ t: 'settings', mode: ms.mode, rounds: ms.rounds, minutes: ms.minutes });
+    send({ t: 'map', map }); send({ t: 'start' });
+  }
   else if (mode === 'practice') startPractice(map);
   else if (mode === 'room' && room && room.hostId === profile.uid) send({ t: 'map', map });
 };
@@ -745,7 +785,7 @@ function renderRoomMap() {
   $('changeMap').classList.toggle('hidden', !host);
 }
 $('leave').onclick = () => send({ t: 'leave' });
-$('start').onclick = () => send({ t: 'start' });
+$('start').onclick = () => openMapWin('start');      // host confirms the match settings and map, then the race starts
 $('public').onchange = () => send({ t: 'public', isPublic: $('public').checked });
 $('copy').onclick = () => {
   if (!room) return;
@@ -779,7 +819,7 @@ $('slots').addEventListener('click', e => {
   const b = e.target.closest('[data-swap]'); if (b) send({ t: 'team', id: b.dataset.swap });
 });
 
-function showMenu() { $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room') closeMapWin(); }
+function showMenu() { $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
 function showRoom() {
   $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
   const me = room.players.find(p => p.id === profile.uid);

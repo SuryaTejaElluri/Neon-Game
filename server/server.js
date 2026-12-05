@@ -134,7 +134,9 @@ function roomView(room) {
 }
 const teamCount = (room, t) => room.players.filter(p => p.team === t).length;
 function newCustomRoom(client, msg) {
-  return { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, custom: true, mode: 'rounds', rounds: 5, minutes: 5,
+  // the Create Room window picks the match mode and map up front (the host can still change them in the room)
+  return { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, custom: true, mode: msg.mode === 'timer' ? 'timer' : 'rounds',
+           rounds: ROUND_OPTS.includes(msg.rounds) ? msg.rounds : 5, minutes: MINUTE_OPTS.includes(msg.minutes) ? msg.minutes : 5,
            state: 'lobby', players: [], map: cleanMap(msg.map) };
 }
 function socketsOf(uid) { return [...clients.values()].filter(c => c.uid === uid); }
