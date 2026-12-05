@@ -473,7 +473,7 @@ html.in-game #links,html.inv-open #links{display:none}
     <div class="win-head"><h2 id="setWinTitle">SETTINGS</h2><button class="xbtn" id="setWinX" title="Close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="setrow">
       <div class="lbl">GRAPHICS <small id="gfxDesc"></small></div>
-      <div class="seg" data-key="graphics"><button data-v="low">LOW</button><button data-v="high">HIGH</button></div>
+      <div class="seg opts" data-key="graphics"><button data-v="low">LOW</button><button data-v="medium">MEDIUM</button><button data-v="high">HIGH</button></div>
     </div>
     <div class="setrow">
       <div class="lbl">FRAME RATE <small>limit</small></div>
@@ -533,7 +533,7 @@ showGearNames();
 // =====================================================================
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 const SET = window.NRSettings;
-const lobbyPR = () => (SET.get().graphics === 'low' ? 1 : Math.min(devicePixelRatio, 1.5));
+const lobbyPR = () => { const g = SET.get().graphics; return g === 'high' ? Math.min(devicePixelRatio, 1.5) : g === 'medium' ? Math.min(devicePixelRatio, 1) : 0.85; };
 renderer.setPixelRatio(lobbyPR());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -773,7 +773,7 @@ function applySettings(st) {
   renderer.setPixelRatio(lobbyPR()); renderer.setSize(innerWidth, innerHeight);
   $('fps').style.visibility = st.showFps ? '' : 'hidden';
   $('setWin').querySelectorAll('.seg[data-key]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(st[seg.dataset.key]))));
-  $('gfxDesc').textContent = st.graphics === 'low' ? 'faster: no snow, shadows or weather' : 'snow, shadows and weather effects';
+  $('gfxDesc').textContent = { low: 'fastest: no shadows, weather or effects', medium: 'no shadows, smoother on most PCs', high: 'shadows, weather and trail effects' }[st.graphics] || '';
   $('vol').value = Math.round(st.volume * 100); $('vol').disabled = !st.sound;
   $('volTxt').textContent = st.sound ? 'volume ' + Math.round(st.volume * 100) + '%' : 'muted';
 }

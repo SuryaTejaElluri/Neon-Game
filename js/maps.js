@@ -20,6 +20,7 @@
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
     const UP = new THREE.Vector3(0, 1, 0);
     const updaters = [];
+    const weather = [];                         // snow / sand particle layers
 
     function canvasTex(w, h, draw, srgb = true) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -266,7 +267,7 @@
     }
     // GPU particles that wrap around the camera (snow, blowing sand). Zero CPU work per frame.
     function driftParticles(o) {
-      if (opt.low) return;                       // low graphics: no snow / blowing sand
+      // built on every setting so it can be switched on/off in the race (low graphics hides it)
       const N = o.count, pos = new Float32Array(N * 3);
       for (let i = 0; i < N; i++) { pos[i * 3] = rand(0, o.box[0]); pos[i * 3 + 1] = rand(0, o.box[1]); pos[i * 3 + 2] = rand(0, o.box[2]); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -285,7 +286,7 @@
         fragmentShader: `uniform vec3 color; uniform float opacity;
           void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(color, opacity * (1.0 - d * 2.0)); }`,
       });
-      const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+      const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.visible = !opt.low; scene.add(pts); weather.push(pts);
       updaters.push((dt, t, cam) => {
         mat.uniforms.time.value = t;
         mat.uniforms.center.value.set(cam.position.x, o.groundLevel ? o.box[1] / 2 : cam.position.y, cam.position.z);
@@ -295,7 +296,8 @@
     // ================================================================ themes
     const built = ({ stadium, canyon, harbor })[theme]();
     function update(dt, t, cam) { for (const u of updaters) u(dt, t, cam); }
-    return Object.assign(built, { update, theme });
+    function setWeather(on) { for (const p of weather) p.visible = on; }
+    return Object.assign(built, { update, theme, setWeather });
 
     // ---------------------------------------------------------------- helpers bound to this build
     function blimpObj() {

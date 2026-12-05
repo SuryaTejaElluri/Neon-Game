@@ -1,6 +1,8 @@
 // =====================================================================
 // Player settings, saved in this browser (localStorage) and shared by the lobby and the race page.
-//   graphics: 'high' | 'low'   low = no snow / weather particles, no shadows, lower resolution
+//   graphics: 'high' | 'medium' | 'low'
+//             high = shadows, sharp resolution, weather, trail effects; medium = no shadows, normal resolution;
+//             low = also no snow / weather particles or trail effects, lower resolution
 //   fps     : 30 | 60 | 0      frame-rate limit (0 = as fast as the screen allows)
 //   showFps : true | false     FPS counter on screen
 //   sound   : true | false     game sound (engine, crashes, countdown)
@@ -15,7 +17,7 @@
   let s = { ...DEFAULTS };
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   // clean anything odd that was stored
-  if (s.graphics !== 'low') s.graphics = 'high';
+  if (!['low', 'medium', 'high'].includes(s.graphics)) s.graphics = 'high';
   if (![0, 30, 60].includes(s.fps)) s.fps = 60;
   s.showFps = s.showFps !== false; s.sound = s.sound !== false;
   s.volume = Math.max(0, Math.min(1, +s.volume || 0));

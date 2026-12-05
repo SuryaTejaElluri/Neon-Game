@@ -40,7 +40,22 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 .btn.red{background:linear-gradient(#ff5a5a,#d62f3f);box-shadow:0 5px 0 #8f1d2a,0 10px 20px rgba(0,0,0,.25)}
 .btn.alt{background:linear-gradient(#5b6b88,#3f4b63);box-shadow:0 5px 0 #2a3246,0 10px 20px rgba(0,0,0,.25)}
 #count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:170px;font-weight:900;text-shadow:0 6px 0 #1b4fa0,0 10px 30px rgba(0,0,0,.35);pointer-events:none}
-#fps{position:fixed;right:16px;top:16px;padding:6px 12px;font:600 13px "Segoe UI",sans-serif}
+#fps{position:fixed;right:70px;top:20px;padding:6px 12px;font:600 13px "Segoe UI",sans-serif}
+#gear{position:fixed;right:16px;top:14px;width:44px;height:44px;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;z-index:5}
+#gear svg{width:24px;height:24px}#gear:hover{background:rgba(40,60,100,.85)}
+#help{transition:opacity .6s}#help.fade{opacity:0}
+#setWin{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.45);z-index:20}
+#setWin .win{width:min(420px,calc(100% - 24px));padding:18px 20px 20px}
+#setWin h3{font-size:22px;font-weight:900;letter-spacing:.08em;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+#setWin .x{background:none;border:0;color:#fff;font-size:26px;cursor:pointer;line-height:1;padding:0 4px}
+#setWin .lbl{font-size:12px;font-weight:800;letter-spacing:.12em;opacity:.85;margin:14px 0 6px}
+#setWin .lbl small{font-weight:600;letter-spacing:0;opacity:.75;margin-left:6px;text-transform:none}
+#setWin .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.08);margin-bottom:6px}
+#setWin .seg button{border:0;background:none;color:#cfe0ff;padding:10px 4px;font:800 13px inherit;font-family:inherit;letter-spacing:.06em;cursor:pointer}
+#setWin .seg button:hover{background:rgba(255,255,255,.08)}
+#setWin .seg button.on{background:#3aa0ff;color:#fff}
+#setWin input[type=range]{width:100%;margin-top:6px}
+#setWin .done{margin-top:16px;width:100%;min-width:0;font-size:17px;padding:11px}
 .hidden{display:none!important}
 /* team matches */
 #board .team{display:flex;justify-content:space-between;padding:5px 14px;margin:2px 0;font-weight:900;letter-spacing:.08em;font-size:13px}
@@ -67,6 +82,21 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <div id="count" class="hidden"></div>
 <div id="ov"><h2>LOADING…</h2></div>
 <div id="fps" class="panel"></div>
+<button id="gear" class="panel" title="Settings" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20.5 3h7l1.2 5.6a16 16 0 0 1 4.3 2.5l5.4-1.9 3.5 6-4.3 3.8a16 16 0 0 1 0 5l4.3 3.8-3.5 6-5.4-1.9a16 16 0 0 1-4.3 2.5L27.5 45h-7l-1.2-5.6a16 16 0 0 1-4.3-2.5l-5.4 1.9-3.5-6 4.3-3.8a16 16 0 0 1 0-5L6.1 15.2l3.5-6 5.4 1.9a16 16 0 0 1 4.3-2.5z" fill="#fff"/><circle cx="24" cy="24" r="6.5" fill="#23365e"/></svg></button>
+<div id="setWin" class="hidden">
+  <div class="win panel" role="dialog" aria-label="Settings">
+    <h3>SETTINGS <button class="x" id="setX" aria-label="Close">&times;</button></h3>
+    <div class="lbl">GRAPHICS <small id="gfxDesc"></small></div>
+    <div class="seg" data-key="graphics"><button data-v="low">LOW</button><button data-v="medium">MEDIUM</button><button data-v="high">HIGH</button></div>
+    <div class="lbl">FRAME RATE <small>limit</small></div>
+    <div class="seg" data-key="fps"><button data-v="30">30 FPS</button><button data-v="60">60 FPS</button><button data-v="0">UNLIMITED</button></div>
+    <div class="seg" data-key="showFps"><button data-v="true">SHOW FPS</button><button data-v="false">HIDE FPS</button></div>
+    <div class="lbl">SOUND <small id="volTxt"></small></div>
+    <div class="seg" data-key="sound"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
+    <input type="range" id="vol" min="0" max="100" step="5" aria-label="Volume">
+    <button class="btn done" id="setOk">DONE</button>
+  </div>
+</div>
 <div id="feed"></div>
 <div id="pwr" class="panel hidden none"><span class="ic"></span><span class="lbl">NO POWER</span></div>
 <div id="respawn" class="hidden"></div>
@@ -146,13 +176,17 @@ function practiceRoster() {
 // ======================================================================
 // Renderer / scene
 // ======================================================================
-// player settings from the lobby (js/settings.js). Low graphics: no shadows / weather particles / anti-aliasing, lower resolution.
+// player settings (js/settings.js), changeable in the race from the gear button.
+//   high: shadows, sharp resolution, weather, trail effects   medium: no shadows, normal resolution
+//   low : also no weather particles / trail effects, lower resolution, no anti-aliasing
+// Everything switches live except anti-aliasing, which is picked when the page loads.
 const SET = window.NRSettings, LOW = SET.get().graphics === 'low';
+const gfxMaxPR = g => Math.min(devicePixelRatio, g === 'high' ? 1.5 : g === 'medium' ? 1 : 0.85);
 const renderer = new THREE.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
-let pixelRatio = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
+let pixelRatio = gfxMaxPR(SET.get().graphics);
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = !LOW;
+renderer.shadowMap.enabled = true;               // shadows are switched per setting with the sun's castShadow
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -166,6 +200,7 @@ const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 40
 const MAP_ID = window.NRCatalog.validMap(PARAMS.get('map'));
 const MAP = NRMaps.build(THREE, scene, renderer, { map: MAP_ID, HALF, GAME_NAME, low: LOW });
 const sky = MAP.sky, sun = MAP.sun, SUN_DIR = MAP.sunDir;
+sun.castShadow = SET.get().graphics === 'high';
 
 // ---------------- Helpers
 function canvasTex(w, h, draw, srgb = true) {
@@ -579,7 +614,7 @@ async function buildBikes(roster, youIdx) {
   roster.forEach((r, i) => {
     const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id, team: r.team });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = LOW ? null : NRTrails.fx[r.trail]; b.fxAcc = 0;
+    b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
     bikes.push(b);
   });
@@ -1048,8 +1083,10 @@ function updateCamera(dt) {
 // ======================================================================
 // HUD
 // ======================================================================
+let helpDone = false;                 // the controls panel shows once, at the start, then fades away
 function setHud(on) {
-  for (const id of ['board', 'timer', 'help', 'speedo', 'mini', 'alive', 'pwr']) $(id).classList.toggle('hidden', !on);
+  for (const id of ['board', 'timer', 'speedo', 'mini', 'alive', 'pwr']) $(id).classList.toggle('hidden', !on);
+  $('help').classList.toggle('hidden', !on || helpDone);
   if (on) renderBoard(true);
 }
 let boardKey = '';
@@ -1175,6 +1212,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   initAudio();
   if (e.code === 'KeyE') { firePower(); return; }
+  if (e.code === 'Escape' && settingsOpen()) { closeSettings(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(); return; }
   if (ONLINE) return;
   if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
@@ -1228,9 +1266,8 @@ addEventListener('resize', () => {
 // Main loop: fixed 60 Hz simulation + interpolated rendering
 // ======================================================================
 let last = performance.now(), acc = 0, frames = 0, fpsT = last, workSum = 0, lowFpsStreak = 0, highFpsStreak = 0;
-const MAX_PR = Math.min(devicePixelRatio, LOW ? 1 : 1.5);
+let MAX_PR = gfxMaxPR(SET.get().graphics);
 const fpsGate = SET.limiter();
-if (!SET.get().showFps) fpsEl.style.display = 'none';
 function frame(now) {
   if (!fpsGate(now)) { requestAnimationFrame(frame); return; }
   const t0 = performance.now();
@@ -1239,7 +1276,13 @@ function frame(now) {
 
   if (state === 'countdown') {
     const rem = countdownEnd - now;
-    if (rem <= 0) { state = 'play'; acc = 0; countEl.classList.add('hidden'); beep(880, .25); }
+    if (rem <= 0) {
+      state = 'play'; acc = 0; countEl.classList.add('hidden'); beep(880, .25);
+      if (!helpDone) {                                  // first GO: keep the controls up ~6 s, then fade them out
+        helpDone = true;
+        setTimeout(() => { $('help').classList.add('fade'); setTimeout(() => $('help').classList.add('hidden'), 650); }, 6000);
+      }
+    }
     else { const n = Math.ceil(rem / 1000); if (n !== lastCount) { lastCount = n; countEl.textContent = n; beep(440, .15); } }
   }
   const running = state === 'play' || state === 'demo';
@@ -1284,6 +1327,53 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+
+// ======================================================================
+// Settings (gear button, top right). Saved in this browser and shared with the lobby; applied live.
+// ======================================================================
+const setWin = $('setWin');
+const GFX_DESC = { high: 'shadows, weather and trail effects', medium: 'no shadows, smoother on most PCs', low: 'fastest: no shadows, weather or effects' };
+let gfxNow = SET.get().graphics, settingsPausedGame = false;
+function applyGraphics(g) {
+  if (g === gfxNow) return; gfxNow = g;
+  sun.castShadow = g === 'high';
+  MAP.setWeather(g !== 'low');
+  for (const b of bikes) b.trailFx = g === 'low' ? null : NRTrails.fx[b.trailId] || null;
+  MAX_PR = gfxMaxPR(g); pixelRatio = MAX_PR; renderer.setPixelRatio(pixelRatio);
+  lowFpsStreak = 0; highFpsStreak = 0;
+}
+function paintSettings(st) {
+  setWin.querySelectorAll('.seg[data-key]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(st[seg.dataset.key]))));
+  $('gfxDesc').textContent = GFX_DESC[st.graphics] || '';
+  $('vol').value = Math.round(st.volume * 100); $('vol').disabled = !st.sound;
+  $('volTxt').textContent = st.sound ? 'volume ' + Math.round(st.volume * 100) + '%' : 'muted';
+  fpsEl.style.display = st.showFps ? '' : 'none';
+  applyGraphics(st.graphics);
+}
+SET.on(paintSettings); paintSettings(SET.get());
+const settingsOpen = () => !setWin.classList.contains('hidden');
+function openSettings() {
+  if (settingsOpen()) return;
+  releaseMouse();
+  settingsPausedGame = !ONLINE && (state === 'play' || state === 'countdown');   // practice pauses; online races keep going
+  if (settingsPausedGame) pause();
+  setWin.classList.remove('hidden');
+}
+function closeSettings() {
+  setWin.classList.add('hidden');
+  if (settingsPausedGame && state === 'paused') resume();
+  settingsPausedGame = false;
+}
+$('gear').addEventListener('click', e => { e.stopPropagation(); initAudio(); openSettings(); e.currentTarget.blur(); });
+setWin.addEventListener('click', e => {
+  if (e.target === setWin) return closeSettings();
+  const b = e.target.closest('.seg[data-key] button'); if (!b) return;
+  const key = b.closest('.seg').dataset.key, v = b.dataset.v;
+  SET.set({ [key]: key === 'fps' ? +v : key === 'graphics' ? v : v === 'true' });
+  b.blur();
+});
+$('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }));
+$('setX').onclick = $('setOk').onclick = closeSettings;
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();
