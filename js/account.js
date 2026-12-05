@@ -9,59 +9,59 @@
 (function () {
   'use strict';
   const CSS = `
-  #acctBtn{border:0;cursor:pointer;font:800 12px "Segoe UI",sans-serif;letter-spacing:.06em;color:#fff;background:#1e8cff;border-radius:8px;padding:7px 11px}
+  #acctBtn{border:0;cursor:pointer;font:700 12px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.12em;color:#04121f;background:#2fd7ff;border-radius:2px;padding:8px 12px}
   #acctBtn:hover{filter:brightness(1.12)}
-  #acctBtn.in{background:rgba(255,255,255,.12)}
+  #acctBtn.in{background:none;color:#eef3ff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
   #acctMenu{position:fixed;z-index:60;min-width:220px;padding:12px;display:none}
   #acctMenu .who{font-size:13px;opacity:.8;margin-bottom:10px;word-break:break-all}
-  #acctMenu button{width:100%;border:0;border-radius:9px;padding:9px;font:700 14px "Segoe UI",sans-serif;color:#fff;background:#ff3b30;cursor:pointer}
-  #acct{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(6,10,24,.55);backdrop-filter:blur(3px)}
+  #acctMenu button{width:100%;border:0;border-radius:2px;padding:9px;font:700 14px "Bahnschrift","Segoe UI",sans-serif;color:#fff;background:#ff3b30;cursor:pointer}
+  #acct{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(4,8,22,.62)}
   #acct.open{display:flex}
   #acct .box{width:min(380px,92vw);padding:22px 22px 18px;position:relative;user-select:text}
-  #acct h2{font:900 22px "Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:4px}
+  #acct h2{font:900 22px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:4px}
   #acct .sub{font-size:13px;opacity:.75;margin-bottom:16px}
-  #acct .x{position:absolute;top:10px;right:12px;border:0;background:none;color:#fff;font-size:22px;cursor:pointer;opacity:.7}
+  #acct .x{position:absolute;top:12px;right:12px;border:0;background:none;color:#fff;cursor:pointer;opacity:.6;padding:6px;line-height:0}
   #acct .gwrap{display:flex;justify-content:center;min-height:44px}
   #acct .or{display:flex;align-items:center;gap:10px;font-size:12px;opacity:.6;margin:14px 0}
   #acct .or:before,#acct .or:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.3)}
   #acct .tabs{display:flex;gap:6px;margin-bottom:12px}
-  #acct .tabs button{flex:1;border:0;border-radius:9px;padding:8px;font:800 13px "Segoe UI",sans-serif;color:#fff;background:rgba(255,255,255,.08);cursor:pointer}
-  #acct .tabs button.on{background:#1e8cff}
-  #acct input{display:block;width:100%;margin-bottom:9px;padding:11px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:#fff;font:600 15px "Segoe UI",sans-serif;outline:none}
-  #acct input:focus{border-color:#5fb2ff}
-  #acct .go{width:100%;border:0;border-radius:10px;padding:12px;margin-top:4px;font:900 15px "Segoe UI",sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#1e8cff,#5a5cff);cursor:pointer}
+  #acct .tabs button{flex:1;border:0;border-radius:2px;padding:8px;font:800 13px "Bahnschrift","Segoe UI",sans-serif;color:#fff;background:rgba(255,255,255,.08);cursor:pointer}
+  #acct .tabs button.on{background:#2fd7ff;color:#04121f}
+  #acct input{display:block;width:100%;margin-bottom:9px;padding:11px 12px;border-radius:2px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:#fff;font:600 15px "Bahnschrift","Segoe UI",sans-serif;outline:none}
+  #acct input:focus{border-color:#2fd7ff}
+  #acct .go{width:100%;border:0;border-radius:2px;padding:12px;margin-top:4px;font:900 15px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(100deg,#1fc4ff,#2d6bff 70%,#5b4dff);cursor:pointer}
   #acct .go:disabled{opacity:.5;cursor:wait}
   #acct .err{min-height:18px;margin-top:8px;font-size:13px;color:#ff8a80}
   #acct .note{font-size:12px;opacity:.6;margin-top:6px}
   #acctMenu .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center}
-  #acctMenu .stats div{background:rgba(255,255,255,.07);border-radius:8px;padding:6px 2px;font:900 16px "Segoe UI",sans-serif}
+  #acctMenu .stats div{background:rgba(255,255,255,.07);border-radius:2px;padding:6px 2px;font:900 16px "Bahnschrift","Segoe UI",sans-serif}
   #acctMenu .stats small{display:block;font-size:10px;font-weight:700;opacity:.65;letter-spacing:.06em}
-  #acctMenu .hist{background:#1e8cff;margin-bottom:8px}
-  #hist{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(6,10,24,.55);backdrop-filter:blur(3px)}
+  #acctMenu .hist{background:rgba(255,255,255,.08);margin-bottom:8px}
+  #hist{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(4,8,22,.62)}
   #hist.open{display:flex}
   #hist .box{width:min(560px,94vw);max-height:84vh;overflow:auto;padding:20px;position:relative}
-  #hist h2{font:900 22px "Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:12px}
-  #hist .x{position:absolute;top:10px;right:12px;border:0;background:none;color:#fff;font-size:22px;cursor:pointer;opacity:.7}
-  #hist .row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.06);margin-bottom:6px;font-size:13px}
-  #hist .res{font:900 13px "Segoe UI",sans-serif;text-align:center;border-radius:7px;padding:4px 0}
+  #hist h2{font:900 22px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:12px}
+  #hist .x{position:absolute;top:12px;right:12px;border:0;background:none;color:#fff;cursor:pointer;opacity:.6;padding:6px;line-height:0}
+  #hist .row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:2px;background:rgba(255,255,255,.06);margin-bottom:6px;font-size:13px}
+  #hist .res{font:900 13px "Bahnschrift","Segoe UI",sans-serif;text-align:center;border-radius:2px;padding:4px 0}
   #hist .win{background:#2fd158;color:#06210f}#hist .loss{background:#ff3b30}#hist .draw{background:#8e8e93}
   #hist .meta{opacity:.7;font-size:12px}
   #hist .empty{opacity:.7;padding:18px 0;text-align:center}
-  #acctMenu .pid{display:inline-block;font:900 12px "Segoe UI",sans-serif;letter-spacing:.08em;background:rgba(255,255,255,.1);border-radius:6px;padding:3px 7px;margin-bottom:8px}
-  #uname{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,10,24,.6);backdrop-filter:blur(3px)}
+  #acctMenu .pid{display:inline-block;font:900 12px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.08em;background:rgba(255,255,255,.1);border-radius:6px;padding:3px 7px;margin-bottom:8px}
+  #uname{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(4,8,22,.66)}
   #uname.open{display:flex}
   #uname .box{width:min(380px,92vw);padding:22px;position:relative;user-select:text}
-  #uname h2{font:900 22px "Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:4px}
+  #uname h2{font:900 22px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.04em;margin-bottom:4px}
   #uname .sub{font-size:13px;opacity:.75;margin-bottom:14px}
-  #uname .pidbig{font:900 15px "Segoe UI",sans-serif;letter-spacing:.1em;background:rgba(255,255,255,.08);border-radius:9px;padding:9px 12px;margin-bottom:12px;display:flex;justify-content:space-between}
+  #uname .pidbig{font:900 15px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.1em;background:rgba(255,255,255,.08);border-radius:2px;padding:9px 12px;margin-bottom:12px;display:flex;justify-content:space-between}
   #uname .pidbig b{color:#ffd60a}
-  #uname input{display:block;width:100%;margin-bottom:6px;padding:12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:#fff;font:700 17px "Segoe UI",sans-serif;outline:none}
-  #uname input:focus{border-color:#5fb2ff}
+  #uname input{display:block;width:100%;margin-bottom:6px;padding:12px;border-radius:2px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:#fff;font:700 17px "Bahnschrift","Segoe UI",sans-serif;outline:none}
+  #uname input:focus{border-color:#2fd7ff}
   #uname .hint{font-size:12px;opacity:.6;margin-bottom:10px}
-  #uname .go{width:100%;border:0;border-radius:10px;padding:12px;font:900 15px "Segoe UI",sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#2fd158,#1e8cff);cursor:pointer}
+  #uname .go{width:100%;border:0;border-radius:2px;padding:12px;font:900 15px "Bahnschrift","Segoe UI",sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(100deg,#1fc4ff,#2d6bff 70%,#5b4dff);cursor:pointer}
   #uname .go:disabled{opacity:.5;cursor:wait}
   #uname .err{min-height:18px;margin-top:8px;font-size:13px;color:#ff8a80}
-  #uname .x{position:absolute;top:10px;right:12px;border:0;background:none;color:#fff;font-size:22px;cursor:pointer;opacity:.7}`;
+  #uname .x{position:absolute;top:12px;right:12px;border:0;background:none;color:#fff;cursor:pointer;opacity:.6;padding:6px;line-height:0}`;
 
   async function api(method, url, body) {
     const r = await fetch(url, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -82,13 +82,13 @@
       menu.innerHTML = '<div class="pid"></div><div class="who"></div><div class="stats"></div><button type="button" class="hist">Match history</button><button type="button" class="adm" style="display:none">Admin dashboard</button><button type="button" class="out">Sign out</button>';
       document.body.appendChild(menu);
       const hist = document.createElement('div'); hist.id = 'hist';
-      hist.innerHTML = '<div class="box panel" role="dialog" aria-modal="true" aria-label="Match history"><button class="x" type="button" aria-label="Close">×</button><h2>LAST 10 MATCHES</h2><div class="list"></div></div>';
+      hist.innerHTML = '<div class="box panel" role="dialog" aria-modal="true" aria-label="Match history"><button class="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>LAST 10 MATCHES</h2><div class="list"></div></div>';
       document.body.appendChild(hist);
 
       // ---- sign-in window
       const box = document.createElement('div'); box.id = 'acct';
       box.innerHTML = `<div class="box panel" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
-        <button class="x" type="button" aria-label="Close">×</button>
+        <button class="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2 id="acctTitle">SIGN IN</h2><div class="sub">Save your rider, bikes and gear to your account.</div>
         <div class="gwrap" id="gBtn"></div>
         <div class="or">or use email</div>
@@ -105,7 +105,7 @@
       // ---- username pop-up (first sign-in: must pick one; later: click your name to change it)
       const un = document.createElement('div'); un.id = 'uname';
       un.innerHTML = `<div class="box panel" role="dialog" aria-modal="true" aria-labelledby="unTitle">
-        <button class="x" type="button" aria-label="Close">×</button>
+        <button class="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <h2 id="unTitle">CHOOSE YOUR USERNAME</h2><div class="sub">This is the name other riders see. It has to be unique.</div>
         <div class="pidbig"><span>YOUR PLAYER ID</span><b></b></div>
         <form novalidate><input name="u" maxlength="16" autocomplete="username" spellcheck="false" placeholder="Username">

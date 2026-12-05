@@ -10,11 +10,11 @@
 (function () {
   'use strict';
   const TABS = [
-    { kind: 'bike',   label: 'BIKE',   ic: '🏍️', list: C => C.bikes },
-    { kind: 'rider',  label: 'RIDER',  ic: '🧑‍🚀', list: C => C.riders },
-    { kind: 'cap',    label: 'CAP',    ic: '🧢', list: C => C.caps },
-    { kind: 'jacket', label: 'JACKET', ic: '🧥', list: C => C.jackets },
-    { kind: 'trail',  label: 'TRAIL',  ic: '✨', list: C => C.trails },
+    { kind: 'bike',   label: 'BIKE',   ic: '', list: C => C.bikes },
+    { kind: 'rider',  label: 'RIDER',  ic: '', list: C => C.riders },
+    { kind: 'cap',    label: 'CAP',    ic: '', list: C => C.caps },
+    { kind: 'jacket', label: 'JACKET', ic: '', list: C => C.jackets },
+    { kind: 'trail',  label: 'TRAIL',  ic: '', list: C => C.trails },
   ];
   window.NRInventory = {
     create(opt) {
@@ -22,8 +22,8 @@
       let tab = 'bike', open = false;
       el.innerHTML = `
         <div class="inv-panel panel">
-          <div class="inv-head"><button class="mini inv-back" title="Back to the lobby (Esc)">← BACK</button><h2>INVENTORY</h2></div>
-          <div class="inv-tabs">${TABS.map(t => `<button class="inv-tab" data-tab="${t.kind}"><span class="ic">${t.ic}</span>${t.label}</button>`).join('')}</div>
+          <div class="inv-head"><button class="mini inv-back" title="Back to the lobby (Esc)">BACK</button><h2>INVENTORY</h2></div>
+          <div class="inv-tabs">${TABS.map(t => `<button class="inv-tab" data-tab="${t.kind}">${t.label}</button>`).join('')}</div>
           <div class="inv-grid"></div>
           <div class="inv-info"><b></b><span></span></div>
         </div>
@@ -37,8 +37,8 @@
         el.querySelectorAll('.inv-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
         const t = TABS.find(t => t.kind === tab), cur = profile[tab];
         $('.inv-grid').innerHTML = t.list(C).map(it => `
-          <div class="pick${it.id === cur ? ' on' : ''}${owns(tab, it.id) ? '' : ' locked'}" data-id="${it.id}" title="${esc(it.desc)}">${owns(tab, it.id) ? '' : '<span class="lock">🔒</span>'}
-            ${it.id === 'none' ? '<div class="none">✕</div>'
+          <div class="pick${it.id === cur ? ' on' : ''}${owns(tab, it.id) ? '' : ' locked'}" data-id="${it.id}" title="${esc(it.desc)}">${owns(tab, it.id) ? '' : '<span class="lock">LOCKED</span>'}
+            ${it.id === 'none' ? '<div class="none">NONE</div>'
               : it.swatch ? `<div class="swatch" style="background:${it.swatch}"></div><span class="rar ${it.rarity}">${it.rarity.toUpperCase()}</span>`
               : `<img src="models/thumbs/${tab}-${it.id}.png" alt="" loading="lazy">`}
             ${esc(it.name.toUpperCase())}</div>`).join('');

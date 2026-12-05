@@ -28,7 +28,7 @@
           -webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent);
           animation:nrDrift 150s linear infinite;will-change:transform}
         #lobbyBg .clouds.b{top:6%;opacity:.35;filter:blur(16px);animation-duration:240s;animation-direction:reverse}
-        #lobbyBg .rays{position:absolute;inset:-20%;mix-blend-mode:screen;opacity:.0;
+        #lobbyBg .rays{position:absolute;inset:-20%;opacity:.0;will-change:transform,opacity;
           background:repeating-conic-gradient(from 200deg at 88% 2%,rgba(255,250,225,.22) 0 2.5deg,rgba(255,250,225,0) 2.5deg 7deg);
           -webkit-mask:radial-gradient(circle at 88% 2%,#000 0,transparent 62%);mask:radial-gradient(circle at 88% 2%,#000 0,transparent 62%);
           animation:nrRays 14s ease-in-out infinite alternate, nrSpin 90s linear infinite;transform-origin:88% 2%}
@@ -90,7 +90,7 @@
               p.x += sin(time * (0.6 + seed) + seed * 40.0) * 0.35; p.z += cos(time * (0.5 + seed * 0.7) + seed * 17.0) * 0.25;
               p = mod(p, box) - box * 0.5 + centre;
               vec4 mv = modelViewMatrix * vec4(p, 1.0);
-              gl_PointSize = min(64.0, size * (0.6 + seed * 0.8) * pxScale / max(0.3, -mv.z));
+              gl_PointSize = min(36.0, size * (0.6 + seed * 0.8) * pxScale / max(0.3, -mv.z));
               vA = smoothstep(0.25, 1.2, -mv.z);                       // fade flakes right in front of the lens
               gl_Position = projectionMatrix * mv;
             }`,
@@ -103,8 +103,8 @@
         effects.push(pts);
       };
       const effects = [];                     // hidden on low graphics
-      snowLayer(2200, [44, 16, 34], [0, 7.2, -9], 0.13, 0.95, 0.15);      // far: fine flakes behind and around the stage
-      snowLayer(320, [12, 6, 9], [0, 2.6, 2.6], 0.11, 0.8, 1);      // near: big soft flakes drifting past the camera
+      snowLayer(700, [44, 16, 34], [0, 7.2, -9], 0.13, 0.95, 0.15);      // far: fine flakes behind and around the stage
+      snowLayer(45, [12, 6, 9], [0, 2.6, 2.6], 0.11, 0.8, 1);      // near: big soft flakes drifting past the camera
       // glints on the floor around the stage
       {
         const n = 90, p = new Float32Array(n * 3), seed = new Float32Array(n);

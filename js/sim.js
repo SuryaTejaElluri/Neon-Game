@@ -174,6 +174,7 @@
     const o = w.bikes[(ref / 1e7) | 0], g = ref % 1e7;
     if (!o || g - 1 < o.tail || g >= o.n) return null;
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
+    if (self && o !== self && self.team && o.team === self.team) return null;   // team matches: ride through teammates' trails
     return o;
   }
   // First trail hit along p->q (t in 0..1) or -1. w.hitBy = id of the bike whose trail was hit.
