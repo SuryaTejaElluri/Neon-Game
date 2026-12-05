@@ -34,6 +34,7 @@
     RADIUS: 3.4, RESPAWN: 8,
     DUR: { speed: 4, jump: 1.1, ghost: 4 },
     SUPER: 64, JUMP_H: 4.2,
+    SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
   };
   // Ramps: a pair of wedges facing each other across a gap. Riding UP a wedge launches the bike
   // over the gap (a jump: trails can't stop it); riding down / across one does nothing.
@@ -55,7 +56,9 @@
   }
   // ---------------------------------------------------------------- the arch bridge in the middle
   // Runs east-west across the centre. Ride up either end (heading towards the middle) and over the top,
-  // or ride north-south straight through the half-circle tunnel underneath. Its solid sides crash you.
+  // or ride north-south straight through the half-circle tunnel underneath. Nothing on it is deadly:
+  // its solid sides push you along them, the deck edges keep you on the deck, and the low ends can be
+  // ridden onto from any side.
   //   L: half length, W: deck width, HOLE: tunnel radius, TOP: deck height over the tunnel
   const BRIDGE = { L: 50, W: 16, HOLE: 10.5, TOP: 13, FLAT: 14 };
   const inBridge = (x, z, m = 0) => Math.abs(x) < BRIDGE.L + m && Math.abs(z) < BRIDGE.W / 2 + m;
@@ -73,10 +76,16 @@
     if (!inBridge(x, z)) return 0;
     return Math.abs(x) >= BRIDGE.HOLE || Math.abs(Math.cos(h)) > 0.6 ? deckY(x) : 0;
   }
-  // ground bike nose at (x,z) heading h: 'mount' (rides up an end), 'crash' (hits a side / tunnel wall) or null
+  // ground bike nose at (x,z) heading h: 'mount' (rides up an end, or onto a low end from any side),
+  // 'wall' (hits a tall side / tunnel wall: the bike slides along it) or null
   function bridgeContact(x, z, h) {
     if (!inBridge(x, z) || Math.abs(x) < BRIDGE.HOLE) return null;
-    return Math.cos(h) * -Math.sign(x) > 0.5 ? 'mount' : 'crash';
+    return Math.cos(h) * -Math.sign(x) > 0.5 || deckY(x) < 2 ? 'mount' : 'wall';
+  }
+  // turn a bike to run along the x axis ('x') or the z axis ('z'), keeping its forward sense
+  function alignAlong(b, axis) {
+    if (axis === 'x') b.h = Math.cos(b.h) >= 0 ? 0 : Math.PI;
+    else b.h = -Math.sin(b.h) >= 0 ? -Math.PI / 2 : Math.PI / 2;
   }
   // point (x,z) inside a block (grown by m metres)?
   function inBlock(o, x, z, m) {
@@ -124,6 +133,7 @@
       px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0,
       aiSteer: 0, aiBoost: false, aiTimer: id, chaos: 3 + Math.random() * 6, aggro: 0.2 + Math.random() * 0.8,
       pw: null, fx: { speed: 0, jump: 0, ghost: 0 },      // held power + seconds left on active ones
+      safe: 0,                                            // spawn shield seconds left (PW.SAFE after a respawn)
     };
   }
   function clearGrid(w) { for (const c of w.cells) c.length = 0; }
@@ -255,7 +265,7 @@
     b.x = x; b.z = z; b.h = h; b.px0 = x; b.pz0 = z; b.h0 = h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.onBridge = false;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.onBridge = false; b.safe = 0;
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
@@ -299,6 +309,7 @@
     }
     b.tail = g;
     place(w, b, x, z, h);
+    b.safe = PW.SAFE;                               // spawn shield: can't be hurt (or fire a power) for a moment
   }
   // Rebuild the collision grid from live walls only (long timer matches would otherwise pile up old entries).
   function compact(w) {
@@ -367,15 +378,20 @@
     if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1 || hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
     if (b.onBridge) {
       if (!inBridge(b.x, b.z, 0.5)) {
-        // off the deck: fine at the low ends, but going over the side rail up high is a crash
-        if (Math.abs(b.x) < BRIDGE.L - 2 && deckY(b.x) > 2) { b.alive = false; return { x: b.x, z: b.z, by: -1 }; }
-        b.onBridge = false;
+        // off the deck: fine at the low ends; up high the edge keeps you on and you slide along it
+        if (Math.abs(b.x) < BRIDGE.L - 2 && deckY(b.x) > 2) { b.z = Math.sign(b.z) * BRIDGE.W / 2; alignAlong(b, 'x'); }
+        else b.onBridge = false;
       }
     }
     else if (b.fx.jump <= 0) {
       const c = bridgeContact(bx, bz, b.h);
       if (c === 'mount') b.onBridge = true;
-      else if (c === 'crash') { b.alive = false; return { x: bx, z: bz, by: -1 }; }
+      else if (c === 'wall') {
+        // bumped a solid side: step back and slide along the face that was hit (long side or tunnel wall)
+        b.x = b.px0; b.z = b.pz0;
+        alignAlong(b, Math.abs(az) >= BRIDGE.W / 2 ? 'x' : 'z');
+        return null;
+      }
     }
     if (b.fx.jump <= 0 && onRampUp(w, b.x, b.z, b.h)) launch(b);
     const t = passing(b) ? -1 : sweep(w, b, ax, az, bx, bz);     // jumping / invincible: trails can't stop you
@@ -387,9 +403,9 @@
   }
 
   // ---------------------------------------------------------------- power-ups
-  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; }
-  // true while a bike can't be stopped by trails or other bikes
-  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || !!b.onBridge; }
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (b.safe > 0) b.safe -= dt; }
+  // true while a bike can't be stopped by trails or other bikes (jumping, invincible, on the bridge, spawn shield)
+  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || !!b.onBridge || b.safe > 0; }
   // height of a jumping bike (for drawing)
   function jumpY(b) { const d = b.jumpDur || PW.DUR.jump; return b.fx.jump > 0 ? (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * Math.max(0, 1 - b.fx.jump / d)) : 0; }
   // power spots down the middle, spaced with the arena size
@@ -422,7 +438,7 @@
   }
   // Fire the held power. Returns its type or null.
   function usePower(b) {
-    if (!b.alive || !b.pw) return null;
+    if (!b.alive || !b.pw || b.safe > 0) return null;     // no powers during the spawn shield
     const t = b.pw; b.pw = null; b.fx[t] = PW.DUR[t];
     if (t === 'jump') { b.jumpDur = PW.DUR.jump; b.jumpH = PW.JUMP_H; }
     return t;

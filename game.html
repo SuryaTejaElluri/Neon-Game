@@ -355,6 +355,7 @@ function gotPower(b, k) {                        // b picked up the power at spo
 }
 function firePower() {                            // E key: use the power you're holding
   if (state !== 'play' || !player || !player.alive || !player.pw) return;
+  if (player.safe > 0) { beep(220, .12); return; }          // spawn shield: powers wait until it ends
   const type = Sim.usePower(player);
   if (!type) return;
   if (ONLINE) send({ t: 'use' });
@@ -482,14 +483,8 @@ function buildBridge(B) {
   const deck = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, map: tex });
   const mesh = new THREE.Mesh(geo, [side, deck]); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: 0x0b0d1a })));
-  // neon rails along both deck edges, and a glowing ring around the tunnel mouth on each face
-  const rail = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x22e3ff).multiplyScalar(1.4), toneMapped: false });
+  // a glowing ring around the tunnel mouth on each face (no edge rails: the bridge's edges are harmless)
   const ring = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3bd4).multiplyScalar(1.4), toneMapped: false });
-  const pts = []; for (let k = 0; k <= N; k++) { const x = -B.L + (2 * B.L) * k / N; pts.push(new THREE.Vector3(x, Sim.deckY(x) + 0.35, 0)); }
-  const railCurve = new THREE.CatmullRomCurve3(pts);
-  for (const z of [-B.W / 2 + 0.2, B.W / 2 - 0.2]) {
-    const r = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 96, 0.16, 6), rail); r.position.z = z; scene.add(r);
-  }
   for (const z of [-B.W / 2 - 0.05, B.W / 2 + 0.05]) {
     const arc = new THREE.Mesh(new THREE.TorusGeometry(B.HOLE + 0.25, 0.22, 6, 48, Math.PI), ring); arc.position.z = z; scene.add(arc);
   }
@@ -685,7 +680,8 @@ function tickPractice() {
     const hit = Sim.step(world, b, input);
     if (hit) { crash(b, hit.x, hit.z); continue; }
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
-    if (k >= 0) { gotPower(b, k); if (b !== player || demo) Sim.usePower(b); }
+    if (k >= 0) gotPower(b, k);
+    if (b.pw && (b !== player || demo)) Sim.usePower(b);                 // (not during a spawn shield: then it fires once that ends)
   }
   for (const k of Sim.powerTick(spots, TICK)) showSpot(k);
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
@@ -944,9 +940,11 @@ function updateVisuals(dt, alpha, time) {
       b.jy = Sim.jumpY(b); b.ry = b.gy + b.jy;
       m.root.position.set(x, b.ry, z);
       m.root.rotation.y = h;
-      const ghost = b.fx.ghost > 0;
-      m.bubble.visible = ghost;
+      const ghost = b.fx.ghost > 0, shield = b.safe > 0;
+      m.bubble.visible = ghost || shield;
       if (ghost) m.bubble.material.opacity = 0.16 + 0.1 * Math.sin(time * 12) + (b.fx.ghost < 1 ? 0.12 * Math.sin(time * 30) : 0);
+      else if (shield) m.bubble.material.opacity = 0.1 + 0.14 * (Math.sin(time * 26) > 0 ? 1 : 0);   // spawn shield: quick blink
+      m.root.visible = !shield || Math.sin(time * 26) > -0.6;                                          // and the bike flickers
       const leanTarget = b.steer * (0.25 + 0.35 * Math.min(1, b.speed / MAXS));
       b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
       m.lean.rotation.x = b.lean;

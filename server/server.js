@@ -489,6 +489,7 @@ function doRespawns(room) {
     race.respawnAt[i] = 0;
     const s = Sim.respawnSpot(w, b), g = b.n;
     Sim.respawn(w, b, s.x, s.z, s.h, g);
+    b.passUntil = now + Sim.PW.SAFE * 1000 + 300;               // spawn shield (+ a little for network delay in the referee check)
     race.sent[i] = g;
     const r3 = v => Math.round(v * 1000) / 1000;
     raceSend(room, { t: 'respawn', r: race.round, i, x: r3(s.x), z: r3(s.z), h: r3(s.h), g });
@@ -595,7 +596,10 @@ function raceTick(room) {
         const target = humans.length ? humans[i % humans.length] : null;
         const hit = Sim.step(w, b, Sim.aiInput(w, b, target));
         if (hit) markDead(room, i, hit.x, hit.z, hit.by);
-        else pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
+        else {
+          pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
+          if (b.pw && !(b.safe > 0)) usePower(room, i);             // an AI holding a power (picked up during its spawn shield)
+        }
       });
       // AI bikes touching anyone
       for (let i = 0; i < w.bikes.length; i++) for (let j = i + 1; j < w.bikes.length; j++) {
