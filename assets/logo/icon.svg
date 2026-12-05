@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15103a"/>
+      <stop offset="1" stop-color="#070a1c"/>
+    </linearGradient>
+    <linearGradient id="trail" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#00e5ff" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#00e5ff"/>
+      <stop offset=".8" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#ff3fb4"/>
+    </linearGradient>
+    <linearGradient id="tt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#8eeeff"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="none" stroke="#7c5cff" stroke-width="6" opacity=".6"/>
+
+  <!-- trail sweeping up to the right -->
+  <path d="M40 420 C 160 410, 230 380, 300 330 S 400 210, 452 150"
+        fill="none" stroke="url(#trail)" stroke-width="22" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M40 420 C 160 410, 230 380, 300 330 S 400 210, 452 150"
+        fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+  <path d="M428 128 L478 120 L462 170 L452 146 Z" fill="#ff3fb4" filter="url(#glow)"/>
+
+  <!-- TT monogram -->
+  <g transform="skewX(-14) translate(64 0)">
+    <text x="256" y="318" text-anchor="middle"
+          font-family="'Segoe UI Black','Arial Black',Impact,sans-serif" font-weight="900" font-size="230"
+          fill="none" stroke="#070a1c" stroke-width="22" stroke-linejoin="round">TT</text>
+    <text x="256" y="318" text-anchor="middle"
+          font-family="'Segoe UI Black','Arial Black',Impact,sans-serif" font-weight="900" font-size="230"
+          fill="url(#tt)" stroke="#00e5ff" stroke-width="4">TT</text>
+  </g>
+</svg>

@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="assets/logo/icon.svg">
+<link rel="icon" type="image/png" href="assets/logo/icon-512.png">
+<link rel="apple-touch-icon" href="assets/logo/icon-512.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobby</title>
 <style>
@@ -13,7 +16,7 @@ canvas.gl:active{cursor:grabbing}
 /* top bar */
 #top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 20px;pointer-events:none}
 #top>*{pointer-events:auto}
-#logo{font-size:30px;font-weight:900;letter-spacing:.08em;text-shadow:0 3px 0 #1b4fa0,0 6px 16px rgba(0,0,0,.3)}
+#logo{height:64px;width:auto;display:block;margin:-6px 0 -6px -4px;user-select:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 .spacer{flex:1}
 #net{padding:7px 12px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
 #setBtn{width:40px;height:40px;border:0;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;font-size:20px;padding:0;transition:transform .2s}
@@ -81,7 +84,7 @@ h3{font-size:13px;letter-spacing:.18em;opacity:.8;margin:2px 4px}
   html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
   canvas.gl{touch-action:pan-y}
   #top{position:relative;flex-wrap:wrap;gap:8px;padding:10px 12px}
-  #logo{font-size:22px;flex-basis:100%}
+  #logo{height:60px;margin:0 auto}
   #logo+.spacer{display:none}
   #me input{width:110px}
   #fps{display:none}
@@ -210,7 +213,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 </head>
 <body>
 <div id="top">
-  <div id="logo">…</div>
+  <img id="logo" src="assets/logo/logo.svg" alt="" draggable="false">
   <div class="spacer"></div>
   <button id="setBtn" class="panel" title="Settings" aria-label="Settings">⚙</button>
   <div id="net" class="panel"><i></i><span>Connecting…</span></div>
@@ -321,7 +324,7 @@ const CFG = window.GAME_CONFIG || {};
 const GAME_NAME = CFG.name || 'Untitled';
 document.title = GAME_NAME + ' – Lobby';
 const $ = id => document.getElementById(id);
-$('logo').textContent = GAME_NAME.toUpperCase();
+$('logo').alt = GAME_NAME;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const CAT = window.NRCatalog;
