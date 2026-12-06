@@ -342,7 +342,17 @@ function handle(client, msg) {
       b.snx = nx; b.snz = nz;
       b.x = x; b.z = z; b.h = h; b.speed = num(msg.s); b.steer = num(msg.st); b.boosting = !!msg.bo;
       if (!first) pickupPowers(room, i, px, pz, x, z);
-      if (Array.isArray(msg.p) && msg.p.length <= 400) Sim.addPoints(w, b, msg.f | 0, msg.p.map(num));
+      const pts = Array.isArray(msg.p) && msg.p.length <= 400 ? msg.p.map(num) : [];
+      if (pts.length) Sim.addPoints(w, b, msg.f | 0, pts);
+      // pass it on to the other riders right away, stamped with the sender's own clock (msg.c), so their
+      // PCs can place every position at the exact moment it happened (no waiting for the next snapshot)
+      const r3 = v => Math.round(v * 1000) / 1000;
+      const relay = { t: 'p', r: race.round, i, c: num(msg.c), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, f: msg.f | 0, p: pts };
+      for (const c of raceSockets(room)) if (c !== client) wsSend(c.socket, relay);
+      break;
+    }
+    case 'ping': {                                   // round-trip check for the in-game PING display
+      wsSend(client.socket, { t: 'pong', c: msg.c });
       break;
     }
     case 'use': {                                    // a player fires the power they're holding
@@ -547,6 +557,7 @@ function checkRoundEnd(room) {
 function snapshot(room) {
   const race = room.race, out = [];
   race.world.bikes.forEach((b, i) => {
+    if (race.roster[i].kind !== 'ai') return;                    // players are relayed directly ('p' messages)
     const f = race.sent[i], p = Sim.pointsFrom(b, f);
     race.sent[i] = b.n;
     const r3 = v => Math.round(v * 1000) / 1000;
