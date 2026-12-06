@@ -736,6 +736,13 @@ function crash(b, x, z) {
   if (b === camTarget) camShake = 1.2; else if (d < 40) camShake = Math.max(camShake, .6 * (1 - d / 40));
   if (state !== 'demo') boom(b === player ? .5 : .25 * Math.max(.2, 1 - d / 120));
 }
+// practice: credit the kill (whose trail it was) and show it in the kill feed, like online
+function practiceKill(victim, by) {
+  const killer = by >= 0 ? bikes.find(o => o.id === by && o !== victim) : null;
+  if (killer) killer.kills = (killer.kills || 0) + 1;
+  killFeed(victim, killer, true);
+  if (killer === player) beep(1180, 0.12);
+}
 function tickPractice() {
   const demo = state === 'demo';
   Sim.advance(world, TICK);
@@ -743,7 +750,7 @@ function tickPractice() {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
     const bump0 = b.bumped || 0;
     const hit = Sim.step(world, b, input);
-    if (hit) { crash(b, hit.x, hit.z); continue; }
+    if (hit) { crash(b, hit.x, hit.z); if (!demo) practiceKill(b, hit.by); continue; }
     if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the bridge
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) gotPower(b, k);
@@ -754,7 +761,10 @@ function tickPractice() {
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
     if (Sim.inBridge(a.x, a.z) || Sim.inBridge(c.x, c.z)) continue;   // one may be riding over the other
-    if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) { crash(a, a.x, a.z); crash(c, c.x, c.z); }
+    if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
+      crash(a, a.x, a.z); crash(c, c.x, c.z);
+      if (!demo) { practiceKill(a, -1); practiceKill(c, -1); }
+    }
   }
   roundTime += TICK;
   let alive = 0; for (const b of bikes) if (b.alive) alive++;
@@ -830,8 +840,8 @@ function setTeamData(m) {
   if (m.kills) bikes.forEach((b, i) => { b.kills = m.kills[i] || 0; });
 }
 // "Blaze ✕ Nova" in the top-right corner (killer's name in their colour)
-function killFeed(victim, killer) {
-  if (!killer && !TEAMS && MODE !== 'timer') return;
+function killFeed(victim, killer, always) {
+  if (!killer && !always && !TEAMS && MODE !== 'timer') return;
   const el = document.createElement('div');
   el.innerHTML = killer
     ? `<span style="color:${killer.color}">${esc(killer.name)}</span> ✕ <span style="color:${victim.color}">${esc(victim.name)}</span>`
@@ -1011,8 +1021,14 @@ function updateVisuals(dt, alpha, time) {
       m.root.rotation.y = h;
       const ghost = b.fx.ghost > 0, shield = b.safe > 0;
       m.bubble.visible = ghost || shield;
-      if (ghost) m.bubble.material.opacity = 0.16 + 0.1 * Math.sin(time * 12) + (b.fx.ghost < 1 ? 0.12 * Math.sin(time * 30) : 0);
-      else if (shield) m.bubble.material.opacity = 0.1 + 0.14 * (Math.sin(time * 26) > 0 ? 1 : 0);   // spawn shield: quick blink
+      if (ghost) {
+        m.bubble.material.opacity = 0.2 + 0.1 * Math.sin(time * 12) + (b.fx.ghost < 1 ? 0.12 * Math.sin(time * 30) : 0);
+        m.bubble.scale.setScalar(1 + 0.07 * Math.sin(time * 9));          // the shield breathes
+        m.bubble.rotation.y = time * 1.6;
+      } else {
+        m.bubble.scale.setScalar(1);
+        if (shield) m.bubble.material.opacity = 0.1 + 0.14 * (Math.sin(time * 26) > 0 ? 1 : 0);   // spawn shield: quick blink
+      }
       m.root.visible = !shield || Math.sin(time * 26) > -0.6;                                          // and the bike flickers
       const leanTarget = b.steer * (0.25 + 0.35 * Math.min(1, b.speed / MAXS));
       b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
@@ -1045,7 +1061,8 @@ function updateVisuals(dt, alpha, time) {
 // ---------------- Speed power "rush": streaks flying past the screen edges, a wider view and a blue edge glow.
 // Drawn on a small 2D canvas over the game (half resolution). Low graphics: only the wider view.
 const rushCv = $('rush'), rushCtx = rushCv.getContext('2d');
-const rush = { k: 0, lines: [], burst: 0 };
+const rush = { k: 0, lines: [], burst: 0, gk: 0, gburst: 0, sparks: [] };
+for (let i = 0; i < 46; i++) rush.sparks.push({ x: Math.random(), y: Math.random(), v: 0.15 + Math.random() * 0.35, s: 1 + Math.random() * 2.5, p: Math.random() * 6.28 });
 function sizeRush() { rushCv.width = Math.max(1, innerWidth >> 1); rushCv.height = Math.max(1, innerHeight >> 1); }
 sizeRush(); addEventListener('resize', sizeRush);
 function newStreak(l) {
@@ -1060,12 +1077,35 @@ function updateRush(dt) {
   if (on && rush.k < 0.05) rush.burst = 1;                                 // just fired: a quick flash
   rush.k += (want - rush.k) * (1 - Math.exp(-dt * (want > rush.k ? 10 : 5)));
   rush.burst *= Math.exp(-dt * 6);
-  const show = rush.k > 0.02 && gfxNow !== 'low';
+  // Invincible: a purple shield glow that pulses around the screen, sparks drifting up the edges
+  const gon = !!(b && b === player && b.alive && b.fx.ghost > 0 && state === 'play');
+  const gwant = gon ? Math.min(1, b.fx.ghost / 0.5) : 0;
+  if (gon && rush.gk < 0.05) rush.gburst = 1;
+  rush.gk += (gwant - rush.gk) * (1 - Math.exp(-dt * (gwant > rush.gk ? 10 : 5)));
+  rush.gburst *= Math.exp(-dt * 5);
+  const show = (rush.k > 0.02 || rush.gk > 0.02) && gfxNow !== 'low';
   rushCv.style.opacity = show ? 1 : 0;
   if (!show) return;
   const W = rushCv.width, H = rushCv.height, cx = W / 2, cy = H * 0.46, R = Math.hypot(W, H) * 0.55;
   const g = rushCtx;
   g.clearRect(0, 0, W, H);
+  if (rush.gk > 0.02) {
+    const t = performance.now() / 1000, ending = gon && b.fx.ghost < 1;
+    const pulse = 0.75 + 0.25 * Math.sin(t * (ending ? 22 : 5));         // blinks fast in the last second
+    const gv = g.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.02);
+    gv.addColorStop(0, 'rgba(183,123,255,0)'); gv.addColorStop(0.75, `rgba(183,123,255,${0.26 * rush.gk * pulse})`);
+    gv.addColorStop(1, `rgba(150,80,255,${0.7 * rush.gk * pulse})`);
+    g.fillStyle = gv; g.fillRect(0, 0, W, H);
+    if (rush.gburst > 0.02) { g.fillStyle = `rgba(200,150,255,${0.3 * rush.gburst})`; g.fillRect(0, 0, W, H); }
+    for (const sp of rush.sparks) {                                       // sparks rising along the left / right edges
+      sp.y -= sp.v * dt; if (sp.y < -0.05) { sp.y = 1.05; sp.x = Math.random(); }
+      const edge = sp.x < 0.5 ? sp.x * 0.36 : 1 - (1 - sp.x) * 0.36;      // keep them near the sides
+      const al = rush.gk * (0.45 + 0.45 * Math.sin(t * 6 + sp.p));
+      g.fillStyle = `rgba(225,195,255,${al})`;
+      g.beginPath(); g.arc(edge * W, sp.y * H, sp.s, 0, Math.PI * 2); g.fill();
+    }
+  }
+  if (rush.k <= 0.02) return;
   // edge glow (blue-gold vignette) + a short white flash when the power starts
   const vg = g.createRadialGradient(cx, cy, R * 0.45, cx, cy, R);
   vg.addColorStop(0, 'rgba(60,170,255,0)'); vg.addColorStop(1, `rgba(60,170,255,${0.35 * rush.k})`);
@@ -1156,7 +1196,7 @@ function renderBoard(force) {
     return;
   }
   const sorted = [...bikes].sort((a, b) => b.score - a.score);
-  boardEl.innerHTML = sorted.map(b => row(b, b.score)).join('');
+  boardEl.innerHTML = sorted.map(b => row(b, (b.kills ? `<span class="k">${b.kills}K</span>&nbsp;&nbsp;` : '') + b.score)).join('');   // kills, then rounds won
   const n = bikes.filter(b => b.alive).length;
   aliveEl.textContent = `${n} RIDER${n === 1 ? '' : 'S'} LEFT · FIRST TO ${WIN}` + roomTxt;
 }
