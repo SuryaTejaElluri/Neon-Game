@@ -44,6 +44,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #gear{position:fixed;right:16px;top:14px;width:44px;height:44px;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;z-index:5}
 #gear svg{width:24px;height:24px}#gear:hover{background:rgba(40,60,100,.85)}
 #help{transition:opacity .6s}#help.fade{opacity:0}
+#rush{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
 #setWin{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.45);z-index:20}
 #setWin .win{width:min(420px,calc(100% - 24px));padding:18px 20px 20px}
 #setWin h3{font-size:22px;font-weight:900;letter-spacing:.08em;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
@@ -79,6 +80,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
 <div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost" style="display:none"><i></i></div></div>
 <canvas id="mini" width="190" height="190" class="hidden"></canvas>
+<canvas id="rush"></canvas>
 <div id="count" class="hidden"></div>
 <div id="ov"><h2>LOADING…</h2></div>
 <div id="fps" class="panel"></div>
@@ -145,7 +147,9 @@ try { MATCH = JSON.parse(sessionStorage.getItem('nr_match') || 'null'); } catch 
 if (!ROOM || !MATCH || MATCH.room !== ROOM) MATCH = null;
 const ONLINE = !!ROOM;
 // arena half-size (metres): bigger for more riders (AI included). Practice and Quick Play are always 6.
-const HALF = Sim.arenaHalf(ONLINE && MATCH && !MATCH.fillAI ? MATCH.players.length : 6);
+// arena half-size: online = by rider count (the server uses the same rule); practice = an extra-big arena
+const PRACTICE_HALF = 200;
+const HALF = ONLINE ? Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : 6) : PRACTICE_HALF;
 // Remote riders are drawn a little in the past so their motion is smooth. Snapshots carry the server's
 // clock, so a packet that arrives late or in a bunch still lands at the right moment on the timeline.
 // The delay grows with the connection's jitter (bumpy wifi / mobile data) and shrinks when it is steady.
@@ -1038,6 +1042,50 @@ function updateVisuals(dt, alpha, time) {
     b.ribbon.update(b, lx, lz, ld, b.alive ? b.gy : b.py[last] || 0, b.alive ? b.jy : b.pj[last] || 0, time);
   }
 }
+// ---------------- Speed power "rush": streaks flying past the screen edges, a wider view and a blue edge glow.
+// Drawn on a small 2D canvas over the game (half resolution). Low graphics: only the wider view.
+const rushCv = $('rush'), rushCtx = rushCv.getContext('2d');
+const rush = { k: 0, lines: [], burst: 0 };
+function sizeRush() { rushCv.width = Math.max(1, innerWidth >> 1); rushCv.height = Math.max(1, innerHeight >> 1); }
+sizeRush(); addEventListener('resize', sizeRush);
+function newStreak(l) {
+  l.a = Math.random() * Math.PI * 2; l.r = 0.35 + Math.random() * 0.5; l.v = 1.6 + Math.random() * 1.8;
+  l.len = 0.08 + Math.random() * 0.16; l.w = 1 + Math.random() * 2.2; l.hue = Math.random() < 0.7 ? 0 : 1;
+  return l;
+}
+for (let i = 0; i < 70; i++) rush.lines.push(newStreak({}));
+function updateRush(dt) {
+  const b = camTarget, on = !!(b && b === player && b.alive && b.fx.speed > 0 && state === 'play');
+  const want = on ? Math.min(1, b.fx.speed / 0.4) : 0;                     // fades out over the last 0.4 s
+  if (on && rush.k < 0.05) rush.burst = 1;                                 // just fired: a quick flash
+  rush.k += (want - rush.k) * (1 - Math.exp(-dt * (want > rush.k ? 10 : 5)));
+  rush.burst *= Math.exp(-dt * 6);
+  const show = rush.k > 0.02 && gfxNow !== 'low';
+  rushCv.style.opacity = show ? 1 : 0;
+  if (!show) return;
+  const W = rushCv.width, H = rushCv.height, cx = W / 2, cy = H * 0.46, R = Math.hypot(W, H) * 0.55;
+  const g = rushCtx;
+  g.clearRect(0, 0, W, H);
+  // edge glow (blue-gold vignette) + a short white flash when the power starts
+  const vg = g.createRadialGradient(cx, cy, R * 0.45, cx, cy, R);
+  vg.addColorStop(0, 'rgba(60,170,255,0)'); vg.addColorStop(1, `rgba(60,170,255,${0.35 * rush.k})`);
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (rush.burst > 0.02) { g.fillStyle = `rgba(255,255,255,${0.28 * rush.burst})`; g.fillRect(0, 0, W, H); }
+  // streaks rushing outwards from the middle of the screen (more and faster at full power)
+  g.lineCap = 'round';
+  const n = Math.round(rush.lines.length * rush.k);
+  for (let i = 0; i < rush.lines.length; i++) {
+    const l = rush.lines[i];
+    l.r += l.v * dt * (0.6 + rush.k);
+    if (l.r > 1.15) newStreak(l), l.r = 0.32 + Math.random() * 0.2;
+    if (i >= n) continue;
+    const r0 = l.r * R, r1 = (l.r + l.len) * R, c = Math.cos(l.a), s = Math.sin(l.a);
+    const al = Math.min(1, (l.r - 0.3) * 2.5) * 0.8 * rush.k;
+    g.strokeStyle = l.hue ? `rgba(255,214,90,${al})` : `rgba(235,248,255,${al})`;
+    g.lineWidth = l.w;
+    g.beginPath(); g.moveTo(cx + c * r0, cy + s * r0); g.lineTo(cx + c * r1, cy + s * r1); g.stroke();
+  }
+}
 function updateCamera(dt) {
   let rate = 6, fov = 62;
   if (state === 'demo' || state === 'starting' || !camTarget || state === 'connecting' || state === 'waiting' || state === 'spectate') {
@@ -1063,7 +1111,7 @@ function updateCamera(dt) {
     const by = b.alive ? (b.gy || 0) + 0.7 * (b.jy || 0) : 0;   // follow the bike up ramps, jumps and the bridge
     tmpV.set(b.rx - fx * horiz, Math.max(0.6, up) + by, b.rz - fz * horiz);
     tmpL.set(b.rx + fx * 7, 1.1 + by, b.rz + fz * 7);
-    rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55;
+    rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55 + rush.k * 10;   // speed power: wider view
   }
   const k = 1 - Math.exp(-dt * rate);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * (rate + 4)));
@@ -1073,7 +1121,7 @@ function updateCamera(dt) {
     camShake *= Math.exp(-dt * 5); if (camShake < .01) camShake = 0;
   }
   camera.lookAt(camLook);
-  if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix(); }
+  if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * (rush.k > 0.05 ? 7 : 4))); camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   // shadows only where the action is
   sun.target.position.set(camLook.x, 0, camLook.z);
@@ -1301,6 +1349,7 @@ function frame(now) {
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   updateParticles(dt);
   animateSpots(now / 1000);
+  updateRush(dt);
   updateCamera(dt);
   MAP.update(dt, now / 1000, camera);
   renderer.render(scene, camera);
@@ -1374,6 +1423,9 @@ setWin.addEventListener('click', e => {
 });
 $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }));
 $('setX').onclick = $('setOk').onclick = closeSettings;
+
+// ?debug: a read-only handle for testing in the browser console (not used by the game)
+if (PARAMS.has('debug')) window.__dbg = { HALF, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();
