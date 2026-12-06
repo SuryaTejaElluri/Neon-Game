@@ -9,6 +9,9 @@
 <link rel="apple-touch-icon" href="assets/logo/icon-512.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lobby</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
 <style>
 :root{
   --font:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;
@@ -397,6 +400,175 @@ html.inv-open #side,html.inv-open #menu,html.inv-open #joinBar,html.inv-open #ro
 #links a{color:rgba(225,235,255,.7);text-decoration:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}#links a:hover{color:#fff;text-decoration:underline}
 html.in-game #links,html.inv-open #links{display:none}
 @media (max-width:760px), (max-width:1100px) and (orientation:portrait){#links{position:relative;left:auto;bottom:auto;transform:none;justify-content:center;margin:0 auto 18px}}
+
+/* ================= Candy cartoon skin: chunky, bouncy buttons with a thick bottom edge that squash
+   down when pressed. (The Inventory / Free Spin tiles on the left keep their own look.) */
+:root{--candy:"Lilita One",var(--title);--cInk:#2a3a5c;--cMute:#6b7fa3;--cEdge:#a9c4e4;
+  --cGreen:#3bc95d;--cGreenL:#62dd7e;--cGreenD:#23913d;--cBlue:#2f8cff;--cBlueL:#5aa8ff;--cBlueD:#1b5fc0;
+  --cGold:#ffb21e;--cGoldL:#ffcf4d;--cGoldD:#d1840a;--cRed:#ff5a5f;--cRedL:#ff7f83;--cRedD:#c9343a}
+/* the three big lobby buttons */
+.big,.big:hover,.big:active,.big:disabled{transform:none}
+.big>svg,.big>span,.big>.chev{transform:none}
+.big{border-radius:24px;overflow:visible;--edge:var(--cBlueD);box-shadow:0 8px 0 var(--edge),0 14px 20px rgba(0,30,80,.22);transition:transform .1s,box-shadow .1s,filter .15s}
+.big::before{inset:4px 6px auto 6px;height:44%;border-radius:20px 20px 40px 40px/20px 20px 16px 16px;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06))}
+.big::after{display:none}
+.big:hover{transform:translateY(-3px);box-shadow:0 11px 0 var(--edge),0 18px 24px rgba(0,30,80,.22);filter:brightness(1.05)}
+.big:active{transform:translateY(6px);box-shadow:0 2px 0 var(--edge),0 4px 8px rgba(0,30,80,.2)}
+.big:disabled{transform:none;box-shadow:0 8px 0 var(--edge)}
+#menu .big b{font-family:var(--candy);font-style:normal;font-weight:400;letter-spacing:.02em;text-shadow:0 3px 0 var(--edge)}
+#menu .big small{font-family:var(--candy);font-style:normal;font-weight:400;letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 var(--edge)}
+#quick{--edge:var(--cGreenD);background:linear-gradient(180deg,var(--cGreenL),var(--cGreen) 55%,#30b552)}
+#create{--edge:var(--cBlueD);background:linear-gradient(180deg,var(--cBlueL),var(--cBlue) 55%,#2479e8)}
+#practice{--edge:var(--cGoldD);background:linear-gradient(180deg,var(--cGoldL),var(--cGold) 55%,#f5a00f)}
+#quick svg path{stroke:var(--cGreenD)}
+#create svg g{fill:#fff;stroke:var(--cBlueD)}
+#practice svg circle:last-child{fill:var(--cGoldD)}
+.big .chev::before,.big .chev::after{box-shadow:2px -2px 0 rgba(0,0,0,.15)}
+.big:hover .chev{animation:candyNudge .6s ease-in-out infinite}
+@keyframes candyNudge{0%,100%{transform:none}50%{transform:translateX(5px)}}
+/* the rounder lettering is a bit wider: titles shrink with the screen so CREATE ROOM always fits its button */
+#menu .big b{font-size:clamp(22px,calc(5vw - 43px),34px)}
+#menu .big small{font-size:clamp(13px,calc(2.4vw - 16px),17px)}
+@media (max-width:1300px){#menu .big b{font-size:clamp(15px,calc(5vw - 31px),25px)}#menu .big small{font-size:clamp(11px,calc(2vw - 12px),14px)}}
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){#menu .big b{font-size:24px}#menu .big small{font-size:14px}}
+
+/* room code bar */
+#joinBar{background:#fff;border:0;border-radius:18px;box-shadow:0 6px 0 var(--cEdge),0 12px 18px rgba(0,30,80,.2)}
+#joinBar>svg>rect,#joinBar>svg>path{fill:var(--cBlue)}
+#joinBar>svg>g{fill:#fff}
+#joinBar .sep{background:#d5e2f2}
+#joinBar input{color:var(--cInk);font-family:var(--candy);font-style:normal;font-weight:400;letter-spacing:.1em}
+#joinBar input::placeholder{color:#8ea3c4;font-family:var(--candy);letter-spacing:.02em}
+#joinBar button{height:36px;border-radius:12px;font:400 17px var(--candy);letter-spacing:.05em;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));
+  box-shadow:0 4px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
+#joinBar button:active{transform:translateY(2px);box-shadow:0 0 0 var(--cGreenD)}
+
+/* settings gear and the SIGN IN button in the top bar */
+#setBtn{border:0;border-radius:14px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));box-shadow:0 5px 0 var(--cBlueD),0 9px 14px rgba(0,30,80,.25);transition:transform .1s,box-shadow .1s}
+#setBtn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--cBlueD),0 12px 16px rgba(0,30,80,.25)}
+#setBtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--cBlueD)}
+#setBtn svg circle{fill:var(--cBlue)}
+#me #acctBtn:not(.in){border-radius:12px;padding:8px 13px;font:400 14px var(--candy);letter-spacing:.05em;color:#fff;background:linear-gradient(180deg,var(--cGoldL),var(--cGold));
+  box-shadow:0 4px 0 var(--cGoldD);text-shadow:0 2px 0 var(--cGoldD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
+#me #acctBtn:not(.in):active{transform:translateY(2px);box-shadow:0 0 0 var(--cGoldD)}
+
+/* candy segmented switches (settings, map window, room panel) */
+#setWin .seg,#mapWin .seg,#room .seg{border:0;border-radius:14px;padding:4px;gap:4px;background:#e8f1fb;overflow:visible}
+#room .seg{background:rgba(255,255,255,.1)}
+#setWin .seg button,#mapWin .seg button,#room .seg button{border:0;border-radius:10px;padding:9px 4px 8px;font:400 15px var(--candy);letter-spacing:.04em;color:#5b6f93;transition:background .12s,transform .08s}
+#room .seg button{color:#cfe0ff}
+#setWin .seg button:hover,#mapWin .seg button:hover{background:#d6e6f8;color:var(--cInk)}
+#room .seg button:hover{background:rgba(255,255,255,.12);color:#fff}
+#setWin .seg button.on,#mapWin .seg button.on,#room .seg button.on{color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 3px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-1px)}
+
+/* settings window + map window: white candy card with a blue title band and a round red close button */
+#setWin .win,#mapWin .win,#spinWin .win{background:#fff;border:0;border-radius:26px;color:var(--cInk);padding:0 22px 26px;gap:16px;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.35)}
+#setWin .win-head,#mapWin .win-head,#spinWin .win-head{margin:0 -22px;padding:12px 14px 14px 22px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));border-radius:26px 26px 0 0;box-shadow:inset 0 -5px 0 var(--cBlueD)}
+#setWin .win-head h2,#mapWin .win-head h2,#spinWin .win-head h2{font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD)}
+#setWin .xbtn,#mapWin .xbtn,#spinWin .xbtn{width:38px;height:38px;border:0;border-radius:50%;color:#fff;background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 4px 0 var(--cRedD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
+#setWin .xbtn:active,#mapWin .xbtn:active,#spinWin .xbtn:active{transform:translateY(2px);box-shadow:0 0 0 var(--cRedD)}
+#setWin .xbtn .ico,#mapWin .xbtn .ico,#spinWin .xbtn .ico{width:16px;height:16px;stroke-width:3.5}
+#setWin .setrow .lbl{font:400 16px var(--candy);letter-spacing:.05em;color:var(--cInk)}
+#setWin .setrow .lbl small{font:500 12px var(--font);color:var(--cMute);opacity:1}
+#setWin input[type=range]{accent-color:var(--cGreen)}
+#mapWin .wstep{font:400 15px var(--candy);letter-spacing:.06em;color:var(--cMute);margin-bottom:-8px}
+#mapWin .wstep b{font-weight:400;color:var(--cBlue)}
+#mapWin .modebox{background:#f2f7fd;border:0;border-radius:16px}
+#mapWin .modebox .mdesc{color:var(--cMute)}
+#mapWin .mapc{border:3px solid #fff;border-radius:16px;box-shadow:0 4px 0 var(--cEdge)}
+#mapWin .mapc:hover{border-color:#fff}
+#mapWin .mapc.on{border-color:var(--cGreen);box-shadow:0 4px 0 var(--cGreenD)}
+#mapWin .mapc .nm{font:400 15px var(--candy);letter-spacing:.05em}
+#mapWin .mapc.on .nm{color:#fff}
+
+/* candy buttons: window footers and the room panel */
+#setWin .win-foot .btn,#mapWin .win-foot .btn,#room .btn,#room .mini{clip-path:none;border-radius:16px;font-family:var(--candy);font-weight:400;font-style:normal;letter-spacing:.05em;
+  transform:translateY(-2px);transition:transform .08s,box-shadow .08s,filter .15s}
+#setWin .win-foot .btn::after,#mapWin .win-foot .btn::after,#room .btn::after{display:none}
+#setWin .win-foot .btn,#mapWin .win-foot .btn{font-size:19px;padding:12px 28px}
+#setWin .win-foot .btn,#mapWin .win-foot .btn:not(.primary){color:var(--cInk);background:#eef3fa;box-shadow:0 5px 0 #c3d3e8}
+#setWin .win-foot .btn.primary,#mapWin .win-foot .btn.primary,#room .btn.primary{color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 5px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD)}
+#room .btn.red{color:#fff;background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 5px 0 var(--cRedD);text-shadow:0 2px 0 var(--cRedD)}
+#room .btn.hero{font:400 24px var(--candy);letter-spacing:.05em}
+#room .btn{font-size:18px;justify-content:center}
+#room .mini{border:0;padding:8px 14px;font-size:14px;color:#fff;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));box-shadow:0 4px 0 var(--cBlueD);text-shadow:0 2px 0 var(--cBlueD)}
+#setWin .win-foot .btn:hover,#mapWin .win-foot .btn:hover,#room .btn:hover,#room .mini:hover{filter:brightness(1.06)}
+#setWin .win-foot .btn:active,#mapWin .win-foot .btn:active,#room .btn:active,#room .mini:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
+#room .btn:disabled,#mapWin .win-foot .btn:disabled{transform:none;filter:grayscale(.5) brightness(.9)}
+
+/* Free Spin window (built by js/spin.js, whose own styles load later, hence the extra-specific selectors) */
+#spinWin .win .win-head{width:auto;align-self:stretch}
+#spinWin .wheel svg>circle:first-of-type{fill:var(--cGold)}
+#spinWin .wheel svg>path[stroke]{stroke:#fff;stroke-width:2}
+#spinWin .wheel text{font-family:var(--candy);font-weight:400}
+#spinWin .wheel-wrap{filter:drop-shadow(0 7px 0 var(--cGoldD))}
+#spinWin .wheel-pin path:first-child{stroke:var(--cInk)}
+#spinWin .wheel-pin path:last-child{fill:var(--cRed)}
+#spinWin .wheel-wrap .wheel-hub{background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));border:4px solid #fff;box-shadow:0 4px 0 var(--cBlueD)}
+#spinWin .win .spin-go{color:#fff;border-radius:18px;clip-path:none;font:400 24px var(--candy);letter-spacing:.05em;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));
+  box-shadow:0 6px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s,filter .15s}
+#spinWin .win .spin-go::after{display:none}
+#spinWin .win .spin-go:active{transform:translateY(4px);box-shadow:0 0 0 var(--cGreenD)}
+#spinWin .win .spin-go:disabled{opacity:1;transform:none;color:#7d8fb0;text-shadow:none;background:#e8eef7;box-shadow:0 5px 0 #c3d3e8;filter:none}
+#spinWin .win .spin-note{color:var(--cMute)}
+#spinWin .win .prize{background:#f2f7fd;border:3px solid var(--cGold);border-radius:18px;box-shadow:0 4px 0 var(--cEdge)}
+#spinWin .win .prize.legendary{border-color:#ff7a1f}#spinWin .win .prize.epic{border-color:#a35cff}#spinWin .win .prize.rare{border-color:var(--cBlue)}
+#spinWin .win .prize .pic{border-radius:12px}
+#spinWin .win .prize .k{font:400 13px var(--candy);letter-spacing:.08em;color:var(--cMute)}
+#spinWin .win .prize b{font:400 24px var(--candy);letter-spacing:.04em;color:var(--cInk)}
+#spinWin .win .prize p{color:#4a5b7c}
+#spinWin .win .prize p em{color:var(--cGoldD)}
+
+/* Inventory screen (built by js/inventory.js): white candy card, blue title band, candy tabs and item cards */
+#inv .inv-panel{--pad:18px;background:#fff;color:var(--cInk);border:0;border-radius:26px;overflow:hidden;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.3)}
+#inv .inv-head{margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;padding:12px var(--pad) 14px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));box-shadow:inset 0 -5px 0 var(--cBlueD)}
+#inv .inv-head h2{font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD)}
+#inv .inv-back{border:0;border-radius:12px;padding:8px 14px;font:400 15px var(--candy);letter-spacing:.05em;color:#fff;background:linear-gradient(180deg,var(--cGoldL),var(--cGold));
+  box-shadow:0 4px 0 var(--cGoldD);text-shadow:0 2px 0 var(--cGoldD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
+#inv .inv-back:hover{color:#fff;filter:brightness(1.05)}
+#inv .inv-back:active{transform:translateY(2px);box-shadow:0 0 0 var(--cGoldD)}
+#inv .inv-tabs{border:0;border-radius:14px;padding:4px;gap:4px;background:#e8f1fb}
+#inv .inv-tab{border:0;margin:0;border-radius:10px;padding:9px 2px 8px;font:400 15px var(--candy);letter-spacing:.04em;color:#5b6f93;transition:background .12s}
+#inv .inv-tab:hover{background:#d6e6f8;color:var(--cInk)}
+#inv .inv-tab.on{color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 3px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-1px)}
+#inv .inv-grid{gap:12px;padding:3px 3px 8px}
+#inv .pick{background:#fff;border:3px solid #e3ecf7;border-radius:16px;color:var(--cInk);font:400 13px var(--candy);letter-spacing:.04em;box-shadow:0 4px 0 #c9d8ec;transition:transform .12s,border-color .15s}
+#inv .pick:hover{background:#fff;border-color:#c9dcf3;transform:translateY(-2px)}
+#inv .pick.on{border-color:var(--cGreen);background:#f1fbf3;box-shadow:0 4px 0 var(--cGreenD)}
+#inv .pick img,#inv .pick .swatch{border-radius:11px}
+#inv .pick .none{border:2px dashed #c9d8ec;border-radius:11px;color:var(--cMute);font:400 13px var(--candy)}
+#inv .pick .lock{top:7px;right:7px;border-radius:7px;padding:3px 6px;font:400 10px var(--candy);letter-spacing:.06em;background:var(--cRed);box-shadow:0 2px 0 var(--cRedD)}
+#inv .pick .rar{border-radius:7px;padding:3px 6px;font:400 10px var(--candy);letter-spacing:.06em}
+#inv .inv-info{border:0;border-radius:16px;background:#f2f7fd}
+#inv .inv-info b{font:400 20px var(--candy);letter-spacing:.04em;color:var(--cInk)}
+#inv .inv-info span{color:var(--cMute)}
+#inv .inv-label{background:#fff;border:0;border-radius:18px;box-shadow:0 6px 0 var(--cEdge),0 12px 18px rgba(0,30,80,.2)}
+#inv .inv-line{font:400 17px var(--candy);letter-spacing:.04em;color:var(--cInk)}
+#inv .inv-label .hint{color:var(--cMute)}
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){#inv .inv-panel{--pad:12px}}
+
+/* Sign-in and choose-a-username windows (built by js/account.js, whose styles load later: "body" adds weight) */
+body #acct .box,body #uname .box{background:#fff;color:var(--cInk);border:0;border-radius:26px;padding:0 22px 20px;overflow:hidden;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.35)}
+body #acct h2,body #uname h2{margin:0 -22px 12px;padding:14px 62px 15px 22px;font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD);
+  background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));box-shadow:inset 0 -5px 0 var(--cBlueD)}
+body #acct .x,body #uname .x{top:11px;right:12px;width:38px;height:38px;padding:0;display:grid;place-items:center;opacity:1;border-radius:50%;color:#fff;z-index:1;
+  background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 4px 0 var(--cRedD);transition:transform .08s,box-shadow .08s}
+body #acct .x svg,body #uname .x svg{width:16px;height:16px;stroke-width:3.5}
+body #acct .x:active,body #uname .x:active{transform:translateY(4px);box-shadow:0 0 0 var(--cRedD)}
+body #acct .sub,body #uname .sub{opacity:1;color:var(--cMute)}
+body #acct .or{opacity:1;color:var(--cMute)}
+body #acct .or:before,body #acct .or:after{background:#dbe6f3}
+body #acct .tabs{gap:4px;padding:4px;border-radius:14px;background:#e8f1fb}
+body #acct .tabs button{border-radius:10px;padding:9px 6px 8px;font:400 15px var(--candy);letter-spacing:.04em;color:#5b6f93;background:none}
+body #acct .tabs button.on{color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 3px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD)}
+body #acct input,body #uname input{border:2px solid #dbe6f3;border-radius:12px;background:#f2f7fd;color:var(--cInk)}
+body #acct input::placeholder,body #uname input::placeholder{color:#8ea3c4}
+body #acct input:focus,body #uname input:focus{border-color:var(--cBlue);background:#fff}
+body #acct .go,body #uname .go{border-radius:16px;margin-top:8px;font:400 20px var(--candy);letter-spacing:.05em;color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));
+  box-shadow:0 5px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transition:transform .08s,box-shadow .08s}
+body #acct .go:active,body #uname .go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--cGreenD)}
+body #acct .err,body #uname .err{color:#d63b41}
+body #acct .note,body #uname .note{opacity:1;color:var(--cMute)}
 </style>
 </head>
 <body>

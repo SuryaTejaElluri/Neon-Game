@@ -9,6 +9,9 @@
 <link rel="apple-touch-icon" href="assets/logo/icon-512.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Loading…</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#8cc4f5;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -41,22 +44,32 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 .btn.alt{background:linear-gradient(#5b6b88,#3f4b63);box-shadow:0 5px 0 #2a3246,0 10px 20px rgba(0,0,0,.25)}
 #count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:170px;font-weight:900;text-shadow:0 6px 0 #1b4fa0,0 10px 30px rgba(0,0,0,.35);pointer-events:none}
 #fps{position:fixed;right:70px;top:20px;padding:6px 12px;font:600 13px "Segoe UI",sans-serif}
-#gear{position:fixed;right:16px;top:14px;width:44px;height:44px;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;z-index:5}
-#gear svg{width:24px;height:24px}#gear:hover{background:rgba(40,60,100,.85)}
+/* candy cartoon look (same as the lobby): chunky buttons with a thick bottom edge that squash when pressed */
+:root{--candy:"Lilita One","Segoe UI",system-ui,sans-serif;--cInk:#2a3a5c;--cMute:#6b7fa3;--cEdge:#a9c4e4;
+  --cGreen:#3bc95d;--cGreenL:#62dd7e;--cGreenD:#23913d;--cBlue:#2f8cff;--cBlueL:#5aa8ff;--cBlueD:#1b5fc0;--cRed:#ff5a5f;--cRedL:#ff7f83;--cRedD:#c9343a}
+.btn{font-family:var(--candy);font-weight:400;letter-spacing:.05em;border-radius:16px;text-shadow:0 2px 0 rgba(0,0,0,.22);transition:transform .08s,box-shadow .08s,filter .15s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+#gear{position:fixed;right:16px;top:14px;width:44px;height:44px;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;z-index:5;
+  border-radius:13px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));box-shadow:0 5px 0 var(--cBlueD),0 8px 14px rgba(0,30,80,.25);backdrop-filter:none;transition:transform .1s,box-shadow .1s}
+#gear svg{width:24px;height:24px}#gear svg circle{fill:var(--cBlue)}
+#gear:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--cBlueD),0 11px 16px rgba(0,30,80,.25)}
+#gear:active{transform:translateY(4px);box-shadow:0 1px 0 var(--cBlueD)}
 #help{transition:opacity .6s}#help.fade{opacity:0}
 #rush{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
 #setWin{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.45);z-index:20}
-#setWin .win{width:min(420px,calc(100% - 24px));padding:18px 20px 20px}
-#setWin h3{font-size:22px;font-weight:900;letter-spacing:.08em;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
-#setWin .x{background:none;border:0;color:#fff;font-size:26px;cursor:pointer;line-height:1;padding:0 4px}
-#setWin .lbl{font-size:12px;font-weight:800;letter-spacing:.12em;opacity:.85;margin:14px 0 6px}
-#setWin .lbl small{font-weight:600;letter-spacing:0;opacity:.75;margin-left:6px;text-transform:none}
-#setWin .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.08);margin-bottom:6px}
-#setWin .seg button{border:0;background:none;color:#cfe0ff;padding:10px 4px;font:800 13px inherit;font-family:inherit;letter-spacing:.06em;cursor:pointer}
-#setWin .seg button:hover{background:rgba(255,255,255,.08)}
-#setWin .seg button.on{background:#3aa0ff;color:#fff}
-#setWin input[type=range]{width:100%;margin-top:6px}
-#setWin .done{margin-top:16px;width:100%;min-width:0;font-size:17px;padding:11px}
+#setWin .win{width:min(420px,calc(100% - 24px));padding:0 20px 24px;background:#fff;color:var(--cInk);border-radius:26px;backdrop-filter:none;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.35)}
+#setWin h3{margin:0 -20px 4px;padding:12px 14px 14px 20px;font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD);display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));border-radius:26px 26px 0 0;box-shadow:inset 0 -5px 0 var(--cBlueD)}
+#setWin .x{width:38px;height:38px;border:0;border-radius:50%;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0 0 3px;background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 4px 0 var(--cRedD);text-shadow:none;transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
+#setWin .x:active{transform:translateY(2px);box-shadow:0 0 0 var(--cRedD)}
+#setWin .lbl{font:400 16px var(--candy);letter-spacing:.05em;color:var(--cInk);margin:14px 0 6px}
+#setWin .lbl small{font:500 12px "Segoe UI",system-ui,sans-serif;color:var(--cMute);margin-left:6px;text-transform:none}
+#setWin .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:#e8f1fb;margin-bottom:8px}
+#setWin .seg button{border:0;border-radius:10px;background:none;color:#5b6f93;padding:9px 4px 8px;font:400 15px var(--candy);letter-spacing:.04em;cursor:pointer;transition:background .12s}
+#setWin .seg button:hover{background:#d6e6f8;color:var(--cInk)}
+#setWin .seg button.on{color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 3px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-1px)}
+#setWin input[type=range]{width:100%;margin-top:6px;accent-color:var(--cGreen)}
+#setWin .done{margin-top:16px;width:100%;min-width:0;font-size:19px;padding:11px;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 5px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD)}
 .hidden{display:none!important}
 /* team matches */
 #board .team{display:flex;justify-content:space-between;padding:5px 14px;margin:2px 0;font-weight:900;letter-spacing:.08em;font-size:13px}
