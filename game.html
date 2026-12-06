@@ -805,7 +805,7 @@ function tickOnline() {
   if (MODE === 'timer' && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
   if (me.alive && serverPlaying && ++stTick % 2 === 0) {          // 30 updates per second
     const from = Math.max(1, lastSent - 2);                         // small overlap; the server ignores repeats
-    send({ t: 'st', r: round, c: Math.round(tickMs * 10) / 10, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
+    send({ t: 'st', r: round, c: Math.round(tickMs * 10) / 10, pg: pingMs, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
     lastSent = me.n;
   }
   roundTime += TICK;

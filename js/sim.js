@@ -218,7 +218,9 @@
     return o;
   }
   // First trail hit along p->q (t in 0..1) or -1. w.hitBy = id of the bike whose trail was hit.
-  function sweep(w, self, px, pz, qx, qz) {
+  // ok(o, g, t) (optional): return false to ignore that crossing (the server uses it to skip trail
+  // pieces that were laid only after the rider had already passed that spot).
+  function sweep(w, self, px, pz, qx, qz, ok) {
     w.stamp++;
     let best = 2; w.hitBy = -1;
     for (let cx = cl(w, Math.min(px, qx)); cx <= cl(w, Math.max(px, qx)); cx++)
@@ -228,7 +230,7 @@
           const o = segOwner(w, self, ref); if (!o) continue;
           const g = ref % 1e7;
           const t = segT(px, pz, qx, qz, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]);
-          if (t >= 0 && t < best) { best = t; w.hitBy = o.id; }
+          if (t >= 0 && t < best && (!ok || ok(o, g, t))) { best = t; w.hitBy = o.id; }
         }
       }
     return best <= 1 ? best : -1;
@@ -503,5 +505,5 @@
     return out;
   }
 
-  return { C, PW, RAMP, BRIDGE, inBridge, inBridgeSolid, unstick, deckY, bikeDeckY, rampY, groundY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, RAMP, BRIDGE, inBridge, inBridgeSolid, unstick, deckY, bikeDeckY, rampY, groundY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

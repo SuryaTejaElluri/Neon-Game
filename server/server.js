@@ -327,11 +327,16 @@ function handle(client, msg) {
       const w = race.world, i = client.raceIdx;
       const x = num(msg.x), z = num(msg.z), h = num(msg.h);
       const nx = x + Math.cos(h) * Sim.C.NOSE, nz = z - Math.sin(h) * Sim.C.NOSE;
+      const T = eventTime(client, num(msg.c), num(msg.pg));           // when this really happened (server ms)
+      if (b.fx.jump <= 0 && Sim.onRampUp(w, x, z, h)) Sim.launch(b);   // their ramp jump: trails can't stop it
+      const pass = Sim.passing(b) || Date.now() <= (b.passUntil || 0);
       // Referee check: each PC only sees other riders' trails ~0.1-0.25 s late, so two fast riders can cut
-      // through each other's newest trail and both PCs miss it. The server gets everyone's moves in real
-      // order, so it sweeps this rider's path against every trail it has (unless jumping / invincible).
-      if (b.snx !== undefined && !Sim.passing(b) && Date.now() > (b.passUntil || 0)) {
-        const t = Sim.sweep(w, b, b.snx, b.snz, nx, nz);
+      // through each other's newest trail and both PCs miss it. The server sweeps this rider's path against
+      // every trail it has, judged by the moment things happened rather than the order messages arrived:
+      // a trail piece laid only after this rider had already crossed that spot doesn't count.
+      if (b.snx !== undefined && !pass) {
+        const t0 = b.sT;
+        const t = Sim.sweep(w, b, b.snx, b.snz, nx, nz, (o, g, f) => !(o.lt && o.lt[g] > t0 + (T - t0) * f));
         if (t >= 0) {
           markDead(room, i, b.snx + (nx - b.snx) * t, b.snz + (nz - b.snz) * t, w.hitBy);
           checkRoundEnd(room);
@@ -339,16 +344,25 @@ function handle(client, msg) {
         }
       }
       const px = b.x, pz = b.z, first = b.snx === undefined;
-      b.snx = nx; b.snz = nz;
+      b.snx = nx; b.snz = nz; b.sT = T;
       b.x = x; b.z = z; b.h = h; b.speed = num(msg.s); b.steer = num(msg.st); b.boosting = !!msg.bo;
+      remember(race, i, T, nx, nz, pass);
       if (!first) pickupPowers(room, i, px, pz, x, z);
       const pts = Array.isArray(msg.p) && msg.p.length <= 400 ? msg.p.map(num) : [];
+      const n0 = b.n;
       if (pts.length) Sim.addPoints(w, b, msg.f | 0, pts);
+      if (b.n > n0) {
+        // when each new trail piece appeared: the newest one was laid a bike-tail behind where the bike is now
+        const tx = x - Math.cos(h) * Sim.C.TAIL, tz = z + Math.sin(h) * Sim.C.TAIL, v = Math.max(5, b.speed) / 1000;
+        const lead = Math.hypot(tx - b.px[b.n - 1], tz - b.pz[b.n - 1]);
+        for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = T - (b.pd[b.n - 1] - b.pd[g] + lead) / v;
+      }
       // pass it on to the other riders right away, stamped with the sender's own clock (msg.c), so their
       // PCs can place every position at the exact moment it happened (no waiting for the next snapshot)
       const r3 = v => Math.round(v * 1000) / 1000;
       const relay = { t: 'p', r: race.round, i, c: num(msg.c), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, f: msg.f | 0, p: pts };
       for (const c of raceSockets(room)) if (c !== client) wsSend(c.socket, relay);
+      if (b.n > n0 && lateTrailCheck(room, i, n0)) checkRoundEnd(room);
       break;
     }
     case 'ping': {                                   // round-trip check for the in-game PING display
@@ -469,6 +483,7 @@ function beginRound(room) {
   race.respawnAt = race.roster.map(() => 0);
   race.spots = Sim.createPowers(race.world.HALF);
   race.world.bikes.forEach(b => { b.passUntil = 0; });
+  race.hist = race.roster.map(() => []);
   race.phase = 'countdown'; race.phaseEnd = Date.now() + 3000;
   raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores, teamScores: race.teamScores, kills: race.kills, dur: race.duration, spots: spotView(race) });
 }
@@ -477,6 +492,7 @@ function markDead(room, i, x, z, by = -1) {
   const race = room.race, b = race.world.bikes[i];
   b.alive = false;
   b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.passUntil = 0;      // powers are lost when you crash
+  if (race.hist) race.hist[i] = [];
   const r = race.roster;
   const kill = by >= 0 && by !== i && (!race.teams || r[by].team !== r[i].team);
   if (kill) {
@@ -486,6 +502,51 @@ function markDead(room, i, x, z, by = -1) {
   if (race.mode === 'timer') race.respawnAt[i] = Date.now() + RESPAWN_MS;
   raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
                    by: kill ? by : -1, kills: race.kills, teamScores: race.teamScores, respawn: race.mode === 'timer' ? RESPAWN_MS : 0 });
+}
+// ---------------- judging trail hits by WHEN things happened (not by when the messages arrived)
+// msg.c is the sender's own game clock (ms). The smallest (arrival - c) seen lately is the clock gap plus
+// the quickest trip here; taking off half the (lowest) ping leaves the moment the move really happened.
+function eventTime(client, c, pg) {
+  const now = Date.now();
+  if (!(c > 0)) return now;                                      // an old page without a clock: arrival time
+  const k = client.clk || (client.clk = { offs: [], pg: 0, last: 0 });
+  k.offs.push(now - c); if (k.offs.length > 90) k.offs.shift();
+  if (pg > 0) k.pg = k.pg ? Math.min(pg, k.pg + 0.05) : pg;      // lowest recent ping (creeps back up slowly)
+  const t = Math.max(k.last, Math.min(now, c + Math.min(...k.offs) - Math.min(400, k.pg / 2)));
+  k.last = t;
+  return t;
+}
+// The last ~1.5 s of each rider's path (nose positions + times), for the late-trail check below.
+function remember(race, i, t, x, z, pass) {
+  const hs = race.hist && race.hist[i]; if (!hs) return;
+  hs.push({ t, x, z, pass });
+  while (hs.length > 2 && hs[0].t < t - 1500) hs.shift();
+}
+// Rider oi's trail pieces from index g0 just reached the server. Messages from different players arrive
+// in a slightly different order than things happened, so someone may already have been let through the
+// spot where this new piece lies. If anyone crossed it AFTER it was laid, they hit it.
+function lateTrailCheck(room, oi, g0) {
+  const race = room.race, w = race.world, o = w.bikes[oi];
+  let hit = false;
+  for (let g = Math.max(1, g0, o.tail + 1); g < o.n; g++) {
+    const laid = o.lt && o.lt[g]; if (laid === undefined) continue;
+    const ax = o.px[g - 1], az = o.pz[g - 1], bx = o.px[g], bz = o.pz[g];
+    if (Sim.inBridge(ax, az, 0.5) || Sim.inBridge(bx, bz, 0.5)) continue;   // on / under the bridge: not a wall
+    w.bikes.forEach((b, i) => {
+      if (i === oi || !b.alive || (b.team && b.team === o.team)) return;
+      const hs = race.hist[i];
+      for (let k = 1; k < hs.length; k++) {
+        const p = hs[k - 1], q = hs[k];
+        if (q.t <= laid || p.pass || q.pass) continue;
+        const f = Sim.segT(p.x, p.z, q.x, q.z, ax, az, bx, bz);
+        if (f < 0 || p.t + (q.t - p.t) * f <= laid) continue;
+        markDead(room, i, p.x + (q.x - p.x) * f, p.z + (q.z - p.z) * f, oi);
+        hit = true;
+        return;
+      }
+    });
+  }
+  return hit;
 }
 function riderOnline(room, i) {
   const r = room.race.roster[i];
@@ -597,6 +658,7 @@ function raceTick(room) {
   }
   while (race.acc >= T && race.phase === 'play') {
     race.acc -= T;
+    const tickT = now - race.acc * 1000;                           // the moment this tick stands for (ms)
     // rounds mode: once every human is out, let the AIs finish the round 3x faster
     const humanAlive = race.mode === 'timer' || w.bikes.some((b, i) => b.alive && race.roster[i].kind === 'human');
     for (let k = 0; k < (humanAlive ? 1 : 3) && race.phase === 'play'; k++) {
@@ -606,9 +668,12 @@ function raceTick(room) {
         if (race.roster[i].kind !== 'ai') { if (b.alive) Sim.fxTick(b, T); return; }   // people: just run their power timers
         if (!b.alive) return;
         const target = humans.length ? humans[i % humans.length] : null;
+        const n0 = b.n;
         const hit = Sim.step(w, b, Sim.aiInput(w, b, target));
         if (hit) markDead(room, i, hit.x, hit.z, hit.by);
         else {
+          for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = tickT;
+          remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b));
           pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
           if (b.pw && !(b.safe > 0)) usePower(room, i);             // an AI holding a power (picked up during its spawn shield)
         }
