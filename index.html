@@ -8,7 +8,16 @@
 <link rel="icon" type="image/png" href="assets/logo/icon-512.png">
 <link rel="apple-touch-icon" href="assets/logo/icon-512.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lobby</title>
+<title>Turbo Trails – Free 3D Light Bike Racing Game</title>
+<meta name="description" content="Turbo Trails is a free 3D multiplayer light-bike arena game you play in your browser. Leave a glowing trail, jump the ramps and outlast your friends. No download needed.">
+<link rel="canonical" href="https://turbotrails.online/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Turbo Trails">
+<meta property="og:url" content="https://turbotrails.online/">
+<meta property="og:title" content="Turbo Trails – Free 3D Light Bike Racing Game">
+<meta property="og:description" content="Free 3D multiplayer light-bike arena game in your browser. Leave a glowing trail, jump the ramps and outlast your friends.">
+<meta property="og:image" content="https://turbotrails.online/assets/logo/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
@@ -672,7 +681,7 @@ body #acct .note,body #uname .note{opacity:1;color:var(--cMute)}
 const THREE = window.THREE, NR = window.NR;
 const CFG = window.GAME_CONFIG || {};
 const GAME_NAME = CFG.name || 'Untitled';
-document.title = GAME_NAME + ' – Lobby';
+document.title = GAME_NAME + ' – Free 3D Light Bike Racing Game';
 const $ = id => document.getElementById(id);
 $('logo').alt = GAME_NAME;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
