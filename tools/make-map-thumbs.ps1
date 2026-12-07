@@ -8,7 +8,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $edge) { throw 'Microsoft Edge not found' }
 $profileDir = Join-Path $env:TEMP 'nr-thumb-profile'
-foreach ($id in 'stadium', 'canyon', 'harbor') {
+foreach ($id in 'harbor') {
   $file = Join-Path $out "$id.png"
   & $edge --headless=new --disable-gpu-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader --hide-scrollbars `
     --user-data-dir="$profileDir" --window-size=640,360 --force-device-scale-factor=1 --virtual-time-budget=6000 `

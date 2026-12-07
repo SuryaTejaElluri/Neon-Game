@@ -71,9 +71,6 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #setWin input[type=range]{width:100%;margin-top:6px;accent-color:var(--cGreen)}
 #setWin .done{margin-top:16px;width:100%;min-width:0;font-size:19px;padding:11px;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 5px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD)}
 .hidden{display:none!important}
-/* team matches */
-#board .team{display:flex;justify-content:space-between;padding:5px 14px;margin:2px 0;font-weight:900;letter-spacing:.08em;font-size:13px}
-#board .team.A{background:rgba(30,140,255,.4)}#board .team.B{background:rgba(255,59,92,.4)}
 #board .k{font-size:12px;opacity:.8;margin-left:2px}
 #feed{position:fixed;right:16px;top:58px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}
 #feed div{padding:5px 12px;font-size:13px;font-weight:700;border-radius:8px;background:rgba(20,32,58,.72);animation:feedIn .2s ease-out}
@@ -145,10 +142,12 @@ const TICK = Sim.C.TICK;             // fixed simulation step
 const CRUISE = Sim.C.CRUISE, MAXS = Sim.C.MAXS;
 const TRAIL_H = 1.35, CAP = 2200;
 let WIN = 5;
-// Online match type (sent by the server). Practice is always free-for-all rounds.
-//   MODE 'rounds': last rider/team standing wins the round, first to WIN rounds.
-//   MODE 'timer' : respawn after crashing; most team kills when the clock hits 0 wins.
-let MODE = 'rounds', TEAMS = false, teamScores = { A: 0, B: 0 }, matchEnd = 0, respawnAt = 0;
+// Online match type (sent by the server). Practice and Quick Play are free-for-all rounds. No teams: everyone is an enemy.
+//   MODE 'rounds': last rider standing wins the round, first to WIN rounds.
+//   MODE 'score' : respawn after crashing; first to WIN kills wins the match.
+//   MODE 'timer' : respawn after crashing; most kills when the clock hits 0 wins.
+let MODE = 'rounds', matchEnd = 0, respawnAt = 0;
+const respawnMode = () => MODE !== 'rounds';
 // ---------------- Who is riding
 // Online: arrived from the lobby with ?room=CODE  -> the server sends the roster.
 // Practice: no room -> you + local AI riders.
@@ -161,8 +160,8 @@ if (!ROOM || !MATCH || MATCH.room !== ROOM) MATCH = null;
 const ONLINE = !!ROOM;
 // arena half-size (metres): bigger for more riders (AI included). Practice and Quick Play are always 6.
 // arena half-size: online = by rider count (the server uses the same rule); practice = an extra-big arena
-const PRACTICE_HALF = 200;
-const HALF = ONLINE ? Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : 6) : PRACTICE_HALF;
+const PRACTICE_HALF = 340;
+const HALF = ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : 6) : PRACTICE_HALF;
 // Remote riders are drawn a little in the past so their motion is smooth. Snapshots carry the server's
 // clock, so a packet that arrives late or in a bunch still lands at the right moment on the timeline.
 // The delay grows with the connection's jitter (bumpy wifi / mobile data) and shrinks when it is steady.
@@ -306,12 +305,12 @@ class Ribbon {
     this.reset();
   }
   reset() { this.base = 0; this.written = 0; this.geo.setDrawRange(0, 0); }
-  // y: what the bike rolled on (ground / ramp / bridge deck), j: jump height above it.
-  // The wall stands on y and reaches up to the bike, so in a jump it rises with you like a fin.
+  // y: what the bike rolled on (ground / ramp), j: its jump height there. The wall follows the bike up
+  // ramps and through the air, but is always the same height (TRAIL_H): it never stretches down to the ground.
   write(r, x, z, d, y = 0, j = 0) {
-    const o = r * 6;
+    const o = r * 6; y += j;
     this.pos[o] = x; this.pos[o + 1] = y + 0.03; this.pos[o + 2] = z;
-    this.pos[o + 3] = x; this.pos[o + 4] = y + j + TRAIL_H; this.pos[o + 5] = z;
+    this.pos[o + 3] = x; this.pos[o + 4] = y + TRAIL_H; this.pos[o + 5] = z;
     this.dist[r * 2] = d; this.dist[r * 2 + 1] = d;
   }
   // b: bike with trail arrays; (lx, lz, ld): live point at the bike's tail
@@ -552,37 +551,6 @@ const world = Sim.createWorld(HALF);
 const bikes = world.bikes;            // sim bikes + render fields (model, ribbon, score…)
 buildCourse(world.layout);
 
-// ---------------- The arch bridge in the middle: ride over it east-west, or through the half-circle tunnel north-south.
-function buildBridge(B) {
-  const ramp = new Uint8Array([80, 160, 255]), grad = new THREE.DataTexture(ramp, 3, 1, THREE.RedFormat);
-  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-  // side profile (x along the bridge, y up): deck curve on top, half-circle tunnel cut out of the bottom
-  const shape = new THREE.Shape(), N = 48;
-  shape.moveTo(-B.L, 0);
-  for (let k = 0; k <= N; k++) { const x = -B.L + (2 * B.L) * k / N; shape.lineTo(x, Math.max(0.02, Sim.deckY(x))); }
-  shape.lineTo(B.L, 0); shape.lineTo(B.HOLE, 0);
-  for (let k = 1; k < 32; k++) { const a = Math.PI * k / 32; shape.lineTo(Math.cos(a) * B.HOLE, Math.sin(a) * B.HOLE); }
-  shape.lineTo(-B.HOLE, 0); shape.lineTo(-B.L, 0);
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: B.W, bevelEnabled: false, curveSegments: 1 });
-  geo.translate(0, 0, -B.W / 2);
-  // deck texture: dark road with a yellow centre line and chevrons pointing up from each end
-  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d');
-  g.fillStyle = '#20243f'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#ffcf33';
-  for (let x = 8; x < 512; x += 40) g.fillRect(x, 29, 22, 6);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 4;
-  const uv = geo.attributes.uv, pos = geo.attributes.position;
-  for (let k = 0; k < uv.count; k++) uv.setXY(k, (pos.getX(k) + B.L) / 24, (pos.getZ(k) + B.W / 2) / B.W);
-  const side = new THREE.MeshToonMaterial({ color: 0xf4f1ff, gradientMap: grad });   // white arch faces
-  const deck = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, map: tex });
-  const mesh = new THREE.Mesh(geo, [side, deck]); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: 0x0b0d1a })));
-  // a glowing ring around the tunnel mouth on each face (no edge rails: the bridge's edges are harmless)
-  const ring = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3bd4).multiplyScalar(1.4), toneMapped: false });
-  for (const z of [-B.W / 2 - 0.05, B.W / 2 + 0.05]) {
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(B.HOLE + 0.25, 0.22, 6, 48, Math.PI), ring); arc.position.z = z; scene.add(arc);
-  }
-}
-
 // ---------------- Course: solid blocks (crash like the wall) and jump ramps, same layout everywhere (js/sim.js)
 // Anime look: flat cel shading, black ink outlines, neon trims.
 function buildCourse(L) {
@@ -612,30 +580,135 @@ function buildCourse(L) {
     foot.position.y = -o.h / 2 + .25; m.add(foot);
     scene.add(m);
   });
-  buildBridge(Sim.BRIDGE);
-  // ramps: two yellow wedges with black chevrons pointing up the slope, glowing lip at the top
-  const R = Sim.RAMP;
-  const slopeTex = tex(256, 256, (g, w, h) => {      // chevrons pointing up the slope (+u)
-    g.fillStyle = '#ffcf33'; g.fillRect(0, 0, w, h); g.fillStyle = '#16182c';
-    for (let x = -40; x < w; x += 86) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 34, 0); g.lineTo(x + 74, h / 2); g.lineTo(x + 34, h); g.lineTo(x, h); g.lineTo(x + 40, h / 2); g.fill(); }
+  // ramps: a huge pair in the middle and a small pair in each corner, lips facing each other.
+  // Each is a dark asphalt deck on legs: glowing blue chevrons up the slope, side rails with blue light
+  // strips, a hazard-striped lip face with a glowing yellow edge, open truss sides and lit feet.
+  // Each size is built once, merged into one mesh per material and instanced at every spot, so all the
+  // ramps together cost ~14 draw calls (fine on low graphics).
+  function drawChev(g, w, h, col) {
+    g.fillStyle = col;
+    for (let x = 40; x < w - 60; x += 150) {
+      g.beginPath(); g.moveTo(x, 34); g.lineTo(x + 46, 34); g.lineTo(x + 110, h / 2); g.lineTo(x + 46, h - 34);
+      g.lineTo(x, h - 34); g.lineTo(x + 64, h / 2); g.closePath(); g.fill();
+    }
+  }
+  const deckTex0 = tex(512, 256, (g, w, h) => {          // asphalt, edge lines, chevrons pointing up the slope (+u)
+    g.fillStyle = '#1c1f26'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const v = 24 + Math.random() * 26 | 0; g.fillStyle = `rgb(${v},${v + 2},${v + 6})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.fillStyle = '#e8edf5'; g.fillRect(0, 10, w, 5); g.fillRect(0, h - 15, w, 5);
+    drawChev(g, w, h, '#4cc4ff');
   });
-  const slopeMat = toon(0xffffff, slopeTex), sideMat = toon(0x232845), lip = neon(0xfff27a);
-  // wedge along +X: low end at x=-LEN/2, high end (height H) at x=+LEN/2, width WID along Z
-  const a = R.LEN / 2, b = R.WID / 2, hgt = R.H;
-  const shape = new THREE.Shape([new THREE.Vector2(-a, 0), new THREE.Vector2(a, 0), new THREE.Vector2(a, hgt)]);
-  const wedgeGeo = new THREE.ExtrudeGeometry(shape, { depth: R.WID, bevelEnabled: false });   // groups: 0 = side caps, 1 = slope/back/bottom
-  wedgeGeo.translate(0, 0, -b);
-  const uvs = wedgeGeo.attributes.uv;                       // slope texture: one chevron strip across the width
-  const wp = wedgeGeo.attributes.position;                  // top-down projection: u up the slope, v across
-  for (let k = 0; k < uvs.count; k++) uvs.setXY(k, (wp.getX(k) + a) / R.LEN, (wp.getZ(k) + b) / R.WID);
-  const wedgeEdges = new THREE.EdgesGeometry(wedgeGeo), inkLine = new THREE.LineBasicMaterial({ color: 0x0b0d1a });
-  for (const r of L.ramps) for (const e of Sim.wedges(r)) {
-    const m = new THREE.Mesh(wedgeGeo, [sideMat, slopeMat]);
-    m.position.set(e.x, 0.01, e.z); m.rotation.y = -Math.atan2(e.uz, e.ux);
-    m.castShadow = m.receiveShadow = true;
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(.25, .22, R.WID + .1), lip); edge.position.set(a, hgt + .05, 0); m.add(edge);
-    m.add(new THREE.LineSegments(wedgeEdges, inkLine));
-    scene.add(m);
+  const glowTex0 = tex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); drawChev(g, w, h, '#fff'); });
+  const hazardTex0 = tex(256, 128, (g, w, h) => {        // yellow / black diagonal stripes
+    g.fillStyle = '#ffc61a'; g.fillRect(0, 0, w, h); g.fillStyle = '#121318';
+    for (let x = -h; x < w + h; x += 48) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 24, h); g.lineTo(x + 24 + h, 0); g.lineTo(x + h, 0); g.fill(); }
+  });
+  const trussTex = tex(256, 128, (g, w, h) => {           // see-through side frame: border + diagonal struts
+    g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 12;
+    g.strokeRect(6, 6, w - 12, h - 12);
+    g.lineWidth = 9; g.beginPath();
+    for (let x = 0; x < w; x += 64) { g.moveTo(x, h - 6); g.lineTo(x + 64, 6); g.moveTo(x, 6); g.lineTo(x + 64, h - 6); }
+    g.stroke();
+  });
+  trussTex.wrapS = trussTex.wrapT = THREE.RepeatWrapping;
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2c3039, roughness: .45, metalness: .7 });
+  const trussMat = new THREE.MeshStandardMaterial({ color: 0x3a3f4b, alphaMap: trussTex, alphaTest: .5, side: THREE.DoubleSide, roughness: .5, metalness: .6 });
+  const blue = neon(0x35b6ff), yellow = neon(0xffe14d);
+  const repeatTex = (t, rx, ry = 1) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+  // one ramp of size P, built along +X: low end at x=-a, lip (height hgt) at x=+a, width along Z
+  function buildRamp(P) {
+    const a = P.LEN / 2, b = P.WID / 2, hgt = P.H, k = Math.max(1, P.H / 3);   // k: detail scale (rails, legs) for the big one
+    const th = Math.atan2(hgt, P.LEN), S = Math.hypot(P.LEN, hgt), nX = -Math.sin(th), nY = Math.cos(th);
+    const sets = Math.max(1, Math.round(S / 12));          // chevron sets along the deck
+    const deckMat = new THREE.MeshStandardMaterial({ map: repeatTex(deckTex0, sets), emissiveMap: repeatTex(glowTex0, sets), emissive: 0x1f8fff, emissiveIntensity: 1.1, roughness: .82, metalness: .1 });
+    const hazardMat = new THREE.MeshStandardMaterial({ map: repeatTex(hazardTex0, Math.max(2, Math.round(P.WID / (3 + k))), Math.max(1, Math.round(hgt / 4))), roughness: .55, metalness: .2 });
+    const g = new THREE.Group();
+    const T = 0.32 * k;                                     // deck thickness
+    const along = (len, ht, dep, up, z, mat) => {           // a box lying on the slope, 'up' metres above the deck surface
+      const m = new THREE.Mesh(new THREE.BoxGeometry(len, ht, dep), mat);
+      m.position.set(nX * up, hgt / 2 + nY * up, z); m.rotation.z = th; g.add(m); return m;
+    };
+    along(S, T, P.WID, -T / 2, 0, [metal, metal, deckMat, metal, metal, metal]);
+    const rh = 0.35 + 0.15 * k, rw = 0.3 + 0.08 * k;       // side rails with a blue light strip on the inside and outside
+    for (const sz of [-1, 1]) {
+      const z = sz * (b - rw / 2 - 0.05);
+      along(S, rh, rw, rh / 2, z, metal);
+      along(S * 0.97, 0.1 * k, 0.05, rh * 0.6, z - sz * (rw / 2 + 0.03), blue);
+      along(S * 0.97, 0.08 * k, 0.05, -T * 0.4, sz * (b + 0.03), blue);
+    }
+    // lip face (the solid front): hazard stripes, glowing yellow edge on top
+    const face = new THREE.Mesh(new THREE.BoxGeometry(0.3 * k, hgt, P.WID), [hazardMat, metal, metal, metal, metal, metal]);
+    face.position.set(a - 0.15 * k, hgt / 2, 0); g.add(face);
+    const lipBar = new THREE.Mesh(new THREE.BoxGeometry(0.4 * k, 0.22 * k, P.WID + 0.2), yellow); lipBar.position.set(a - 0.1 * k, hgt + 0.06, 0); g.add(lipBar);
+    // open truss sides (triangles under the deck)
+    const tri = new THREE.Shape([new THREE.Vector2(-a, 0), new THREE.Vector2(a - 0.3, 0), new THREE.Vector2(a - 0.3, hgt * (P.LEN - 0.3) / P.LEN)]);
+    const triGeo = new THREE.ShapeGeometry(tri), tp = triGeo.attributes.position, tu = triGeo.attributes.uv;
+    for (let q = 0; q < tu.count; q++) tu.setXY(q, (tp.getX(q) + a) / (4 * k), tp.getY(q) / (2 * k));
+    for (const sz of [-1, 1]) { const m = new THREE.Mesh(triGeo, trussMat); m.position.z = sz * (b - 0.05); g.add(m); }
+    // angled legs under the deck, glowing blue feet (skipped on low graphics)
+    if (!LOW) {
+      const legGeo = new THREE.CylinderGeometry(0.14 * k, 0.18 * k, 1, 8), footGeo = new THREE.CylinderGeometry(0.42 * k, 0.5 * k, 0.16 * k, 14), ringGeo = new THREE.TorusGeometry(0.46 * k, 0.05 * k, 6, 20);
+      const xs = k > 1.5 ? [a - 1.5, a * 0.55, a * 0.1, -a * 0.35] : [a - 1.2, a * 0.3, -a * 0.35];
+      for (const lx of xs) for (const sz of [-1, 1]) {
+        const topY = hgt * (lx + a) / P.LEN - T, fx = lx - 0.9 * k, fz = sz * (b - 1.3 * k), tz = sz * (b - 0.8 * k);
+        if (topY < 0.6) continue;
+        const leg = new THREE.Mesh(legGeo, metal), dx = lx - fx, dz = tz - fz, L = Math.hypot(dx, topY, dz);
+        leg.scale.y = L; leg.position.set((lx + fx) / 2, topY / 2, (tz + fz) / 2);
+        leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, topY, dz).normalize()); g.add(leg);
+        const foot = new THREE.Mesh(footGeo, metal); foot.position.set(fx, 0.08 * k, fz); g.add(foot);
+        const ring = new THREE.Mesh(ringGeo, blue); ring.rotation.x = Math.PI / 2; ring.position.set(fx, 0.1 * k, fz); g.add(ring);
+      }
+    }
+    return g;
+  }
+  // merge a group's meshes into one geometry per material (world transforms baked in)
+  function mergeByMaterial(group) {
+    group.updateMatrixWorld(true);
+    const buckets = new Map();
+    group.traverse(o => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      const groups = Array.isArray(o.material) && geo.groups.length ? geo.groups : [{ start: 0, count: geo.attributes.position.count, materialIndex: 0 }];
+      for (const gr of groups) {
+        const m = mats[gr.materialIndex]; if (!m) continue;
+        if (!buckets.has(m)) buckets.set(m, []);
+        buckets.get(m).push({ geo, start: gr.start, count: Math.min(gr.count, geo.attributes.position.count - gr.start) });
+      }
+    });
+    const out = [];
+    for (const [mat, list] of buckets) {
+      let n = 0; for (const it of list) n += it.count;
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+      let v = 0;
+      for (const it of list) {
+        const P = it.geo.attributes.position, N = it.geo.attributes.normal, U = it.geo.attributes.uv;
+        for (let i = it.start; i < it.start + it.count; i++, v++) {
+          pos[v * 3] = P.getX(i); pos[v * 3 + 1] = P.getY(i); pos[v * 3 + 2] = P.getZ(i);
+          if (N) { nor[v * 3] = N.getX(i); nor[v * 3 + 1] = N.getY(i); nor[v * 3 + 2] = N.getZ(i); }
+          if (U) { uv[v * 2] = U.getX(i); uv[v * 2 + 1] = U.getY(i); }
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.computeBoundingSphere();
+      out.push({ geo, mat });
+    }
+    return out;
+  }
+  const bySize = new Map();                                  // ramp size -> its wedges
+  for (const r of L.ramps) for (const e of Sim.wedges(r)) { if (!bySize.has(e.p)) bySize.set(e.p, []); bySize.get(e.p).push(e); }
+  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up4 = new THREE.Vector3(0, 1, 0);
+  for (const [P, list] of bySize) {
+    for (const { geo, mat } of mergeByMaterial(buildRamp(P))) {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((e, i) => { q4.setFromAxisAngle(up4, -Math.atan2(e.uz, e.ux)); m4.compose(p4.set(e.x, 0.01, e.z), q4, one); im.setMatrixAt(i, m4); });
+      im.castShadow = !LOW && P.H > 5; im.receiveShadow = true;
+      im.computeBoundingSphere();
+      scene.add(im);
+    }
   }
 }
 let player = null, camTarget = null;
@@ -645,15 +718,60 @@ async function buildBikes(roster, youIdx) {
   overlay('<h2>LOADING BIKES…</h2>');
   const pairs = await Promise.all(roster.map(r => NR.loadGear(THREE, r)));
   roster.forEach((r, i) => {
-    const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id, team: r.team });
+    const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
+    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
     bikes.push(b);
   });
   player = bikes[youIdx];
-  bikes.forEach(b => { b.local = !ONLINE || b === player; });     // bikes simulated here know if they're on the bridge
   camTarget = player;
+}
+// A rider dropped into a running match (custom rooms). Their bike is built at once with a stand-in model
+// (so no message about them is missed), then swapped for their own bike / rider when that has loaded.
+function addLateBike(i, r) {
+  if (bikes.length !== i) return;                  // sim bike ids are their index: must line up with the server
+  const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
+  b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0; b.alive = false;
+  b.gear = player.gear; b.model = makeBikeModel(player.gear, r.color); b.model.root.visible = false;
+  b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
+  b.net = []; b.netPts = [];
+  bikes.push(b);
+  NR.loadGear(THREE, r).then(pair => {
+    const vis = b.model.root.visible; scene.remove(b.model.root);
+    b.gear = pair; b.model = makeBikeModel(pair, r.color); b.model.root.visible = vis;
+  }).catch(() => {});
+}
+// We joined a match that is already running: put every rider where they are, with their live trail.
+// Our own bike comes in with the server's respawn a moment later.
+function joinRunning(info) {
+  Sim.clearGrid(world);
+  const now = performance.now();
+  info.forEach((s, i) => {
+    const b = bikes[i]; if (!b) return;
+    b.ribbon.reset(); b.net.length = 0; b.netPts.length = 0;
+    if (s.a && b !== player) {
+      Sim.respawn(world, b, s.x, s.z, s.h, s.g); b.safe = 0;
+      Sim.addPoints(world, b, s.g, s.p);
+      b.x = s.x; b.z = s.z; b.h = s.h; b.rx = s.x; b.rz = s.z; b.rh = s.h;
+      b.model.root.visible = true;
+      b.net.push({ t: now - interpDelay, x: s.x, z: s.z, h: s.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
+    } else { b.alive = false; b.model.root.visible = false; }
+  });
+  hideOverlay(); menuOpen = false; countEl.classList.add('hidden');
+  state = 'play'; serverPlaying = true; lastSent = 1;
+  camTarget = bikes.find(b => b.alive) || player;
+  respawnAt = now + 1200;                           // "RESPAWN IN 1": the server brings us in
+  renderBoard(true);
+}
+// "<name> joined" in the kill feed
+function joinNote(b) {
+  if (!b) return;
+  const el = document.createElement('div');
+  el.innerHTML = `<span style="color:${b.color}">${esc(b.name)}</span> joined`;
+  const feed = $('feed'); feed.prepend(el);
+  while (feed.children.length > 5) feed.lastChild.remove();
+  setTimeout(() => el.remove(), 5000);
 }
 function resetVisualsForRound() {
   for (const b of bikes) {
@@ -708,7 +826,7 @@ function showResult(w, over) {
     state = 'matchover';
     releaseMouse();
     if (!ONLINE) savePractice(w === player);
-    overlay(`<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` + (ONLINE
+    overlay((w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + (ONLINE
       ? `<div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`
       : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
   } else {
@@ -780,7 +898,7 @@ function tickPractice() {
     const bump0 = b.bumped || 0;
     const hit = Sim.step(world, b, input);
     if (hit) { crash(b, hit.x, hit.z); if (!demo) practiceKill(b, hit.by); continue; }
-    if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the bridge
+    if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the barrier / a ramp lip
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) gotPower(b, k);
     if (b.pw && (b !== player || demo)) Sim.usePower(b);                 // (not during a spawn shield: then it fires once that ends)
@@ -789,7 +907,6 @@ function tickPractice() {
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
-    if (Sim.inBridge(a.x, a.z) || Sim.inBridge(c.x, c.z)) continue;   // one may be riding over the other
     if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
       crash(a, a.x, a.z); crash(c, c.x, c.z);
       if (!demo) { practiceKill(a, -1); practiceKill(c, -1); }
@@ -808,14 +925,14 @@ function tickOnline() {
   Sim.advance(world, TICK);
   const bump0 = me.bumped || 0;
   const hit = Sim.step(world, me, keyInput());
-  if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the bridge
+  if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the barrier / a ramp lip
   if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
-    for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && !Sim.inBridge(me.x, me.z) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+    for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
       crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
-  if (MODE === 'timer' && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
+  if (respawnMode() && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
   if (me.alive && serverPlaying && ++stTick % 2 === 0) {          // 30 updates per second
     const from = Math.max(1, lastSent - 2);                         // small overlap; the server ignores repeats
     send({ t: 'st', r: round, c: Math.round(tickMs * 10) / 10, pg: pingMs, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
@@ -869,13 +986,12 @@ function netFail(msg) {
   overlay(`<h2>DISCONNECTED</h2><div class="sub">${esc(msg)}</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
 }
 function setScores(scores) { if (scores) bikes.forEach((b, i) => { b.score = scores[i] || 0; }); }
-function setTeamData(m) {
-  if (m.teamScores) teamScores = { A: m.teamScores.A || 0, B: m.teamScores.B || 0 };
+function setKills(m) {
   if (m.kills) bikes.forEach((b, i) => { b.kills = m.kills[i] || 0; });
 }
 // "Blaze ✕ Nova" in the top-right corner (killer's name in their colour)
 function killFeed(victim, killer, always) {
-  if (!killer && !always && !TEAMS && MODE !== 'timer') return;
+  if (!killer && !always && !respawnMode()) return;
   const el = document.createElement('div');
   el.innerHTML = killer
     ? `<span style="color:${killer.color}">${esc(killer.name)}</span> ✕ <span style="color:${victim.color}">${esc(victim.name)}</span>`
@@ -883,21 +999,6 @@ function killFeed(victim, killer, always) {
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
   setTimeout(() => el.remove(), 5000);
-}
-const TEAM_HEX = { A: '#3aa0ff', B: '#ff4d6d' };
-function showTeamResult(t, over) {
-  renderBoard(true); setEngine(0, false); menuOpen = false;
-  const mine = player && player.team === t;
-  const head = t ? `TEAM ${t} WINS` : 'DRAW';
-  const score = `<div class="sub">TEAM A ${teamScores.A} : ${teamScores.B} TEAM B${MODE === 'timer' ? ' (kills)' : ''}</div>`;
-  if (over) {
-    state = 'matchover'; releaseMouse();
-    overlay(`<h2 style="color:${t ? TEAM_HEX[t] : '#fff'}">${t ? head + ' THE MATCH' + (mine ? '!' : '') : "IT'S A DRAW"}</h2>${score}`
-      + `<div class="sub">${t ? (mine ? 'Your team wins!' : 'Your team lost this one.') : ''} Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
-  } else {
-    state = 'roundover';
-    overlay(`<h2 style="color:${t ? TEAM_HEX[t] : '#fff'}">${t ? head + ' THE ROUND' : 'DRAW'}</h2>${score}`, true);
-  }
 }
 let netReady = false, netQueue = null, IS_HOST = false;   // the room host can end the race for everyone
 function onNet(m) {
@@ -915,11 +1016,14 @@ function onNet(m) {
         return;
       }
       WIN = m.win || WIN; round = m.round; setScores(m.scores); IS_HOST = !!m.host;
-      MODE = m.mode || 'rounds'; TEAMS = !!m.teams; setTeamData(m);
+      MODE = m.mode || 'rounds'; setKills(m);
       if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
       setSpots(m.spots);
       setHud(true);
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); }
+      else if (respawnMode() && m.bikes) {       // joined a running match: see everyone where they are, ride in after a moment
+        joinRunning(m.bikes);
+      }
       else {                                    // joined in the middle of a round: ride from the next one
         state = 'spectate';
         for (const b of bikes) { b.alive = false; b.model.root.visible = false; }
@@ -928,7 +1032,7 @@ function onNet(m) {
       break;
     }
     case 'round': {
-      round = m.round; setScores(m.scores); setTeamData(m);
+      round = m.round; setScores(m.scores); setKills(m);
       if (MODE === 'timer') matchEnd = performance.now() + m.in + (m.dur || 0);
       respawnAt = 0; $('respawn').classList.add('hidden');
       Sim.startRound(world);
@@ -974,7 +1078,7 @@ function onNet(m) {
       const b = bikes[m.i];
       if (!b) break;
       // scores, kill feed and your respawn countdown (your own crash was already shown the moment it happened)
-      setTeamData(m);
+      setKills(m);
       killFeed(b, m.by >= 0 ? bikes[m.by] : null);
       if (b === player && m.respawn) respawnAt = performance.now() + m.respawn;
       if (!b.alive) break;
@@ -1019,10 +1123,16 @@ function onNet(m) {
     }
     case 'roundover':
     case 'matchover': {
-      setScores(m.scores); setTeamData(m);
+      setScores(m.scores); setKills(m);
       respawnAt = 0; $('respawn').classList.add('hidden');
-      if (TEAMS) showTeamResult(m.winnerTeam, m.t === 'matchover');
-      else showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
+      showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
+      break;
+    }
+    case 'joined': {                             // a new rider dropped into the running match
+      if (bikes[m.i]) break;
+      addLateBike(m.i, m.r); setKills(m); setScores(m.scores);
+      joinNote(bikes[m.i]);
+      renderBoard(true);
       break;
     }
     case 'stopped':                             // the host ended the race: everyone goes back to the room
@@ -1057,7 +1167,8 @@ function updateVisuals(dt, alpha, time) {
     if (ONLINE && b !== player) {             // remote rider: smooth playback of network data
       if (b.alive) {
         sampleRemote(b, rt); Sim.fxTick(b, dt);
-        if (b.fx.jump <= 0 && Sim.onRampUp(world, b.x, b.z, b.h)) Sim.launch(b);   // show their ramp jumps too
+        Sim.landOnRamp(world, b, b.x, b.z);
+        if (b.fx.jump <= 0) { const rp = Sim.onRampUp(world, b.x, b.z, b.h); if (rp) Sim.launch(b, rp); }   // show their ramp jumps too
         // A sudden hop in the played-back position (late correction) is absorbed into an offset that
         // fades out over ~0.1 s, so the bike glides onto the right line instead of jumping.
         if (b.lastTx !== undefined) {
@@ -1076,9 +1187,10 @@ function updateVisuals(dt, alpha, time) {
     b.rx = x; b.rz = z; b.rh = h;
     if (b.alive) {
       const m = b.model;
-      // height: deck / ramp surface (eased, so riding onto a ramp side doesn't pop) plus any jump
+      // height: ramp surface (eased, so riding onto a ramp side doesn't pop) plus any jump
       const gy = Sim.groundY(world, b, x, z, h);
-      b.gy = b.gy === undefined || Math.abs(gy - b.gy) > 6 ? gy : b.gy + (gy - b.gy) * (1 - Math.exp(-dt * 22));
+      // (snap on landing: the jump height already brought the bike down onto that surface)
+      b.gy = b.gy === undefined || b.jy > 0.01 || Math.abs(gy - b.gy) > 6 ? gy : b.gy + (gy - b.gy) * (1 - Math.exp(-dt * 22));
       b.jy = Sim.jumpY(b); b.ry = b.gy + b.jy;
       m.root.position.set(x, b.ry, z);
       m.root.rotation.y = h;
@@ -1101,7 +1213,7 @@ function updateVisuals(dt, alpha, time) {
         const p = 1 - b.fx.jump / (b.jumpDur || Sim.PW.DUR.jump);
         const q = Math.min(1, Math.max(0, (p - 0.06) / 0.8));
         m.flip.rotation.z = Math.PI * 2 * q * q * (3 - 2 * q);   // nose up and over backwards
-      } else if (m.flip.rotation.z) {                        // jump cut short (landed on the bridge): finish the turn quickly
+      } else if (m.flip.rotation.z) {                        // jump cut short: finish the turn quickly
         const r = m.flip.rotation.z, tgt = r > Math.PI ? Math.PI * 2 : 0, nr = r + (tgt - r) * (1 - Math.exp(-dt * 14));
         m.flip.rotation.z = Math.abs(nr - tgt) < 0.02 ? 0 : nr;
       }
@@ -1114,6 +1226,7 @@ function updateVisuals(dt, alpha, time) {
       }
     }
     const fx = Math.cos(h), fz = -Math.sin(h);
+    if (!b.alive && b.n === 0) { b.ribbon.geo.setDrawRange(0, 0); continue; }   // not spawned yet (joined mid-match): no trail
     const lx = b.alive ? x - fx * 1.3 : b.px[b.n - 1], lz = b.alive ? z - fz * 1.3 : b.pz[b.n - 1];
     const ld = b.odo + (b.alive ? Math.hypot(lx - b.px[b.n - 1], lz - b.pz[b.n - 1]) : 0);
     const last = b.n - 1;
@@ -1211,7 +1324,7 @@ function updateCamera(dt) {
     const back = (6.4 + b.speed * 0.06) * look.zoom;
     const elev = 0.32 + look.pitch;                         // camera elevation angle
     const horiz = back * Math.cos(elev), up = 0.6 + back * Math.sin(elev);
-    const by = b.alive ? (b.gy || 0) + 0.7 * (b.jy || 0) : 0;   // follow the bike up ramps, jumps and the bridge
+    const by = b.alive ? (b.gy || 0) + 0.7 * (b.jy || 0) : 0;   // follow the bike up ramps and jumps
     tmpV.set(b.rx - fx * horiz, Math.max(0.6, up) + by, b.rz - fz * horiz);
     tmpL.set(b.rx + fx * 7, 1.1 + by, b.rz + fz * 7);
     rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55 + rush.k * 10;   // speed power: wider view
@@ -1242,20 +1355,15 @@ function setHud(on) {
 }
 let boardKey = '';
 function renderBoard(force) {
-  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join() + teamScores.A + ':' + teamScores.B;
+  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join();
   if (!force && key === boardKey) return;
   boardKey = key;
   const row = (b, val) => `<div class="row${b.alive ? '' : ' dead'}"><span class="dot" style="background:${b.color}"></span><span class="nm">${esc(b.name)}${b === player ? ' (you)' : ''}</span><span>${val}</span></div>`;
   const roomTxt = ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE';
-  if (TEAMS) {
-    // Team A / Team B with the team score (rounds won, or kills in timer mode) and each rider's kills
-    boardEl.innerHTML = ['A', 'B'].map(t => `<div class="team ${t}"><span>TEAM ${t}</span><span>${teamScores[t]}${MODE === 'timer' ? ' KILLS' : ''}</span></div>`
-      + bikes.filter(b => b.team === t).sort((a, b) => b.kills - a.kills).map(b => row(b, `${b.kills}<span class="k">K</span>`)).join('')).join('');
-    if (MODE === 'timer') aliveEl.textContent = `MOST KILLS WINS` + roomTxt;
-    else {
-      const left = t => bikes.filter(b => b.team === t && b.alive).length;
-      aliveEl.textContent = `ROUND ${round} · A ${left('A')} vs ${left('B')} B ALIVE · FIRST TO ${WIN}` + roomTxt;
-    }
+  if (respawnMode()) {
+    // custom rooms: everyone for themselves, ranked by kills
+    boardEl.innerHTML = [...bikes].sort((a, b) => b.kills - a.kills).map(b => row(b, `${b.kills}<span class="k">K</span>`)).join('');
+    aliveEl.textContent = (MODE === 'timer' ? 'MOST KILLS WINS' : `FIRST TO ${WIN} KILLS`) + roomTxt;
     return;
   }
   const sorted = [...bikes].sort((a, b) => b.score - a.score);
@@ -1309,16 +1417,17 @@ function drawMini() {
   mctx.strokeStyle = 'rgba(255,255,255,.35)'; mctx.lineWidth = 1.5;
   mctx.strokeRect(c - HALF * sc, c - HALF * sc, HALF * 2 * sc, HALF * 2 * sc);
   mctx.fillStyle = 'rgba(255,255,255,.55)';                 // blocks
-  { const B = Sim.BRIDGE;                                     // the bridge (tunnel gap in the middle)
-    mctx.fillStyle = 'rgba(255,255,255,.7)';
-    mctx.fillRect(c - B.L * sc, c - B.W / 2 * sc, (B.L - B.HOLE) * sc, B.W * sc);
-    mctx.fillRect(c + B.HOLE * sc, c - B.W / 2 * sc, (B.L - B.HOLE) * sc, B.W * sc); }
   for (const o of world.layout.blocks) {
     mctx.save(); mctx.translate(c + o.x * sc, c + o.z * sc); mctx.rotate(o.a);
     mctx.fillRect(-o.hl * sc - 1, -o.hw * sc - 1, o.hl * 2 * sc + 2, o.hw * 2 * sc + 2); mctx.restore();
   }
-  mctx.fillStyle = 'rgba(255,207,51,.8)';                    // ramps
-  for (const r of world.layout.ramps) for (const e of Sim.wedges(r)) mctx.fillRect(c + e.x * sc - 2, c + e.z * sc - 2, 4, 4);
+  for (const r of world.layout.ramps) for (const e of Sim.wedges(r)) {   // ramps (true size), lip edge in yellow
+    const P = e.p;
+    mctx.save(); mctx.translate(c + e.x * sc, c + e.z * sc); mctx.rotate(Math.atan2(e.uz, e.ux));
+    mctx.fillStyle = 'rgba(76,196,255,.85)'; mctx.fillRect(-P.LEN / 2 * sc, -P.WID / 2 * sc, Math.max(2, P.LEN * sc), Math.max(2, P.WID * sc));
+    mctx.fillStyle = 'rgba(255,225,77,.95)'; mctx.fillRect(P.LEN / 2 * sc - 1.5, -P.WID / 2 * sc, 2, Math.max(2, P.WID * sc));
+    mctx.restore();
+  }
   mctx.lineWidth = 2;
   for (const b of bikes) {
     if (b.n < 2) continue;
@@ -1531,7 +1640,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; } };
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();

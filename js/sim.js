@@ -11,7 +11,7 @@
   'use strict';
 
   const C = {
-    HALF: 125,            // arena half-size (m) for 2-3 riders; see arenaHalf() for bigger races
+    HALF: 212,            // arena half-size (m) for 2-3 riders; see arenaHalf() for bigger races
     TICK: 1 / 60,         // fixed simulation step (s)
     CRUISE: 44, MAXS: 52, BOOSTS: 52, MINS: 24,  // speeds (m/s): cruise is the old boost speed; there is no boost any more
     ACC: 16, DEC: 10,
@@ -20,6 +20,7 @@
     TRAIL_MAXPTS: 750,    // safety cap (points)
     GC: 8,                // collision grid cell (m)
     SELF_SKIP: 5,         // ignore own newest trail segments
+    AIR_CLEAR: 2.2,       // a trail piece laid this high in a jump (bottom edge, m) floats over bikes: it can't hit anyone
     NOSE: 1.25, TAIL: 1.3, // bike front / ribbon start offsets (m)
     CONTACT: 1.8,         // bike-to-bike crash distance (m)
   };
@@ -36,96 +37,104 @@
     SUPER: 64, JUMP_H: 4.2,
     SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
   };
-  // Ramps: a pair of wedges facing each other across a gap. Riding UP a wedge launches the bike
-  // over the gap (a jump: trails can't stop it); riding down / across one does nothing.
-  const RAMP = { OFF: 11, LEN: 7, WID: 10, H: 1.7, JUMP: 1.15, JUMP_H: 5.2 };
+  // Ramps: a pair of big wedges in the middle of the arena, their high lips facing each other across a gap.
+  // Riding UP a wedge and off its lip launches the bike over the gap and the other wedge (a jump: trails
+  // can't stop it); riding down / across one does nothing.
+  //   OFF: centre of each wedge from the middle, LEN/WID: wedge size, H: lip height, LIP: how far from the
+  //   top edge the launch happens, JUMP/JUMP_H: flight time (s) and arc height (m)
+  // Two sizes: one huge pair in the middle, a small pair in each corner. Even at the slowest speed a jump
+  // clears the gap and the other ramp (big: 30 m gap, small: 10 m gap).
+  const RAMPS = {
+    big:   { OFF: 32, LEN: 34, WID: 28, H: 9, LIP: 4, JUMP: 3.0, JUMP_H: 15 },
+    small: { OFF: 11, LEN: 12, WID: 10, H: 3, LIP: 3, JUMP: 1.3, JUMP_H: 6 },
+  };
+  const RAMP = RAMPS.big;
+  const rampSize = r => RAMPS[r.k] || RAMP;
 
   // ---------------------------------------------------------------- arena size + layout
   // Bigger arena for more riders (all riders count, AI included).
-  function arenaHalf(n) { return n <= 3 ? 125 : n === 4 ? 145 : 165; }
+  function arenaHalf(n) { return n <= 3 ? 212 : n === 4 ? 246 : 280; }   // 70% bigger than the first arenas (125 / 145 / 165)
   // Fixed, mirror-symmetric layout from the arena size alone, so the server and every browser
   // build the same one without sending it. Blocks are solid (crash like the arena wall).
   //   block: { x, z, a (angle), hl (half length), hw (half width), h (height), kind }
-  //   ramp : { x, z, a (axis angle) }  -> two wedges at +-RAMP.OFF along the axis
+  //   ramp : { x, z, a (axis angle), k (size: 'big' | 'small') }  -> two wedges at +-OFF along the axis
   function layout(H) {
-    const blocks = [], ramps = [];                   // blocks: none any more (the solid code stays for later use)
-    // jump ramps far north/south (axis north-south); two more in bigger arenas
-    for (const sz of [-1, 1]) ramps.push({ x: 0, z: sz * H * 0.74, a: Math.PI / 2 });
-    if (H >= 145) for (const sx of [-1, 1]) ramps.push({ x: sx * H * 0.84, z: sx * H * 0.36, a: Math.PI / 2 });
-    return { blocks, ramps, bridge: BRIDGE };
+    const blocks = [];                               // blocks: none any more (the solid code stays for later use)
+    const ramps = [{ x: 0, z: 0, a: Math.PI / 2, k: 'big' }];   // the huge pair in the middle (axis north-south)
+    const d = Math.round(H * 0.7);                   // a small pair in each corner, facing along the diagonal
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) ramps.push({ x: sx * d, z: sz * d, a: Math.atan2(sz, sx), k: 'small' });
+    return { blocks, ramps };
   }
-  // ---------------------------------------------------------------- the arch bridge in the middle
-  // Runs east-west across the centre. Ride up either end (heading towards the middle) and over the top,
-  // or ride north-south straight through the half-circle tunnel underneath. Nothing on it is deadly:
-  // its solid sides push you along them, the deck edges keep you on the deck, and the low ends can be
-  // ridden onto from any side.
-  //   L: half length, W: deck width, HOLE: tunnel radius, TOP: deck height over the tunnel
-  const BRIDGE = { L: 50, W: 16, HOLE: 10.5, TOP: 13, FLAT: 14 };
-  const inBridge = (x, z, m = 0) => Math.abs(x) < BRIDGE.L + m && Math.abs(z) < BRIDGE.W / 2 + m;
-  // deck height at x (smooth climb from each end, flat-ish crown over the tunnel)
-  function deckY(x) {
-    const ax = Math.abs(x), B = BRIDGE;
-    if (ax >= B.L) return 0;
-    if (ax <= B.FLAT) return B.TOP + 0.6 * (1 - (ax / B.FLAT) ** 2);
-    const t = (B.L - ax) / (B.L - B.FLAT);
-    return B.TOP * t * t * (3 - 2 * t);
+  // near any ramp (grown by m metres)? (spawns keep clear of them)
+  function nearRamp(w, x, z, m) {
+    for (const r of w.layout.ramps) { const P = rampSize(r); if (Math.hypot(x - r.x, z - r.z) < P.OFF + P.LEN / 2 + m) return true; }
+    return false;
   }
-  // height a bike is drawn at: its own deck state if known, else a guess from where it is and where it points
-  function bikeDeckY(b, x, z, h) {
-    if (b.onBridge !== undefined && b.local) return b.onBridge ? deckY(x) : 0;
-    if (!inBridge(x, z)) return 0;
-    return Math.abs(x) >= BRIDGE.HOLE || Math.abs(Math.cos(h)) > 0.6 ? deckY(x) : 0;
-  }
-  // ground bike nose at (x,z) heading h: 'mount' (rides up an end, or onto a low end from any side),
-  // 'wall' (hits a tall side / tunnel wall: the bike slides along it) or null
-  // The low ends can be ridden onto from any side; everywhere else the side is a wall. (Riding up an end
-  // always starts on the low part, so nothing else needs to mount: cutting diagonally into a tall side
-  // used to pop the bike up onto the deck.)
-  function bridgeContact(x, z) {
-    if (!inBridge(x, z) || Math.abs(x) < BRIDGE.HOLE) return null;
-    return deckY(x) < 2 ? 'mount' : 'wall';
-  }
-  // turn a bike to run along the x axis ('x') or the z axis ('z'), keeping its forward sense
-  function alignAlong(b, axis) {
-    if (axis === 'x') b.h = Math.cos(b.h) >= 0 ? 0 : Math.PI;
-    else b.h = -Math.sin(b.h) >= 0 ? -Math.PI / 2 : Math.PI / 2;
-  }
-  // inside the bridge's solid part (beside the tunnel, too high to ride onto)?
-  function inBridgeSolid(x, z) { return inBridge(x, z) && Math.abs(x) >= BRIDGE.HOLE && deckY(x) >= 2; }
-  // Bumped a solid side of the bridge. (ox,oz) = the nose before the move, (nx,nz) = the nose that went in.
-  // Glancing hits slide along the face; harder hits bounce off it like a ball off a wall.
-  function bridgeBounce(b, ox, oz, nx, nz) {
-    const B = BRIDGE;
-    let n;                                                      // unit normal of the face, pointing out of the solid
-    if (Math.abs(oz) >= B.W / 2) n = [0, Math.sign(oz) || 1];         // a long side
-    else if (Math.abs(ox) < B.HOLE) n = [-Math.sign(nx) || 1, 0];     // a tunnel wall (seen from inside the tunnel)
-    else n = Math.abs(Math.abs(oz) - B.W / 2) < Math.abs(Math.abs(ox) - B.HOLE) ? [0, Math.sign(oz) || 1] : [-Math.sign(ox) || 1, 0];
+  // ---------------------------------------------------------------- arena edge: a barrier you bounce off
+  const WALL_GAP = 0.45;                                        // never let the nose sit right on a wall
+  const BOUNCE_GRACE = 0.8;                                     // seconds your own trail is harmless after a hard bounce
+  // Bounce b off a flat face with unit normal n (pointing back into the arena). Glancing hits slide along
+  // the face and keep going; harder hits bounce off it like a ball, losing speed.
+  function bounce(b, n) {
     const fx = Math.cos(b.h), fz = -Math.sin(b.h), d = fx * n[0] + fz * n[1];   // d < 0: heading into the face
-    b.x = b.px0; b.z = b.pz0;                                   // back to where we were (outside the solid)
-    if (d > -0.55) {                                            // glancing (< ~33 degrees): slide along, keep moving
+    if (d >= 0) return;
+    if (d > -0.55) {                                            // glancing (< ~33 degrees): slide along
       const tx = fx - d * n[0], tz = fz - d * n[1], l = Math.hypot(tx, tz) || 1;
       b.h = Math.atan2(-tz / l, tx / l);
       b.speed *= 0.97;
-      b.x += tx / l * b.speed * C.TICK; b.z += tz / l * b.speed * C.TICK;
     } else {                                                    // head-on: bounce off
       const rx = fx - 2 * d * n[0], rz = fz - 2 * d * n[1];
       b.h = Math.atan2(-rz, rx);
       b.speed = Math.max(C.MINS, b.speed * 0.65);
       b.bumped = (b.bumped || 0) + 1;                           // for the game: sound / camera kick
+      b.bounceT = BOUNCE_GRACE;                                 // you come back along your own trail: it can't hit you for a moment
     }
-    // keep a little gap from the face, so the nose can't sit right on the edge (and pop onto the deck)
-    const GAP = 0.45;
-    if (n[1]) b.z = n[1] * Math.max(Math.abs(b.z), B.W / 2 + GAP);
-    else b.x = -n[0] * Math.min(Math.abs(b.x), B.HOLE - GAP);
     b.steer = 0;                                                // let go of the turn so you don't steer straight back in
-    unstick(b);
   }
-  // never leave a bike inside the solid part: push it out through the nearest face
-  function unstick(b) {
-    if (b.onBridge || !inBridgeSolid(b.x, b.z)) return;
-    const B = BRIDGE, side = B.W / 2 - Math.abs(b.z), tunnel = Math.abs(b.x) - B.HOLE;
-    if (side <= tunnel) b.z = Math.sign(b.z || 1) * (B.W / 2 + 0.6);
-    else b.x = Math.sign(b.x || 1) * (B.HOLE - 0.6);
+  // Nose at (nx,nz) went past the arena edge: turn the bike off the wall(s) and keep it inside.
+  function wallBounce(w, b, nx, nz) {
+    const E = w.HALF - 1;
+    b.x = b.px0; b.z = b.pz0;                                   // back to where we were
+    // In a corner bounce off ONE wall only (the one the nose went deeper into); the other then just
+    // slides you along it. Bouncing off both at once would send you straight back into your own trail.
+    const px = Math.abs(nx) - E, pz = Math.abs(nz) - E;
+    if (px > 0 && (pz <= 0 || px >= pz)) bounce(b, [-Math.sign(nx), 0]);
+    else bounce(b, [0, -Math.sign(nz)]);
+    const cx = Math.cos(b.h), cz = -Math.sin(b.h);                 // still heading into the other wall? slide along it
+    if (Math.abs(nx) > E && cx * Math.sign(nx) > 0) { b.h = Math.atan2(-Math.sign(cz || -nz), 0); }
+    if (Math.abs(nz) > E && cz * Math.sign(nz) > 0) { b.h = Math.atan2(0, Math.sign(cx || -nx)); }
+    const fx = Math.cos(b.h), fz = -Math.sin(b.h);
+    b.x += fx * b.speed * C.TICK * 0.5; b.z += fz * b.speed * C.TICK * 0.5;   // keep moving along / away
+    const lim = E - C.NOSE - WALL_GAP;                          // centre limit: the nose stays inside whatever the heading
+    b.x = Math.max(-lim, Math.min(lim, b.x)); b.z = Math.max(-lim, Math.min(lim, b.z));
+  }
+  // ---------------------------------------------------------------- the ramps' solid faces
+  // A ramp is a deck on legs: you get on from the low end (or the low part of a side). Its tall lip face
+  // and the tall part of its sides are solid: riding into them on the ground bounces you off (no crash).
+  const RAMP_STEP = 1.1;                                        // deck height you can still ride onto from the side
+  function wedgeLocal(e, x, z) { const dx = x - e.x, dz = z - e.z; return [dx * e.ux + dz * e.uz, -dx * e.uz + dz * e.ux]; }
+  const inWedge = (e, l, m = 0) => Math.abs(l[0]) < e.p.LEN / 2 + m && Math.abs(l[1]) < e.p.WID / 2 + m;
+  // nose moved (ax,az) -> (bx,bz): did it run into a tall face? Returns { e, n } (wedge, outward face normal) or null
+  function rampFace(w, ax, az, bx, bz) {
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {
+      const P = e.p, l1 = wedgeLocal(e, bx, bz); if (!inWedge(e, l1)) continue;
+      const l0 = wedgeLocal(e, ax, az); if (inWedge(e, l0)) continue;       // already on it: fine
+      if (l0[0] >= P.LEN / 2) return { e, n: [e.ux, e.uz] };                // the lip face (from the gap)
+      if (Math.abs(l0[1]) >= P.WID / 2) {                                   // a side: only the tall part is a wall
+        const y = P.H * (Math.min(l0[0], P.LEN / 2) + P.LEN / 2) / P.LEN;
+        if (y > RAMP_STEP) { const sg = Math.sign(l0[1]) || 1; return { e, n: [-e.uz * sg, e.ux * sg] }; }
+      }
+    }
+    return null;
+  }
+  function rampBounce(b, hit) {
+    b.x = b.px0; b.z = b.pz0;
+    bounce(b, hit.n);
+    // keep the nose a little outside the face whatever the new heading
+    const e = hit.e, fx = Math.cos(b.h), fz = -Math.sin(b.h), nx = b.x + fx * C.NOSE, nz = b.z + fz * C.NOSE;
+    const face = hit.n[0] * e.ux + hit.n[1] * e.uz > 0.5 ? e.p.LEN / 2 : e.p.WID / 2;   // lip or side
+    const dx = nx - e.x, dz = nz - e.z, out = dx * hit.n[0] + dz * hit.n[1];
+    if (out < face + WALL_GAP) { const k = face + WALL_GAP - out; b.x += hit.n[0] * k; b.z += hit.n[1] * k; }
   }
   // point (x,z) inside a block (grown by m metres)?
   function inBlock(o, x, z, m) {
@@ -134,31 +143,43 @@
   }
   function hitBlock(w, x, z, m) { for (const o of w.layout.blocks) if (inBlock(o, x, z, m)) return o; return null; }
   // the two wedges of a ramp: centre, and the unit direction pointing UP the wedge (towards the gap)
+  // (p = that ramp's size: RAMPS.big / RAMPS.small)
   function wedges(r) {
-    const c = Math.cos(r.a), s = Math.sin(r.a);
-    return [{ x: r.x - c * RAMP.OFF, z: r.z - s * RAMP.OFF, ux: c, uz: s }, { x: r.x + c * RAMP.OFF, z: r.z + s * RAMP.OFF, ux: -c, uz: -s }];
+    const c = Math.cos(r.a), s = Math.sin(r.a), p = rampSize(r);
+    return [{ x: r.x - c * p.OFF, z: r.z - s * p.OFF, ux: c, uz: s, p }, { x: r.x + c * p.OFF, z: r.z + s * p.OFF, ux: -c, uz: -s, p }];
   }
-  // a bike at (x,z) heading h: is it riding up a wedge? (used for every bike, including remote ones on screen)
+  // a bike at (x,z) heading h: is it riding up a wedge and reaching its lip? Returns that ramp's size (for
+  // launch) or null. Used for every bike, including remote ones on screen; the lip band is wide enough that
+  // a 30-per-second update can't skip it.
   function onRampUp(w, x, z, h) {
     const fx = Math.cos(h), fz = -Math.sin(h);
     for (const r of w.layout.ramps) for (const e of wedges(r)) {
-      const dx = x - e.x, dz = z - e.z;
-      if (Math.abs(dx * e.ux + dz * e.uz) < RAMP.LEN / 2 && Math.abs(-dx * e.uz + dz * e.ux) < RAMP.WID / 2 && fx * e.ux + fz * e.uz > 0.35) return true;
+      const P = e.p, dx = x - e.x, dz = z - e.z, a = dx * e.ux + dz * e.uz;
+      if (a < P.LEN / 2 && a > P.LEN / 2 - P.LIP && Math.abs(-dx * e.uz + dz * e.ux) < P.WID / 2 && fx * e.ux + fz * e.uz > 0.35) return P;
     }
-    return false;
+    return null;
   }
   // height of the ramp surface at (x,z) (0 off the ramps); the wedge rises towards its gap
   function rampY(w, x, z) {
     let y = 0;
     for (const r of w.layout.ramps) for (const e of wedges(r)) {
-      const dx = x - e.x, dz = z - e.z, a = dx * e.ux + dz * e.uz;
-      if (Math.abs(a) < RAMP.LEN / 2 && Math.abs(-dx * e.uz + dz * e.ux) < RAMP.WID / 2) y = Math.max(y, RAMP.H * (a + RAMP.LEN / 2) / RAMP.LEN);
+      const P = e.p, dx = x - e.x, dz = z - e.z, a = dx * e.ux + dz * e.uz;
+      if (Math.abs(a) < P.LEN / 2 && Math.abs(-dx * e.uz + dz * e.ux) < P.WID / 2) y = Math.max(y, P.H * (a + P.LEN / 2) / P.LEN);
     }
     return y;
   }
-  // height of whatever a bike rolls on at (x,z): bridge deck or ramp slope (jumps are added on top)
-  function groundY(w, b, x, z, h) { return Math.max(bikeDeckY(b, x, z, h), rampY(w, x, z)); }
-  function launch(b) { b.fx.jump = RAMP.JUMP; b.jumpDur = RAMP.JUMP; b.jumpH = RAMP.JUMP_H; }
+  // height of whatever a bike rolls on at (x,z): the ramp slope (0 while flying: the jump arc is the height then)
+  function groundY(w, b, x, z, h) { return b && b.fx && b.fx.jump > 0 ? 0 : rampY(w, x, z); }
+  // off a lip: fly from the lip height in an arc and land on the ground
+  function launch(b, P) { P = P && P.JUMP ? P : RAMP; b.fx.jump = P.JUMP; b.jumpDur = P.JUMP; b.jumpH = P.JUMP_H; b.jumpBase = P.H; }
+  // A flying bike that comes down onto a ramp deck (e.g. the Jump power used just before a ramp) lands on
+  // it instead of sinking into it: the jump ends there and it rides the ramp normally (and can launch off the lip).
+  function landOnRamp(w, b, x, z) {
+    if (!(b.fx.jump > 0) || b.fx.jump > (b.jumpDur || 0) - 0.1) return false;
+    const ry = rampY(w, x, z);
+    if (ry > 0 && jumpY(b) <= ry) { b.fx.jump = 0; return true; }
+    return false;
+  }
 
   // ---------------------------------------------------------------- world
   function createWorld(half) {
@@ -168,7 +189,7 @@
   function newBike(id, o) {
     o = o || {};
     return {
-      id, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null, team: o.team || null,
+      id, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null,
       x: 0, z: 0, h: 0, px0: 0, pz0: 0, h0: 0, speed: C.CRUISE, steer: 0, boost: 100, boosting: false, alive: true,
       px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0,
       aiSteer: 0, aiBoost: false, aiTimer: id, chaos: 3 + Math.random() * 6, aggro: 0.2 + Math.random() * 0.8,
@@ -181,7 +202,6 @@
 
   function addSeg(w, b, g) {         // segment from point g-1 to g
     const x1 = b.px[g - 1], z1 = b.pz[g - 1], x2 = b.px[g], z2 = b.pz[g];
-    if (inBridge(x1, z1, 0.5) || inBridge(x2, z2, 0.5)) return;   // on / under the bridge: trails don't block
     const ref = b.id * 1e7 + g;
     for (let cx = cl(w, Math.min(x1, x2)); cx <= cl(w, Math.max(x1, x2)); cx++)
       for (let cz = cl(w, Math.min(z1, z2)); cz <= cl(w, Math.max(z1, z2)); cz++) w.cells[cz * w.GN + cx].push(ref);
@@ -189,7 +209,7 @@
   function pushPoint(w, b, x, z) {
     if (b.n > 0) b.odo += Math.hypot(x - b.px[b.n - 1], z - b.pz[b.n - 1]);
     b.px.push(x); b.pz.push(z); b.pd.push(b.odo); b.pt.push(w.time); b.n++;
-    b.py.push(groundY(w, b, x, z, b.h)); b.pj.push(jumpY(b));   // drawing only: the light wall follows the bike up ramps / the bridge
+    b.py.push(groundY(w, b, x, z, b.h)); b.pj.push(jumpY(b));   // drawing only: the light wall follows the bike up ramps and jumps
     if (b.n > 1) addSeg(w, b, b.n - 1);
     if (b.n - b.tail > C.TRAIL_MAXPTS) b.tail++;
   }
@@ -214,7 +234,8 @@
     const o = w.bikes[(ref / 1e7) | 0], g = ref % 1e7;
     if (!o || g - 1 < o.tail || g >= o.n) return null;
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
-    if (self && o !== self && self.team && o.team === self.team) return null;   // team matches: ride through teammates' trails
+    if (o === self && self.bounceT > 0) return null;              // just bounced off a wall: your own trail is harmless
+    if (o.pj[g - 1] > C.AIR_CLEAR && o.pj[g] > C.AIR_CLEAR) return null;   // laid high in a jump: you ride under it
     return o;
   }
   // First trail hit along p->q (t in 0..1) or -1. w.hitBy = id of the bike whose trail was hit.
@@ -264,19 +285,18 @@
       }
       if (ok) best = Math.min(best, t0);
     }
-    {                                                 // the bridge's solid sides (the two halves beside the tunnel)
-      const B = BRIDGE, onIt = self && self.onBridge;
-      for (const sx of [-1, 1]) {
-        if (onIt || (Math.abs(dx) > 0.85 && dx * sx < 0 && Math.abs(oz) < B.W / 2 - 1)) continue;   // riding up this end: fine
-        const cx = sx * (B.L + B.HOLE) / 2, hl = (B.L - B.HOLE) / 2 + 1.2, hw = B.W / 2 + 1.2;
-        let t0 = 0, t1 = best, ok = true;
-        for (const [p, v, e] of [[ox - cx, dx, hl], [oz, dz, hw]]) {
-          if (Math.abs(v) < 1e-9) { if (Math.abs(p) > e) { ok = false; break; } continue; }
-          let a = (-e - p) / v, b2 = (e - p) / v; if (a > b2) [a, b2] = [b2, a];
-          t0 = Math.max(t0, a); t1 = Math.min(t1, b2); if (t0 > t1) { ok = false; break; }
-        }
-        if (ok) best = Math.min(best, t0);
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {   // ramps: solid unless you ride up from the low end
+      const P = e.p, px = ox - e.x, pz = oz - e.z;
+      const lx = px * e.ux + pz * e.uz, lz = -px * e.uz + pz * e.ux, vx = dx * e.ux + dz * e.uz, vz = -dx * e.uz + dz * e.ux;
+      if (Math.abs(lx) < P.LEN / 2 && Math.abs(lz) < P.WID / 2) continue;          // already on it
+      if (lx <= -P.LEN / 2 && vx > 0.5) continue;                                  // coming up the low end: that's the way on
+      let t0 = 0, t1 = best, ok = true;
+      for (const [p, v, ext] of [[lx, vx, P.LEN / 2 + 1.2], [lz, vz, P.WID / 2 + 1.2]]) {
+        if (Math.abs(v) < 1e-9) { if (Math.abs(p) > ext) { ok = false; break; } continue; }
+        let a = (-ext - p) / v, b2 = (ext - p) / v; if (a > b2) [a, b2] = [b2, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b2); if (t0 > t1) { ok = false; break; }
       }
+      if (ok) best = Math.min(best, t0);
     }
     for (const o of w.bikes) {
       if (o === self || !o.alive) continue;
@@ -295,46 +315,28 @@
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.onBridge = false;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.bounceT = 0;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
-  }
-  // Team spawn: team A on the west side facing east, team B on the east side facing west.
-  function teamSpot(w, team, k, n) {
-    const side = team === 'B' ? 1 : -1, x = side * w.HALF * 0.56;
-    const z = (k - (n - 1) / 2) * 22 + (team === 'B' ? 11 : 0);   // staggered so nobody starts head-on
-    return { x, z, h: team === 'B' ? Math.PI : 0 };
   }
   function place(w, b, x, z, h) {
     b.x = x; b.z = z; b.h = h; b.px0 = x; b.pz0 = z; b.h0 = h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.onBridge = false; b.safe = 0;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.bounceT = 0; b.safe = 0;
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
     clearGrid(w);
     w.time = 0;
-    if (w.bikes.some(b => b.team)) {                 // team match
-      const count = { A: 0, B: 0 }, seen = { A: 0, B: 0 };
-      for (const b of w.bikes) count[b.team === 'B' ? 'B' : 'A']++;
-      for (const b of w.bikes) {
-        const tm = b.team === 'B' ? 'B' : 'A', s = teamSpot(w, tm, seen[tm]++, count[tm]);
-        b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
-        place(w, b, s.x, s.z, s.h);
-      }
-      return;
-    }
     w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length));
   }
-  // Timer mode: choose a safe spot on the bike's own side (the server decides, then tells everyone).
+  // Respawn modes: choose a safe, open spot (the server decides, then tells everyone).
   function respawnSpot(w, b) {
-    const side = b.team === 'B' ? 1 : b.team === 'A' ? -1 : 0, H = w.HALF;
+    const H = w.HALF;
     let best = null, bestScore = -1e9;
-    for (let k = 0; k < 14; k++) {
-      const x = side ? side * (H * (0.35 + Math.random() * 0.4)) : (Math.random() - 0.5) * H * 1.2;
-      const z = (Math.random() - 0.5) * H * 1.3;
-      const h = side ? (side > 0 ? Math.PI : 0) + (Math.random() - 0.5) * 0.8 : Math.random() * Math.PI * 2;
-      if (hitBlock(w, x, z, 8) || inBridge(x, z, 10)) continue;   // never inside / right next to a block or the bridge
+    for (let k = 0; k < 20; k++) {
+      const x = (Math.random() - 0.5) * H * 1.3, z = (Math.random() - 0.5) * H * 1.3, h = Math.random() * Math.PI * 2;
+      if (hitBlock(w, x, z, 8) || nearRamp(w, x, z, 12)) continue;   // never inside / right next to a block or a ramp
       let near = 1e9;
       for (const o of w.bikes) if (o !== b && o.alive) near = Math.min(near, Math.hypot(o.x - x, o.z - z));
       const score = Math.min(60, ray(w, b, x, z, h, 60)) + Math.min(40, near) * 0.5;
@@ -398,7 +400,8 @@
 
   // ---------------------------------------------------------------- one physics step
   // input: { steer: -1..1 (right = +1), accel, brake, boost }
-  // Returns null, or { x, z, by } where the bike crashed (by = id of the bike whose trail it hit, -1 = arena wall).
+  // Returns null, or { x, z, by } where the bike crashed (by = id of the bike whose trail it hit, -1 = a block).
+  // The arena edge never kills: wallBounce turns the bike off it.
   function step(w, b, input) {
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     if (!b.alive) return null;
@@ -418,26 +421,11 @@
     b.x += fx * b.speed * T; b.z += fz * b.speed * T;
     const bx = b.x + fx * C.NOSE, bz = b.z + fz * C.NOSE;
 
-    if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1 || hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
-    if (b.onBridge) {
-      if (!inBridge(b.x, b.z, 0.5)) {
-        // off the deck: fine at the low ends; up high the edge keeps you on and you slide along it
-        if (Math.abs(b.x) < BRIDGE.L - 2 && deckY(b.x) > 2) { b.z = Math.sign(b.z) * BRIDGE.W / 2; alignAlong(b, 'x'); }
-        else b.onBridge = false;
-      }
-    }
-    else {
-      const c = bridgeContact(bx, bz);
-      if (c && b.fx.jump > 0) {
-        // in the air: high enough to clear the deck here -> land on it, else the side stops you like on the ground
-        if (deckY(bx) <= jumpY(b) + 0.3) { b.onBridge = true; b.fx.jump = 0; }
-        else { bridgeBounce(b, ax, az, bx, bz); return null; }
-      }
-      else if (c === 'mount') b.onBridge = true;
-      else if (c === 'wall') { bridgeBounce(b, ax, az, bx, bz); return null; }
-      unstick(b);                                       // safety net: never end a step inside the bridge
-    }
-    if (b.fx.jump <= 0 && onRampUp(w, b.x, b.z, b.h)) launch(b);
+    if (hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
+    if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1) { wallBounce(w, b, bx, bz); return null; }   // the edge barrier: bounce, never crash
+    landOnRamp(w, b, b.x, b.z);
+    if (b.fx.jump <= 0) { const f = rampFace(w, ax, az, bx, bz); if (f) { rampBounce(b, f); return null; } }   // a ramp's lip / tall side
+    if (b.fx.jump <= 0) { const rp = onRampUp(w, b.x, b.z, b.h); if (rp) launch(b, rp); }
     const t = passing(b) ? -1 : sweep(w, b, ax, az, bx, bz);     // jumping / invincible: trails can't stop you
     if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by: w.hitBy }; }
 
@@ -447,13 +435,18 @@
   }
 
   // ---------------------------------------------------------------- power-ups
-  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (b.safe > 0) b.safe -= dt; }
-  // true while a bike can't be stopped by trails or other bikes (jumping, invincible, on the bridge, spawn shield)
-  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || !!b.onBridge || b.safe > 0; }
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; }
+  // true while a bike can't be stopped by trails or other bikes (jumping, invincible, spawn shield)
+  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || b.safe > 0; }
   // height of a jumping bike (for drawing)
-  function jumpY(b) { const d = b.jumpDur || PW.DUR.jump; return b.fx.jump > 0 ? (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * Math.max(0, 1 - b.fx.jump / d)) : 0; }
+  // (a ramp jump starts at the lip height, jumpBase, and comes down to the ground)
+  function jumpY(b) {
+    if (b.fx.jump <= 0) return 0;
+    const d = b.jumpDur || PW.DUR.jump, p = Math.max(0, 1 - b.fx.jump / d);
+    return (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * p) + (b.jumpBase || 0) * (1 - p);
+  }
   // power spots down the middle, spaced with the arena size
-  function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the bridge tunnel
+  function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the gap between the ramp lips
   function createPowers(half) { return powerSpots(half).map(([x, z], k) => ({ x, z, type: PW.TYPES[k % 3], active: true, timer: 0 })); }
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
@@ -472,7 +465,6 @@
     for (let k = 0; k < spots.length; k++) {
       const s = spots[k]; if (!s.active) continue;
       const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz;
-      if (inBridge(s.x, s.z) && Math.abs(dx) > Math.abs(dz)) continue;   // spot in the tunnel: riders on the deck pass over it
       const t = L > 0 ? Math.max(0, Math.min(1, ((s.x - x0) * dx + (s.z - z0) * dz) / L)) : 0;
       if (Math.hypot(x0 + dx * t - s.x, z0 + dz * t - s.z) < PW.RADIUS) {
         s.active = false; s.timer = PW.RESPAWN; b.pw = s.type; return k;
@@ -483,8 +475,12 @@
   // Fire the held power. Returns its type or null.
   function usePower(b) {
     if (!b.alive || !b.pw || b.safe > 0) return null;     // no powers during the spawn shield
-    const t = b.pw; b.pw = null; b.fx[t] = PW.DUR[t];
-    if (t === 'jump') { b.jumpDur = PW.DUR.jump; b.jumpH = PW.JUMP_H; }
+    const t = b.pw; b.pw = null;
+    if (t === 'jump') {
+      // already in the air (a ramp jump): carry on from the current height instead of dropping down
+      const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
+      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0;
+    } else b.fx[t] = PW.DUR[t];
     return t;
   }
 
@@ -505,5 +501,5 @@
     return out;
   }
 
-  return { C, PW, RAMP, BRIDGE, inBridge, inBridgeSolid, unstick, deckY, bikeDeckY, rampY, groundY, bridgeContact, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

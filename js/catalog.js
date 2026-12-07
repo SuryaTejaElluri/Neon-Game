@@ -41,8 +41,6 @@
 
   // Map themes (built in js/maps.js). Same arena size and rules on every map: only the look changes.
   const maps = [
-    { id: 'stadium', name: 'Sunny Stadium', desc: 'Daytime stadium, green hills and a city skyline.' },
-    { id: 'canyon',  name: 'Desert Canyon', desc: 'Sunset over red mesas, cacti and balloons.' },
     { id: 'harbor',  name: 'Frozen Harbor', desc: 'Snowy night, ice floor, aurora and a lighthouse.' },
   ];
   // Caps (worn over the helmet) and jackets. 'none' = nothing. Model files: models/caps/<id>--<rider>.glb.js

@@ -225,11 +225,11 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .row input{accent-color:var(--cyan)}
 .status{font-size:13px;color:var(--mute);min-height:18px;line-height:1.4}
 
-/* team match: mode picker + Team A / Team B lists */
+/* match format picker (custom rooms) */
 .modebox{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--ink2);border:1px solid var(--line)}
 .modebox h3{font-size:11px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line2);border-radius:2px;overflow:hidden}
-.seg.opts{grid-template-columns:repeat(3,1fr)}
+.seg.opts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 .seg button{border:0;border-right:1px solid var(--line);padding:8px 4px;font:700 12px var(--font);letter-spacing:.1em;color:var(--mute);background:none;cursor:pointer;transition:background .15s,color .15s}
 .seg button:last-child{border-right:0}
 .seg button:hover{color:var(--text);background:rgba(255,255,255,.05)}
@@ -237,15 +237,6 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .seg button:disabled{cursor:default}
 .seg button:disabled:not(.on){opacity:.5}
 .modebox .mdesc{font-size:12px;color:var(--mute);line-height:1.45}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.team{display:flex;flex-direction:column;gap:4px;min-width:0}
-.team h4{font-size:12px;font-weight:700;letter-spacing:.16em;padding:6px 8px;display:flex;justify-content:space-between;background:var(--ink2)}
-.team.A h4{border-left:3px solid #2d8cff}.team.B h4{border-left:3px solid var(--red)}
-.team.A .slot{border-left-color:rgba(45,140,255,.6)}.team.B .slot{border-left-color:rgba(255,75,92,.6)}
-.team .slot{padding:6px 7px;gap:6px;font-size:13px;flex-wrap:wrap}
-.team .slot .gear{display:none}
-.team .swap{border:1px solid var(--line2);border-radius:2px;padding:2px 6px;font:700 10px var(--font);letter-spacing:.1em;color:var(--text);background:none;cursor:pointer}
-.team .swap:hover{border-color:var(--cyan);color:var(--cyan)}
 
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:11px 20px;font-weight:600;font-size:14px;letter-spacing:.02em;opacity:0;transition:opacity .25s;pointer-events:none;background:rgba(30,8,14,.94);border-left:3px solid var(--red)}
 #toast.show{opacity:1}
@@ -609,7 +600,7 @@ body #acct .note,body #uname .note{opacity:1;color:var(--cMute)}
   <div class="roommap" id="roomMap"><div class="thumb" id="roomMapImg"></div><div class="txt"><h3>MAP</h3><b id="roomMapName"></b></div><button class="mini" id="changeMap">Change</button></div>
   <div class="modebox hidden" id="modeBox">
     <h3>MATCH MODE</h3>
-    <div class="seg" id="modeSeg"><button data-mode="rounds">ROUNDS</button><button data-mode="timer">TIMER</button></div>
+    <div class="seg" id="modeSeg"><button data-mode="score">SCORE TARGET</button><button data-mode="timer">TIMER</button></div>
     <div class="seg opts" id="optSeg"></div>
     <div class="mdesc" id="modeDesc"></div>
   </div>
@@ -626,10 +617,10 @@ body #acct .note,body #uname .note{opacity:1;color:var(--cMute)}
 <div id="mapWin" class="modal hidden">
   <div class="win panel" role="dialog" aria-labelledby="mapWinTitle">
     <div class="win-head"><h2 id="mapWinTitle">CHOOSE A MAP</h2><button class="xbtn" id="mapWinX" title="Close" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <!-- match mode (Create Room / Start Race of a team room), then the map -->
+    <!-- match format (Create Room / Start Race of a custom room), then the map -->
     <div class="wstep" id="msStep1"><b>01</b>MATCH MODE</div>
     <div class="modebox" id="msMode">
-      <div class="seg" id="msModeSeg"><button data-mode="rounds">ROUNDS</button><button data-mode="timer">TIMER</button></div>
+      <div class="seg" id="msModeSeg"><button data-mode="score">SCORE TARGET</button><button data-mode="timer">TIMER</button></div>
       <div class="seg opts" id="msOptSeg"></div>
       <div class="mdesc" id="msDesc"></div>
     </div>
@@ -1060,7 +1051,7 @@ function connect() {
     if (m.t === 'room') { room = m.room; sessionStorage.setItem('nr_room', room.code); showRoom(); }
     else if (m.t === 'left') { room = null; sessionStorage.removeItem('nr_room'); showMenu(); }
     else if (m.t === 'error') toast(m.msg);
-    else if (m.t === 'start') launchRace(m.room, m.fillAI, m.map);
+    else if (m.t === 'start') launchRace(m.room, m.fillAI, m.map, m.half);
   };
   ws.onclose = () => {
     const wasOnline = online; setOnline(false);
@@ -1090,20 +1081,22 @@ function startPractice(map) {
 }
 
 // ---------------- Map window: pick a map (pictures in assets/maps/) for Create Room, Practice, or (host) the room map
-if (!profile.map) profile.map = 'stadium';
-const MAP_OPTS = () => [...CAT.maps, { id: 'random', name: 'Random', desc: 'A different map each race' }];
+profile.map = CAT.validMap(profile.map);                 // only the frozen map for now (an old saved 'stadium' or 'random' becomes it)
+const MAP_OPTS = () => [...CAT.maps];             // 'Random' comes back when there is more than one map
 const mapName = id => (id === 'random' ? 'Random' : CAT.map(id).name);
 const mapThumb = id => id === 'random' ? '<div class="thumb random"></div>'
   : `<div class="thumb"><img src="assets/maps/${CAT.validMap(id)}.jpg" alt=""></div>`;
-let mapMode = null, mapChoice = 'stadium';
-// match settings picked in the window: create = new team room, start = host starting the race
-const ms = { mode: 'rounds', rounds: 5, minutes: 5 };
+let mapMode = null, mapChoice = 'harbor';
+// match settings picked in the window: create = new room, start = host starting the race
+const TARGET_OPTS = [5, 10, 15, 20], MINUTE_OPTS = [3, 5, 10];   // kills to win / match minutes (same lists as the server)
+const ms = { mode: 'score', target: 10, minutes: 5 };
+const cleanMs = o => ({ mode: o && o.mode === 'timer' ? 'timer' : 'score', target: TARGET_OPTS.includes(o && o.target) ? o.target : 10, minutes: MINUTE_OPTS.includes(o && o.minutes) ? o.minutes : 5 });
 function openMapWin(mode) {
   mapMode = mode;
-  mapChoice = (mode === 'room' || mode === 'start') && room ? (room.map || 'stadium') : profile.map;
+  mapChoice = (mode === 'room' || mode === 'start') && room ? (room.map || 'harbor') : profile.map;
   const withMode = mode === 'create' || (mode === 'start' && room && room.custom);
-  if (mode === 'start' && room) Object.assign(ms, { mode: room.mode || 'rounds', rounds: room.rounds || 5, minutes: room.minutes || 5 });
-  else if (mode === 'create') Object.assign(ms, profile.match || {});
+  if (mode === 'start' && room) Object.assign(ms, cleanMs(room));
+  else if (mode === 'create') Object.assign(ms, cleanMs(profile.match));
   for (const id of ['msStep1', 'msMode']) $(id).classList.toggle('hidden', !withMode);
   $('msStep2').classList.toggle('hidden', !withMode);
   $('mapWinTitle').textContent = { create: 'CREATE ROOM', start: 'MATCH SETTINGS', room: 'ROOM MAP', practice: 'CHOOSE A MAP' }[mode];
@@ -1114,15 +1107,13 @@ function openMapWin(mode) {
 function renderMatchSet() {
   const timer = ms.mode === 'timer';
   $('msModeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === ms.mode));
-  $('msOptSeg').innerHTML = (timer ? MINUTE_OPTS : ROUND_OPTS).map(v => `<button class="${(timer ? ms.minutes : ms.rounds) === v ? 'on' : ''}" data-opt="${v}">${timer ? v + ' MIN' : 'FIRST TO ' + v}</button>`).join('');
-  $('msDesc').textContent = timer
-    ? `Respawn after you crash. The team with the most kills after ${ms.minutes} minutes wins.`
-    : `No respawn. A round ends when one team is wiped out. First team to win ${ms.rounds} rounds wins.`;
+  $('msOptSeg').innerHTML = (timer ? MINUTE_OPTS : TARGET_OPTS).map(v => `<button class="${(timer ? ms.minutes : ms.target) === v ? 'on' : ''}" data-opt="${v}">${timer ? v + ' MIN' : v + ' KILLS'}</button>`).join('');
+  $('msDesc').textContent = modeText(ms);
 }
 $('msModeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) { ms.mode = b.dataset.mode; renderMatchSet(); } });
 $('msOptSeg').addEventListener('click', e => {
   const b = e.target.closest('button[data-opt]'); if (!b) return;
-  ms[ms.mode === 'timer' ? 'minutes' : 'rounds'] = +b.dataset.opt; renderMatchSet();
+  ms[ms.mode === 'timer' ? 'minutes' : 'target'] = +b.dataset.opt; renderMatchSet();
 });
 function closeMapWin() { $('mapWin').classList.add('hidden'); mapMode = null; }
 function renderMapWin() {
@@ -1139,10 +1130,10 @@ $('mapOk').onclick = () => {
   if (mode === 'create' || mode === 'practice') { profile.map = map; NR.saveProfile(profile); }   // remembered for next time (and Quick Play)
   if (mode === 'create') { profile.match = { ...ms }; NR.saveProfile(profile); }
   closeMapWin();
-  if (mode === 'create') send({ t: 'create', isPublic: false, map, mode: ms.mode, rounds: ms.rounds, minutes: ms.minutes });
+  if (mode === 'create') send({ t: 'create', isPublic: false, map, mode: ms.mode, target: ms.target, minutes: ms.minutes });
   else if (mode === 'start' && room && room.hostId === profile.uid) {
     // the server handles these in order: settings, map, then start
-    if (room.custom) send({ t: 'settings', mode: ms.mode, rounds: ms.rounds, minutes: ms.minutes });
+    if (room.custom) send({ t: 'settings', mode: ms.mode, target: ms.target, minutes: ms.minutes });
     send({ t: 'map', map }); send({ t: 'start' });
   }
   else if (mode === 'practice') startPractice(map);
@@ -1151,7 +1142,7 @@ $('mapOk').onclick = () => {
 $('changeMap').onclick = () => openMapWin('room');
 function renderRoomMap() {
   if (!room) return;
-  const id = room.map || 'stadium', host = room.hostId === profile.uid;
+  const id = room.map || 'harbor', host = room.hostId === profile.uid;
   $('roomMapImg').outerHTML = mapThumb(id).replace('class="thumb', 'id="roomMapImg" class="thumb');
   $('roomMapName').textContent = mapName(id).toUpperCase();
   $('changeMap').classList.toggle('hidden', !host);
@@ -1164,19 +1155,21 @@ $('copy').onclick = () => {
   navigator.clipboard?.writeText(room.code).then(() => toast('Room code copied: ' + room.code, true), () => toast('Code: ' + room.code, true));
 };
 
-// ---------------- Team match settings (custom rooms; only the host can change them)
-const ROUND_OPTS = [3, 5, 7], MINUTE_OPTS = [3, 5, 10];
+// ---------------- Match format (custom rooms; only the host can change it). No teams: everyone is an enemy.
+function modeText(o) {
+  return o.mode === 'timer'
+    ? `Everyone for themselves. Respawn after you crash. Most kills after ${o.minutes} minutes wins. Friends can join with the code mid-match.`
+    : `Everyone for themselves. Respawn after you crash. First to ${o.target} kills wins. Friends can join with the code mid-match.`;
+}
 function renderModeBox(host) {
   $('modeBox').classList.remove('hidden');
-  const timer = room.mode === 'timer';
-  $('modeSeg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.mode === room.mode); b.disabled = !host; });
-  $('optSeg').innerHTML = (timer ? MINUTE_OPTS : ROUND_OPTS).map(v => {
-    const on = timer ? room.minutes === v : room.rounds === v;
-    return `<button class="${on ? 'on' : ''}" data-opt="${v}" ${host ? '' : 'disabled'}>${timer ? v + ' MIN' : 'FIRST TO ' + v}</button>`;
+  const m = cleanMs(room), timer = m.mode === 'timer', busy = room.state === 'racing';
+  $('modeSeg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.mode === m.mode); b.disabled = !host || busy; });
+  $('optSeg').innerHTML = (timer ? MINUTE_OPTS : TARGET_OPTS).map(v => {
+    const on = timer ? m.minutes === v : m.target === v;
+    return `<button class="${on ? 'on' : ''}" data-opt="${v}" ${host && !busy ? '' : 'disabled'}>${timer ? v + ' MIN' : v + ' KILLS'}</button>`;
   }).join('');
-  $('modeDesc').textContent = timer
-    ? `Respawn after you crash. The team with the most kills after ${room.minutes} minutes wins.`
-    : `No respawn. A round ends when one team is wiped out. First team to win ${room.rounds} rounds wins.`;
+  $('modeDesc').textContent = modeText(m);
 }
 $('modeSeg').addEventListener('click', e => {
   const b = e.target.closest('button[data-mode]'); if (!b || b.disabled || !room) return;
@@ -1185,10 +1178,7 @@ $('modeSeg').addEventListener('click', e => {
 $('optSeg').addEventListener('click', e => {
   const b = e.target.closest('button[data-opt]'); if (!b || b.disabled || !room) return;
   const v = +b.dataset.opt;
-  send(room.mode === 'timer' ? { t: 'settings', minutes: v } : { t: 'settings', rounds: v });
-});
-$('slots').addEventListener('click', e => {
-  const b = e.target.closest('[data-swap]'); if (b) send({ t: 'team', id: b.dataset.swap });
+  send(room.mode === 'timer' ? { t: 'settings', minutes: v } : { t: 'settings', target: v });
 });
 
 function showMenu() { document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
@@ -1204,29 +1194,27 @@ function showRoom() {
     p.id === room.hostId ? '<span class="tag host">HOST</span>' : '',
     p.away ? '<span class="tag away">IN RACE</span>' : '',
   ].join('');
-  const slotOf = (p, swap) => `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tagsOf(p)}`
-    + (swap ? `<button class="swap" data-swap="${esc(p.id)}" title="Move to the other team">SWITCH</button>` : '') + '</div>';
+  const slotOf = p => `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tagsOf(p)}</div>`;
   const emptySlot = '<div class="slot empty"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">Open seat…</span></div>';
   const hostName = (room.players.find(p => p.id === room.hostId) || {}).name || 'the host';
   // Only the host starts and changes settings; everyone else just waits (no READY step).
   $('start').classList.toggle('hidden', !host);
   if (room.custom) {
-    // Team match: Team A vs Team B. The host can move riders between teams (SWITCH).
-    const tm = { A: room.players.filter(p => p.team === 'A'), B: room.players.filter(p => p.team === 'B') };
-    const max = room.teamMax || 3;
-    $('slots').innerHTML = '<div class="teams">' + ['A', 'B'].map(t => `<div class="team ${t}"><h4><span>TEAM ${t}</span><span>${tm[t].length}/${max}</span></h4>`
-      + tm[t].map(p => slotOf(p, host && tm[t === 'A' ? 'B' : 'A'].length < max)).join('')
-      + emptySlot.repeat(Math.max(0, max - tm[t].length)) + '</div>').join('') + '</div>';
+    // Custom room: everyone for themselves (no teams), people only.
+    let html = '';
+    for (let i = 0; i < room.max; i++) html += room.players[i] ? slotOf(room.players[i]) : emptySlot;
+    $('slots').innerHTML = html;
     renderModeBox(host);
-    const ready = ['A', 'B'].every(t => tm[t].some(p => !p.away));
-    $('rstatus').textContent = host
-      ? (ready ? 'Both teams have riders. Start when everyone is here!' : 'Share the code: each team needs at least one rider.')
+    const here = room.players.filter(p => !p.away).length, racing = room.state === 'racing';
+    const ready = here >= 2;
+    $('rstatus').textContent = racing ? 'A match is running in this room.'
+      : host ? (ready ? `${here} riders. Start when everyone is here!` : 'Share the code: you need at least 2 riders.')
       : `Waiting for ${hostName} to start the match…`;
-    $('start').disabled = host && !ready;
+    $('start').disabled = host && (!ready || racing);
   } else {
     // Quick Play: free-for-all, empty seats get AI riders.
     let html = '';
-    for (let i = 0; i < room.max; i++) html += room.players[i] ? slotOf(room.players[i], false) : emptySlot.replace('Open seat', 'Waiting for rider');
+    for (let i = 0; i < room.max; i++) html += room.players[i] ? slotOf(room.players[i]) : emptySlot.replace('Open seat', 'Waiting for rider');
     $('slots').innerHTML = html;
     $('modeBox').classList.add('hidden');
     const here = room.players.filter(p => !p.away).length;
@@ -1239,10 +1227,10 @@ function showRoom() {
 }
 
 // Everyone in the room gets this at the same moment; the lobby page closes and the race page loads.
-function launchRace(r, fillAI, map) {
-  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: profile.uid, players: r.players, fillAI, map }));
+function launchRace(r, fillAI, map, half) {
+  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: profile.uid, players: r.players, fillAI, map, half }));
   sessionStorage.setItem('nr_room', r.code);
-  location.href = 'game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'stadium');
+  location.href = 'game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'harbor');
 }
 })();
 </script>
