@@ -63,6 +63,15 @@ server.on('upgrade', (req, socket) => {
   onConnect(socket, req);
 });
 
+// Testing a bad connection on your own PC: NET_LAG_MS=30 NET_JITTER_MS=10 node server/server.js holds every
+// message back that long in each direction (in order, like a real connection). Off unless set.
+const NET_LAG = Number(process.env.NET_LAG_MS) || 0, NET_JIT = Number(process.env.NET_JITTER_MS) || 0;
+function lagged(socket, key, fn) {
+  if (!NET_LAG && !NET_JIT) return fn();
+  const now = Date.now(), at = Math.max(socket[key] || 0, now + NET_LAG + Math.random() * NET_JIT);
+  socket[key] = at;
+  setTimeout(fn, at - now);
+}
 function wsSend(socket, obj) {
   if (socket.destroyed) return;
   const payload = Buffer.from(JSON.stringify(obj));
@@ -70,7 +79,8 @@ function wsSend(socket, obj) {
   if (payload.length < 126) header = Buffer.from([0x81, payload.length]);
   else if (payload.length < 65536) { header = Buffer.alloc(4); header[0] = 0x81; header[1] = 126; header.writeUInt16BE(payload.length, 2); }
   else { header = Buffer.alloc(10); header[0] = 0x81; header[1] = 127; header.writeBigUInt64BE(BigInt(payload.length), 2); }
-  socket.write(Buffer.concat([header, payload]));
+  const frame = Buffer.concat([header, payload]);
+  lagged(socket, '_outAt', () => { if (!socket.destroyed) socket.write(frame); });
 }
 
 function attachFrameReader(socket, onText, onClose) {
@@ -88,7 +98,7 @@ function attachFrameReader(socket, onText, onClose) {
       let data = buf.subarray(off, off + len);
       if (masked) { const m = buf.subarray(maskOff, maskOff + 4); data = Buffer.from(data.map((b, i) => b ^ m[i & 3])); }
       buf = buf.subarray(off + len);
-      if (opcode === 0x1) onText(data.toString('utf8'));
+      if (opcode === 0x1) { const text = data.toString('utf8'); lagged(socket, '_inAt', () => onText(text)); }
       else if (opcode === 0x8) { try { socket.end(Buffer.from([0x88, 0])); } catch (e) {} onClose(); return; }
       else if (opcode === 0x9) socket.write(Buffer.concat([Buffer.from([0x8a, data.length]), data]));   // pong
     }
@@ -161,6 +171,9 @@ function leaveRoom(client, explicit) {
   const room = rooms.get(client.room);
   client.room = null;
   if (!room) return;
+  // A dropped connection can be noticed only after the race page has already reconnected: that rider
+  // is still here, so nothing changes.
+  if (!explicit && client.raceIdx !== undefined && room.race && raceSockets(room).some(c => c.uid === client.uid)) return;
   // A race page closing (even after the race just ended) keeps the seat and the host role: they're on their way back.
   if (!explicit && (room.state === 'racing' || client.raceIdx !== undefined)) {
     const p = room.players.find(p => p.id === client.uid); if (p) p.away = true;
@@ -330,7 +343,11 @@ function handle(client, msg) {
       const T = eventTime(client, num(msg.c), num(msg.pg));           // when this really happened (server ms)
       Sim.landOnRamp(w, b, x, z);
       if (b.fx.jump <= 0) { const rp = Sim.onRampUp(w, x, z, h); if (rp) Sim.launch(b, rp); }   // their ramp jump: trails can't stop it
-      const pass = Sim.passing(b) || Date.now() <= (b.passUntil || 0);
+      // Jumping / invincible / spawn shield: the rider's own PC knows the exact moment that ends and says so
+      // in every update (ps). The server only checks they really had one (its own timer, plus a moment for
+      // the trip here). Pages from before ps existed: the server's timing alone.
+      const srvPass = Sim.passing(b) || Date.now() <= (b.passUntil || 0);
+      const pass = msg.ps === undefined ? srvPass : !!msg.ps && srvPass;
       // Referee check: each PC only sees other riders' trails ~0.1-0.25 s late, so two fast riders can cut
       // through each other's newest trail and both PCs miss it. The server sweeps this rider's path against
       // every trail it has, judged by the moment things happened rather than the order messages arrived:
@@ -361,7 +378,8 @@ function handle(client, msg) {
       // pass it on to the other riders right away, stamped with the sender's own clock (msg.c), so their
       // PCs can place every position at the exact moment it happened (no waiting for the next snapshot)
       const r3 = v => Math.round(v * 1000) / 1000;
-      const relay = { t: 'p', r: race.round, i, c: num(msg.c), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, f: msg.f | 0, p: pts };
+      // pg (their ping): the others' PCs add half of it to how far ahead they show this rider
+      const relay = { t: 'p', r: race.round, i, c: num(msg.c), pg: Math.round(Math.min(400, num(msg.pg))), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, f: msg.f | 0, p: pts };
       for (const c of raceSockets(room)) if (c !== client) wsSend(c.socket, relay);
       if (b.n > n0 && lateTrailCheck(room, i, n0)) checkRoundEnd(room);
       break;
@@ -556,6 +574,11 @@ function lateTrailCheck(room, oi, g0) {
   }
   return hit;
 }
+// a rider's lowest recent ping (ms), from their updates; a cautious guess if we have none yet
+function riderPing(room, i) {
+  const r = room.race.roster[i], c = r && raceSockets(room).find(c => c.uid === r.id);
+  return c && c.clk && c.clk.pg > 0 ? Math.min(400, c.clk.pg) : 150;
+}
 function riderOnline(room, i) {
   const r = room.race.roster[i];
   return r.kind === 'ai' || raceSockets(room).some(c => c.uid === r.id);
@@ -568,7 +591,9 @@ function doRespawns(room) {
     race.respawnAt[i] = 0;
     const s = Sim.respawnSpot(w, b), g = b.n;
     Sim.respawn(w, b, s.x, s.z, s.h, g);
-    b.passUntil = now + Sim.PW.SAFE * 1000 + 300;               // spawn shield (+ a little for network delay in the referee check)
+    // spawn shield: starts on their PC when this message gets there and ends there; its last update
+    // then takes the trip back. So it can last up to one ping longer here (their 'ps' says when it really ended).
+    b.passUntil = now + Sim.PW.SAFE * 1000 + riderPing(room, i) + 100;
     race.sent[i] = g;
     const r3 = v => Math.round(v * 1000) / 1000;
     raceSend(room, { t: 'respawn', r: race.round, i, x: r3(s.x), z: r3(s.z), h: r3(s.h), g });
@@ -587,8 +612,9 @@ function usePower(room, i) {
   const race = room.race, b = race.world.bikes[i];
   const type = Sim.usePower(b);
   if (!type) return;
-  // a little extra time for the referee check so network delay can't kill a jumping / invincible rider
-  if (type !== 'speed') b.passUntil = Date.now() + Sim.PW.DUR[type] * 1000 + 300;
+  // The server's timer starts when 'use' arrives, the same trip later than on their PC as their updates,
+  // so the two line up. A short margin for a bumpy connection; the rider's own 'ps' flag decides the end.
+  if (type !== 'speed') b.passUntil = Date.now() + Sim.PW.DUR[type] * 1000 + 120;
   raceSend(room, { t: 'used', r: race.round, i, type });
 }
 function finish(room, phase, extra) {

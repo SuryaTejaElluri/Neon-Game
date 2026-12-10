@@ -142,6 +142,7 @@ const Sim = window.NRSim;             // shared physics/AI/collisions (js/sim.js
 const TICK = Sim.C.TICK;             // fixed simulation step
 const CRUISE = Sim.C.CRUISE, MAXS = Sim.C.MAXS;
 const TRAIL_H = 1.35, CAP = 2200;
+const PRED_MAX = 16;                   // most predicted trail points drawn ahead of another rider's real trail
 let WIN = 5;
 // Online match type (sent by the server). Practice and Quick Play are free-for-all rounds. No teams: everyone is an enemy.
 //   MODE 'rounds': last rider standing wins the round, first to WIN rounds.
@@ -315,10 +316,12 @@ class Ribbon {
     this.dist[r * 2] = d; this.dist[r * 2 + 1] = d;
   }
   // b: bike with trail arrays; (lx, lz, ld): live point at the bike's tail
-  update(b, lx, lz, ld, ly, lj, time) {
+  // ex / exN: predicted points between the last real one and the live point (other riders online, see
+  // predictRemote), 5 numbers each: x, z, distance, ground height, jump height
+  update(b, lx, lz, ld, ly, lj, time, ex, exN = 0) {
     const n = b.n;
     let from;
-    if (n + 1 - this.base > CAP) {                 // compact: keep only tail..n
+    if (n + 1 + PRED_MAX - this.base > CAP) {      // compact: keep only tail..n
       this.base = b.tail;
       for (let g = b.tail; g < n; g++) this.write(g - this.base, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g]);
       this.written = n; from = 0;
@@ -327,9 +330,10 @@ class Ribbon {
       for (let g = this.written; g < n; g++) this.write(g - this.base, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g]);
       this.written = n;
     }
-    const live = n - this.base;
-    this.write(live, lx, lz, ld, ly, lj);
+    let live = n - this.base;
     from = Math.max(0, Math.min(from, live));
+    for (let k = 0; k < exN; k++, live++) this.write(live, ex[k * 5], ex[k * 5 + 1], ex[k * 5 + 2], ex[k * 5 + 3], ex[k * 5 + 4]);
+    this.write(live, lx, lz, ld, ly, lj);
     this.posAttr.clearUpdateRanges(); this.distAttr.clearUpdateRanges();
     this.posAttr.addUpdateRange(from * 6, (live - from + 1) * 6);
     this.distAttr.addUpdateRange(from * 2, (live - from + 1) * 2);
@@ -919,7 +923,7 @@ function tickPractice() {
 }
 // Online: only YOUR bike is simulated here (instant controls). Everyone else arrives from the server.
 let round = 0, stTick = 0, lastSent = 1, serverPlaying = false, compactTick = 0;
-let tickMs = 0, pingMs = 0, lastPing = 0;                       // game-clock time of the tick being simulated (sent with our state)
+let tickMs = 0, pingMs = 0;                       // game-clock time of the tick being simulated (sent with our state)
 const r3 = v => Math.round(v * 1000) / 1000;
 function tickOnline() {
   const me = player, wasAlive = me.alive;
@@ -929,14 +933,17 @@ function tickOnline() {
   if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the barrier / a ramp lip
   if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
-    for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+    const ph = predictedHit(me);                                  // the newest (predicted) piece of someone's trail
+    if (ph) { crash(me, ph.x, ph.z); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by }); }
+    else for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
       crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
   if (respawnMode() && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
   if (me.alive && serverPlaying && ++stTick % 2 === 0) {          // 30 updates per second
     const from = Math.max(1, lastSent - 2);                         // small overlap; the server ignores repeats
-    send({ t: 'st', r: round, c: Math.round(tickMs * 10) / 10, pg: pingMs, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
+    // ps: jumping / invincible / spawn shield right now (the server lets trails through only while this says so)
+    send({ t: 'st', r: round, c: Math.round(tickMs * 10) / 10, pg: pingMs, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, ps: Sim.passing(me) ? 1 : 0, f: from, p: Sim.pointsFrom(me, from) });
     lastSent = me.n;
   }
   roundTime += TICK;
@@ -951,7 +958,7 @@ function sampleRemote(b, rt) {
       const span = Math.max(1, c.t - a.t), k = (rt - a.t) / span;
       b.x = a.x + (c.x - a.x) * k; b.z = a.z + (c.z - a.z) * k; b.h = lerpAngle(a.h, c.h, k);
       b.nvx = (c.x - a.x) / span * 1000; b.nvz = (c.z - a.z) / span * 1000;   // playback velocity (m/s)
-      b.speed = c.s; b.steer = c.st; b.boosting = !!c.bo;
+      b.speed = c.s; b.steer = c.st; b.boosting = !!c.bo || b.fx.speed > 0;
     } else if (!c && rt > a.t) {                                    // ran out of data: keep going along the same curve briefly
       const e = Math.min(200, rt - a.t) / 1000;
       const k = Math.max(0, Math.min(1, (a.s - Sim.C.MINS) / (PW.SUPER - Sim.C.MINS)));
@@ -964,24 +971,103 @@ function sampleRemote(b, rt) {
   const q = b.netPts;
   while (q.length && q[0].t <= rt) { const m = q.shift(); Sim.addPoints(world, b, m.f, m.p); }
 }
+// ---------------- Other riders where they are NOW (not where they were)
+// The pose sampleRemote plays back is old: it left their PC, went through the server to us (half their
+// ping + half ours) and then waited in the smoothing buffer (interpDelay). At race speed that is 8-10 m,
+// so a rider who is really ahead of you looked level or behind. Here each remote bike is carried forward
+// by that age along its current curve (same steering and speed rules as js/sim.js), and the trail it lays
+// on the way is kept as predicted points: drawn on the end of its real trail, and a real wall for your
+// bike (predictedHit). When their real data arrives it replaces the prediction.
+function remoteLead(b, rt) {                         // ms to carry b forward
+  const mine = pingMs || 80, theirs = b.kind === 'ai' ? 0 : (b.peerPing || mine);   // AI riders come straight from the server
+  const want = interpDelay + (mine + theirs) / 2;
+  b.leadMs = b.leadMs === undefined ? want : b.leadMs + (want - b.leadMs) * 0.05;     // ping readings jump: ease into them
+  const newest = b.net.length ? b.net[b.net.length - 1].t : rt;
+  return Math.max(0, Math.min(b.leadMs, 350, newest - rt + 250));                     // never guess more than 0.25 s past the data
+}
+function predictRemote(b, rt) {
+  const lead = remoteLead(b, rt) / 1000, C = Sim.C, lim = world.HALF - 1 - C.NOSE - 0.45;
+  let x = b.x, z = b.z, h = b.h, s = b.speed;
+  const fast = b.fx.speed > 0;
+  const steps = lead > 0 ? Math.max(1, Math.min(PRED_MAX, Math.ceil(lead * s / C.PT_SPACING))) : 0, dt = steps ? lead / steps : 0;
+  const buf = b.predPts || (b.predPts = new Float32Array(PRED_MAX * 2 + 2));
+  buf[0] = x - Math.cos(h) * C.TAIL; buf[1] = z + Math.sin(h) * C.TAIL;          // tail point at the played-back pose
+  for (let i = 1; i <= steps; i++) {
+    if (fast && s < PW.SUPER) s = Math.min(PW.SUPER, s + C.ACC * 2.2 * dt);       // Speed power: they are pulling away right now
+    const k = Math.max(0, Math.min(1, (s - C.MINS) / (PW.SUPER - C.MINS)));
+    h -= b.steer * (2.8 - k) * dt;
+    x = Math.max(-lim, Math.min(lim, x + Math.cos(h) * s * dt));
+    z = Math.max(-lim, Math.min(lim, z - Math.sin(h) * s * dt));
+    buf[i * 2] = x - Math.cos(h) * C.TAIL; buf[i * 2 + 1] = z + Math.sin(h) * C.TAIL;
+  }
+  b.predN = steps + 1;                               // tail points from the played-back pose to the predicted one
+  b.pX = x; b.pZ = z; b.pH = h; b.pS = s;
+}
+// Your nose this tick against the predicted end of every other rider's trail (what you see on screen).
+function predictedHit(me) {
+  if (Sim.passing(me)) return null;
+  const fx = Math.cos(me.h), fz = -Math.sin(me.h), N = Sim.C.NOSE;
+  const ax = me.px0 + fx * N, az = me.pz0 + fz * N, bx = me.x + fx * N, bz = me.z + fz * N;
+  let best = 2, by = -1;
+  for (const o of bikes) {
+    if (o === me || !o.alive || !(o.wallN > 1)) continue;
+    const w = o.wall;
+    for (let k = 0; k + 1 < o.wallN; k++) {
+      if (w[k * 3 + 2] > Sim.C.AIR_CLEAR && w[k * 3 + 5] > Sim.C.AIR_CLEAR) continue;   // high in a jump: you ride under it
+      const t = Sim.segT(ax, az, bx, bz, w[k * 3], w[k * 3 + 1], w[k * 3 + 3], w[k * 3 + 4]);
+      if (t >= 0 && t < best) { best = t; by = o.id; }
+    }
+  }
+  return best <= 1 ? { x: ax + (bx - ax) * best, z: az + (bz - az) * best, by } : null;
+}
 
 // ======================================================================
 // Network (online races only)
 // ======================================================================
-let sock = null;
+let sock = null, lastNet = 0, lastWatch = 0;
+let netDown = 0;                                     // when the connection dropped mid-race (0 = connected)
 function send(o) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(o)); }
 function connect() {
   const url = location.protocol === 'file:' ? 'ws://localhost:8080/ws'
     : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
-  overlay(`<h2>CONNECTING…</h2><div class="sub">Room ${esc(ROOM)}</div>`);
-  try { sock = new WebSocket(url); } catch (e) { return netFail('Could not reach the game server.'); }
-  sock.onopen = () => {
+  if (!netDown) overlay(`<h2>CONNECTING…</h2><div class="sub">Room ${esc(ROOM)}</div>`);
+  let s;
+  try { s = new WebSocket(url); } catch (e) { return netDown ? retryConnect() : netFail('Could not reach the game server.'); }
+  sock = s;
+  s.onopen = () => {
+    lastNet = performance.now();
     send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket, trail: PROFILE.trail });
     send({ t: 'race', code: ROOM });
   };
-  sock.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
-  sock.onclose = () => { if (!leaving && state !== 'matchover') netFail('Lost connection to the game server.'); };
+  s.onmessage = e => { if (s !== sock) return; lastNet = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
+  s.onclose = () => { if (s === sock) connectionLost(); };
 }
+// The connection dropped (wifi blip, mobile data, phone call ...). During a race we quietly connect again
+// and the server puts us back in the same room: you ride again after the respawn wait. Only after 20 s
+// without getting back do we give up.
+function connectionLost() {
+  if (leaving || state === 'matchover') return;
+  if (!netReady) return netFail('Lost connection to the game server.');   // never got into the race: nothing to go back to
+  if (!netDown) {
+    netDown = performance.now();
+    setEngine(0, false); menuOpen = false;
+    overlay('<h2>RECONNECTING…</h2><div class="sub">Your connection dropped. Getting you back into the race.</div>', true);
+  }
+  retryConnect();
+}
+function retryConnect() {
+  if (performance.now() - netDown > 20000) { netDown = 0; return netFail('Lost connection to the game server.'); }
+  setTimeout(() => { if (!leaving && state !== 'matchover') connect(); }, 1000);
+}
+// A connection can also go silent without closing. The server answers our pings, so 5 s with no message
+// at all means it is gone: close it and reconnect. (Skipped while the tab is hidden or the timer was
+// held back by the browser, so a slow background tab isn't mistaken for a dead connection.)
+setInterval(() => {
+  const now = performance.now(), held = now - lastWatch > 2500; lastWatch = now;
+  if (!ONLINE || netDown || !netReady || !sock || sock.readyState !== 1 || document.hidden || state === 'matchover') return;
+  if (!held && now - lastNet > 5000) { const s = sock; sock = null; s.onclose = null; try { s.close(); } catch (e) {} connectionLost(); return; }
+  send({ t: 'ping', c: now });
+}, 1000);
 function netFail(msg) {
   state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
   overlay(`<h2>DISCONNECTED</h2><div class="sub">${esc(msg)}</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
@@ -1016,12 +1102,19 @@ function onNet(m) {
         }).catch(e => netFail('Could not load the bike models (' + e.message + ').'));
         return;
       }
+      // back after a dropped connection: anyone who joined meanwhile needs a bike too
+      for (let i = bikes.length; i < m.roster.length; i++) addLateBike(i, m.roster[i]);
+      netDown = 0;
       WIN = m.win || WIN; round = m.round; setScores(m.scores); IS_HOST = !!m.host;
       MODE = m.mode || 'rounds'; setKills(m);
       if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
       setSpots(m.spots);
       setHud(true);
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); }
+      else if (m.phase === 'matchover') {       // came back just as the match ended
+        state = 'matchover'; releaseMouse();
+        overlay('<h2>MATCH OVER</h2><div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
+      }
       else if (respawnMode() && m.bikes) {       // joined a running match: see everyone where they are, ride in after a moment
         joinRunning(m.bikes);
       }
@@ -1065,6 +1158,7 @@ function onNet(m) {
       const b = bikes[m.i];
       if (!b || b === player || !b.alive) break;
       const t = mapClock(b.clk || (b.clk = newClock()), m.c);
+      if (m.pg > 0) b.peerPing = Math.min(400, m.pg);   // their side of the trip, for predictRemote
       b.net.push({ t, x: m.x, z: m.z, h: m.h, s: m.s, st: m.st, bo: m.bo });
       if (b.net.length > 40) b.net.shift();
       if (m.p && m.p.length) b.netPts.push({ t, f: m.f, p: m.p });
@@ -1118,8 +1212,13 @@ function onNet(m) {
     case 'used': {                               // someone fired their power (yours already started when you pressed E)
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || b === player) break;
-      b.pw = null; b.fx[m.type] = PW.DUR[m.type];
-      if (m.type === 'jump') { b.jumpDur = PW.DUR.jump; b.jumpH = PW.JUMP_H; }
+      // starts now on our screen too: predictRemote speeds the bike up / the jump and shield show at once
+      b.pw = null;
+      if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
+        const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
+        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0;
+      } else b.fx[m.type] = PW.DUR[m.type];
+      if (m.type === 'speed') b.boosting = true;
       break;
     }
     case 'roundover':
@@ -1168,20 +1267,22 @@ function updateVisuals(dt, alpha, time) {
     if (ONLINE && b !== player) {             // remote rider: smooth playback of network data
       if (b.alive) {
         sampleRemote(b, rt); Sim.fxTick(b, dt);
-        Sim.landOnRamp(world, b, b.x, b.z);
-        if (b.fx.jump <= 0) { const rp = Sim.onRampUp(world, b.x, b.z, b.h); if (rp) Sim.launch(b, rp); }   // show their ramp jumps too
-        // A sudden hop in the played-back position (late correction) is absorbed into an offset that
-        // fades out over ~0.1 s, so the bike glides onto the right line instead of jumping.
+        predictRemote(b, rt);                                          // where they are now (b.pX, b.pZ, b.pH)
+        Sim.landOnRamp(world, b, b.pX, b.pZ);
+        if (b.fx.jump <= 0) { const rp = Sim.onRampUp(world, b.pX, b.pZ, b.pH); if (rp) Sim.launch(b, rp); }   // show their ramp jumps too
+        // A sudden hop in the shown position (fresh data turned out a bit different from the guess) is
+        // absorbed into an offset that fades out over ~0.1 s, so the bike glides onto the right line.
+        const vx = Math.cos(b.pH) * b.pS, vz = -Math.sin(b.pH) * b.pS;
         if (b.lastTx !== undefined) {
-          const ex = b.lastTx + (b.nvx || 0) * dt, ez = b.lastTz + (b.nvz || 0) * dt;
-          const jx = b.x - ex, jz = b.z - ez, j2 = jx * jx + jz * jz;
+          const ex = b.lastTx + vx * dt, ez = b.lastTz + vz * dt;
+          const jx = b.pX - ex, jz = b.pZ - ez, j2 = jx * jx + jz * jz;
           if (j2 > 64) { b.cx = 0; b.cz = 0; }                       // a teleport (respawn): no smoothing
           else if (j2 > 0.04) { b.cx -= jx; b.cz -= jz; }            // a hop of more than 20 cm
         }
-        b.lastTx = b.x; b.lastTz = b.z;
+        b.lastTx = b.pX; b.lastTz = b.pZ;
         const fade = Math.exp(-dt * 12); b.cx = (b.cx || 0) * fade; b.cz = (b.cz || 0) * fade;
-      } else { b.lastTx = undefined; b.cx = 0; b.cz = 0; }
-      x = b.x + (b.cx || 0); z = b.z + (b.cz || 0); h = b.h;
+        x = b.pX + b.cx; z = b.pZ + b.cz; h = b.pH;
+      } else { b.lastTx = undefined; b.cx = 0; b.cz = 0; b.wallN = 0; x = b.x; z = b.z; h = b.h; }
     } else {
       x = b.px0 + (b.x - b.px0) * alpha; z = b.pz0 + (b.z - b.pz0) * alpha; h = lerpAngle(b.h0, b.h, alpha);
     }
@@ -1229,10 +1330,29 @@ function updateVisuals(dt, alpha, time) {
     const fx = Math.cos(h), fz = -Math.sin(h);
     if (!b.alive && b.n === 0) { b.ribbon.geo.setDrawRange(0, 0); continue; }   // not spawned yet (joined mid-match): no trail
     const lx = b.alive ? x - fx * 1.3 : b.px[b.n - 1], lz = b.alive ? z - fz * 1.3 : b.pz[b.n - 1];
-    const ld = b.odo + (b.alive ? Math.hypot(lx - b.px[b.n - 1], lz - b.pz[b.n - 1]) : 0);
     const last = b.n - 1;
+    let ld, exN = 0;
+    if (ONLINE && b !== player && b.alive) {
+      // Another rider: their trail runs on from the last real point through the predicted points to the
+      // bike. The same line is kept in b.wall (x, z, jump height per point) for predictedHit.
+      const P = b.predPts, M = Math.max(0, (b.predN || 1) - 1);
+      const ex = b.predEx || (b.predEx = new Float32Array(PRED_MAX * 5));
+      const wall = b.wall || (b.wall = new Float32Array((PRED_MAX + 2) * 3));
+      const y0 = b.py[last] || 0, j0 = b.pj[last] || 0;
+      let px = b.px[last], pz = b.pz[last], d = b.odo, wn = 0;
+      wall[0] = px; wall[1] = pz; wall[2] = j0; wn = 1;
+      for (let i = 0; i < M; i++) {                 // predicted points (the last one is the live point below)
+        const f = i / M, qx = P[i * 2] + b.cx * f, qz = P[i * 2 + 1] + b.cz * f, jj = j0 + (b.jy - j0) * f;
+        d += Math.hypot(qx - px, qz - pz); px = qx; pz = qz;
+        ex[exN * 5] = qx; ex[exN * 5 + 1] = qz; ex[exN * 5 + 2] = d; ex[exN * 5 + 3] = y0 + (b.gy - y0) * f; ex[exN * 5 + 4] = jj; exN++;
+        wall[wn * 3] = qx; wall[wn * 3 + 1] = qz; wall[wn * 3 + 2] = jj; wn++;
+      }
+      ld = d + Math.hypot(lx - px, lz - pz);
+      wall[wn * 3] = lx; wall[wn * 3 + 1] = lz; wall[wn * 3 + 2] = b.jy; wn++;
+      b.wallN = wn;
+    } else ld = b.odo + (b.alive ? Math.hypot(lx - b.px[b.n - 1], lz - b.pz[b.n - 1]) : 0);
     if (b.alive) trailParticles(b, lx, lz, b.gy + b.jy, dt);
-    b.ribbon.update(b, lx, lz, ld, b.alive ? b.gy : b.py[last] || 0, b.alive ? b.jy : b.pj[last] || 0, time);
+    b.ribbon.update(b, lx, lz, ld, b.alive ? b.gy : b.py[last] || 0, b.alive ? b.jy : b.pj[last] || 0, time, b.predEx, exN);
   }
 }
 // ---------------- Speed power "rush": streaks flying past the screen edges, a wider view and a blue edge glow.
@@ -1546,7 +1666,7 @@ function frame(now) {
     }
     else { const n = Math.ceil(rem / 1000); if (n !== lastCount) { lastCount = n; countEl.textContent = n; beep(440, .15); } }
   }
-  const running = state === 'play' || state === 'demo';
+  const running = (state === 'play' || state === 'demo') && !netDown;     // reconnecting: your bike waits
   if (running) {
     acc += dt;
     const ff = !ONLINE && state === 'play' && !player.alive ? 2 : 1;      // practice: speed up once you're out
@@ -1576,7 +1696,6 @@ function frame(now) {
   if (now - fpsT >= 1000) {
     const fps = Math.round(frames * 1000 / (now - fpsT)), work = workSum / frames;
     fpsEl.textContent = `${fps} FPS · ${work.toFixed(1)} ms` + (ONLINE && pingMs ? ` · PING ${pingMs} ms` : '');
-    if (ONLINE && now - lastPing > 2000) { lastPing = now; send({ t: 'ping', c: performance.now() }); }
     window.__perf = { fps, msPerFrame: +work.toFixed(2), pixelRatio };
     // Dynamic resolution: if the GPU can't keep up, render slightly fewer pixels.
     // (fps under 15 means the tab is throttled/in the background, not a slow GPU, so it's ignored)
@@ -1641,7 +1760,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; } };
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();
