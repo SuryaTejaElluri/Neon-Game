@@ -16,6 +16,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const Sim = require('../js/sim.js');               // same physics the browsers run
 const Cat = require('../js/catalog.js');           // bikes + riders players can pick
@@ -41,12 +42,55 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT + path.sep) || file.startsWith(path.join(ROOT, 'server') + path.sep)) {
     res.writeHead(403); return res.end('Forbidden');
   }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(data);
-  });
+  serveFile(req, res, file);
 });
+// Every file gets a version tag (ETag, from its contents). The browser keeps its copy and asks "still this
+// version?" each time (no-cache): an unchanged file costs a tiny "304 not modified" instead of the whole
+// file, so the lobby and the race page open from the browser's cache (a tag only changes when the file
+// does, so a deploy doesn't make everyone download everything again). Text files are gzipped, the 3D
+// models included (they're text): three.js 1.3 MB -> 0.27 MB, a bike ~1.5 MB -> ~0.65 MB. Each file is
+// zipped once and kept in memory (oldest dropped past ~120 MB).
+const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.xml']);
+const fileMeta = new Map();                          // path -> { mtime, size, etag, gz }
+let gzBytes = 0;
+function keepGz(meta, gz) {
+  if (meta.gz) gzBytes -= meta.gz.length;
+  meta.gz = gz; gzBytes += gz.length;
+  for (const m of fileMeta.values()) { if (gzBytes <= 120e6) break; if (m.gz && m !== meta) { gzBytes -= m.gz.length; m.gz = null; } }
+}
+function serveFile(req, res, file) {
+  const notFound = () => { res.writeHead(404); res.end('Not found'); };
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return notFound();
+    const ext = path.extname(file).toLowerCase();
+    const zip = ZIP.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    let meta = fileMeta.get(file);
+    if (meta && (meta.mtime !== st.mtimeMs || meta.size !== st.size)) { keepGz(meta, Buffer.alloc(0)); fileMeta.delete(file); meta = null; }
+    const respond = data => {
+      const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: meta.etag };
+      if (ZIP.has(ext)) head.Vary = 'Accept-Encoding';
+      const inm = req.headers['if-none-match'];
+      if (inm && inm.split(',').some(t => t.trim() === meta.etag)) { res.writeHead(304, head); return res.end(); }
+      if (zip && meta.gz && meta.gz.length) { head['Content-Encoding'] = 'gzip'; res.writeHead(200, head); return res.end(meta.gz); }
+      const send = d => {
+        if (!zip || d.length < 1024) { res.writeHead(200, head); return res.end(d); }
+        zlib.gzip(d, { level: 6 }, (e, gz) => {        // on a worker thread: the races keep ticking meanwhile
+          if (e) { res.writeHead(200, head); return res.end(d); }
+          keepGz(meta, gz);
+          head['Content-Encoding'] = 'gzip'; res.writeHead(200, head); res.end(gz);
+        });
+      };
+      if (data) send(data); else fs.readFile(file, (e, d) => (e ? notFound() : send(d)));
+    };
+    if (meta) return respond(null);
+    fs.readFile(file, (e, data) => {
+      if (e) return notFound();
+      meta = { mtime: st.mtimeMs, size: st.size, etag: 'W/"' + crypto.createHash('sha1').update(data).digest('base64url').slice(0, 22) + '"', gz: null };
+      fileMeta.set(file, meta);
+      respond(data);
+    });
+  });
+}
 
 // ---------------------------------------------------------------- minimal WebSocket (RFC 6455)
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -315,7 +359,11 @@ function handle(client, msg) {
       if (idx < 0) return wsSend(client.socket, { t: 'norace' });
       client.room = room.code; client.raceIdx = idx;
       const p = room.players.find(p => p.id === client.uid); if (p) p.away = false;
-      race.connected.add(client.uid);
+      // wait: the race page is still loading its bikes and warming up its graphics. The round starts (and
+      // this rider rides in) only after its 'ready', so nobody starts the race on a page that isn't done.
+      // Pages from before 'ready' existed send no wait: they count as ready now.
+      client.loading = !!msg.wait;
+      if (!client.loading) race.connected.add(client.uid);
       if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
       wsSend(client.socket, { t: 'race-info', roster: race.roster.map(({ userId, ...r }) => r), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills,
@@ -328,6 +376,14 @@ function handle(client, msg) {
         // came back mid-round (e.g. page refresh): out for now (respawn modes: back in after the wait)
         else if (b.alive) markDead(room, idx, b.x, b.z, -1);
       }
+      maybeBeginRace(room);
+      break;
+    }
+    case 'ready': {                                  // race page finished loading (see 'race')
+      const room = rooms.get(client.room), race = room && room.race;
+      if (!race || !client.loading) return;
+      client.loading = false;
+      race.connected.add(client.uid);
       maybeBeginRace(room);
       break;
     }
@@ -459,7 +515,7 @@ function startRace(room, fillAI) {
     map: Cat.resolveMap(room.map), phase: 'waiting', round: 0,
     scores: roster.map(() => 0),                                  // Quick Play: rounds won per rider
     kills: roster.map(() => 0), respawnAt: roster.map(() => 0), spots: Sim.createPowers(world.HALF),
-    connected: new Set(), waitUntil: Date.now() + 10000, phaseEnd: 0,
+    connected: new Set(), waitUntil: Date.now() + 15000, phaseEnd: 0,
     last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
   };
   room.race.timer = setInterval(() => raceTick(room), 5);
@@ -503,7 +559,11 @@ function maybeBeginRace(room) {
   const race = room.race;
   if (!race || race.phase !== 'waiting') return;
   const humans = race.roster.filter(r => r.kind === 'human');
-  if (humans.every(h => race.connected.has(h.id)) || Date.now() > race.waitUntil) beginRound(room);
+  const left = humans.filter(h => !race.connected.has(h.id));
+  if (!left.length || Date.now() > race.waitUntil) return beginRound(room);
+  // riders who are ready see who they're waiting for (sent when that changes)
+  const names = left.map(h => h.name), key = names.join('\n');
+  for (const c of raceSockets(room)) if (!c.loading && c.waitKey !== key) { c.waitKey = key; wsSend(c.socket, { t: 'loadwait', names }); }
 }
 function beginRound(room) {
   const race = room.race;
@@ -581,7 +641,7 @@ function riderPing(room, i) {
 }
 function riderOnline(room, i) {
   const r = room.race.roster[i];
-  return r.kind === 'ai' || raceSockets(room).some(c => c.uid === r.id);
+  return r.kind === 'ai' || raceSockets(room).some(c => c.uid === r.id && !c.loading);
 }
 // Score / timer modes: bring dead riders back. Everyone (owner included) applies the same respawn.
 function doRespawns(room) {

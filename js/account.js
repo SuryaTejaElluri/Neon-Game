@@ -4,7 +4,7 @@
 // profile (colour, bike, rider, cap, jacket, trail, map) to the account, so it follows the player.
 // Every account has a 5-digit player ID and a unique username; a pop-up asks for the username after
 // the first sign-in (and whenever the player clicks their name in the top bar).
-//   NRAccount.init({ profile, mount, onProfile(profile), toast(msg, info) })
+//   NRAccount.init({ profile, mount, onProfile(profile), toast(msg, info), onReady() })   onReady: the saved login has been checked
 // =====================================================================
 (function () {
   'use strict';
@@ -72,7 +72,7 @@
 
   window.NRAccount = {
     init(opt) {
-      const { profile, mount, onProfile, toast } = opt;
+      const { profile, mount, onProfile, toast, onReady } = opt;
       let user = null, cfg = {}, gReady = null, pushTimer = 0, mode = 'login';
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
@@ -287,7 +287,8 @@
 
       // ---- start: read server settings, restore a saved login
       api('GET', '/api/config').then(c => { cfg = c; }).catch(() => { btn.style.display = 'none'; })   // static hosting: no accounts
-        .then(() => api('GET', '/api/me')).then(d => { if (d.user) signedIn(d, true); }).catch(() => {});
+        .then(() => api('GET', '/api/me')).then(d => { if (d.user) signedIn(d, true); }).catch(() => {})
+        .then(() => { if (onReady) onReady(); });
       return { user: () => user, open, history: openHistory, username: () => openUsername(false) };
     },
   };

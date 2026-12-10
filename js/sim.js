@@ -45,7 +45,7 @@
   // Two sizes: one huge pair in the middle, a small pair in each corner. Even at the slowest speed a jump
   // clears the gap and the other ramp (big: 30 m gap, small: 10 m gap).
   const RAMPS = {
-    big:   { OFF: 32, LEN: 34, WID: 28, H: 9, LIP: 4, JUMP: 3.0, JUMP_H: 15 },
+    big:   { OFF: 32, LEN: 34, WID: 28, H: 9, LIP: 4, JUMP: 3.0, JUMP_H: 8 },    // peaks ~13 m up; still >2 m over the far lip at full Speed
     small: { OFF: 11, LEN: 12, WID: 10, H: 3, LIP: 3, JUMP: 1.3, JUMP_H: 6 },
   };
   const RAMP = RAMPS.big;

@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<script src="js/loader.js"></script>
 <style>
 :root{
   --font:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;
@@ -572,6 +573,7 @@ body #acct .note,body #uname .note{opacity:1;color:var(--cMute)}
 </style>
 </head>
 <body>
+<script>NRLoader.mount('Loading the garage')</script>
 <div id="top">
   <img id="logo" src="assets/logo/logo.svg" alt="" draggable="false">
   <div class="spacer"></div>
@@ -839,11 +841,11 @@ function showTrail() {
 showTrail();
 
 // the player's bike + rider (model files load on demand; switching is instant once loaded)
-let bike = { root: new THREE.Group(), wheels: [] }, showToken = 0;
+let bike = { root: new THREE.Group(), wheels: [] }, showToken = 0, bikeShown = Promise.resolve();
 podium.add(bike.root);
 function showBike() {
   const token = ++showToken;
-  NR.loadGear(THREE, profile).then(pair => {
+  return bikeShown = NR.loadGear(THREE, profile).then(pair => {
     if (token !== showToken) return;                 // a newer pick arrived meanwhile
     podium.remove(bike.root);
     bike = NR.makeBike(THREE, pair, profile.color);
@@ -980,6 +982,7 @@ nameIn.addEventListener('change', () => {
 // ---------------- Account: sign in with email or Google (js/account.js); the profile then follows the player
 NRAccount.init({
   profile, mount: $('me'), toast,
+  onReady: () => bikeShown.then(() => requestAnimationFrame(() => lobbyStep('bike'))),   // a saved login can change the bike: wait for that one
   onProfile() {
     profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider); profile.trail = CAT.validTrail(profile.trail);
     nameIn.value = profile.name; paintAvatar(); showGearNames(); showBike(); showTrail();
@@ -1022,7 +1025,7 @@ function warmGear() {
   for (const c of CAT.caps) if (c.id !== 'none') L('cap', c.id + '--' + profile.rider);
   for (const j of CAT.jackets) if (j.id !== 'none') L('jacket', j.id + '--' + profile.rider);
 }
-setTimeout(() => { for (const b of CAT.bikes) NR.loadModel(THREE, 'bike', b.id).catch(() => {}); }, 1500);
+function warmBikes() { for (const b of CAT.bikes) NR.loadModel(THREE, 'bike', b.id).catch(() => {}); }   // after the loading screen
 nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') nameIn.blur(); });
 
 let toastTimer = 0;
@@ -1050,7 +1053,7 @@ function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj))
 function connect() {
   try { ws = new WebSocket(WS_URL); } catch (e) { setOnline(false); setTimeout(connect, 3000); return; }
   ws.onopen = () => {
-    setOnline(true);
+    setOnline(true); lobbyStep('net');
     send(hello());
     const back = sessionStorage.getItem('nr_room');                 // returning from a race
     if (back) send({ t: 'join', code: back, rejoin: true });
@@ -1072,6 +1075,48 @@ setOnline(false);
 connect();
 
 // =====================================================================
+// Loading screen (js/loader.js): stays up until the lobby is complete (your bike on the podium, saved
+// login checked, connected, background in), so it opens in one piece instead of popping in bit by bit.
+// Never longer than 8 s, whatever is slow.
+// =====================================================================
+const loadSteps = { bike: 'Getting your bike ready', net: 'Connecting to the server', bg: 'Loading the garage' };
+const loadDone = new Set();
+function lobbyStep(k) {
+  if (loadDone.has(k) || !(k in loadSteps)) return;
+  loadDone.add(k);
+  const left = Object.keys(loadSteps).filter(s => !loadDone.has(s));
+  NRLoader.set(0.3 + 0.7 * loadDone.size / 3, left.length ? loadSteps[left[0]] : 'Ready');
+  if (!left.length) lobbyOpen();
+}
+let lobbyOpened = false;
+function lobbyOpen() {
+  if (lobbyOpened) return; lobbyOpened = true;
+  NRLoader.done('Ready').then(() => {
+    // now, while you look around: fetch what a race page needs, so it opens from the browser's cache
+    prefetch('js/sim.js'); prefetch('js/maps.js'); prefetch('assets/sfx/engine.wav');
+    setTimeout(warmBikes, 600);
+    if (room) room.players.forEach(prefetchGear);
+  });
+}
+NRLoader.set(0.3, loadSteps.bike);
+{
+  const img = new Image(), fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+  new Promise(res => { img.onload = img.onerror = res; img.src = 'assets/lobby-bg.jpg'; }).then(() => fonts).then(() => lobbyStep('bg'));
+}
+setTimeout(() => lobbyStep('net'), 4000);                 // server down: the lobby says Offline, no need to wait for it
+setTimeout(lobbyOpen, 8000);
+// Fetching a file once puts it in the browser's cache (the server answers repeats with "not changed").
+const prefetched = new Set();
+function prefetch(url) { if (prefetched.has(url)) return; prefetched.add(url); fetch(url, { priority: 'low' }).catch(() => {}); }
+// the bike, rider, cap and jacket of a rider in your room: the race page needs exactly these
+function prefetchGear(p) {
+  const r = CAT.validRider(p.rider), cap = CAT.validCap(p.cap), jacket = CAT.validJacket(p.jacket);
+  prefetch('models/bikes/' + CAT.validBike(p.bike) + '.glb.js'); prefetch('models/riders/' + r + '.glb.js');
+  if (cap !== 'none') prefetch('models/caps/' + cap + '--' + r + '.glb.js');
+  if (jacket !== 'none') prefetch('models/jackets/' + jacket + '--' + r + '.glb.js');
+}
+
+// =====================================================================
 // Menu / room UI
 // =====================================================================
 $('quick').onclick = () => send({ t: 'quick', map: profile.map });
@@ -1086,7 +1131,12 @@ $('practice').onclick = () => openMapWin('practice');
 function startPractice(map) {
   sessionStorage.removeItem('nr_match'); sessionStorage.removeItem('nr_room');
   if (room) send({ t: 'leave' });
-  location.href = 'game.html?map=' + CAT.resolveMap(map);
+  openRacePage('game.html?map=' + CAT.resolveMap(map));
+}
+// The race page opens behind the same loading screen it starts with, so the change of page doesn't show.
+function openRacePage(url) {
+  NRLoader.show('Starting the race');
+  requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));   // one frame, so the screen is painted first
 }
 
 // ---------------- Map window: pick a map (pictures in assets/maps/) for Create Room, Practice, or (host) the room map
@@ -1192,6 +1242,7 @@ $('optSeg').addEventListener('click', e => {
 
 function showMenu() { document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
 function showRoom() {
+  if (lobbyOpened) room.players.forEach(prefetchGear);   // the race page will need their bikes: fetch them now
   document.documentElement.classList.add('in-room'); $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
   const me = room.players.find(p => p.id === profile.uid);
   const host = room.hostId === profile.uid;
@@ -1239,7 +1290,7 @@ function showRoom() {
 function launchRace(r, fillAI, map, half) {
   sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: profile.uid, players: r.players, fillAI, map, half }));
   sessionStorage.setItem('nr_room', r.code);
-  location.href = 'game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'harbor');
+  openRacePage('game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'harbor'));
 }
 })();
 </script>

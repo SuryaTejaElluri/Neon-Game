@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<script src="js/loader.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#8cc4f5;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -85,6 +86,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 </style>
 </head>
 <body>
+<script>NRLoader.mount('Loading the arena')</script>
 <div id="board" class="panel hidden"></div>
 <div id="timer" class="panel hidden">00:00</div>
 <div id="alive" class="hidden"></div>
@@ -93,7 +95,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 <canvas id="mini" width="190" height="190" class="hidden"></canvas>
 <canvas id="rush"></canvas>
 <div id="count" class="hidden"></div>
-<div id="ov"><h2>LOADING…</h2></div>
+<div id="ov" class="hide"></div>
 <div id="fps" class="panel"></div>
 <button id="gear" class="panel" title="Settings" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20.5 3h7l1.2 5.6a16 16 0 0 1 4.3 2.5l5.4-1.9 3.5 6-4.3 3.8a16 16 0 0 1 0 5l4.3 3.8-3.5 6-5.4-1.9a16 16 0 0 1-4.3 2.5L27.5 45h-7l-1.2-5.6a16 16 0 0 1-4.3-2.5l-5.4 1.9-3.5-6 4.3-3.8a16 16 0 0 1 0-5L6.1 15.2l3.5-6 5.4 1.9a16 16 0 0 1 4.3-2.5z" fill="#fff"/><circle cx="24" cy="24" r="6.5" fill="#23365e"/></svg></button>
 <div id="setWin" class="hidden">
@@ -132,8 +134,11 @@ const TAGLINE = CFG.tagline || '';
 document.title = GAME_NAME;
 if (!THREE || !window.NRCatalog || !window.NRSim || !window.NRMaps) {
   document.getElementById('ov').innerHTML = '<h2>Missing files</h2><div class="sub">three.global.js, js/catalog.js and js/sim.js must sit next to game.html.</div>';
+  document.getElementById('ov').className = ''; NRLoader.hide();
   return;
 }
+
+NRLoader.set(0.14, 'Building the arena');     // loading screen (js/loader.js): up until the countdown starts
 
 // ======================================================================
 // Config
@@ -481,9 +486,10 @@ SET.on(st => { if (master) master.gain.setTargetAtTime(masterLevel(st), actx.cur
 // Recorded engine (assets/sfx/engine.wav): a steady part of the recording, cut so its end flows into its start,
 // loops without a gap (WAV, not MP3: MP3 adds silence at the start, which makes a loop stutter).
 // Pitch and volume follow the bike's speed. A missing file falls back to the synth engine.
+const sfxBytes = { 'engine.wav': fetch('assets/sfx/engine.wav').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };   // fetched while loading
 function loadSfx(name) {
-  return fetch('assets/sfx/' + name).then(r => (r.ok ? r.arrayBuffer() : Promise.reject()))
-    .then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).catch(() => null);
+  return (sfxBytes[name] || fetch('assets/sfx/' + name).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())))
+    .then(b => (b ? new Promise((ok, no) => actx.decodeAudioData(b.slice(0), ok, no)) : null)).catch(() => null);
 }
 function startEngineLoop() {
   if (!actx || !sfx.engine || engine.src) return;
@@ -720,8 +726,10 @@ let player = null, camTarget = null;
 
 // Loads just the bikes/riders used in this race, then builds them. Returns a Promise.
 async function buildBikes(roster, youIdx) {
-  overlay('<h2>LOADING BIKES…</h2>');
-  const pairs = await Promise.all(roster.map(r => NR.loadGear(THREE, r)));
+  let got = 0;
+  const step = () => NRLoader.set(0.34 + 0.42 * got / roster.length, `Loading riders ${got}/${roster.length}`);
+  step();
+  const pairs = await Promise.all(roster.map(r => NR.loadGear(THREE, r).then(p => { got++; step(); return p; })));
   roster.forEach((r, i) => {
     const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
@@ -731,6 +739,26 @@ async function buildBikes(roster, youIdx) {
   });
   player = bikes[youIdx];
   camTarget = player;
+}
+// Everything a race can show is drawn once behind the loading screen: shaders compiled, textures sent to
+// the graphics card. Otherwise each thing does that the first time it comes into view, which is the
+// stutter in the first seconds of a race (or the first time someone turns invincible).
+async function warmUp() {
+  NRLoader.set(0.8, 'Warming up the engine');
+  const shown = [];                                  // hidden for now (ghost bubbles, power icons ...): in for the warm-up
+  scene.traverse(o => { if (!o.visible) { o.visible = true; shown.push(o); } });
+  const tex = new Set(Object.values(powerTex));
+  scene.traverse(o => {
+    for (const m of [].concat(o.material || [])) {
+      for (const k in m) { const v = m[k]; if (v && v.isTexture) tex.add(v); }
+      if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) tex.add(v); }
+    }
+  });
+  for (const t of tex) { try { renderer.initTexture(t); } catch (e) {} }
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) {}
+  try { renderer.render(scene, camera); } catch (e) {}        // one real frame: the shadow pass and anything left over
+  for (const o of shown) o.visible = false;
+  NRLoader.set(0.95, 'Ready');
 }
 // A rider dropped into a running match (custom rooms). Their bike is built at once with a stand-in model
 // (so no message about them is missed), then swapped for their own bike / rider when that has loaded.
@@ -768,6 +796,7 @@ function joinRunning(info) {
   camTarget = bikes.find(b => b.alive) || player;
   respawnAt = now + 1200;                           // "RESPAWN IN 1": the server brings us in
   renderBoard(true);
+  NRLoader.done('Ready');
 }
 // "<name> joined" in the kill feed
 function joinNote(b) {
@@ -788,6 +817,7 @@ function resetVisualsForRound() {
 }
 function beginCountdown(ms) {
   hideOverlay(); menuOpen = false;
+  NRLoader.done('Ready');
   state = 'countdown'; countdownEnd = performance.now() + ms; lastCount = 0;
   countEl.classList.remove('hidden');
 }
@@ -1030,14 +1060,14 @@ function send(o) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(o
 function connect() {
   const url = location.protocol === 'file:' ? 'ws://localhost:8080/ws'
     : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
-  if (!netDown) overlay(`<h2>CONNECTING…</h2><div class="sub">Room ${esc(ROOM)}</div>`);
+  if (!netDown) { if (NRLoader.active()) NRLoader.set(0.28, 'Connecting to the server'); else overlay(`<h2>CONNECTING…</h2><div class="sub">Room ${esc(ROOM)}</div>`); }
   let s;
   try { s = new WebSocket(url); } catch (e) { return netDown ? retryConnect() : netFail('Could not reach the game server.'); }
   sock = s;
   s.onopen = () => {
     lastNet = performance.now();
     send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket, trail: PROFILE.trail });
-    send({ t: 'race', code: ROOM });
+    send({ t: 'race', code: ROOM, wait: netReady ? 0 : 1 });   // first time: the round waits for our 'ready'
   };
   s.onmessage = e => { if (s !== sock) return; lastNet = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
   s.onclose = () => { if (s === sock) connectionLost(); };
@@ -1089,14 +1119,15 @@ function killFeed(victim, killer, always) {
 }
 let netReady = false, netQueue = null, IS_HOST = false;   // the room host can end the race for everyone
 function onNet(m) {
-  if (netQueue) { netQueue.push(m); return; }        // still loading models: handle these afterwards
+  if (netQueue) { m.at = performance.now(); netQueue.push(m); return; }   // still loading: handle these afterwards
   switch (m.t) {
     case 'race-info': {
       if (m.half && m.half !== HALF) console.warn('Arena size differs from the server:', m.half, HALF);
       if (!netReady) {
         netQueue = [];
-        buildBikes(m.roster, m.you).then(() => {
+        buildBikes(m.roster, m.you).then(warmUp).then(() => {
           netReady = true;
+          send({ t: 'ready' });                         // the server starts the round once every rider is ready
           const q = netQueue; netQueue = null;
           onNet(m); for (const x of q) onNet(x);
         }).catch(e => netFail('Could not load the bike models (' + e.message + ').'));
@@ -1110,9 +1141,9 @@ function onNet(m) {
       if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
       setSpots(m.spots);
       setHud(true);
-      if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); }
+      if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); NRLoader.set(0.97, 'Waiting for the other riders'); }
       else if (m.phase === 'matchover') {       // came back just as the match ended
-        state = 'matchover'; releaseMouse();
+        state = 'matchover'; releaseMouse(); NRLoader.done('Ready');
         overlay('<h2>MATCH OVER</h2><div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
       }
       else if (respawnMode() && m.bikes) {       // joined a running match: see everyone where they are, ride in after a moment
@@ -1122,9 +1153,13 @@ function onNet(m) {
         state = 'spectate';
         for (const b of bikes) { b.alive = false; b.model.root.visible = false; }
         overlay('<h2>JOINING…</h2><div class="sub">You will ride from the next round.</div>', true);
+        NRLoader.done('Ready');
       }
       break;
     }
+    case 'loadwait':                              // ready, the round waits for these riders' pages
+      if (NRLoader.active()) NRLoader.set(0.97, 'Waiting for ' + m.names.join(', '));
+      break;
     case 'round': {
       round = m.round; setScores(m.scores); setKills(m);
       if (MODE === 'timer') matchEnd = performance.now() + m.in + (m.dur || 0);
@@ -1135,7 +1170,7 @@ function onNet(m) {
       const t = performance.now();
       for (const b of bikes) b.net.push({ t, x: b.x, z: b.z, h: b.h, s: b.speed, st: 0, bo: 0 });
       camTarget = player; lastSent = 1; stTick = 0; serverPlaying = false;
-      beginCountdown(m.in);
+      beginCountdown(Math.max(0, m.in - (m.at ? performance.now() - m.at : 0)));   // it may have waited while we loaded
       renderBoard(true);
       break;
     }
@@ -1571,7 +1606,7 @@ function drawMini() {
   }
   mctx.restore();
 }
-function overlay(html, clear) { ov.innerHTML = html; ov.className = clear ? 'clear' : ''; }
+function overlay(html, clear) { if (html.includes('<button')) NRLoader.hide(); ov.innerHTML = html; ov.className = clear ? 'clear' : ''; }
 function hideOverlay() { ov.className = 'hide'; }
 ov.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
@@ -1651,6 +1686,7 @@ let MAX_PR = gfxMaxPR(SET.get().graphics);
 const fpsGate = SET.limiter();
 function frame(now) {
   if (!fpsGate(now)) { requestAnimationFrame(frame); return; }
+  if (NRLoader.active()) { last = now; requestAnimationFrame(frame); return; }   // loading screen up: nothing to draw yet
   const t0 = performance.now();
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.1) dt = 0.1;
@@ -1760,11 +1796,11 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; } };
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();
-else buildBikes(practiceRoster(), 0).then(newMatch).catch(e => overlay('<h2>Could not load bikes</h2><div class="sub">' + esc(e.message) + '</div>'));
+else buildBikes(practiceRoster(), 0).then(warmUp).then(newMatch).catch(e => { NRLoader.hide(); overlay('<h2>Could not load bikes</h2><div class="sub">' + esc(e.message) + '</div>'); });
 requestAnimationFrame(frame);
 })();
 </script>
