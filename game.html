@@ -792,7 +792,7 @@ function joinRunning(info) {
     } else { b.alive = false; b.model.root.visible = false; }
   });
   hideOverlay(); menuOpen = false; countEl.classList.add('hidden');
-  state = 'play'; serverPlaying = true; lastSent = 1;
+  state = 'play'; serverPlaying = true; lastSent = 1; helpOff();
   camTarget = bikes.find(b => b.alive) || player;
   respawnAt = now + 1200;                           // "RESPAWN IN 1": the server brings us in
   renderBoard(true);
@@ -1503,7 +1503,11 @@ function updateCamera(dt) {
 // ======================================================================
 // HUD
 // ======================================================================
-let helpDone = false;                 // the controls panel shows once, at the start, then fades away
+let helpDone = false;                 // the controls panel shows during the first countdown only
+function helpOff() {                  // riding has started (GO, or joined a running match): the panel goes
+  if (helpDone) return; helpDone = true;
+  const h = $('help'); h.classList.add('fade'); setTimeout(() => h.classList.add('hidden'), 650);
+}
 function setHud(on) {
   for (const id of ['board', 'timer', 'speedo', 'mini', 'alive', 'pwr']) $(id).classList.toggle('hidden', !on);
   $('help').classList.toggle('hidden', !on || helpDone);
@@ -1695,10 +1699,7 @@ function frame(now) {
     const rem = countdownEnd - now;
     if (rem <= 0) {
       state = 'play'; acc = 0; countEl.classList.add('hidden'); beep(880, .25);
-      if (!helpDone) {                                  // first GO: keep the controls up ~6 s, then fade them out
-        helpDone = true;
-        setTimeout(() => { $('help').classList.add('fade'); setTimeout(() => $('help').classList.add('hidden'), 650); }, 6000);
-      }
+      helpOff();                                        // GO: the controls panel fades out
     }
     else { const n = Math.ceil(rem / 1000); if (n !== lastCount) { lastCount = n; countEl.textContent = n; beep(440, .15); } }
   }
