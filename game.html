@@ -119,6 +119,8 @@ body.kcOn #near{display:none}
 .ntag .nn{font:800 14px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.03em;color:#fff;padding:3px 8px 4px;border-radius:7px;background:rgba(8,14,30,.55);border-bottom:2px solid var(--c);white-space:nowrap;
   text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .ntag .nn .cr{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.ntag .nn .bty{display:inline-block;margin-right:5px;padding:1px 5px;border-radius:5px;background:#ff3d2e;color:#fff;font-size:11px;letter-spacing:.04em}
+.kfw .ex .tg{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:2px}
 .ntag .pp{display:none;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:999px;font:900 12px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;white-space:nowrap;
   background:var(--pc);box-shadow:0 0 12px var(--pc),0 2px 0 rgba(0,0,0,.3);position:relative;overflow:hidden}
 .ntag .pp.on{display:inline-flex;animation:ppIn .35s cubic-bezier(.2,1.6,.4,1)}
@@ -393,7 +395,9 @@ const sharedSide = (() => {                  // 0 on the bottom edge of the ligh
 // a trail point is flattened when the pieces on both sides of it were erased (the gap you see is a little
 // narrower than the real one, never wider)
 const gapAt = (b, g) => g >= 1 && g < b.n && Sim.gapSeg(b, g);          // a warp-gate jump (or a respawn): no wall
-const cutPt = (b, g) => !!(b.cut && b.cut[g] && (g + 1 >= b.n || b.cut[g + 1])) || gapAt(b, g) || gapAt(b, g + 1);
+const cutPt = (b, g) => !!(b.cut && b.cut[g] && (g + 1 >= b.n || b.cut[g + 1])) || gapAt(b, g) || gapAt(b, g + 1)
+  || !!(b.hid && b.hid[g] && b !== player)                              // Ghost Trail: invisible to everyone else
+  || !!(b.pl && b.pl[g] && !Sim.bridgeUp(world));                        // it was up on the bridge, which fell
 class Ribbon {
   constructor(hex, trail, mat) {             // mat: share another ribbon's material (kill cam copy, no new shader)
     this.pos = new Float32Array(CAP * 6);
@@ -449,8 +453,8 @@ class Ribbon {
     }
     let live = n - this.base;
     from = Math.max(0, Math.min(from, live));
-    for (let k = 0; k < exN; k++, live++) this.write(live, ex[k * 5], ex[k * 5 + 1], ex[k * 5 + 2], ex[k * 5 + 3], ex[k * 5 + 4]);
-    this.write(live, lx, lz, ld, ly, lj);
+    for (let k = 0; k < exN; k++, live++) this.write(live, ex[k * 5], ex[k * 5 + 1], ex[k * 5 + 2], ex[k * 5 + 3], ex[k * 5 + 4], !!b.hideNow);
+    this.write(live, lx, lz, ld, ly, lj, !!b.hideNow);
     this.posAttr.clearUpdateRanges(); this.distAttr.clearUpdateRanges();
     if (this.dirtyLo !== undefined) {                 // points a Trail Cutter just flattened
       this.posAttr.addUpdateRange(this.dirtyLo * 6, (this.dirtyHi - this.dirtyLo + 1) * 6); this.dirtyLo = undefined;
@@ -667,6 +671,7 @@ const POWER_STYLE = {
   cutter: { color: '#ff4d6d', name: 'TRAIL CUTTER', icon: '✂' },
   decoy: { color: '#36e3ff', name: 'DECOY', icon: '👥' },
   magnet: { color: '#ff9b1c', name: 'MAGNET', icon: '🧲' },
+  stealth: { color: '#cdb8ff', name: 'GHOST TRAIL', icon: '👻' },
 };
 // Icon textures drawn once (bolt / double arrow / shield) so they look the same on every PC
 const powerTex = {};
@@ -688,6 +693,10 @@ for (const type of PW.TYPES) {
     } else if (type === 'magnet') {                       // a U magnet, white tips
       g.lineWidth = 20; g.lineCap = 'butt'; g.beginPath(); g.moveTo(38, 30); g.lineTo(38, 66); g.arc(64, 66, 26, Math.PI, 0, true); g.lineTo(90, 30); g.stroke();
       g.fillStyle = '#fff'; g.fillRect(28, 26, 20, 14); g.fillRect(80, 26, 20, 14);
+    } else if (type === 'stealth') {                      // a trail fading away behind a rider
+      g.lineWidth = 12; g.lineCap = 'round';
+      for (let k = 0; k < 4; k++) { g.globalAlpha = 0.9 - k * 0.24; g.beginPath(); g.moveTo(80 - k * 18, 70); g.lineTo(70 - k * 18, 70); g.stroke(); }
+      g.globalAlpha = 1; g.beginPath(); g.arc(94, 70, 12, 0, 7); g.fill(); g.beginPath(); g.arc(94, 46, 8, 0, 7); g.fill();
     }
     else { g.moveTo(64, 22); g.lineTo(96, 34); g.lineTo(92, 72); g.quadraticCurveTo(84, 98, 64, 108); g.quadraticCurveTo(44, 98, 36, 72); g.lineTo(32, 34); g.closePath(); g.fill();
            g.fillStyle = 'rgba(10,20,40,.6)'; g.beginPath(); g.arc(64, 62, 14, 0, 7); g.fill(); }
@@ -740,7 +749,7 @@ function firePower() {                            // E key: use the power you're
   if (state !== 'play' || !player || !player.alive || !player.pw) return;
   if (player.safe > 0) { beep(220, .12); return; }          // spawn shield: powers wait until it ends
   const me = player, x = me.x, z = me.z, h = me.h, s = me.speed;
-  const type = Sim.usePower(me);
+  const type = Sim.usePower(me, world);
   if (!type) return;
   const extra = powerFired(me, type, { x, z, h, s, ds: steerHistory() });
   if (ONLINE) send({ t: 'use', ...extra });
@@ -799,6 +808,17 @@ function doCut(b, x, z, h) {
   const res = Sim.cutTrails(world, x, z, h);
   cutPulse(x, z, h, b.gy || 0);
   if (!res) return;
+  showCuts(res);
+  if (Math.hypot(camPos.x - x, camPos.z - z) < 80) beep(2100, .05);
+}
+// Trail fights: a rider riding through a trail (Invincible / spawn shield) burned a hole in it at (x,z)
+function holeFx(res, x, z, b) {
+  if (!res) return;
+  showCuts(res);
+  puff(x, z, b ? b.color : '#fff', (b && b.ry) || 0.5, 26, 9, 6, 0.5, 10);
+  if (Math.hypot(camPos.x - x, camPos.z - z) < 90) { beep(1800, .04); setTimeout(() => beep(900, .06), 40); }
+}
+function showCuts(res) {
   for (const id in res) {
     const o = Sim.trailOf(world, +id); if (!o) continue;
     const rider = id >= Sim.DEC ? bikes[o.decoyOf] : o, rib = id >= Sim.DEC ? rider && rider.dec && rider.dec.rib : o.ribbon;
@@ -807,7 +827,6 @@ function doCut(b, x, z, h) {
     rib.refresh(o, g0 - 1, g1 + 1);
     for (let k = g0; k <= g1; k += 2) if (o.cut[k] && o.px[k] !== undefined) puff(o.px[k], o.pz[k], rider.color, o.py[k] || 0, 5, 4, 7, 0.7, 6);
   }
-  if (Math.hypot(camPos.x - x, camPos.z - z) < 80) beep(2100, .05);
 }
 // ---------------- Decoy: a copy of a rider peels off and replays their steering; its trail is real (see Sim.decoyTick)
 const decoys = [];
@@ -922,8 +941,8 @@ function updateTags() {
     }
     el.classList.toggle('on', show);
     if (!show) continue;
-    const nameKey = b.name + '|' + (b.id === crownIdx);
-    if (el._name !== nameKey) { el._name = nameKey; el.firstChild.innerHTML = (b.id === crownIdx ? CROWN_SVG.replace('class="crn"', 'class="cr"') : '') + esc(b.name); }
+    const bty = Sim.bountyOf(b.streak || 0), nameKey = b.name + '|' + (b.id === crownIdx) + '|' + bty;
+    if (el._name !== nameKey) { el._name = nameKey; el.firstChild.innerHTML = (bty ? `<span class="bty">+${bty}</span>` : '') + (b.id === crownIdx ? CROWN_SVG.replace('class="crn"', 'class="cr"') : '') + esc(b.name); }
     // the power in use right now
     const pp = el.children[1], t = b.pwShow, left = t ? 1 - (now - b.pwShowAt) / b.pwShowLen : 0;
     const on = !!t && left > 0;
@@ -954,7 +973,63 @@ function updateEmotes() {
 const GATE_COLORS = ['#ff4fd8', '#3dffd0'];
 function gateColor(e) { const i = e ? world.layout.gates.indexOf(e) : 0; return GATE_COLORS[Math.max(0, i >> 1) % GATE_COLORS.length]; }
 const structAnim = { pads: [], portals: [], rings: [] };
+// the bridge changed state (practice: Sim.bridgeTick; online: the server's 'bridge' message)
+function bridgeEvent(st) {
+  const A = structAnim.bridge; if (!A) return;
+  A.st = st; A.t0 = performance.now();
+  const B = world.layout.bridge, near = Math.abs(camPos.x) < B.D + 90 && Math.abs(camPos.z) < 90;
+  if (st === 'down') {
+    for (let x = -B.D; x <= B.D; x += 9) puff(x, rand(-B.hw, B.hw), '#9fb6ff', B.H, 6, 6, 5, 0.6, 9);
+    if (near) { boom(0.3); camShake = Math.max(camShake, 0.45); }
+  }
+  if (st === 'armed' && player && player.lvl && player.alive) { beep(300, .1); setTimeout(() => beep(240, .14), 120); }
+  for (const b of bikes) b.ribbon && b.ribbon.refresh(b, b.tail, b.n - 1);   // pieces laid up there go (or come back)
+}
+function animateBridge(time) {
+  const A = structAnim.bridge; if (!A) return;
+  const B = world.bridge || { st: 'up', t: 0 }, since = (performance.now() - A.t0) / 1000;
+  let y = 0, tilt = 0, vis = true, shake = 0;
+  if (B.st === 'down') { y = -12 * Math.min(1, since / 1.1) ** 2; tilt = 0.12 * Math.min(1, since / 1.1); vis = since < 1.15; }
+  else if (B.st === 'up' && A.st === 'up' && since < 1.4 && A.t0 > 0) y = -10 * (1 - since / 1.4) ** 2;   // rising back
+  else if (B.st === 'armed' && B.t < Sim.BRIDGE.WARN) shake = 0.06 * (1 - B.t / Sim.BRIDGE.WARN);
+  A.grp.visible = vis; A.grp.position.set(rand(-shake, shake), y + rand(-shake, shake), 0); A.grp.rotation.x = tilt;
+  for (const im of structAnim.bridgeRamps || []) { im.visible = vis; im.position.y = y; }
+  const warn = B.st === 'armed' && B.t < Sim.BRIDGE.WARN && Math.sin(time * (14 + 10 * (1 - B.t / Sim.BRIDGE.WARN))) > 0;
+  A.trimMat.color.set(warn ? 0xff3d2e : B.st === 'armed' ? 0xffb02e : 0x4fe3ff);
+  if (B.st === 'armed' && B.t < Sim.BRIDGE.WARN && player && player.alive && player.lvl) {   // ticking on the bridge
+    const sec = Math.ceil(B.t); if (A.tick !== sec) { A.tick = sec; beep(700, .06); }
+  }
+}
+// Mid-air: a ring on the ground where you'll touch down if you keep steering like this
+const landRing = (() => {
+  const grp = new THREE.Group();
+  // solid colour with a dark edge, so it shows on bright snow (additive light would vanish there)
+  // (drawn over everything: from a low chase camera a flat ring far ahead is nearly edge-on)
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false });
+  const edge = new THREE.MeshBasicMaterial({ color: 0x0a1430, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.6, 40), mat); ring.rotation.x = -Math.PI / 2; grp.add(ring);
+  const rim = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.1, 40), edge); ring.add(rim);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.8, 16), mat); dot.rotation.x = -Math.PI / 2; grp.add(dot);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.9, 7, 16, 1, true), beamMat); beam.position.y = 3.5; grp.add(beam);
+  for (const m of [ring, rim, dot]) m.renderOrder = 20;
+  grp.visible = false; scene.add(grp); return { grp, mat, ring, beamMat };
+})();
+function landMark(time) {
+  const b = player, R = landRing;
+  const on = b && b.alive && camTarget === player && state === 'play' && b.fx.jump > 0.22 && !b.gateLock && !b.isFall && !kc.active;
+  R.grp.visible = !!on; if (!on) return;
+  let x = b.x, z = b.z, h = b.h, t = b.fx.jump;
+  const k = Math.max(0, Math.min(1, (b.speed - Sim.C.MINS) / (PW.SUPER - Sim.C.MINS))), rate = (2.8 - 1.0 * k) * b.steer, dt = 1 / 30;
+  for (; t > 0; t -= dt) { const s = Math.min(dt, t); h -= rate * s; x += Math.cos(h) * b.speed * s; z -= Math.sin(h) * b.speed * s; }
+  x = Math.max(-HALF + 1, Math.min(HALF - 1, x)); z = Math.max(-HALF + 1, Math.min(HALF - 1, z));
+  const y = (b.jumpFloor || 0) > 0 ? b.jumpFloor : Sim.rampY(world, x, z);
+  R.grp.position.set(x, y + 0.08, z);
+  R.mat.color.set(b.color); R.beamMat.color.set(b.color); R.mat.opacity = 0.75 + 0.2 * Math.sin(time * 10);
+  R.ring.scale.setScalar(1 + 0.12 * Math.sin(time * 6));
+}
 function animateStructs(time) {
+  animateBridge(time);
   for (const m of structAnim.pads) m.map.offset.x = -((time * 1.6) % 1);
   for (const p of structAnim.portals) { p.rotation.z = -time * 1.8 * p.userData.dir; p.material.opacity = 0.62 + 0.12 * Math.sin(time * 5 + p.userData.ph); }
   for (const r of structAnim.rings) r.material.color.copy(r.userData.base).multiplyScalar(1.25 + 0.3 * Math.sin(time * 4 + r.userData.ph));
@@ -993,7 +1068,7 @@ function jumpFx(b) {                                   // take-off / touch-down 
   const air = b.fx.jump > 0;
   if (b._air === undefined) b._air = air;
   if (air && !b._air) {                              // take-off
-    b._ramp = !!b.jumpVy;
+    b._ramp = !!b.jumpVy && !b.isFall;
     if (b._ramp) {
       puff(b.rx, b.rz, '#ffe14d', (b.gy || 0) + Sim.jumpY(b) - 0.6, 36, 10, 9, 0.5, 18);
       puff(b.rx, b.rz, b.color, (b.gy || 0) + Sim.jumpY(b) - 0.6, 24, 8, 6, 0.5, 18);
@@ -1121,7 +1196,7 @@ function buildStructs(L, toon, neon, outline, tex) {
   const footGeo = new THREE.CylinderGeometry(S.PILLAR_R * 1.18, S.PILLAR_R * 1.3, 0.9, 12);
   const capGeo = new THREE.TorusGeometry(S.PILLAR_R * 0.96, 0.22, 6, 24);
   for (const p of L.pillars) {
-    if (p.foot) continue;
+    if (p.foot || p.bridge) continue;
     const m = new THREE.Mesh(colGeo, iceMat); m.position.set(p.x, S.PILLAR_H / 2, p.z); m.castShadow = !LOW; m.receiveShadow = true;
     outline(colGeo, m, 0.08); scene.add(m);
     const f = new THREE.Mesh(footGeo, footMat); f.position.set(p.x, 0.45, p.z); f.receiveShadow = true; scene.add(f);
@@ -1165,6 +1240,24 @@ function buildStructs(L, toon, neon, outline, tex) {
       beam.position.set(px - e.nx * (S.GATE_SET / 2), S.GATE_Y, pz - e.nz * (S.GATE_SET / 2)); beam.rotation.y = Math.atan2(e.nx, e.nz); scene.add(beam);
     }
   });
+  // the bridge: a deck across the middle on four legs, neon edges (they flash red before it collapses)
+  if (L.bridge) {
+    const B = L.bridge, grp = new THREE.Group();
+    const deckGeo = new THREE.BoxGeometry(B.D * 2, 0.9, B.hw * 2);
+    const deck = new THREE.Mesh(deckGeo, toon(0x2b3a66)); deck.position.y = B.H - 0.45; deck.castShadow = !LOW; deck.receiveShadow = true;
+    outline(deckGeo, deck, 0.08); grp.add(deck);
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(B.D * 2, B.hw * 2 - 1.2), new THREE.MeshBasicMaterial({ color: 0x3a4f8c, polygonOffset: true, polygonOffsetFactor: -2 }));
+    lane.rotation.x = -Math.PI / 2; lane.position.y = B.H + 0.01; grp.add(lane);
+    const trimMat = new THREE.MeshBasicMaterial({ color: 0x4fe3ff, toneMapped: false });
+    for (const sz of [-1, 1]) {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.3, 0.35), trimMat); t.position.set(0, B.H + 0.12, sz * (B.hw - 0.18)); grp.add(t);
+      const u = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.18, 0.2), trimMat); u.position.set(0, B.H - 0.95, sz * (B.hw - 0.1)); grp.add(u);
+    }
+    const legGeo = new THREE.CylinderGeometry(0.5, 0.65, B.H - 0.9, 10), legMat = toon(0x34507a);
+    for (const p of L.pillars) if (p.bridge) { const m = new THREE.Mesh(legGeo, legMat); m.position.set(p.x, (B.H - 0.9) / 2, p.z); m.castShadow = !LOW; grp.add(m); }
+    scene.add(grp);
+    structAnim.bridge = { grp, trimMat, ramps: [], y: 0, st: 'up', t0: 0 };
+  }
   // boost strips: dark plate with bright green chevrons streaming the way they push you
   const chev = tex(256, 64, (c, w, h) => {
     c.fillStyle = '#0c2a22'; c.fillRect(0, 0, w, h);
@@ -1338,6 +1431,7 @@ function buildCourse(L) {
       im.castShadow = !LOW && P.H > 5; im.receiveShadow = true;
       im.computeBoundingSphere();
       scene.add(im);
+      if (P.bridge) (structAnim.bridgeRamps || (structAnim.bridgeRamps = [])).push(im);
     }
   }
   buildStructs(L, toon, neon, outline, tex);
@@ -1428,6 +1522,7 @@ function joinNote(b) {
   setTimeout(() => el.remove(), 5000);
 }
 function resetVisualsForRound() {
+  if (structAnim.bridge) { structAnim.bridge.st = 'up'; structAnim.bridge.t0 = 0; }
   killCamStop(); clearDecoys();
   for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
@@ -1553,7 +1648,7 @@ function keyInput() {
 function crash(b, x, z, by = -1, how = 'trail') {
   if (b === player && state === 'play') killCamQueue(by, how, x, z, b.ry || 0);
   b.alive = false;
-  b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = 0;      // powers are lost when you crash
+  b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = b.fx.stealth = 0;      // powers are lost when you crash
   b.model.root.visible = false;
   burst(x, z, b.color, b.ry || 0);
   const d = Math.hypot(camTarget.x - x, camTarget.z - z);
@@ -1563,8 +1658,10 @@ function crash(b, x, z, by = -1, how = 'trail') {
 // practice: credit the kill (whose trail it was) and show it in the kill feed, like online
 function practiceKill(victim, by) {
   const killer = by >= 0 ? bikes.find(o => o.id === by && o !== victim) : null;
-  if (killer) killer.kills = (killer.kills || 0) + 1;
-  killFeed(victim, killer, true);
+  const bty = killer ? Sim.bountyOf(victim.streak || 0) : 0;
+  victim.streak = 0;
+  if (killer) { killer.kills = (killer.kills || 0) + 1 + bty; killer.streak = (killer.streak || 0) + 1; if (killer.streak === Sim.BOUNTY.AT || killer.streak === Sim.BOUNTY.BIG) bountyNews(killer); }
+  killFeed(victim, killer, true, 1 + bty, false, bty);
   if (killer === player) beep(1180, 0.12);
   if (killer && killer !== player && victim === player && Math.random() < 0.5) setTimeout(() => showEmote(killer, Math.random() < 0.5 ? 0 : 3), 500);
   if (killer === player && Math.random() < 0.35) setTimeout(() => showEmote(victim, 2), 400);
@@ -1572,18 +1669,20 @@ function practiceKill(victim, by) {
 function tickPractice() {
   const demo = state === 'demo';
   Sim.advance(world, TICK);
+  { const ev = Sim.bridgeTick(world, TICK); if (ev) bridgeEvent(ev); }
   for (const b of bikes) {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
     if (b === player) recSteer(input.steer);
     const bump0 = b.bumped || 0;
     const hit = Sim.step(world, b, input);
+    if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) holeFx(b.xres[k / 2], b.xcuts[k], b.xcuts[k + 1], b); b.xcuts = b.xres = null; }
     if (hit) { crash(b, hit.x, hit.z, hit.by); if (!demo) practiceKill(b, hit.by); continue; }
     if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the barrier / a ramp lip
     if (b === player && !demo) nearTick();
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) gotPower(b, k);
     if (b.pw && (b !== player || demo)) {                                // (not during a spawn shield: then it fires once that ends)
-      const x = b.x, z = b.z, h = b.h, t = Sim.usePower(b);
+      const x = b.x, z = b.z, h = b.h, t = Sim.usePower(b, world);
       if (t) powerFired(b, t, { x, z, h, s: b.speed, ds: randomSteer() });
     }
   }
@@ -1592,6 +1691,7 @@ function tickPractice() {
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
+    if ((a.lvl | 0) !== (c.lvl | 0)) continue;                          // one is up on the bridge
     if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
       crash(a, a.x, a.z, c.id, 'bike'); crash(c, c.x, c.z, a.id, 'bike');
       if (!demo) { practiceKill(a, -1); practiceKill(c, -1); }
@@ -1633,13 +1733,18 @@ function tickOnline() {
   const bump0 = me.bumped || 0;
   const inp = keyInput(); recSteer(inp.steer);
   const hit = Sim.step(world, me, inp);
+  Sim.bridgeTick(world, TICK, true);                               // the server decides when it falls; we count down
+  if (me.xcuts) {                                                  // burned holes in trails: show them, tell the others
+    for (let k = 0; k < me.xcuts.length; k += 2) { holeFx(me.xres[k / 2], me.xcuts[k], me.xcuts[k + 1], me); send({ t: 'xcut', r: round, x: r3(me.xcuts[k]), z: r3(me.xcuts[k + 1]) }); }
+    me.xcuts = me.xres = null;
+  }
   decoyTick(TICK);
   if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the barrier / a ramp lip
   if (hit) { crash(me, hit.x, hit.z, hit.by); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
     const ph = predictedHit(me);                                  // the newest (predicted) piece of someone's trail
     if (ph) { crash(me, ph.x, ph.z, ph.by); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by }); }
-    else for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+    else for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && (o.lvl | 0) === (me.lvl | 0) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
       crash(me, me.x, me.z, o.id, 'bike'); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
@@ -1719,7 +1824,7 @@ function predictedHit(me) {
   const ax = me.px0 + fx * N, az = me.pz0 + fz * N, bx = me.x + fx * N, bz = me.z + fz * N;
   let best = 2, by = -1;
   for (const o of bikes) {
-    if (o === me || !o.alive || !(o.wallN > 1)) continue;
+    if (o === me || !o.alive || !(o.wallN > 1) || (o.lvl | 0) !== (me.lvl | 0)) continue;   // (bridge and ground never meet)
     const w = o.wall;
     for (let k = 0; k + 1 < o.wallN; k++) {
       if (w[k * 3 + 2] > Sim.C.AIR_CLEAR && w[k * 3 + 5] > Sim.C.AIR_CLEAR) continue;   // high in a jump: you ride under it
@@ -1787,11 +1892,27 @@ function setKills(m) {
   if (m.kills) bikes.forEach((b, i) => { b.kills = m.kills[i] || 0; });
 }
 // Kill feed, top-left under the scoreboard: "Blaze [icon] Nova" in the killer's kill feed effect (js/killfeed.js)
-function killFeed(victim, killer, always, worth) {
+const TARGET_SVG = '<svg class="tg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#ff3d2e" stroke-width="3"/><circle cx="12" cy="12" r="3.5" fill="#ff3d2e"/></svg>';
+// someone's streak reached a bounty: say so (the crown's banner)
+function bountyNews(b) {
+  const n = Sim.bountyOf(b.streak || 0); if (!n) return;
+  const el = $('crownMsg');
+  el.querySelector('.t').innerHTML = TARGET_SVG.replace('class="tg"', 'style="width:32px;height:32px;vertical-align:-6px;margin-right:10px"') +
+    (b === player ? 'BOUNTY ON YOUR HEAD' : `BOUNTY ON <span style="color:${b.color}">${esc(b.name).toUpperCase()}</span>`);
+  el.querySelector('.s').textContent = b === player ? `${b.streak} kills in a row: whoever takes you out gets +${n} extra` : `${b.streak} kills in a row: knock them out for +${n} extra kill${n > 1 ? 's' : ''}`;
+  el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 3200);
+  beep(520, .12); setTimeout(() => beep(390, .16), 110);
+}
+function setStreaks(m) {
+  if (!m.streak) return;
+  bikes.forEach((b, i) => { const was = b.streak || 0; b.streak = m.streak[i] || 0; if (b.streak > was && (b.streak === Sim.BOUNTY.AT || b.streak === Sim.BOUNTY.BIG)) bountyNews(b); });
+}
+function killFeed(victim, killer, always, worth, crowned, bty) {
   if (!killer && !always && !respawnMode()) return;
   const el = document.createElement('div'), fx = killer ? killer.feedFx : 'standard';
   el.className = 'kfw' + (killer && fx !== 'standard' ? ' prem' : '') + (killer === player || (!killer && victim === player) ? ' me' : '');
-  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: killer && worth > 1 ? `<span class="ex">${CROWN_SVG}+${worth}</span>` : '' });
+  const icon = (crowned ? CROWN_SVG : '') + (bty ? TARGET_SVG : '');
+  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: killer && worth > 1 ? `<span class="ex">${icon || CROWN_SVG}+${worth}</span>` : '' });
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
   setTimeout(() => el.classList.add('out'), 6000);
@@ -1827,6 +1948,8 @@ function onNet(m) {
       CROWN_KILLS = m.crownKills || CROWN_KILLS; crownIdx = m.crown === undefined ? -1 : m.crown;
       if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
       setSpots(m.spots);
+      if (m.bridge) { const st = Sim.bridgeSet(world, m.bridge.st, m.bridge.left); if (st) bridgeEvent(st); }
+      if (m.streak) bikes.forEach((b, i) => { b.streak = m.streak[i] || 0; });
       setHud(true);
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); NRLoader.set(0.97, 'Waiting for the other riders'); }
       else if (m.phase === 'matchover') {       // came back just as the match ended
@@ -1896,8 +2019,8 @@ function onNet(m) {
       if (!b) break;
       // scores, kill feed and your respawn countdown (your own crash was already shown the moment it happened)
       setKills(m);
-      killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth);
-      setCrown(m);
+      killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth, m.crowned, m.bty);
+      setCrown(m); setStreaks(m);
       if (b === player && m.respawn) respawnAt = performance.now() + m.respawn;
       if (!b.alive) break;
       if (b !== player) {                       // finish its trail right away
@@ -1940,11 +2063,24 @@ function onNet(m) {
       if (m.type === 'cutter' && m.left > 0) b.pwUses = m.left; else b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
+        const deck = b.lvl && Sim.bridgeUp(world) && Sim.onDeck(world, b.x, b.z) ? world.layout.bridge.H : 0;
+        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0 || deck; b.jumpFloor = deck; b.jumpVy = 0; b.isFall = false;
       } else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
       if (m.type !== 'cutter' && m.type !== 'decoy' && m.type !== 'magnet') notePower(b, m.type);
       if (m.type === 'cutter' || m.type === 'decoy' || m.type === 'magnet') powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, ds: m.ds, dh: m.dh });
+      break;
+    }
+    case 'xcut': {                               // someone rode through a trail and burned a hole in it
+      if (m.r !== round) break;
+      const b = bikes[m.i]; if (!b || b === player) break;
+      holeFx(Sim.holeAt(world, m.x, m.z, b), m.x, m.z, b);
+      break;
+    }
+    case 'bridge': {                             // the bridge: armed / down / up (the server decides)
+      if (m.r !== round) break;
+      const st = Sim.bridgeSet(world, m.st, m.left);
+      if (st) bridgeEvent(st);
       break;
     }
     case 'emote': {
@@ -2020,6 +2156,7 @@ function updateVisuals(dt, alpha, time) {
     if (b.alive && b._prx !== undefined && Math.hypot(x - b._prx, z - b._prz) > 20 && Sim.warpPath(world, b._prx, b._prz, x, z)) warpFx(b, b._prx, b._prz, x, z);
     if ((b.pads || 0) !== (b._pads || 0)) { b._pads = b.pads; if (b.alive) padFx(b); }
     b._prx = b.alive ? x : undefined; b._prz = z;
+    b.hideNow = b !== player && b.alive && b.fx.stealth > 0;                      // Ghost Trail: their fresh trail isn't drawn
     b.rx = x; b.rz = z; b.rh = h;
     if (b.alive) {
       const m = b.model;
@@ -2045,7 +2182,7 @@ function updateVisuals(dt, alpha, time) {
       b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
       m.lean.rotation.x = b.lean;
       // jumps (ramps and the Jump power): a full 360 backflip, finished just before landing
-      if (b.fx.jump > 0) {
+      if (b.fx.jump > 0 && !b.isFall) {
         const p = 1 - b.fx.jump / (b.jumpDur || Sim.PW.DUR.jump);
         const q = Math.min(1, Math.max(0, (p - 0.05) / 0.6));        // a quick flip, level again well before landing
         m.flip.rotation.z = Math.PI * 2 * q * q * (3 - 2 * q);   // nose up and over backwards
@@ -2665,6 +2802,11 @@ function drawMini() {
   }
   mctx.fillStyle = 'rgba(220,240,255,.9)';                  // ice pillars
   for (const p of world.layout.pillars) if (!p.foot) { mctx.beginPath(); mctx.arc(c + p.x * sc, c + p.z * sc, Math.max(2, p.r * sc), 0, 7); mctx.fill(); }
+  if (world.layout.bridge) {                                 // the bridge deck (faint once it has fallen)
+    const B = world.layout.bridge, up = Sim.bridgeUp(world);
+    mctx.fillStyle = up ? (world.bridge.st === 'armed' ? 'rgba(255,140,60,.9)' : 'rgba(110,200,255,.85)') : 'rgba(110,140,190,.25)';
+    mctx.fillRect(c - B.D * sc, c - B.hw * sc, B.D * 2 * sc, Math.max(2, B.hw * 2 * sc));
+  }
   mctx.fillStyle = 'rgba(80,100,170,.9)';                   // gate platforms
   for (const o of world.layout.boxes || []) {
     mctx.save(); mctx.translate(c + o.x * sc, c + o.z * sc); mctx.rotate(o.a);
@@ -2683,7 +2825,7 @@ function drawMini() {
     mctx.beginPath(); mctx.moveTo(c + b.px[b.tail] * sc, c + b.pz[b.tail] * sc);
     let qx = b.px[b.tail], qz = b.pz[b.tail];
     for (let g = b.tail + 3; g < b.n; g += 3) {                     // a warp-gate jump: lift the pen
-      const far = Math.hypot(b.px[g] - qx, b.pz[g] - qz) > Sim.STRUCT.GAP + 3;
+      const far = Math.hypot(b.px[g] - qx, b.pz[g] - qz) > Sim.STRUCT.GAP + 3 || (b !== player && b.hid && (b.hid[g] || b.hid[g - 3]));   // (Ghost Trail: not on the map either)
       qx = b.px[g]; qz = b.pz[g];
       if (far) mctx.moveTo(c + qx * sc, c + qz * sc); else mctx.lineTo(c + qx * sc, c + qz * sc);
     }
@@ -2830,7 +2972,7 @@ function frame(now) {
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
-  animateCutPulses(dt); animateRamps(now / 1000); animateStructs(now / 1000); snowSpray(dt);
+  animateCutPulses(dt); animateRamps(now / 1000); animateStructs(now / 1000); snowSpray(dt); landMark(now / 1000);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
   if (state === 'play' && !kc.active && !kc.pending) kcRecord(now);
   killCamTick(dt, now);
@@ -2913,7 +3055,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; } };
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();

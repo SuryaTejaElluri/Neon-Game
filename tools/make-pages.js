@@ -64,9 +64,9 @@ ${GUIDE_FILES.filter(f => f !== skip).map(f => `<li><a href="${f}">${PAGES.find(
 
 const PAGES = [
 // ------------------------------------------------------------------ power-ups
-{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy and Magnet',
-  desc: 'Everything about the six Turbo Trails power-ups: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy and Magnet.',
-  h1: 'Power-Ups Guide', lead: 'Six power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b> and <b style="color:#ff9b1c">Magnet</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
+{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet and Ghost Trail',
+  desc: 'Everything about the seven Turbo Trails power-ups: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet and Ghost Trail.',
+  h1: 'Power-Ups Guide', lead: 'Seven power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b> and <b style="color:#9b7bff">Ghost Trail</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
   body: `
 <h2>Where power-ups appear</h2>
 <div class="card">
@@ -155,6 +155,17 @@ const PAGES = [
 <p><b>If it is used on you:</b> steer away firmly for the full 3 seconds and do not ride straight. The pull ends as soon as you are out of range, or when you jump or turn invincible.</p>
 </div>
 
+<h2><span style="color:#9b7bff">Ghost Trail</span></h2>
+<div class="card">
+<p><b>What it does:</b> for 4 seconds, the trail you lay is invisible on everyone else's screen. It is still a real wall: anyone who rides into it crashes, and the kill is yours. On your own screen it looks normal, so you know where it is. It isn't on the minimap either.</p>
+<p><b>Best uses:</b></p>
+<ul>
+<li><b>Lay a trap.</b> Cut across the path a rival is about to take. They see open space.</li>
+<li><b>Box someone in.</b> Ride around a rival who thinks the way out is clear.</li>
+</ul>
+<p><b>If it is used on you:</b> watch where the rider goes while the badge above them shows the ghost. A trail is always right behind a bike, even when you can't see it.</p>
+</div>
+
 <h2>Quick comparison</h2>
 <div class="card">
 <table>
@@ -164,6 +175,7 @@ const PAGES = [
 <tr><td><b style="color:#ff4d6d">Trail Cutter</b></td><td>3 pulses · each erases trails in a strip 34 m ahead · best for escaping traps</td></tr>
 <tr><td><b style="color:#36e3ff">Decoy</b></td><td>8 seconds · a copy of you rides off · its trail kills rivals (the kill is yours) · you pass through it safely</td></tr>
 <tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
+<tr><td><b style="color:#9b7bff">Ghost Trail</b></td><td>4 seconds · your trail is invisible to everyone else but still kills · best for traps</td></tr>
 </table>
 </div>
 ` },
@@ -211,6 +223,12 @@ const PAGES = [
 <div class="card">
 <p>Four glowing rings hang in the air right against the fence, one in the middle of each side. Each ring stands on a solid platform, and a ramp runs up to it from the arena. The platform is closed on every side, so you bounce off it like the barrier, and the only way into a ring is the jump off its ramp. Fly through and you come out of the ring on the opposite fence, still in the air, heading back into the arena, and land about 50 metres in. The pink rings link east and west, and the green rings link north and south.</p>
 <p>The ramp lines you up with the ring as you take off, so any jump from it goes through. Your trail breaks at the gate: the trail you left before the ring stays where it was, and a new one starts at the far ring. Nobody can crash on the jump in between. Gates are a great escape when you are boxed in against the fence, and a sneaky way to appear behind a rival.</p>
+</div>
+
+<h2>The bridge</h2>
+<div class="card">
+<p>A raised bridge crosses the middle of the arena from west to east, 6 metres up, with a slope at each end. Ride up a slope and you're on the deck. Riders on the bridge and riders on the ground below never touch each other or each other's trails, so it's a way to cross the middle over everyone's walls. Steer off the side and you drop to the ground.</p>
+<p>The bridge doesn't last. Ten seconds after the first rider gets on, it collapses. Its edges turn orange, then flash red for the last three seconds. Anyone still on it falls to the ground unhurt, and every trail laid on the deck goes with it. Twenty seconds later it rises again.</p>
 </div>
 
 <h2>The barrier</h2>
@@ -312,6 +330,17 @@ const PAGES = [
 <p>If you crash into another rider's trail, that rider gets the kill. The kill feed in the top-right corner shows it as <i>Killer ✕ Victim</i>. Crashing into your own trail, or into another bike, counts as a crash with no kill for anyone.</p>
 <p>In Kills and Timer matches, kills are the score. In Quick Play and Practice, rounds are the score, but kills are still counted and shown on the scoreboard.</p>
 <p><b>Crown kills:</b> in Kills and Timer matches, knocking out the rider who wears the crown counts as 3 kills, and the kill feed marks it with a crown and +3. See <a href="game-modes.html">Game Modes</a> for how the crown works.</p>
+<p><b>Bounty:</b> knock out 3 riders in a row without crashing and there's a bounty on you. A red +1 appears next to your name, and whoever takes you out gets 1 extra kill. At 6 in a row it goes up to +2. Any crash resets your streak.</p>
+</div>
+
+<h2>Trail fights</h2>
+<div class="card">
+<p>When you ride straight through a trail on the ground, with Invincible or during your spawn shield, you burn a hole about 5 metres wide in it. The newer trail wins. Anyone can ride through that hole afterwards, so you can open an escape route for yourself or break a wall someone built around you.</p>
+</div>
+
+<h2>Steering in the air</h2>
+<div class="card">
+<p>You can steer during a jump from a ramp or the Jump power. A glowing ring on the ground shows where you'll land if you keep steering the way you are, so you can land right across a rival's path. Warp gate jumps are the exception: your bike stays lined up with the ring until you're through it.</p>
 </div>
 
 <h2>Close calls</h2>
@@ -430,6 +459,14 @@ const PAGES = [
   body: `
 <h2>December 13, 2026</h2>
 <div class="card">
+<p><b>The bridge, bounties, trail fights and Ghost Trail</b></p>
+<ul>
+<li>A raised bridge across the middle: ride over everyone's trails, but it collapses 10 seconds after the first rider gets on.</li>
+<li>Bounty: 3 kills in a row puts a price on your head, worth +1 extra kill to whoever stops you (+2 at 6 in a row).</li>
+<li>Trail fights: ride through a trail with Invincible or your spawn shield and you burn a hole in it.</li>
+<li>New power-up, Ghost Trail: your trail is invisible to everyone else for 4 seconds.</li>
+<li>A landing marker shows where you'll touch down when you steer in the air.</li>
+</ul>
 <p><b>A deadlier Decoy, name tags and power badges</b></p>
 <ul>
 <li>The Decoy now rides for 8 seconds, and its trail is real: rivals who hit it crash, and the kill is yours. You ride through your own decoy's trail safely.</li>
@@ -577,7 +614,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="grid">
 <div class="card"><b><a href="how-to-play.html">How to Play</a></b><br>The controls and the basics of your first race. Start here if you are new.</div>
 <div class="card"><b><a href="tips.html">Tips &amp; Strategy</a></b><br>How good riders think: cutting off rivals, avoiding traps and choosing the right moment to strike.</div>
-<div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the six power-ups appear, exactly what they do and when to use each one.</div>
+<div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the seven power-ups appear, exactly what they do and when to use each one.</div>
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of Frozen Harbor: arena sizes, the giant middle ramps, the corner ramps and the barrier.</div>
 <div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining late, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>

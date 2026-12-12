@@ -367,7 +367,8 @@ function handle(client, msg) {
       if (!client.loading) race.connected.add(client.uid);
       if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
       wsSend(client.socket, { t: 'race-info', roster: race.roster.map(({ userId, ...r }) => r), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
-        phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS,
+        phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS, streak: race.streak,
+        bridge: { st: race.world.bridge.st, left: Math.round(race.world.bridge.t * 1000) / 1000 },
         left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration, spots: spotView(race),
         // where everyone is right now (and their live trail), so a rider coming in mid-match sees the arena as it is
         bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail) })) : null });
@@ -424,7 +425,7 @@ function handle(client, msg) {
       const px = b.x, pz = b.z, first = b.snx === undefined;
       b.snx = nx; b.snz = nz; b.sT = T;
       b.x = x; b.z = z; b.h = h; b.speed = num(msg.s); b.steer = num(msg.st); b.boosting = !!msg.bo;
-      remember(race, i, T, nx, nz, pass || warped);
+      remember(race, i, T, nx, nz, pass || warped, b.lvl);
       if (!first && !warped) pickupPowers(room, i, px, pz, x, z);
       const pts = Array.isArray(msg.p) && msg.p.length <= 400 ? msg.p.map(num) : [];
       const n0 = b.n;
@@ -442,6 +443,19 @@ function handle(client, msg) {
       const relay = { t: 'p', r: race.round, i, c: num(msg.c), pg: Math.round(Math.min(400, num(msg.pg))), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, f: msg.f | 0, p: pts };
       for (const c of raceSockets(room)) if (c !== client) wsSend(c.socket, relay);
       if (b.n > n0 && lateTrailCheck(room, i, n0)) checkRoundEnd(room);
+      break;
+    }
+    case 'xcut': {                                   // a player rode through a trail (Invincible / spawn shield) and burned a hole in it
+      const room = rooms.get(client.room), race = room && room.race;
+      if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play') return;
+      const i = client.raceIdx, b = race.world.bikes[i];
+      const x = Number(msg.x), z = Number(msg.z);
+      if (!b.alive || !isFinite(x) || !isFinite(z) || Math.hypot(x - b.x, z - b.z) > 25) return;
+      const shielded = b.fx.ghost > 0 || b.safe > 0 || Date.now() <= (b.passUntil || 0);
+      if (!shielded) return;
+      Sim.holeAt(race.world, x, z, b);
+      const out = { t: 'xcut', r: race.round, i, x: Math.round(x * 1000) / 1000, z: Math.round(z * 1000) / 1000 };
+      for (const c of raceSockets(room)) if (c !== client) wsSend(c.socket, out);
       break;
     }
     case 'ping': {                                   // round-trip check for the in-game PING display
@@ -529,6 +543,7 @@ function startRace(room, fillAI) {
     scores: roster.map(() => 0),                                  // Quick Play: rounds won per rider
     kills: roster.map(() => 0), respawnAt: roster.map(() => 0), spots: Sim.createPowers(world.HALF),
     crown: -1,                                                    // Kills / Timer: index of the rider wearing the crown (-1: nobody yet)
+    streak: roster.map(() => 0),                                  // kills in a row without crashing (bounty: Sim.bountyOf)
     connected: new Set(), waitUntil: Date.now() + 15000, phaseEnd: 0,
     last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
   };
@@ -552,7 +567,7 @@ function addLateRider(room, client) {
   const r = riderOf(p), i = race.roster.length;
   race.roster.push(r);
   const b = Sim.newBike(i, r); b.alive = false; race.world.bikes.push(b);
-  race.scores.push(0); race.kills.push(0); race.respawnAt.push(0); race.sent.push(0);
+  race.scores.push(0); race.kills.push(0); race.respawnAt.push(0); race.sent.push(0); race.streak.push(0);
   if (race.hist) race.hist.push([]);
   const { userId, ...pub } = r;
   raceSend(room, { t: 'joined', i, r: pub, kills: race.kills, scores: race.scores });
@@ -611,15 +626,19 @@ function updateCrown(room, killer, victim) {
 function markDead(room, i, x, z, by = -1) {
   const race = room.race, b = race.world.bikes[i];
   b.alive = false;
-  b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.passUntil = 0;      // powers are lost when you crash
+  b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.passUntil = 0; b.xcuts = b.xres = null;   // powers are lost when you crash
   if (race.hist) race.hist[i] = [];
   const r = race.roster;
   const kill = by >= 0 && by !== i && !!r[by];                  // everyone is an enemy: any other rider's trail is a kill
-  const worth = kill && crownOn(race) && race.crown === i ? CROWN_KILLS : 1;   // the crown holder is worth more
-  if (kill) { race.kills[by] += worth; updateCrown(room, by, i); }
+  const crowned = kill && crownOn(race) && race.crown === i;
+  const bty = kill ? Sim.bountyOf(race.streak[i] || 0) : 0;              // a bounty on the victim: extra kills
+  const worth = kill ? (crowned ? CROWN_KILLS : 1) + bty : 0;          // the crown holder is worth more
+  race.streak[i] = 0;
+  if (kill) { race.kills[by] += worth; race.streak[by] = (race.streak[by] || 0) + 1; updateCrown(room, by, i); }
   if (race.respawn) race.respawnAt[i] = Date.now() + RESPAWN_MS;
   raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
-                   by: kill ? by : -1, kills: race.kills, respawn: race.respawn ? RESPAWN_MS : 0, crown: race.crown, worth: kill ? worth : 0 });
+                   by: kill ? by : -1, kills: race.kills, respawn: race.respawn ? RESPAWN_MS : 0, crown: race.crown, worth: kill ? worth : 0,
+                   crowned: crowned ? 1 : 0, bty, streak: race.streak });
 }
 // ---------------- judging trail hits by WHEN things happened (not by when the messages arrived)
 // msg.c is the sender's own game clock (ms). The smallest (arrival - c) seen lately is the clock gap plus
@@ -635,9 +654,9 @@ function eventTime(client, c, pg) {
   return t;
 }
 // The last ~1.5 s of each rider's path (nose positions + times), for the late-trail check below.
-function remember(race, i, t, x, z, pass) {
+function remember(race, i, t, x, z, pass, lv) {
   const hs = race.hist && race.hist[i]; if (!hs) return;
-  hs.push({ t, x, z, pass });
+  hs.push({ t, x, z, pass, lv: lv | 0 });
   while (hs.length > 2 && hs[0].t < t - 1500) hs.shift();
 }
 // Rider oi's trail pieces from index g0 just reached the server. Messages from different players arrive
@@ -648,13 +667,15 @@ function lateTrailCheck(room, oi, g0) {
   let hit = false;
   for (let g = Math.max(1, g0, o.tail + 1); g < o.n; g++) {
     const laid = o.lt && o.lt[g]; if (laid === undefined || (o.cut && o.cut[g]) || Sim.gapSeg(o, g)) continue;   // gate jumps are never walls
+    const L = o.pl ? o.pl[g - 1] & o.pl[g] : 0;                           // laid up on the bridge?
+    if (L && !Sim.bridgeUp(w)) continue;
     const ax = o.px[g - 1], az = o.pz[g - 1], bx = o.px[g], bz = o.pz[g];
     w.bikes.forEach((b, i) => {
       if (i === oi || !b.alive) return;
       const hs = race.hist[i];
       for (let k = 1; k < hs.length; k++) {
         const p = hs[k - 1], q = hs[k];
-        if (q.t <= laid || p.pass || q.pass) continue;
+        if (q.t <= laid || p.pass || q.pass || q.lv !== L) continue;   // (bridge and ground never meet)
         const f = Sim.segT(p.x, p.z, q.x, q.z, ax, az, bx, bz);
         if (f < 0 || p.t + (q.t - p.t) * f <= laid) continue;
         markDead(room, i, p.x + (q.x - p.x) * f, p.z + (q.z - p.z) * f, oi);
@@ -701,7 +722,7 @@ function pickupPowers(room, i, x0, z0, x1, z1) {
 }
 function usePower(room, i, msg) {
   const race = room.race, b = race.world.bikes[i];
-  const type = Sim.usePower(b);
+  const type = Sim.usePower(b, race.world);
   if (!type) return;
   // The server's timer starts when 'use' arrives, the same trip later than on their PC as their updates,
   // so the two line up. A short margin for a bumpy connection; the rider's own 'ps' flag decides the end.
@@ -807,6 +828,7 @@ function raceTick(room) {
     for (let k = 0; k < (humanAlive ? 1 : 3) && race.phase === 'play'; k++) {
       Sim.advance(w, T);
       Sim.decoyTick(w, T, tickT);
+      { const st = Sim.bridgeTick(w, T); if (st) raceSend(room, { t: 'bridge', r: race.round, st, left: Math.round(w.bridge.t * 1000) / 1000 }); }
       const humans = w.bikes.filter((b, i) => b.alive && race.roster[i].kind === 'human');
       w.bikes.forEach((b, i) => {
         if (race.roster[i].kind !== 'ai') { if (b.alive) Sim.fxTick(b, T); return; }   // people: just run their power timers
@@ -817,7 +839,8 @@ function raceTick(room) {
         if (hit) markDead(room, i, hit.x, hit.z, hit.by);
         else {
           for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = tickT;
-          remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b) || (b.warps || 0) !== w0);
+          remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b) || (b.warps || 0) !== w0, b.lvl);
+          if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) raceSend(room, { t: 'xcut', r: race.round, i, x: Math.round(b.xcuts[k] * 1000) / 1000, z: Math.round(b.xcuts[k + 1] * 1000) / 1000 }); b.xcuts = b.xres = null; }
           pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
           if (b.pw && !(b.safe > 0)) usePower(room, i);             // an AI holding a power (picked up during its spawn shield)
         }
@@ -828,6 +851,7 @@ function raceTick(room) {
         if (!a.alive || !c.alive) continue;
         if (race.roster[i].kind !== 'ai' && race.roster[j].kind !== 'ai') continue;   // humans judge themselves
         if (Sim.passing(a) || Sim.passing(c)) continue;                                // jumping / invincible
+        if ((a.lvl | 0) !== (c.lvl | 0)) continue;                                     // one is up on the bridge
         if (Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
           if (race.roster[i].kind === 'ai') markDead(room, i, a.x, a.z);
           if (race.roster[j].kind === 'ai') markDead(room, j, c.x, c.z);
