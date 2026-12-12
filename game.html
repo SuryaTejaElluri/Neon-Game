@@ -112,6 +112,20 @@ body.kcOn #outBar{display:none}
 #near.go{animation:nearPop 1s ease-out forwards}
 @keyframes nearPop{0%{opacity:0;transform:translate(-50%,10px) scale(1.5)}12%{opacity:1;transform:translate(-50%,0) scale(1)}70%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-16px) scale(.96)}}
 body.kcOn #near{display:none}
+/* name tags over every rider, with the power they are using right now */
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.ntag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:0;transition:opacity .2s;will-change:transform}
+.ntag.on{opacity:1}
+.ntag .nn{font:800 14px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.03em;color:#fff;padding:3px 8px 4px;border-radius:7px;background:rgba(8,14,30,.55);border-bottom:2px solid var(--c);white-space:nowrap;
+  text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.ntag .nn .cr{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.ntag .pp{display:none;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:999px;font:900 12px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;white-space:nowrap;
+  background:var(--pc);box-shadow:0 0 12px var(--pc),0 2px 0 rgba(0,0,0,.3);position:relative;overflow:hidden}
+.ntag .pp.on{display:inline-flex;animation:ppIn .35s cubic-bezier(.2,1.6,.4,1)}
+.ntag .pp b{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:rgba(255,255,255,.3)}
+.ntag .pp i{position:absolute;left:0;bottom:0;height:2px;background:rgba(255,255,255,.9)}
+@keyframes ppIn{from{transform:scale(.3);opacity:0}}
+body.kcOn #tags{display:none}
 #emotes{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .emo{position:absolute;left:0;top:0;padding:6px 13px 7px;border-radius:14px;background:#fff;color:#14223a;border:3px solid;font:900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;opacity:0;transition:opacity .2s;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .emo:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--c,#fff);border-bottom:0}
@@ -190,6 +204,7 @@ body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn 
 <div id="pwr" class="panel hidden none"><span class="ic"></span><span class="lbl">NO POWER</span></div>
 <div id="respawn" class="hidden"></div>
 <div id="viewMsg"></div>
+<div id="tags"></div>
 <div id="emotes"></div>
 <div id="pullMsg">MAGNET PULL</div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
@@ -733,9 +748,12 @@ function firePower() {                            // E key: use the power you're
 }
 // What a fired power does beyond its timer (on every screen). o: where it was fired { x, z, h, s, ds }.
 // Returns what the server needs to pass on.
+// a rider's tag shows the power they just used, for as long as it lasts (at least ~2 s, so quick ones register)
+function notePower(b, type) { if (!b || !POWER_STYLE[type]) return; b.pwShow = type; b.pwShowAt = performance.now(); b.pwShowLen = Math.max(2000, (PW.DUR[type] || 0) * 1000); }
 function powerFired(b, type, o) {
+  notePower(b, type);
   if (type === 'cutter') { doCut(b, o.x, o.z, o.h); return { x: r3(o.x), z: r3(o.z), h: r3(o.h) }; }
-  if (type === 'decoy') { startDecoy(b, o.x, o.z, o.h, o.ds, o.s); return { x: r3(o.x), z: r3(o.z), h: r3(o.h), s: r3(o.s), ds: o.ds }; }
+  if (type === 'decoy') { const dh = startDecoy(b, o.x, o.z, o.h, o.ds, o.s, o.dh); return { x: r3(o.x), z: r3(o.z), h: r3(o.h), dh: r3(dh), s: r3(o.s), ds: o.ds }; }
   if (type === 'magnet') puff(b.x, b.z, POWER_STYLE.magnet.color, b.ry || 0, 50, 14, 3, 0.5, 4);
   return {};
 }
@@ -779,14 +797,16 @@ function doCut(b, x, z, h) {
   cutPulse(x, z, h, b.gy || 0);
   if (!res) return;
   for (const id in res) {
-    const o = bikes[id]; if (!o) continue;
+    const o = Sim.trailOf(world, +id); if (!o) continue;
+    const rider = id >= Sim.DEC ? bikes[o.decoyOf] : o, rib = id >= Sim.DEC ? rider && rider.dec && rider.dec.rib : o.ribbon;
+    if (!rider || !rib) continue;
     const [g0, g1] = res[id];
-    o.ribbon.refresh(o, g0 - 1, g1 + 1);
-    for (let k = g0; k <= g1; k += 2) if (o.cut[k] && o.px[k] !== undefined) puff(o.px[k], o.pz[k], o.color, o.py[k] || 0, 5, 4, 7, 0.7, 6);
+    rib.refresh(o, g0 - 1, g1 + 1);
+    for (let k = g0; k <= g1; k += 2) if (o.cut[k] && o.px[k] !== undefined) puff(o.px[k], o.pz[k], rider.color, o.py[k] || 0, 5, 4, 7, 0.7, 6);
   }
   if (Math.hypot(camPos.x - x, camPos.z - z) < 80) beep(2100, .05);
 }
-// ---------------- Decoy: a fake copy of a rider peels off and replays their last few seconds of steering
+// ---------------- Decoy: a copy of a rider peels off and replays their steering; its trail is real (see Sim.decoyTick)
 const decoys = [];
 const steerRec = new Array(60).fill(0); let steerRecI = 0, steerRecTick = 0;
 function recSteer(v) { if (++steerRecTick % 3) return; steerRec[steerRecI] = Math.round(Math.max(-1, Math.min(1, v)) * 100); steerRecI = (steerRecI + 1) % 60; }
@@ -795,63 +815,50 @@ function randomSteer() { const out = []; let st = 0; for (let k = 0; k < 60; k++
 function decoyParts(b) {                          // built the first time a rider uses a decoy
   if (b.dec) return b.dec;
   const model = makeBikeModel(b.gear, b.color); model.root.visible = false;
-  const trail = { id: -1, px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0 };
   const rib = new Ribbon(b.color, b.trailId, b.ribbon.mat.clone()); rib.mesh.visible = false;
-  return (b.dec = { model, trail, rib });
+  return (b.dec = { model, rib });
 }
-function startDecoy(b, x, z, h, ds, s) {
+// The decoy itself rides in the shared physics (Sim.startDecoy / decoyTick): its trail is a real wall for
+// everyone but its owner. Here: its look. dh = its starting heading (the PC that fired it decides the side).
+function startDecoy(b, x, z, h, ds, s, dh) {
   if (typeof x !== 'number' || typeof z !== 'number' || typeof h !== 'number') { x = b.x; z = b.z; h = b.h; }
-  for (const d of decoys) if (d.owner === b) endDecoy(d, 'pop');
+  for (const e of decoys.slice()) if (e.owner === b) endDecoy(e, 'quiet');
+  if (typeof dh !== 'number') dh = h + Sim.decoySide(world, b, x, z, h) * PW.DECOY.PEEL;
   const P = decoyParts(b);
-  const side = Sim.ray(world, b, x, z, h + 0.6, 60) >= Sim.ray(world, b, x, z, h - 0.6, 60) ? 1 : -1;   // peel off to the open side
-  const d = { owner: b, P, x, z, x0: x, z0: z, h: h + side * 0.5, hp: h, speed: Math.max(Sim.C.CRUISE, Math.min(PW.SUPER, s || b.speed)),
-              ds: Array.isArray(ds) ? ds : randomSteer(), t: 0, steer: 0, lean: 0, ended: false };
-  const T = P.trail; T.px.length = T.pz.length = T.pd.length = T.pt.length = T.py.length = T.pj.length = 0; T.n = 0; T.tail = 0; T.odo = 0;
-  const fx = Math.cos(d.h), fz = -Math.sin(d.h);
-  T.px.push(x - fx * Sim.C.TAIL); T.pz.push(z - fz * Sim.C.TAIL); T.pd.push(0); T.pt.push(0); T.py.push(0); T.pj.push(0); T.n = 1;
+  const d = Sim.startDecoy(world, b, x, z, dh, Array.isArray(ds) ? ds : randomSteer(), s);
   P.rib.reset(); P.rib.mesh.visible = true; P.model.root.visible = true;
-  decoys.push(d);
+  decoys.push({ owner: b, P, d, lean: 0, ended: false });
   puff(x, z, b.color, 0, 30, 6, 4, 0.5, 6);
+  return dh;
 }
-function endDecoy(d, how) {
-  if (d.ended) return;
-  d.ended = true; d.P.model.root.visible = false; d.P.rib.mesh.visible = false;
-  const i = decoys.indexOf(d); if (i >= 0) decoys.splice(i, 1);
-  if (how === 'crash') { burst(d.x, d.z, d.owner.color); if (Math.hypot(camPos.x - d.x, camPos.z - d.z) < 60) boom(0.12); }
-  else puff(d.x, d.z, d.owner.color, 0, 45, 7, 6, 0.6, 4);
+function endDecoy(e, how) {
+  if (e.ended) return;
+  e.ended = true; e.P.model.root.visible = false; e.P.rib.mesh.visible = false;
+  if (e.d.alive) Sim.endDecoy(e.d);
+  const i = decoys.indexOf(e); if (i >= 0) decoys.splice(i, 1);
+  const d = e.d;
+  if (how === 'crash') { burst(d.x, d.z, e.owner.color); if (Math.hypot(camPos.x - d.x, camPos.z - d.z) < 60) boom(0.12); }
+  else if (how !== 'quiet') puff(d.x, d.z, e.owner.color, 0, 45, 7, 6, 0.6, 4);
 }
-function clearDecoys() { while (decoys.length) endDecoy(decoys[0], 'quiet'); }
+function clearDecoys() { while (decoys.length) endDecoy(decoys[0], 'quiet'); world.decoys = []; }
 function decoyTick(T) {
-  for (const d of decoys.slice()) {
-    d.x0 = d.x; d.z0 = d.z; d.hp = d.h; d.t += T;
-    if (d.t >= PW.DUR.decoy || !d.owner.model) { endDecoy(d, 'pop'); continue; }
-    const want = (d.ds[Math.floor(d.t * 20)] || 0) / 100;
-    d.steer += (want - d.steer) * Math.min(1, T * 9);
-    const k = Math.max(0, Math.min(1, (d.speed - Sim.C.MINS) / (PW.SUPER - Sim.C.MINS)));
-    d.h -= d.steer * (2.8 - 1.0 * k) * T;
-    const fx = Math.cos(d.h), fz = -Math.sin(d.h), N = Sim.C.NOSE;
-    const ax = d.x + fx * N, az = d.z + fz * N;
-    d.x += fx * d.speed * T; d.z += fz * d.speed * T;
-    const bx = d.x + fx * N, bz = d.z + fz * N;
-    if (Math.abs(bx) > world.HALF - 2 || Math.abs(bz) > world.HALF - 2 || Sim.rampFace(world, ax, az, bx, bz) || Sim.rampY(world, d.x, d.z) > 0) { endDecoy(d, 'pop'); continue; }
-    if (Sim.sweep(world, d.P.trail, ax, az, bx, bz) >= 0) { endDecoy(d, 'crash'); continue; }   // it "crashes" like a real rider
-    const T2 = d.P.trail, rx = d.x - fx * Sim.C.TAIL, rz = d.z - fz * Sim.C.TAIL;
-    const step = Math.hypot(rx - T2.px[T2.n - 1], rz - T2.pz[T2.n - 1]);
-    if (step >= Sim.C.PT_SPACING) { T2.odo += step; T2.px.push(rx); T2.pz.push(rz); T2.pd.push(T2.odo); T2.pt.push(0); T2.py.push(0); T2.pj.push(0); T2.n++; }
+  for (const ev of Sim.decoyTick(world, T)) {
+    const e = decoys.find(e => e.d === ev.d);
+    if (e) endDecoy(e, ev.how === 'crash' ? 'crash' : 'pop');
   }
 }
 function decoyVisuals(alpha, dt, time) {
-  for (const d of decoys) {
-    const m = d.P.model, show = !kc.active;
-    m.root.visible = show && (d.t < PW.DUR.decoy - 0.6 || Math.sin(time * 40) > -0.2);   // flickers just before it vanishes
-    d.P.rib.mesh.visible = show;
+  for (const e of decoys) {
+    const d = e.d, m = e.P.model, show = !kc.active;
+    m.root.visible = show && (d.t < PW.DUR.decoy - 0.8 || Math.sin(time * 40) > -0.2);   // flickers just before it vanishes
+    e.P.rib.mesh.visible = show;
     if (!show) continue;
     const x = d.x0 + (d.x - d.x0) * alpha, z = d.z0 + (d.z - d.z0) * alpha, h = lerpAngle(d.hp, d.h, alpha);
     m.root.position.set(x, 0, z); m.root.rotation.y = h;
-    d.lean += (d.steer * 0.45 - d.lean) * (1 - Math.exp(-dt * 10)); m.lean.rotation.x = d.lean;
+    e.lean += (d.steer * 0.45 - e.lean) * (1 - Math.exp(-dt * 10)); m.lean.rotation.x = e.lean;
     for (const w of m.wheels) w.rotation.z -= d.speed * dt / 0.52;
-    const T2 = d.P.trail, fx = Math.cos(h), fz = -Math.sin(h), lx = x - fx * Sim.C.TAIL, lz = z - fz * Sim.C.TAIL;
-    d.P.rib.update(T2, lx, lz, T2.odo + Math.hypot(lx - T2.px[T2.n - 1], lz - T2.pz[T2.n - 1]), 0, 0, time);
+    const fx = Math.cos(h), fz = -Math.sin(h), lx = x - fx * Sim.C.TAIL, lz = z - fz * Sim.C.TAIL;
+    e.P.rib.update(d, lx, lz, d.odo + Math.hypot(lx - d.px[d.n - 1], lz - d.pz[d.n - 1]), 0, 0, time);
   }
 }
 // ---------------- Magnet: rings closing in on the rider who fired it
@@ -888,13 +895,53 @@ function showEmote(b, k) {
   b.emoEl.classList.remove('pop'); void b.emoEl.offsetWidth; b.emoEl.classList.add('on', 'pop');
   if (b !== player) beep(1250, .05);
 }
-const emoV = new THREE.Vector3();
+const emoV = new THREE.Vector3(), tagV = new THREE.Vector3();
+function updateTags() {
+  const now = performance.now(), fpp = SET.get().fpp, playing = state === 'play' || state === 'countdown' || state === 'roundover' || state === 'spectate';
+  for (const b of bikes) {
+    if (!b.model) continue;
+    let el = b.tagEl;
+    if (!el) {
+      el = b.tagEl = document.createElement('div'); el.className = 'ntag';
+      el.innerHTML = '<span class="nn"></span><span class="pp"><b></b><span></span><i></i></span>';
+      el.style.setProperty('--c', b.color); $('tags').appendChild(el);
+    }
+    const mine = b === player && (camTarget === player || !camTarget);
+    let show = playing && b.alive && b.model.root.visible && !mine;
+    let k = 1;
+    if (show) {
+      tagV.set(b.rx, (b.ry || 0) + 2.75, b.rz);
+      const dist = tagV.distanceTo(camera.position);
+      tagV.project(camera);
+      show = tagV.z < 1 && Math.abs(tagV.x) < 1.15 && Math.abs(tagV.y) < 1.15 && dist < 190 && !(fpp && b === camTarget);
+      k = Math.max(0.6, Math.min(1, 34 / dist));
+      b.tagDist = dist;
+    }
+    el.classList.toggle('on', show);
+    if (!show) continue;
+    const nameKey = b.name + '|' + (b.id === crownIdx);
+    if (el._name !== nameKey) { el._name = nameKey; el.firstChild.innerHTML = (b.id === crownIdx ? CROWN_SVG.replace('class="crn"', 'class="cr"') : '') + esc(b.name); }
+    // the power in use right now
+    const pp = el.children[1], t = b.pwShow, left = t ? 1 - (now - b.pwShowAt) / b.pwShowLen : 0;
+    const on = !!t && left > 0;
+    if (on) {
+      if (pp._t !== t || pp._at !== b.pwShowAt) {
+        pp._t = t; pp._at = b.pwShowAt; const st = POWER_STYLE[t];
+        pp.style.setProperty('--pc', st.color); pp.children[0].textContent = st.icon; pp.children[1].textContent = st.name;
+        pp.classList.remove('on'); void pp.offsetWidth;
+      }
+      pp.classList.add('on'); pp.children[2].style.width = (left * 100).toFixed(1) + '%';
+    } else if (pp._t) { pp._t = null; pp.classList.remove('on'); }
+    el.style.transform = `translate(${((tagV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tagV.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;
+    el.style.transformOrigin = '50% 100%';
+  }
+}
 function updateEmotes() {
   const now = performance.now();
   for (const b of bikes) {
     const el = b.emoEl; if (!el) continue;
     if (!(b.emoteUntil > now)) { el.classList.remove('on'); continue; }
-    emoV.set(b.rx, (b.ry || 0) + 3.6, b.rz).project(camera);
+    emoV.set(b.rx, (b.ry || 0) + (b === player && camTarget === player ? 3.6 : 4.6), b.rz).project(camera);   // above the name tag
     const vis = emoV.z < 1 && Math.abs(emoV.x) < 1.1 && Math.abs(emoV.y) < 1.1 && b.model.root.visible && !(b === player && SET.get().fpp && b.alive);
     el.classList.toggle('on', vis);
     if (vis) el.style.transform = `translate(${((emoV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - emoV.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
@@ -1276,7 +1323,7 @@ function joinNote(b) {
 }
 function resetVisualsForRound() {
   killCamStop(); clearDecoys();
-  for (const b of bikes) { b.cut = null; b.emoteUntil = 0; }
+  for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
     b.model.root.visible = true; b.ribbon.reset();
     b.lean = 0; b.tuck = 0; b.net.length = 0; b.netPts.length = 0;
@@ -1786,7 +1833,8 @@ function onNet(m) {
         b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
       } else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
-      if (m.type === 'cutter' || m.type === 'decoy' || m.type === 'magnet') powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, ds: m.ds });
+      if (m.type !== 'cutter' && m.type !== 'decoy' && m.type !== 'magnet') notePower(b, m.type);
+      if (m.type === 'cutter' || m.type === 'decoy' || m.type === 'magnet') powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, ds: m.ds, dh: m.dh });
       break;
     }
     case 'emote': {
@@ -1894,6 +1942,10 @@ function updateVisuals(dt, alpha, time) {
       }
       for (const w of m.wheels) w.rotation.z -= b.speed * dt / 0.52;
       jumpFx(b);
+      if (b.fx.speed > 0 && b.alive && !(b === camTarget && SET.get().fpp) && Math.random() < 0.7) {   // Speed power: sparks streaming off the back
+        const fx = Math.cos(b.rh), fz = -Math.sin(b.rh);
+        puff(b.rx - fx * 1.2, b.rz - fz * 1.2, POWER_STYLE.speed.color, (b.ry || 0) + 0.2, 2, 3, 2, 0.35, 2);
+      }
       if (m.pivY === undefined) m.pivY = m.flip.position.y;
       b.squash = (b.squash || 0) * Math.exp(-dt * 8);                      // landing: the suspension soaks it up
       m.flip.position.y = m.pivY - 0.32 * b.squash * Math.cos(Math.min(1, 1 - b.squash) * 9);
@@ -2501,8 +2553,8 @@ function drawMini() {
     mctx.fillStyle = POWER_STYLE[s.type].color;
     mctx.save(); mctx.translate(c + s.x * sc, c + s.z * sc); mctx.rotate(Math.PI / 4); mctx.fillRect(-4, -4, 8, 8); mctx.restore();
   });
-  for (const d of decoys) {                       // decoys look just like the real rider on the map too
-    mctx.fillStyle = d.owner.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
+  for (const e of decoys) {                       // decoys look just like the real rider on the map too
+    const d = e.d; mctx.fillStyle = e.owner.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.arc(c + d.x * sc, c + d.z * sc, 4, 0, 7); mctx.fill(); mctx.stroke();
   }
   for (const b of bikes) {
@@ -2642,7 +2694,7 @@ function frame(now) {
   updateParticles(dt);
   animateSpots(now / 1000);
   updateRush(dt);
-  updateEmotes(); updateOutBar();
+  updateTags(); updateEmotes(); updateOutBar();
   updateCamera(dt);
   MAP.update(dt, now / 1000, camera);
   renderer.render(scene, camera);

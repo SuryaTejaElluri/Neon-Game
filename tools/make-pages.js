@@ -134,12 +134,13 @@ const PAGES = [
 
 <h2><span style="color:#36e3ff">Decoy</span></h2>
 <div class="card">
-<p><b>What it does:</b> a copy of your bike peels off to the more open side and rides on its own for 4 seconds, repeating the steering you did in the last few seconds. It looks exactly like you, leaves a trail that looks exactly like yours and shows on the minimap.</p>
-<p><b>What it does not do:</b> the decoy's trail is only an illusion. It cannot crash anyone, and the decoy itself vanishes if it hits a trail, the barrier or a ramp.</p>
+<p><b>What it does:</b> a copy of your bike peels off to the more open side and rides on its own for 8 seconds, repeating the steering you did in the last few seconds. It looks exactly like you and shows on the minimap.</p>
+<p><b>Its trail is real.</b> Any other rider who hits the decoy's trail crashes, and the kill counts for you. You can ride straight through your own decoy's trail, and the decoy rides through yours. It turns away from the barrier and ramps, and vanishes early only if it hits someone else's trail.</p>
 <p><b>Best uses:</b></p>
 <ul>
 <li><b>Shake a chaser.</b> Fire it when someone is right behind you, then turn hard the other way. They have to guess which one is really you.</li>
 <li><b>Bluff.</b> A rider who thinks you are coming at them may turn away and give you room.</li>
+<li><b>Build a wall.</b> The decoy's trail kills, so send it across a rival's path and close the gap from the other side.</li>
 </ul>
 </div>
 
@@ -161,7 +162,7 @@ const PAGES = [
 <tr><td><b style="color:#39ff88">Jump</b></td><td>About 1 second in the air · fly over trails and bikes · best as an emergency escape</td></tr>
 <tr><td><b style="color:#b77bff">Invincible</b></td><td>4 seconds · ride through trails and bikes · barrier still bounces you · best for breaking out and hunting</td></tr>
 <tr><td><b style="color:#ff4d6d">Trail Cutter</b></td><td>3 pulses · each erases trails in a strip 34 m ahead · best for escaping traps</td></tr>
-<tr><td><b style="color:#36e3ff">Decoy</b></td><td>4 seconds · a fake copy of you rides off · its trail is harmless · best for losing a chaser</td></tr>
+<tr><td><b style="color:#36e3ff">Decoy</b></td><td>8 seconds · a copy of you rides off · its trail kills rivals (the kill is yours) · you pass through it safely</td></tr>
 <tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
 </table>
 </div>
@@ -325,7 +326,7 @@ const PAGES = [
 <div class="card"><b>Jump</b><br>While you are high in the air, from a ramp or the Jump power, you fly over trails and bikes.</div>
 <div class="card"><b>Invincible</b><br>For 4 seconds you ride straight through trails and other bikes. The barrier still bounces you.</div>
 </div>
-<p>A <b>Trail Cutter</b> pulse erases trail pieces for good: no one can crash on an erased piece, and the gap is open for every rider. A <b>Decoy</b>'s trail is an illusion and never crashes anyone.</p>
+<p>A <b>Trail Cutter</b> pulse erases trail pieces for good: no one can crash on an erased piece, and the gap is open for every rider. A <b>Decoy</b>'s trail is as deadly as a real one for everyone except the rider who sent it, and a crash on it counts as that rider's kill.</p>
 
 <h2>Respawning</h2>
 <p>In private rooms (Kills and Timer), a crash takes you out for about 2.5 seconds, then you come back at a safe spot away from other riders and trails, with your spawn shield on. In Quick Play and Practice there is no respawn within a round: a crash means you watch until the next round starts. In Practice you do not have to wait: press <b>Enter</b> (or SKIP ROUND) to race through to the end of the round, or <b>R</b> (or RESTART) to start the match again.</p>
@@ -423,6 +424,13 @@ const PAGES = [
   body: `
 <h2>December 13, 2026</h2>
 <div class="card">
+<p><b>A deadlier Decoy, name tags and power badges</b></p>
+<ul>
+<li>The Decoy now rides for 8 seconds, and its trail is real: rivals who hit it crash, and the kill is yours. You ride through your own decoy's trail safely.</li>
+<li>Every rider has their name above their bike.</li>
+<li>When a rider uses a power, a badge above them shows which one and how long it has left.</li>
+<li>Fixed riders getting stuck in the gap between the two halves of a ramp: hitting a ramp's inner wall now slides you out of the open side instead of bouncing you back and forth.</li>
+</ul>
 <p><b>New scoreboard and kill feed</b></p>
 <ul>
 <li>The scoreboard shows each rider's place, colour, kills and rounds won in clear columns.</li>

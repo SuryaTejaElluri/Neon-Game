@@ -717,6 +717,11 @@ function usePower(room, i, msg) {
       let ds = msg && Array.isArray(msg.ds) ? msg.ds.slice(0, 80).map(v => Math.max(-100, Math.min(100, v | 0))) : null;
       if (!ds) { ds = []; let st = 0; for (let k = 0; k < 60; k++) { if (k % 12 === 0) st = Math.round((Math.random() * 2 - 1) * 70); ds.push(st); } }
       out.ds = ds; out.s = Math.round(Math.max(Sim.C.MINS, Math.min(Sim.PW.SUPER, num(msg && msg.s) || b.speed)) * 10) / 10;
+      // its starting heading: the rider's PC picked the open side; within reason, else we pick
+      let dh = num(msg && msg.dh);
+      if (isNaN(dh) || Math.abs(Math.atan2(Math.sin(dh - h), Math.cos(dh - h))) > 1) dh = h + Sim.decoySide(race.world, b, x, z, h) * Sim.PW.DECOY.PEEL;
+      out.dh = Math.round(dh * 1000) / 1000;
+      Sim.startDecoy(race.world, b, x, z, out.dh, ds, out.s);     // its trail is a real wall here too (kills count for its owner)
     }
   }
   raceSend(room, out);
@@ -798,6 +803,7 @@ function raceTick(room) {
     const humanAlive = race.respawn || w.bikes.some((b, i) => b.alive && race.roster[i].kind === 'human');
     for (let k = 0; k < (humanAlive ? 1 : 3) && race.phase === 'play'; k++) {
       Sim.advance(w, T);
+      Sim.decoyTick(w, T, tickT);
       const humans = w.bikes.filter((b, i) => b.alive && race.roster[i].kind === 'human');
       w.bikes.forEach((b, i) => {
         if (race.roster[i].kind !== 'ai') { if (b.alive) Sim.fxTick(b, T); return; }   // people: just run their power timers

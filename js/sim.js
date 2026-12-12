@@ -30,13 +30,15 @@
   //   jump : leap over trails (the trail under you keeps going)
   //   ghost: invincible: ride through trails and other bikes (arena walls still count)
   //   cutter: a pulse that erases the trails just in front of you (CUT: how far ahead, half width)
-  //   decoy : a fake copy of you peels off and rides on its own for a few seconds (it can't hurt anyone)
+  //   decoy : a copy of you peels off and rides on its own for 8 seconds. Its trail is a real wall for
+  //           everyone else (a kill on it counts for you); you ride through it untouched
   //   magnet: for a few seconds riders near you are pulled toward your fresh trail (MAG: range, turn rate rad/s)
   const PW = {
     TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet'],
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
-    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 4, magnet: 3 },
+    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3 },
+    DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
     CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5, USES: 3 },   // a strip 34 m long, 9 m wide; one pick-up fires 3 pulses
     MAG: { R: 65, RATE: 1.7 },
     SUPER: 64, JUMP_H: 4.2,
@@ -143,7 +145,21 @@
   }
   function rampBounce(b, hit) {
     b.x = b.px0; b.z = b.pz0;
-    bounce(b, hit.n);
+    const e0 = hit.e;
+    if (hit.n[0] * e0.ux + hit.n[1] * e0.uz > 0.5) {
+      // A lip face: the gap between the two halves of a pair has a lip wall at each end, so bouncing straight
+      // back would ping-pong you between them. Instead turn along the wall and slide out of the open side
+      // (the way you were already leaning, or the nearer side).
+      const fx = Math.cos(b.h), fz = -Math.sin(b.h), px = -e0.uz, pz = e0.ux;
+      const lat = fx * px + fz * pz, off = (b.x - e0.x) * px + (b.z - e0.z) * pz;
+      const sg = Math.abs(lat) > 0.12 ? Math.sign(lat) : (Math.sign(off) || 1);
+      const head = fx * hit.n[0] + fz * hit.n[1];                 // < 0: into the wall (-1 = straight on)
+      const dx = px * sg + hit.n[0] * 0.25, dz = pz * sg + hit.n[1] * 0.25;
+      b.h = Math.atan2(-dz, dx);
+      if (head < -0.55) { b.speed = Math.max(C.MINS, b.speed * 0.8); b.bumped = (b.bumped || 0) + 1; b.bounceT = BOUNCE_GRACE; }
+      else b.speed *= 0.97;
+      b.steer = 0;
+    } else bounce(b, hit.n);
     // keep the nose a little outside the face whatever the new heading
     const e = hit.e, fx = Math.cos(b.h), fz = -Math.sin(b.h), nx = b.x + fx * C.NOSE, nz = b.z + fz * C.NOSE;
     const face = hit.n[0] * e.ux + hit.n[1] * e.uz > 0.5 ? e.p.LEN / 2 : e.p.WID / 2;   // lip or side
@@ -240,6 +256,7 @@
     w.time += dt;
     const cutoff = w.time - C.TRAIL_LIFE;
     for (const b of w.bikes) while (b.tail < b.n - 1 && b.pt[b.tail + 1] <= cutoff) b.tail++;
+    if (w.decoys) for (const d of w.decoys) if (d) while (d.tail < d.n - 1 && d.pt[d.tail + 1] <= cutoff) d.tail++;
   }
 
   // t in [0,1] along p->q where it crosses a->b, or -1
@@ -251,9 +268,14 @@
     const t = (ux * sz - uz * sx) / den, u = (ux * rz - uz * rx) / den;
     return (t >= 0 && t <= 1 && u >= 0 && u <= 1) ? t : -1;
   }
+  // Collision-grid ids: riders are 0..; a rider's decoy is DEC + their id (its own trail in the same grid)
+  const DEC = 64;
+  function trailOf(w, idx) { return idx >= DEC ? (w.decoys ? w.decoys[idx - DEC] : null) : w.bikes[idx]; }
+  const ownerOf = o => (o.decoyOf !== undefined ? o.decoyOf : o.id);
   function segOwner(w, self, ref) {
-    const o = w.bikes[(ref / 1e7) | 0], g = ref % 1e7;
+    const o = trailOf(w, (ref / 1e7) | 0), g = ref % 1e7;
     if (!o || g - 1 < o.tail || g >= o.n) return null;
+    if (self && (o.decoyOf === self.id || self.decoyOf === o.id)) return null;   // you and your own decoy never hurt each other
     if (o.cut && o.cut[g]) return null;                            // erased by a Trail Cutter
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
     if (o === self && self.bounceT > 0) return null;              // just bounced off a wall: your own trail is harmless
@@ -265,7 +287,7 @@
   // pieces that were laid only after the rider had already passed that spot).
   function sweep(w, self, px, pz, qx, qz, ok) {
     w.stamp++;
-    let best = 2; w.hitBy = -1;
+    let best = 2; w.hitBy = -1; w.hitDecoy = false;
     for (let cx = cl(w, Math.min(px, qx)); cx <= cl(w, Math.max(px, qx)); cx++)
       for (let cz = cl(w, Math.min(pz, qz)); cz <= cl(w, Math.max(pz, qz)); cz++) {
         const ci = cz * w.GN + cx; if (w.stampArr[ci] === w.stamp) continue; w.stampArr[ci] = w.stamp;
@@ -273,7 +295,7 @@
           const o = segOwner(w, self, ref); if (!o) continue;
           const g = ref % 1e7;
           const t = segT(px, pz, qx, qz, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]);
-          if (t >= 0 && t < best && (!ok || ok(o, g, t))) { best = t; w.hitBy = o.id; }
+          if (t >= 0 && t < best && (!ok || ok(o, g, t))) { best = t; w.hitBy = ownerOf(o); w.hitDecoy = o.decoyOf !== undefined; }
         }
       }
     return best <= 1 ? best : -1;
@@ -348,7 +370,7 @@
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
-    clearGrid(w);
+    clearGrid(w); w.decoys = [];
     w.time = 0;
     w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length));
   }
@@ -383,6 +405,7 @@
   function compact(w) {
     clearGrid(w);
     for (const b of w.bikes) for (let g = Math.max(1, b.tail + 1); g < b.n; g++) addSeg(w, b, g);
+    if (w.decoys) for (const d of w.decoys) if (d && d.alive) for (let g = Math.max(1, d.tail + 1); g < d.n; g++) addSeg(w, d, g);
   }
 
   // ---------------------------------------------------------------- AI
@@ -474,7 +497,7 @@
     for (let cx = cl(w, mx - R); cx <= cl(w, mx + R); cx++)
       for (let cz = cl(w, mz - R); cz <= cl(w, mz + R); cz++)
         for (const ref of w.cells[cz * w.GN + cx]) {
-          const o = w.bikes[(ref / 1e7) | 0], g = ref % 1e7;
+          const o = trailOf(w, (ref / 1e7) | 0), g = ref % 1e7;
           if (!o || g - 1 < o.tail || g >= o.n || (o.cut && o.cut[g])) continue;
           const x1 = o.px[g - 1], z1 = o.pz[g - 1], x2 = o.px[g], z2 = o.pz[g];
           if (!inBox(x1, z1) && !inBox(x2, z2) && !inBox((x1 + x2) / 2, (z1 + z2) / 2)) continue;
@@ -523,12 +546,68 @@
           const g = ref % 1e7, x1 = o.px[g - 1], z1 = o.pz[g - 1], x2 = o.px[g], z2 = o.pz[g];
           const d = Math.min(segDist(ax, az, x1, z1, x2, z2), segDist(tx, tz, x1, z1, x2, z2),
             segDist(x1, z1, ax, az, tx, tz), segDist(x2, z2, ax, az, tx, tz));
-          if (d < best) { best = d; who = o.id; }
+          if (d < best) { best = d; who = ownerOf(o); }
         }
       }
     if (best < NEAR.DIST) { if (!b.nearIn) { b.nearIn = true; return who; } }
     else if (best > NEAR.REARM) b.nearIn = false;
     return -1;
+  }
+
+  // ---------------------------------------------------------------- decoys
+  // Same code on every PC and the server: it starts from where it was fired (position, heading, speed and
+  // the steering it replays all travel in the 'use' / 'used' messages), so every copy rides the same path.
+  function decoySide(w, b, x, z, h) { return ray(w, b, x, z, h + 0.6, 60) >= ray(w, b, x, z, h - 0.6, 60) ? 1 : -1; }   // the open side
+  function startDecoy(w, b, x, z, h, ds, s) {          // h: its starting heading (already turned to its side)
+    w.decoys = w.decoys || [];
+    const old = w.decoys[b.id]; if (old && old.alive) endDecoy(old);
+    const d = { id: DEC + b.id, decoyOf: b.id, alive: true, x, z, h, x0: x, z0: z, hp: h, t: 0, steer: 0,
+      speed: Math.max(C.CRUISE, Math.min(PW.SUPER, s || b.speed)), ds: Array.isArray(ds) && ds.length ? ds : [0],
+      px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0, cut: null, lt: null, fx: {}, safe: 0 };
+    w.decoys[b.id] = d;
+    decoyPoint(w, d, x - Math.cos(h) * C.TAIL, z + Math.sin(h) * C.TAIL);
+    return d;
+  }
+  function endDecoy(d) { d.alive = false; d.tail = d.n; }          // its trail goes with it
+  function decoyPoint(w, d, x, z, stampT) {
+    if (d.n > 0) d.odo += Math.hypot(x - d.px[d.n - 1], z - d.pz[d.n - 1]);
+    d.px.push(x); d.pz.push(z); d.pd.push(d.odo); d.pt.push(w.time); d.py.push(0); d.pj.push(0); d.n++;
+    if (stampT !== undefined) (d.lt || (d.lt = []))[d.n - 1] = stampT;
+    if (d.n > 1) addSeg(w, d, d.n - 1);
+    if (d.n - d.tail > C.TRAIL_MAXPTS) d.tail++;
+  }
+  // One tick for every decoy. Returns [{ d, how: 'end' | 'crash', by }] for the ones that just ended.
+  function decoyTick(w, T, stampT) {
+    const out = [];
+    if (!w.decoys) return out;
+    for (const d of w.decoys) {
+      if (!d || !d.alive) continue;
+      d.x0 = d.x; d.z0 = d.z; d.hp = d.h; d.t += T;
+      if (d.t >= PW.DUR.decoy) { endDecoy(d); out.push({ d, how: 'end' }); continue; }
+      const want = (d.ds[Math.floor(d.t * 20) % d.ds.length] || 0) / 100;   // replays the steering (loops it)
+      d.steer += (want - d.steer) * Math.min(1, T * 9);
+      const k = Math.max(0, Math.min(1, (d.speed - C.MINS) / (PW.SUPER - C.MINS)));
+      d.h -= d.steer * (2.8 - 1.0 * k) * T;
+      const fx = Math.cos(d.h), fz = -Math.sin(d.h), N = C.NOSE;
+      const ax = d.x + fx * N, az = d.z + fz * N;
+      d.x += fx * d.speed * T; d.z += fz * d.speed * T;
+      const bx = d.x + fx * N, bz = d.z + fz * N;
+      const E = w.HALF - 2;
+      if (Math.abs(bx) > E || Math.abs(bz) > E) {                   // the barrier bounces it back in, like a rider
+        if (Math.abs(bx) > E) d.h = Math.PI - d.h;
+        if (Math.abs(bz) > E) d.h = -d.h;
+        d.x = Math.max(-E + N, Math.min(E - N, d.x)); d.z = Math.max(-E + N, Math.min(E - N, d.z)); d.steer = -d.steer;
+        continue;
+      }
+      if (rampFace(w, ax, az, bx, bz) || rampY(w, d.x, d.z) > 0) {   // a ramp: swerve away from it (it can't jump)
+        d.x = d.x0; d.z = d.z0; d.h += (d.steer > 0 ? 1 : -1) * Math.PI / 2; d.steer = -d.steer;
+        continue;
+      }
+      if (sweep(w, d, ax, az, bx, bz) >= 0) { const by = w.hitBy; endDecoy(d); out.push({ d, how: 'crash', by }); continue; }
+      const rx = d.x - fx * C.TAIL, rz = d.z - fz * C.TAIL;
+      if (Math.hypot(rx - d.px[d.n - 1], rz - d.pz[d.n - 1]) >= C.PT_SPACING) decoyPoint(w, d, rx, rz, stampT);
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- power-ups
@@ -603,5 +682,5 @@
     return out;
   }
 
-  return { C, PW, NEAR, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, givePower, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });
