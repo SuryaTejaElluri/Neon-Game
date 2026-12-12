@@ -169,8 +169,8 @@ const PAGES = [
 ` },
 
 // ------------------------------------------------------------------ arena
-{ file: 'arena.html', title: 'Arena Guide: Frozen Harbor, Ramps and Barriers',
-  desc: 'A tour of the Turbo Trails arena: how big it is, the giant middle ramps, the corner ramps, the bouncing barrier and the best routes for every stage of a round.',
+{ file: 'arena.html', title: 'Arena Guide: Frozen Harbor, Ramps, Warp Gates and Pillars',
+  desc: 'A tour of the Turbo Trails arena: how big it is, the giant middle ramps, the corner ramps, warp gates, boost strips, ice pillars, the bouncing barrier and the best routes for every stage of a round.',
   h1: 'Arena Guide', lead: 'Knowing the arena is half the battle. This guide walks through the Frozen Harbor arena: its size, its ramps, its barrier and how riders use each part of it.',
   body: `
 <h2>Frozen Harbor</h2>
@@ -205,6 +205,22 @@ const PAGES = [
 <h2>The corner ramps</h2>
 <div class="card">
 <p>Each corner has a smaller pair of ramps, facing along the diagonal toward the middle. Their lips are 3 metres high and the hop lasts about a second. They are perfect for slipping over a single trail when a rider is chasing you into a corner, which is exactly where the barrier makes you most vulnerable.</p>
+</div>
+
+<h2>Warp gates</h2>
+<div class="card">
+<p>Four glowing rings stand on the arena's main lines, two on the east and west sides and two on the north and south sides. Each ring has a partner across the arena in the same colour: pink rings link east and west, green rings link north and south. Ride through one and you come straight out of its partner, at the same angle and speed.</p>
+<p>Your trail breaks at the gate: the trail you left before the ring stays where it was, and a new one starts at the far ring. Nobody can crash on the jump in between. Gates are a great escape when you are boxed in, and a sneaky way to appear behind a rival. Go in through the back of a ring and you come out of the back of its partner.</p>
+</div>
+
+<h2>Boost strips</h2>
+<div class="card">
+<p>Bright green strips with moving arrows lie on the floor. Ride over one in the direction of its arrows and you shoot up to 230 km/h for about a second and a half. Riding across one the wrong way does nothing. The east and west strips aim at the warp gates, and the diagonal ones aim at the corner ramps, so a boost can carry you straight into a gate or a big jump.</p>
+</div>
+
+<h2>Ice pillars</h2>
+<div class="card">
+<p>Tall ice pillars stand in a ring around the middle, with four more closer in. Like the barrier, they are not deadly: hit one and you bounce off it, losing some speed. Use them as cover. A rider chasing you around a pillar has to pick a side, and a trail laid close to a pillar makes a narrow lane that is easy to block. A big ramp jump carries you right over them.</p>
 </div>
 
 <h2>The barrier</h2>
@@ -430,6 +446,13 @@ const PAGES = [
 <li>Every rider has their name above their bike.</li>
 <li>When a rider uses a power, a badge above them shows which one and how long it has left.</li>
 <li>Fixed riders getting stuck in the gap between the two halves of a ramp: hitting a ramp's inner wall now slides you out of the open side instead of bouncing you back and forth.</li>
+<li>A smaller scoreboard.</li>
+</ul>
+<p><b>New in the arena: warp gates, boost strips and ice pillars</b></p>
+<ul>
+<li>Four warp gates in two linked pairs: ride through one and come out of its partner across the arena.</li>
+<li>Green boost strips shoot you up to 230 km/h when you ride along their arrows.</li>
+<li>Ice pillars stand around the middle. You bounce off them, like the barrier.</li>
 </ul>
 <p><b>New scoreboard and kill feed</b></p>
 <ul>

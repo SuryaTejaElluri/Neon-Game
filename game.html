@@ -17,23 +17,23 @@
 html,body{height:100%;background:#8cc4f5;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
 canvas.gl{position:fixed;inset:0;display:block}
 .panel{background:rgba(20,32,58,.72);border-radius:10px;backdrop-filter:blur(4px);box-shadow:0 4px 18px rgba(0,0,0,.18)}
-#board{position:fixed;top:16px;left:16px;padding:6px 0 8px;min-width:250px;font-size:15px;font-weight:700;overflow:hidden}
-#board .hd{display:flex;align-items:center;gap:10px;padding:5px 14px 7px;margin-bottom:3px;font-size:11px;font-weight:800;letter-spacing:.16em;color:rgba(255,255,255,.6);border-bottom:1px solid rgba(255,255,255,.1)}
-#board .hd .ic{width:16px;height:16px;color:rgba(255,255,255,.75)}
-#board .row{position:relative;display:flex;align-items:center;gap:10px;padding:5px 14px;transition:opacity .3s}
+#board{position:fixed;top:12px;left:12px;padding:4px 0 5px;min-width:190px;font-size:12.5px;font-weight:700;overflow:hidden}
+#board .hd{display:flex;align-items:center;gap:8px;padding:4px 10px 5px;margin-bottom:2px;font-size:9.5px;font-weight:800;letter-spacing:.16em;color:rgba(255,255,255,.6);border-bottom:1px solid rgba(255,255,255,.1)}
+#board .hd .ic{width:13px;height:13px;color:rgba(255,255,255,.75)}
+#board .row{position:relative;display:flex;align-items:center;gap:7px;padding:3px 10px;transition:opacity .3s}
 #board .row.me{background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.03))}
 #board .row.me::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:0 3px 3px 0;background:#fff}
 #board .row.dead{opacity:.4}
-#board .rk{width:22px;height:22px;flex:none;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:900;background:rgba(255,255,255,.13)}
+#board .rk{width:17px;height:17px;flex:none;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:900;background:rgba(255,255,255,.13)}
 #board .rk.r1{background:linear-gradient(180deg,#ffe58a,#e5a413);color:#4a2a00;box-shadow:0 2px 0 #a36a00}
 #board .rk.r2{background:linear-gradient(180deg,#f4f7fb,#a9b6c8);color:#2a3446;box-shadow:0 2px 0 #6f7d92}
 #board .rk.r3{background:linear-gradient(180deg,#ffc58f,#c9702e);color:#3d1a00;box-shadow:0 2px 0 #8a4413}
-#board .sw{width:5px;height:20px;flex:none;border-radius:3px}
+#board .sw{width:4px;height:15px;flex:none;border-radius:3px}
 #board .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#board .you{font-size:11px;font-weight:800;letter-spacing:.1em;opacity:.65;margin-left:4px}
-#board .c{width:40px;flex:none;display:flex;justify-content:center;font-variant-numeric:tabular-nums}
-#board .row .c.kl{font-size:18px;font-weight:900}
-#board .row .c.wn{font-size:15px;opacity:.85}
+#board .you{font-size:9px;font-weight:800;letter-spacing:.1em;opacity:.65;margin-left:4px}
+#board .c{width:30px;flex:none;display:flex;justify-content:center;font-variant-numeric:tabular-nums}
+#board .row .c.kl{font-size:14px;font-weight:900}
+#board .row .c.wn{font-size:12.5px;opacity:.85}
 #timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:8px 26px;font-size:30px;font-weight:800;letter-spacing:.06em}
 #alive{position:fixed;top:66px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;opacity:.9;text-shadow:0 1px 4px rgba(0,0,0,.4)}
 #help{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:14px;line-height:2}
@@ -98,7 +98,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 body.kcOn #outBar{display:none}
 @keyframes kfIn{from{opacity:0;transform:translateX(-34px) scale(.92)}}
 @keyframes kfSlam{0%{opacity:0;transform:translateX(-10px) scale(1.35)}60%{opacity:1;transform:scale(.97)}100%{transform:none}}
-@media (max-width:760px){#feed{max-width:60vw}#feed .kf{font-size:13px;padding:6px 11px 6px 13px}#board{min-width:190px;font-size:13px}}
+@media (max-width:760px){#feed{max-width:60vw}#feed .kf{font-size:13px;padding:6px 11px 6px 13px}#board{min-width:160px;font-size:11.5px}}
 #pwr{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);padding:6px 14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;letter-spacing:.05em;transition:opacity .2s}
 #pwr.none{opacity:.45}
 #pwr .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.15)}
@@ -392,7 +392,8 @@ const sharedSide = (() => {                  // 0 on the bottom edge of the ligh
 
 // a trail point is flattened when the pieces on both sides of it were erased (the gap you see is a little
 // narrower than the real one, never wider)
-const cutPt = (b, g) => !!(b.cut && b.cut[g] && (g + 1 >= b.n || b.cut[g + 1]));
+const gapAt = (b, g) => g >= 1 && g < b.n && Sim.gapSeg(b, g);          // a warp-gate jump (or a respawn): no wall
+const cutPt = (b, g) => !!(b.cut && b.cut[g] && (g + 1 >= b.n || b.cut[g + 1])) || gapAt(b, g) || gapAt(b, g + 1);
 class Ribbon {
   constructor(hex, trail, mat) {             // mat: share another ribbon's material (kill cam copy, no new shader)
     this.pos = new Float32Array(CAP * 6);
@@ -442,6 +443,8 @@ class Ribbon {
     } else {
       from = this.written - this.base;
       for (let g = this.written; g < n; g++) this.write(g - this.base, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g], cutPt(b, g));
+      const g0 = this.written - 1;                    // the point before a gate jump was drawn as a wall: flatten it
+      if (n > this.written && g0 >= this.base && gapAt(b, g0 + 1)) { this.write(g0 - this.base, b.px[g0], b.pz[g0], b.pd[g0], b.py[g0], b.pj[g0], true); from = Math.min(from, g0 - this.base); }
       this.written = n;
     }
     let live = n - this.base;
@@ -947,6 +950,15 @@ function updateEmotes() {
     if (vis) el.style.transform = `translate(${((emoV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - emoV.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
   }
 }
+// ---------------- Pillars, warp gates, boost strips (built in buildCourse, animated here)
+const GATE_COLORS = ['#ff4fd8', '#3dffd0'];
+function gateColor(e) { const i = e ? world.layout.gates.indexOf(e) : 0; return GATE_COLORS[Math.max(0, i >> 1) % GATE_COLORS.length]; }
+const structAnim = { pads: [], portals: [], rings: [] };
+function animateStructs(time) {
+  for (const m of structAnim.pads) m.map.offset.x = -((time * 1.6) % 1);
+  for (const p of structAnim.portals) { p.rotation.z = -time * 1.8 * p.userData.dir; p.material.opacity = 0.62 + 0.12 * Math.sin(time * 5 + p.userData.ph); }
+  for (const r of structAnim.rings) r.material.color.copy(r.userData.base).multiplyScalar(1.25 + 0.3 * Math.sin(time * 4 + r.userData.ph));
+}
 // ---------------- Ramps: chevrons that stream up the deck, kick + sparks on take-off, squash + dust on landing
 const rampDecks = [];
 function animateRamps(time) {
@@ -958,6 +970,24 @@ function whoosh() {
   o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.28);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
   o.connect(g).connect(master); o.start(t); o.stop(t + 0.34);
+}
+// through a warp gate: a flash at both rings, a falling "zwoop", and the camera jumps with the bike
+function warpFx(b, x0, z0, x1, z1) {
+  const col = gateColor(world.layout.gates.find(e => Math.hypot(e.x - x1, e.z - z1) < 25));
+  puff(x0, z0, col, 2, 30, 10, 5, 0.5, 8); puff(x1, z1, col, 2, 40, 12, 6, 0.6, 8); puff(x1, z1, b.color, 1, 20, 8, 4, 0.5, 6);
+  if (b === camTarget) {
+    kcSnap = true; rush.burst = 1; camShake = Math.max(camShake, 0.3);
+    if (actx) {
+      const o = actx.createOscillator(), gn = actx.createGain(), t = actx.currentTime;
+      o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(160, t + 0.35);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.12, t + 0.03); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      o.connect(gn).connect(master); o.start(t); o.stop(t + 0.42);
+    }
+  }
+}
+function padFx(b) {                                   // onto a boost strip
+  puff(b.rx, b.rz, '#3dff9a', 0.3, 18, 7, 3, 0.4, 4);
+  if (b === camTarget) { rush.burst = 1; camShake = Math.max(camShake, 0.15); whoosh(); }
 }
 function jumpFx(b) {                                   // take-off / touch-down effects for any bike (call every frame)
   const air = b.fx.jump > 0;
@@ -1077,6 +1107,66 @@ buildCourse(world.layout);
 
 // ---------------- Course: solid blocks (crash like the wall) and jump ramps, same layout everywhere (js/sim.js)
 // Anime look: flat cel shading, black ink outlines, neon trims.
+function buildStructs(L, toon, neon, outline, tex) {
+  const S = Sim.STRUCT;
+  // ice pillars: a pale icy column with frost bands, a darker foot and a glowing cap ring
+  const iceTex = tex(64, 256, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f4fbff'); gr.addColorStop(1, '#9fd3f5');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.55)'; for (let y = 18; y < h; y += 46) c.fillRect(0, y, w, 6);
+    c.fillStyle = 'rgba(80,150,210,.35)'; for (let x = 6; x < w; x += 16) c.fillRect(x, 0, 3, h);
+  });
+  const iceMat = toon(0xffffff, iceTex), footMat = toon(0x34507a), capMat = neon(0x6fe6ff);
+  const colGeo = new THREE.CylinderGeometry(S.PILLAR_R * 0.92, S.PILLAR_R, S.PILLAR_H, 12);
+  const footGeo = new THREE.CylinderGeometry(S.PILLAR_R * 1.18, S.PILLAR_R * 1.3, 0.9, 12);
+  const capGeo = new THREE.TorusGeometry(S.PILLAR_R * 0.96, 0.22, 6, 24);
+  for (const p of L.pillars) {
+    if (p.foot) continue;
+    const m = new THREE.Mesh(colGeo, iceMat); m.position.set(p.x, S.PILLAR_H / 2, p.z); m.castShadow = !LOW; m.receiveShadow = true;
+    outline(colGeo, m, 0.08); scene.add(m);
+    const f = new THREE.Mesh(footGeo, footMat); f.position.set(p.x, 0.45, p.z); f.receiveShadow = true; scene.add(f);
+    const cap = new THREE.Mesh(capGeo, capMat); cap.rotation.x = Math.PI / 2; cap.position.set(p.x, S.PILLAR_H - 0.6, p.z); scene.add(cap);
+  }
+  // warp gates: a neon ring standing on two feet, a swirling portal inside (each pair shares a colour)
+  const swirl = tex(256, 256, (c, w, h) => {
+    const gr = c.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,.08)');
+    c.fillStyle = gr; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 7;
+    for (let k = 0; k < 5; k++) { c.beginPath(); for (let t = 0; t < 1; t += 0.02) { const a = k * 1.2566 + t * 4.2, r = 10 + t * (w / 2 - 14); const x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r; if (t === 0) c.moveTo(x, y); else c.lineTo(x, y); } c.stroke(); }
+  });
+  const ringGeo = new THREE.TorusGeometry(S.GATE_R, 0.55, 10, 48), discGeo = new THREE.CircleGeometry(S.GATE_R - 0.35, 48);
+  const postGeo = new THREE.CylinderGeometry(0.75, 0.95, 1.4, 10);
+  L.gates.forEach((e, k) => {
+    const col = new THREE.Color(gateColor(e)), grp = new THREE.Group();
+    grp.position.set(e.x, S.GATE_R - 0.2, e.z); grp.rotation.y = Math.atan2(e.nx, e.nz);
+    const ringMat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.4), toneMapped: false });
+    const ring = new THREE.Mesh(ringGeo, ringMat); ring.userData = { base: col.clone(), ph: k }; grp.add(ring); structAnim.rings.push(ring);
+    const disc = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ map: swirl, color: col, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+    disc.userData = { dir: k % 2 ? 1 : -1, ph: k * 1.7 }; grp.add(disc); structAnim.portals.push(disc);
+    scene.add(grp);
+    for (const sg of [-1, 1]) {
+      const post = new THREE.Mesh(postGeo, footMat);
+      post.position.set(e.x - e.nz * sg * (S.GATE_R + 0.6), 0.7, e.z + e.nx * sg * (S.GATE_R + 0.6)); scene.add(post);
+    }
+  });
+  // boost strips: dark plate with bright green chevrons streaming the way they push you
+  const chev = tex(256, 64, (c, w, h) => {
+    c.fillStyle = '#0c2a22'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#3dff9a';
+    for (let x = 0; x < w; x += 64) { c.beginPath(); c.moveTo(x + 8, 6); c.lineTo(x + 34, h / 2); c.lineTo(x + 8, h - 6); c.lineTo(x + 26, h - 6); c.lineTo(x + 52, h / 2); c.lineTo(x + 26, 6); c.closePath(); c.fill(); }
+    c.fillStyle = '#8affc8'; c.fillRect(0, 0, w, 3); c.fillRect(0, h - 3, w, 3);
+  });
+  chev.wrapS = THREE.RepeatWrapping; chev.repeat.set(S.PAD_LEN / S.PAD_WID / 1.2, 1);
+  const padMat = new THREE.MeshBasicMaterial({ map: chev, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  structAnim.pads.push(padMat);
+  const padGeo = new THREE.PlaneGeometry(S.PAD_LEN, S.PAD_WID);
+  for (const p of L.pads) {
+    const m = new THREE.Mesh(padGeo, padMat);
+    m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(-p.dz, p.dx); m.rotation.x = -Math.PI / 2;
+    m.position.set(p.x, 0.04, p.z); m.receiveShadow = false; scene.add(m);
+  }
+}
 function buildCourse(L) {
   const ramp = new Uint8Array([70, 150, 255]), grad = new THREE.DataTexture(ramp, 3, 1, THREE.RedFormat);
   grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
@@ -1235,6 +1325,7 @@ function buildCourse(L) {
       scene.add(im);
     }
   }
+  buildStructs(L, toon, neon, outline, tex);
 }
 let player = null, camTarget = null;
 
@@ -1555,8 +1646,12 @@ function sampleRemote(b, rt) {
     const a = buf[0], c = buf[1];
     if (c && rt >= a.t) {
       const span = Math.max(1, c.t - a.t), k = (rt - a.t) / span;
+      if (Math.hypot(c.x - a.x, c.z - a.z) > 20) {                    // through a warp gate between these two: jump
+        const s = k < 0.5 ? a : c; b.x = s.x; b.z = s.z; b.h = s.h; b.nvx = 0; b.nvz = 0;
+      } else {
       b.x = a.x + (c.x - a.x) * k; b.z = a.z + (c.z - a.z) * k; b.h = lerpAngle(a.h, c.h, k);
       b.nvx = (c.x - a.x) / span * 1000; b.nvz = (c.z - a.z) / span * 1000;   // playback velocity (m/s)
+      }
       b.speed = c.s; b.steer = c.st; b.boosting = !!c.bo || b.fx.speed > 0;
     } else if (!c && rt > a.t) {                                    // ran out of data: keep going along the same curve briefly
       const e = Math.min(200, rt - a.t) / 1000;
@@ -1907,6 +2002,9 @@ function updateVisuals(dt, alpha, time) {
     } else {
       x = b.px0 + (b.x - b.px0) * alpha; z = b.pz0 + (b.z - b.pz0) * alpha; h = lerpAngle(b.h0, b.h, alpha);
     }
+    if (b.alive && b._prx !== undefined && Math.hypot(x - b._prx, z - b._prz) > 20 && Sim.warpPath(world, b._prx, b._prz, x, z)) warpFx(b, b._prx, b._prz, x, z);
+    if ((b.pads || 0) !== (b._pads || 0)) { b._pads = b.pads; if (b.alive) padFx(b); }
+    b._prx = b.alive ? x : undefined; b._prz = z;
     b.rx = x; b.rz = z; b.rh = h;
     if (b.alive) {
       const m = b.model;
@@ -1959,7 +2057,7 @@ function updateVisuals(dt, alpha, time) {
     }
     const fx = Math.cos(h), fz = -Math.sin(h);
     if (!b.alive && b.n === 0) { b.ribbon.geo.setDrawRange(0, 0); b.ribbon.n = 0; continue; }   // not spawned yet (joined mid-match): no trail
-    const lx = b.alive ? x - fx * 1.3 : b.px[b.n - 1], lz = b.alive ? z - fz * 1.3 : b.pz[b.n - 1];
+    let lx = b.alive ? x - fx * 1.3 : b.px[b.n - 1], lz = b.alive ? z - fz * 1.3 : b.pz[b.n - 1];
     const last = b.n - 1;
     let ld, exN = 0;
     if (ONLINE && b !== player && b.alive) {
@@ -1969,7 +2067,10 @@ function updateVisuals(dt, alpha, time) {
       const ex = b.predEx || (b.predEx = new Float32Array(PRED_MAX * 5));
       const wall = b.wall || (b.wall = new Float32Array((PRED_MAX + 2) * 3));
       const y0 = b.py[last] || 0, j0 = b.pj[last] || 0;
-      let px = b.px[last], pz = b.pz[last], d = b.odo, wn = 0;
+      // just through a warp gate: the trail on the far side hasn't arrived yet. Draw it ending at the gate
+      // and keep the predicted wall on the far side only.
+      const jumped = P && Math.hypot(P[0] - b.px[last], P[1] - b.pz[last]) > Sim.STRUCT.GAP;
+      let px = jumped ? P[0] : b.px[last], pz = jumped ? P[1] : b.pz[last], d = b.odo, wn = 0;
       wall[0] = px; wall[1] = pz; wall[2] = j0; wn = 1;
       for (let i = 0; i < M; i++) {                 // predicted points (the last one is the live point below)
         const f = i / M, qx = P[i * 2] + b.cx * f, qz = P[i * 2 + 1] + b.cz * f, jj = j0 + (b.jy - j0) * f;
@@ -1980,6 +2081,7 @@ function updateVisuals(dt, alpha, time) {
       ld = d + Math.hypot(lx - px, lz - pz);
       wall[wn * 3] = lx; wall[wn * 3 + 1] = lz; wall[wn * 3 + 2] = b.jy; wn++;
       b.wallN = wn;
+      if (jumped) { exN = 0; lx = b.px[last]; lz = b.pz[last]; ld = b.odo; }
     } else ld = b.odo + (b.alive ? Math.hypot(lx - b.px[b.n - 1], lz - b.pz[b.n - 1]) : 0);
     if (b.alive && !kc.active) trailParticles(b, lx, lz, b.gy + b.jy, dt);
     b.ribbon.update(b, lx, lz, ld, b.alive ? b.gy : b.py[last] || 0, b.alive ? b.jy : b.pj[last] || 0, time, b.predEx, exN);
@@ -2002,8 +2104,9 @@ function newStreak(l) {
 for (let i = 0; i < 70; i++) rush.lines.push(newStreak({}));
 function updateRush(dt) {
   const b = camTarget, mine = !!(b && b === player && b.alive && state === 'play');
-  const on = mine && (b.fx.speed > 0 || b.fx.near > 0);
-  const want = !on ? 0 : b.fx.speed > 0 ? Math.min(1, b.fx.speed / 0.4) : 0.55 * Math.min(1, b.fx.near / 0.4);   // a close call: a lighter rush
+  const sp = Math.max(b ? b.fx.speed || 0 : 0, b ? b.fx.pad || 0 : 0);
+  const on = mine && (sp > 0 || b.fx.near > 0);
+  const want = !on ? 0 : sp > 0 ? Math.min(1, sp / 0.4) : 0.55 * Math.min(1, b.fx.near / 0.4);   // a close call: a lighter rush
   if (on && rush.k < 0.05) rush.burst = 1;                                 // just fired: a quick flash
   rush.k += (want - rush.k) * (1 - Math.exp(-dt * (want > rush.k ? 10 : 5)));
   rush.burst *= Math.exp(-dt * 6);
@@ -2130,7 +2233,7 @@ function kcSegments(cx, cz, R) {                    // trail walls near the cras
   const segs = [];
   for (const b of bikes) for (let g = Math.max(1, b.tail + 1); g < b.n; g += 2) {
     const x1 = b.px[g - 1], z1 = b.pz[g - 1], x2 = b.px[Math.min(b.n - 1, g + 1)], z2 = b.pz[Math.min(b.n - 1, g + 1)];
-    if (Math.abs(x1 - cx) > R || Math.abs(z1 - cz) > R) continue;
+    if (Math.abs(x1 - cx) > R || Math.abs(z1 - cz) > R || Math.hypot(x2 - x1, z2 - z1) > Sim.STRUCT.GAP) continue;
     segs.push(x1, z1, x2, z2, b.py[g] || 0, (b.pj[g] || 0) > Sim.C.AIR_CLEAR ? 1 : 0, b.id, g);
   }
   return segs;
@@ -2396,6 +2499,8 @@ function updateCamera(dt) {
     }
     if (fp) { firstPerson(dt); return; }
     const b = camTarget, ang = b.rh + look.yaw, fx = Math.cos(ang), fz = -Math.sin(ang);
+    if (b._crx !== undefined && Math.hypot(b.rx - b._crx, b.rz - b._crz) > 20) kcSnap = true;   // through a warp gate
+    b._crx = b.rx; b._crz = b.rz;
     const back = (6.4 + b.speed * 0.06) * look.zoom;
     const elev = 0.32 + look.pitch;                         // camera elevation angle
     const horiz = back * Math.cos(elev), up = 0.6 + back * Math.sin(elev);
@@ -2538,13 +2643,31 @@ function drawMini() {
     mctx.fillStyle = 'rgba(255,225,77,.95)'; mctx.fillRect(P.LEN / 2 * sc - 1.5, -P.WID / 2 * sc, 2, Math.max(2, P.WID * sc));
     mctx.restore();
   }
+  for (const p of world.layout.pads) {                    // boost strips (green, along their push)
+    mctx.save(); mctx.translate(c + p.x * sc, c + p.z * sc); mctx.rotate(Math.atan2(p.dz, p.dx));
+    mctx.fillStyle = 'rgba(61,255,154,.75)'; mctx.fillRect(-Sim.STRUCT.PAD_LEN / 2 * sc, -Sim.STRUCT.PAD_WID / 2 * sc, Sim.STRUCT.PAD_LEN * sc, Math.max(2, Sim.STRUCT.PAD_WID * sc));
+    mctx.restore();
+  }
+  mctx.fillStyle = 'rgba(220,240,255,.9)';                  // ice pillars
+  for (const p of world.layout.pillars) if (!p.foot) { mctx.beginPath(); mctx.arc(c + p.x * sc, c + p.z * sc, Math.max(2, p.r * sc), 0, 7); mctx.fill(); }
+  mctx.lineWidth = 3;                                        // warp gates (each pair in its own colour)
+  for (const e of world.layout.gates) {
+    const R = Sim.STRUCT.GATE_R * sc + 1, gx = c + e.x * sc, gz = c + e.z * sc;
+    mctx.strokeStyle = gateColor(e);
+    mctx.beginPath(); mctx.moveTo(gx - e.nz * R, gz + e.nx * R); mctx.lineTo(gx + e.nz * R, gz - e.nx * R); mctx.stroke();
+  }
   mctx.lineWidth = 2;
   for (const b of bikes) {
     if (b.n < 2) continue;
     mctx.strokeStyle = b.color; mctx.globalAlpha = .8;
     mctx.beginPath(); mctx.moveTo(c + b.px[b.tail] * sc, c + b.pz[b.tail] * sc);
-    for (let g = b.tail + 3; g < b.n; g += 3) mctx.lineTo(c + b.px[g] * sc, c + b.pz[g] * sc);
-    if (b.alive) mctx.lineTo(c + b.x * sc, c + b.z * sc);
+    let qx = b.px[b.tail], qz = b.pz[b.tail];
+    for (let g = b.tail + 3; g < b.n; g += 3) {                     // a warp-gate jump: lift the pen
+      const far = Math.hypot(b.px[g] - qx, b.pz[g] - qz) > Sim.STRUCT.GAP + 3;
+      qx = b.px[g]; qz = b.pz[g];
+      if (far) mctx.moveTo(c + qx * sc, c + qz * sc); else mctx.lineTo(c + qx * sc, c + qz * sc);
+    }
+    if (b.alive && Math.hypot(b.x - qx, b.z - qz) < Sim.STRUCT.GAP + 6) mctx.lineTo(c + b.x * sc, c + b.z * sc);
     mctx.stroke();
   }
   mctx.globalAlpha = 1;
@@ -2687,7 +2810,7 @@ function frame(now) {
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
-  animateCutPulses(dt); animateRamps(now / 1000); snowSpray(dt);
+  animateCutPulses(dt); animateRamps(now / 1000); animateStructs(now / 1000); snowSpray(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
   if (state === 'play' && !kc.active && !kc.pending) kcRecord(now);
   killCamTick(dt, now);

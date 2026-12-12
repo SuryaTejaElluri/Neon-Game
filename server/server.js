@@ -409,7 +409,10 @@ function handle(client, msg) {
       // through each other's newest trail and both PCs miss it. The server sweeps this rider's path against
       // every trail it has, judged by the moment things happened rather than the order messages arrived:
       // a trail piece laid only after this rider had already crossed that spot doesn't count.
-      if (b.snx !== undefined && !pass) {
+      // through a warp gate since the last update: the old nose by a gate, the new one by its partner. That
+      // jump across the arena is not a path (no sweep, no power pickups, nobody can be hit along it).
+      const warped = b.snx !== undefined && Math.hypot(nx - b.snx, nz - b.snz) > 20 && Sim.warpPath(w, b.snx, b.snz, nx, nz);
+      if (b.snx !== undefined && !pass && !warped) {
         const t0 = b.sT;
         const t = Sim.sweep(w, b, b.snx, b.snz, nx, nz, (o, g, f) => !(o.lt && o.lt[g] > t0 + (T - t0) * f));
         if (t >= 0) {
@@ -421,8 +424,8 @@ function handle(client, msg) {
       const px = b.x, pz = b.z, first = b.snx === undefined;
       b.snx = nx; b.snz = nz; b.sT = T;
       b.x = x; b.z = z; b.h = h; b.speed = num(msg.s); b.steer = num(msg.st); b.boosting = !!msg.bo;
-      remember(race, i, T, nx, nz, pass);
-      if (!first) pickupPowers(room, i, px, pz, x, z);
+      remember(race, i, T, nx, nz, pass || warped);
+      if (!first && !warped) pickupPowers(room, i, px, pz, x, z);
       const pts = Array.isArray(msg.p) && msg.p.length <= 400 ? msg.p.map(num) : [];
       const n0 = b.n;
       if (pts.length) Sim.addPoints(w, b, msg.f | 0, pts);
@@ -644,7 +647,7 @@ function lateTrailCheck(room, oi, g0) {
   const race = room.race, w = race.world, o = w.bikes[oi];
   let hit = false;
   for (let g = Math.max(1, g0, o.tail + 1); g < o.n; g++) {
-    const laid = o.lt && o.lt[g]; if (laid === undefined || (o.cut && o.cut[g])) continue;
+    const laid = o.lt && o.lt[g]; if (laid === undefined || (o.cut && o.cut[g]) || Sim.gapSeg(o, g)) continue;   // gate jumps are never walls
     const ax = o.px[g - 1], az = o.pz[g - 1], bx = o.px[g], bz = o.pz[g];
     w.bikes.forEach((b, i) => {
       if (i === oi || !b.alive) return;
@@ -809,12 +812,12 @@ function raceTick(room) {
         if (race.roster[i].kind !== 'ai') { if (b.alive) Sim.fxTick(b, T); return; }   // people: just run their power timers
         if (!b.alive) return;
         const target = humans.length ? humans[i % humans.length] : null;
-        const n0 = b.n;
+        const n0 = b.n, w0 = b.warps || 0;
         const hit = Sim.step(w, b, Sim.aiInput(w, b, target));
         if (hit) markDead(room, i, hit.x, hit.z, hit.by);
         else {
           for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = tickT;
-          remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b));
+          remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b) || (b.warps || 0) !== w0);
           pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
           if (b.pw && !(b.safe > 0)) usePower(room, i);             // an AI holding a power (picked up during its spawn shield)
         }
