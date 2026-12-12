@@ -90,12 +90,11 @@
     const d = Math.round(H * 0.7);                   // a small pair in each corner, facing along the diagonal
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) ramps.push({ x: sx * d, z: sz * d, a: Math.atan2(sz, sx), k: 'small' });
     const pillars = [];                                // (none at the moment: the code stays for later use)
-    // Warp gates: rings hanging in the air right against the fence, in the middle of each side, facing in.
-    // Opposite sides are partners. A ramp in front of each one throws you up into it, and you fly out of
-    // the ring on the opposite fence, heading back in. n = the way its open face looks; pair = its partner.
+    // Warp gates: ONE pair of rings hanging in the air right against the west and east fences, facing each
+    // other across the arena. A ramp in front of each throws you up into it, and you fly out of the ring on
+    // the opposite fence, heading back in. n = the way its open face looks; pair = its partner.
     const g = H - STRUCT.GATE_SET, gates = [
       { x: -g, z: 0, nx: 1, nz: 0, pair: 1 }, { x: g, z: 0, nx: -1, nz: 0, pair: 0 },
-      { x: 0, z: -g, nx: 0, nz: 1, pair: 3 }, { x: 0, z: g, nx: 0, nz: -1, pair: 2 },
     ];
     // Each gate: its ramp, and a solid platform from the ramp's lip back to the fence (lip high) that the
     // ring stands on. The pocket behind the ramp is closed: the only way into a ring is the jump.

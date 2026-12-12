@@ -221,7 +221,7 @@ const PAGES = [
 
 <h2>Warp gates</h2>
 <div class="card">
-<p>Four glowing rings hang in the air right against the fence, one in the middle of each side. Each ring stands on a solid platform, and a ramp runs up to it from the arena. The platform is closed on every side, so you bounce off it like the barrier, and the only way into a ring is the jump off its ramp. Fly through and you come out of the ring on the opposite fence, still in the air, heading back into the arena, and land about 50 metres in. The pink rings link east and west, and the green rings link north and south.</p>
+<p>Two stone portals face each other across the arena, one against the middle of the west fence and one against the east fence, each with a swirling purple vortex inside. Each portal stands on a solid stone platform, and a ramp runs up to it from the arena. The platform is closed on every side, so you bounce off it like the barrier, and the only way into a ring is the jump off its ramp. Fly through and you come out of the ring on the opposite fence, still in the air, heading back into the arena, and land about 50 metres in.</p>
 <p>The ramp lines you up with the ring as you take off, so any jump from it goes through. Your trail breaks at the gate: the trail you left before the ring stays where it was, and a new one starts at the far ring. Nobody can crash on the jump in between. Gates are a great escape when you are boxed in against the fence, and a sneaky way to appear behind a rival.</p>
 </div>
 
@@ -461,6 +461,8 @@ const PAGES = [
 <div class="card">
 <p><b>The bridge, bounties, trail fights and Ghost Trail</b></p>
 <ul>
+<li>Just two warp gates now, on the west and east fences, facing each other. They're rebuilt as stone portals with a swirling vortex.</li>
+<li>The ramps are rebuilt as wooden plank decks on steel frames, and the bridge as a concrete road on steel girders. No more neon.</li>
 <li>A raised bridge across the middle: ride over everyone's trails, but it collapses 10 seconds after the first rider gets on.</li>
 <li>Bounty: 3 kills in a row puts a price on your head, worth +1 extra kill to whoever stops you (+2 at 6 in a row).</li>
 <li>Trail fights: ride through a trail with Invincible or your spawn shield and you burn a hole in it.</li>
@@ -477,7 +479,7 @@ const PAGES = [
 </ul>
 <p><b>New in the arena: warp gates</b></p>
 <ul>
-<li>Four warp gates hang against the fence, one on each side: jump off the ramp in front of one, fly through, and come out of the ring on the opposite fence.</li>
+<li>Warp gates hang against the fence: jump off the ramp in front of one, fly through, and come out of the ring on the opposite fence.</li>
 <li>Each gate stands on a closed platform at the top of its ramp, so you can't get stuck behind the ramp.</li>
 <li>The boost strips and ice pillars are gone, leaving the arena floor clear.</li>
 </ul>
