@@ -996,8 +996,7 @@ function animateBridge(time) {
   A.grp.visible = vis; A.grp.position.set(rand(-shake, shake), y + rand(-shake, shake), 0); A.grp.rotation.x = tilt;
   for (const im of structAnim.bridgeRamps || []) { im.visible = vis; im.position.y = y; }
   const warn = B.st === 'armed' && B.t < Sim.BRIDGE.WARN && Math.sin(time * (14 + 10 * (1 - B.t / Sim.BRIDGE.WARN))) > 0;
-  A.trimMat.color.set(warn ? 0xff3d2e : B.st === 'armed' ? 0xffb02e : 0xb9c0cb);          // bare steel until it's armed
-  A.trimMat.emissive.set(warn ? 0xff2a1a : B.st === 'armed' ? 0xff8a10 : 0x000000);
+  A.trimMat.color.set(warn ? 0xff3d2e : B.st === 'armed' ? 0xffb02e : 0x4fe3ff);
   if (B.st === 'armed' && B.t < Sim.BRIDGE.WARN && player && player.alive && player.lvl) {   // ticking on the bridge
     const sec = Math.ceil(B.t); if (A.tick !== sec) { A.tick = sec; beep(700, .06); }
   }
@@ -1311,32 +1310,20 @@ function buildStructs(L, toon, neon, outline, tex) {
       beam.position.set(px - e.nx * (S.GATE_SET / 2), S.GATE_Y - 1.5, pz - e.nz * (S.GATE_SET / 2)); beam.rotation.y = Math.atan2(e.nx, e.nz); scene.add(beam);
     }
   });
-  // the bridge: a concrete road deck on steel girders and four concrete legs, steel guard rails
-  // (the rails glow orange once it's armed and flash red before it collapses)
+  // the bridge: a deck across the middle on four legs, neon edges (they flash red before it collapses)
   if (L.bridge) {
     const B = L.bridge, grp = new THREE.Group();
     const deckGeo = new THREE.BoxGeometry(B.D * 2, 0.9, B.hw * 2);
-    const girder = new THREE.MeshStandardMaterial({ color: 0x4a505b, roughness: .5, metalness: .65 });
-    const deck = new THREE.Mesh(deckGeo, girder); deck.position.y = B.H - 0.45; deck.castShadow = !LOW; deck.receiveShadow = true;
+    const deck = new THREE.Mesh(deckGeo, toon(0x2b3a66)); deck.position.y = B.H - 0.45; deck.castShadow = !LOW; deck.receiveShadow = true;
     outline(deckGeo, deck, 0.08); grp.add(deck);
-    const roadTex = tex(512, 128, (c, w, h) => {             // worn concrete road: slabs, expansion joints, a dashed centre line
-      c.fillStyle = '#8e9299'; c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 4000; i++) { const v = 120 + Math.random() * 50 | 0; c.fillStyle = `rgba(${v},${v + 2},${v + 6},.6)`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-      c.fillStyle = 'rgba(40,42,48,.8)'; for (let x = 0; x < w; x += 128) c.fillRect(x, 0, 4, h);
-      c.fillStyle = '#d9b22a'; for (let x = 20; x < w; x += 64) c.fillRect(x, h / 2 - 3, 32, 6);
-      c.fillStyle = 'rgba(240,248,255,.35)'; for (let i = 0; i < 300; i++) c.fillRect(Math.random() * w, Math.random() < .5 ? Math.random() * 14 : h - Math.random() * 14, 3, 2);   // snow at the kerbs
-    });
-    roadTex.wrapS = THREE.RepeatWrapping; roadTex.repeat.set(Math.max(1, Math.round(B.D * 2 / 16)), 1);
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(B.D * 2, B.hw * 2 - 0.4), new THREE.MeshStandardMaterial({ map: roadTex, roughness: .92, polygonOffset: true, polygonOffsetFactor: -2 }));
-    lane.rotation.x = -Math.PI / 2; lane.position.y = B.H + 0.01; lane.receiveShadow = true; grp.add(lane);
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xb9c0cb, roughness: .32, metalness: .85, emissive: 0x000000, emissiveIntensity: 1.6 });
-    const postGeo = new THREE.BoxGeometry(0.16, 0.7, 0.16);
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(B.D * 2, B.hw * 2 - 1.2), new THREE.MeshBasicMaterial({ color: 0x3a4f8c, polygonOffset: true, polygonOffsetFactor: -2 }));
+    lane.rotation.x = -Math.PI / 2; lane.position.y = B.H + 0.01; grp.add(lane);
+    const trimMat = new THREE.MeshBasicMaterial({ color: 0x4fe3ff, toneMapped: false });
     for (const sz of [-1, 1]) {
-      const t = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.28, 0.14), trimMat); t.position.set(0, B.H + 0.62, sz * (B.hw - 0.12)); grp.add(t);   // guard rail
-      const u = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.22, 0.22), trimMat); u.position.set(0, B.H - 0.95, sz * (B.hw - 0.1)); grp.add(u);  // girder edge
-      for (let x = -B.D + 1; x <= B.D - 1; x += 3) { const p = new THREE.Mesh(postGeo, girder); p.position.set(x, B.H + 0.35, sz * (B.hw - 0.12)); grp.add(p); }
+      const t = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.3, 0.35), trimMat); t.position.set(0, B.H + 0.12, sz * (B.hw - 0.18)); grp.add(t);
+      const u = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.18, 0.2), trimMat); u.position.set(0, B.H - 0.95, sz * (B.hw - 0.1)); grp.add(u);
     }
-    const legGeo = new THREE.BoxGeometry(1.3, B.H - 0.9, 1.3), legMat = toon(0x9a9ea6);
+    const legGeo = new THREE.CylinderGeometry(0.5, 0.65, B.H - 0.9, 10), legMat = toon(0x34507a);
     for (const p of L.pillars) if (p.bridge) { const m = new THREE.Mesh(legGeo, legMat); m.position.set(p.x, (B.H - 0.9) / 2, p.z); m.castShadow = !LOW; grp.add(m); }
     scene.add(grp);
     structAnim.bridge = { grp, trimMat, ramps: [], y: 0, st: 'up', t0: 0 };
@@ -1386,32 +1373,27 @@ function buildCourse(L) {
     scene.add(m);
   });
   // ramps: a huge pair in the middle and a small pair in each corner, lips facing each other.
-  // Built like real stunt ramps: a wooden plank deck on a steel frame, steel side rails, a painted
-  // hazard-striped lip face with a bare steel edge, open truss sides, steel legs on concrete feet.
-  // Nothing glows. Each size is built once, merged into one mesh per material and instanced at every spot.
-  const deckTex0 = tex(512, 512, (c, w, h) => {           // planks across the slope; u runs up the slope
-    const P = 8, pw = w / P;                               // 8 planks along u
-    for (let i = 0; i < P; i++) {
-      const base = [[176, 128, 82], [163, 117, 74], [186, 138, 90], [158, 112, 70]][i % 4];
-      for (let seg = 0; seg < 3; seg++) {                  // each plank row is 3 boards, joints staggered
-        const off = (i % 2 ? 0.33 : 0) * h, y0 = (seg * h / 3 + off) % h, j = (Math.random() - 0.5) * 14;
-        c.fillStyle = `rgb(${base[0] + j | 0},${base[1] + j | 0},${base[2] + j * 0.7 | 0})`;
-        c.fillRect(i * pw, y0, pw, h / 3); if (y0 + h / 3 > h) c.fillRect(i * pw, 0, pw, y0 + h / 3 - h);
-        c.fillStyle = 'rgba(40,24,12,.55)'; c.fillRect(i * pw, y0, pw, 2);          // board end joint
-      }
-      c.strokeStyle = 'rgba(90,58,30,.35)'; c.lineWidth = 1;                         // grain along the board
-      for (let q = 0; q < 7; q++) { const y = Math.random() * h; c.beginPath(); c.moveTo(i * pw + 4, y); c.bezierCurveTo(i * pw + pw * 0.3, y + 6, i * pw + pw * 0.7, y - 6, i * pw + pw - 4, y + 2); c.stroke(); }
-      for (let q = 0; q < 3; q++) { c.fillStyle = 'rgba(70,40,18,.5)'; c.beginPath(); c.ellipse(i * pw + Math.random() * pw, Math.random() * h, 3 + Math.random() * 3, 1.6, 0, 0, 7); c.fill(); }   // knots
-      c.fillStyle = 'rgba(35,20,10,.85)'; c.fillRect(i * pw, 0, 3, h);                // gap between planks
-      c.fillStyle = 'rgba(60,62,68,.9)';                                              // screw heads
-      for (let y = 18; y < h; y += 64) { c.fillRect(i * pw + 8, y, 3, 3); c.fillRect(i * pw + pw - 11, y, 3, 3); }
+  // Each is a dark asphalt deck on legs: glowing blue chevrons up the slope, side rails with blue light
+  // strips, a hazard-striped lip face with a glowing yellow edge, open truss sides and lit feet.
+  // Each size is built once, merged into one mesh per material and instanced at every spot, so all the
+  // ramps together cost ~14 draw calls (fine on low graphics).
+  function drawChev(g, w, h, col) {
+    g.fillStyle = col;
+    for (let x = 40; x < w - 60; x += 150) {
+      g.beginPath(); g.moveTo(x, 34); g.lineTo(x + 46, 34); g.lineTo(x + 110, h / 2); g.lineTo(x + 46, h - 34);
+      g.lineTo(x, h - 34); g.lineTo(x + 64, h / 2); g.closePath(); g.fill();
     }
-    for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }   // worn, a little frosty
+  }
+  const deckTex0 = tex(512, 256, (g, w, h) => {          // asphalt, edge lines, chevrons pointing up the slope (+u)
+    g.fillStyle = '#1c1f26'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const v = 24 + Math.random() * 26 | 0; g.fillStyle = `rgb(${v},${v + 2},${v + 6})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.fillStyle = '#e8edf5'; g.fillRect(0, 10, w, 5); g.fillRect(0, h - 15, w, 5);
+    drawChev(g, w, h, '#4cc4ff');
   });
-  const hazardTex0 = tex(256, 128, (g, w, h) => {        // painted yellow / black diagonal stripes
-    g.fillStyle = '#e2ad1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1c20';
+  const glowTex0 = tex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); drawChev(g, w, h, '#fff'); });
+  const hazardTex0 = tex(256, 128, (g, w, h) => {        // yellow / black diagonal stripes
+    g.fillStyle = '#ffc61a'; g.fillRect(0, 0, w, h); g.fillStyle = '#121318';
     for (let x = -h; x < w + h; x += 48) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 24, h); g.lineTo(x + 24 + h, 0); g.lineTo(x + h, 0); g.fill(); }
-    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.18})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 2); }   // scuffs
   });
   const trussTex = tex(256, 128, (g, w, h) => {           // see-through side frame: border + diagonal struts
     g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 12;
@@ -1421,18 +1403,18 @@ function buildCourse(L) {
     g.stroke();
   });
   trussTex.wrapS = trussTex.wrapT = THREE.RepeatWrapping;
-  const metal = new THREE.MeshStandardMaterial({ color: 0x4a505b, roughness: .5, metalness: .65 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0xb9c0cb, roughness: .32, metalness: .85 });   // bare steel edges
-  const concrete = new THREE.MeshStandardMaterial({ color: 0x8b8e96, roughness: .95, metalness: 0 });
-  const trussMat = new THREE.MeshStandardMaterial({ color: 0x55606e, alphaMap: trussTex, alphaTest: .5, side: THREE.DoubleSide, roughness: .5, metalness: .6 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2c3039, roughness: .45, metalness: .7 });
+  const trussMat = new THREE.MeshStandardMaterial({ color: 0x3a3f4b, alphaMap: trussTex, alphaTest: .5, side: THREE.DoubleSide, roughness: .5, metalness: .6 });
+  const blue = neon(0x35b6ff), yellow = neon(0xffe14d);
   const repeatTex = (t, rx, ry = 1) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
   // one ramp of size P, built along +X: low end at x=-a, lip (height hgt) at x=+a, width along Z
   function buildRamp(P) {
     const a = P.LEN / 2, b = P.WID / 2, hgt = P.H, k = Math.max(1, P.H / 3);   // k: detail scale (rails, legs) for the big one
     const th = Math.atan2(hgt, P.LEN), S = Math.hypot(P.LEN, hgt), nX = -Math.sin(th), nY = Math.cos(th);
-    const dmap = repeatTex(deckTex0, S / 4.8, P.WID / 6);  // planks ~0.6 m wide, boards ~2 m long
-    const deckMat = new THREE.MeshStandardMaterial({ map: dmap, bumpMap: dmap, bumpScale: 1.4, roughness: .88, metalness: 0 });
-    const hazardMat = new THREE.MeshStandardMaterial({ map: repeatTex(hazardTex0, Math.max(2, Math.round(P.WID / (3 + k))), Math.max(1, Math.round(hgt / 4))), roughness: .6, metalness: .1 });
+    const sets = Math.max(1, Math.round(S / 12));          // chevron sets along the deck
+    const deckMat = new THREE.MeshStandardMaterial({ map: repeatTex(deckTex0, sets), emissiveMap: repeatTex(glowTex0, sets), emissive: 0x1f8fff, emissiveIntensity: 1.1, roughness: .82, metalness: .1 });
+    rampDecks.push(deckMat);                               // its chevrons stream up the deck (animateRamps)
+    const hazardMat = new THREE.MeshStandardMaterial({ map: repeatTex(hazardTex0, Math.max(2, Math.round(P.WID / (3 + k))), Math.max(1, Math.round(hgt / 4))), roughness: .55, metalness: .2 });
     const g = new THREE.Group();
     const T = 0.32 * k;                                     // deck thickness
     const along = (len, ht, dep, up, z, mat) => {           // a box lying on the slope, 'up' metres above the deck surface
@@ -1440,24 +1422,25 @@ function buildCourse(L) {
       m.position.set(nX * up, hgt / 2 + nY * up, z); m.rotation.z = th; g.add(m); return m;
     };
     along(S, T, P.WID, -T / 2, 0, [metal, metal, deckMat, metal, metal, metal]);
-    const rh = 0.35 + 0.15 * k, rw = 0.3 + 0.08 * k;       // steel side rails, a bright steel cap on each
+    const rh = 0.35 + 0.15 * k, rw = 0.3 + 0.08 * k;       // side rails with a blue light strip on the inside and outside
     for (const sz of [-1, 1]) {
       const z = sz * (b - rw / 2 - 0.05);
       along(S, rh, rw, rh / 2, z, metal);
-      along(S, 0.06 * k, rw + 0.04, rh + 0.03 * k, z, steel);
+      along(S * 0.97, 0.1 * k, 0.05, rh * 0.6, z - sz * (rw / 2 + 0.03), blue);
+      along(S * 0.97, 0.08 * k, 0.05, -T * 0.4, sz * (b + 0.03), blue);
     }
-    // lip face (the solid front): painted hazard stripes, a bare steel edge on top
+    // lip face (the solid front): hazard stripes, glowing yellow edge on top
     const face = new THREE.Mesh(new THREE.BoxGeometry(0.3 * k, hgt, P.WID), [hazardMat, metal, metal, metal, metal, metal]);
     face.position.set(a - 0.15 * k, hgt / 2, 0); g.add(face);
-    const lipBar = new THREE.Mesh(new THREE.BoxGeometry(0.45 * k, 0.16 * k, P.WID + 0.2), steel); lipBar.position.set(a - 0.12 * k, hgt + 0.04, 0); g.add(lipBar);
+    const lipBar = new THREE.Mesh(new THREE.BoxGeometry(0.4 * k, 0.22 * k, P.WID + 0.2), yellow); lipBar.position.set(a - 0.1 * k, hgt + 0.06, 0); g.add(lipBar);
     // open truss sides (triangles under the deck)
     const tri = new THREE.Shape([new THREE.Vector2(-a, 0), new THREE.Vector2(a - 0.3, 0), new THREE.Vector2(a - 0.3, hgt * (P.LEN - 0.3) / P.LEN)]);
     const triGeo = new THREE.ShapeGeometry(tri), tp = triGeo.attributes.position, tu = triGeo.attributes.uv;
     for (let q = 0; q < tu.count; q++) tu.setXY(q, (tp.getX(q) + a) / (4 * k), tp.getY(q) / (2 * k));
     for (const sz of [-1, 1]) { const m = new THREE.Mesh(triGeo, trussMat); m.position.z = sz * (b - 0.05); g.add(m); }
-    // angled steel legs under the deck on concrete feet (skipped on low graphics)
+    // angled legs under the deck, glowing blue feet (skipped on low graphics)
     if (!LOW) {
-      const legGeo = new THREE.CylinderGeometry(0.14 * k, 0.18 * k, 1, 8), footGeo = new THREE.BoxGeometry(0.9 * k, 0.35 * k, 0.9 * k), plateGeo = new THREE.CylinderGeometry(0.3 * k, 0.3 * k, 0.06 * k, 10);
+      const legGeo = new THREE.CylinderGeometry(0.14 * k, 0.18 * k, 1, 8), footGeo = new THREE.CylinderGeometry(0.42 * k, 0.5 * k, 0.16 * k, 14), ringGeo = new THREE.TorusGeometry(0.46 * k, 0.05 * k, 6, 20);
       const xs = k > 1.5 ? [a - 1.5, a * 0.55, a * 0.1, -a * 0.35] : [a - 1.2, a * 0.3, -a * 0.35];
       for (const lx of xs) for (const sz of [-1, 1]) {
         const topY = hgt * (lx + a) / P.LEN - T, fx = lx - 0.9 * k, fz = sz * (b - 1.3 * k), tz = sz * (b - 0.8 * k);
@@ -1465,8 +1448,8 @@ function buildCourse(L) {
         const leg = new THREE.Mesh(legGeo, metal), dx = lx - fx, dz = tz - fz, L = Math.hypot(dx, topY, dz);
         leg.scale.y = L; leg.position.set((lx + fx) / 2, topY / 2, (tz + fz) / 2);
         leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, topY, dz).normalize()); g.add(leg);
-        const foot = new THREE.Mesh(footGeo, concrete); foot.position.set(fx, 0.17 * k, fz); g.add(foot);
-        const plate = new THREE.Mesh(plateGeo, steel); plate.position.set(fx, 0.36 * k, fz); g.add(plate);
+        const foot = new THREE.Mesh(footGeo, metal); foot.position.set(fx, 0.08 * k, fz); g.add(foot);
+        const ring = new THREE.Mesh(ringGeo, blue); ring.rotation.x = Math.PI / 2; ring.position.set(fx, 0.1 * k, fz); g.add(ring);
       }
     }
     return g;
