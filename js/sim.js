@@ -62,6 +62,8 @@
   const RAMPS = {
     big:   { OFF: 32, LEN: 34, WID: 28, H: 9, LIP: 4, KICK: 38, POP: 3, JUMP: 1.6, JUMP_H: 4 },   // ~1.6 s, ~70 m at cruise; >2 m over the far lip at the kick speed
     small: { OFF: 11, LEN: 12, WID: 10, H: 3, LIP: 3, KICK: 30, POP: 2, JUMP: 1.2, JUMP_H: 3 },
+    // one ramp (not a pair) in front of each warp gate: it throws you up into the ring hanging by the fence
+    gate:  { OFF: 0, LEN: 22, WID: 10, H: 5, LIP: 3, KICK: 36, POP: 3, JUMP: 1.3, JUMP_H: 5, single: true },
   };
   const JUMP_G = 24, LAND_BOOST = 0.8;
   const RAMP = RAMPS.big;
@@ -79,30 +81,32 @@
     const ramps = [{ x: 0, z: 0, a: Math.PI / 2, k: 'big' }];   // the huge pair in the middle (axis north-south)
     const d = Math.round(H * 0.7);                   // a small pair in each corner, facing along the diagonal
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) ramps.push({ x: sx * d, z: sz * d, a: Math.atan2(sz, sx), k: 'small' });
-    // Ice pillars: a ring of 8 between the middle and the spawn ring, and 4 closer in on the diagonals.
-    // Solid: you bounce off them like the barrier.
-    const pillars = [];
-    for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4, r = H * 0.38; pillars.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, r: STRUCT.PILLAR_R }); }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) pillars.push({ x: sx * H * 0.22, z: sz * H * 0.22, r: STRUCT.PILLAR_R });
-    // Warp gates: two pairs on the axes, facing the middle. Ride into one and you come out of its partner.
-    // n = the way its open face looks (towards the middle); pair = index of its partner.
-    const g = H * 0.62, gates = [
+    const pillars = [];                                // (none at the moment: the code stays for later use)
+    // Warp gates: rings hanging in the air right against the fence, in the middle of each side, facing in.
+    // Opposite sides are partners. A ramp in front of each one throws you up into it, and you fly out of
+    // the ring on the opposite fence, heading back in. n = the way its open face looks; pair = its partner.
+    const g = H - STRUCT.GATE_SET, gates = [
       { x: -g, z: 0, nx: 1, nz: 0, pair: 1 }, { x: g, z: 0, nx: -1, nz: 0, pair: 0 },
       { x: 0, z: -g, nx: 0, nz: 1, pair: 3 }, { x: 0, z: g, nx: 0, nz: -1, pair: 2 },
     ];
-    for (const e of gates) for (const sg of [-1, 1])            // the ring's two feet are solid
-      pillars.push({ x: e.x - e.nz * sg * (STRUCT.GATE_R + 0.6), z: e.z + e.nx * sg * (STRUCT.GATE_R + 0.6), r: 0.9, foot: true });
-    // Boost strips: (x,z) centre, (dx,dz) the way they push you. East-west ones run out towards the gates,
-    // the diagonal ones out towards the corner ramps.
-    const pads = [];
-    for (const sx of [-1, 1]) pads.push({ x: sx * H * 0.28, z: 0, dx: sx, dz: 0 });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const r = H * 0.67 / Math.SQRT2; pads.push({ x: sx * r, z: sz * r, dx: sx * Math.SQRT1_2, dz: sz * Math.SQRT1_2 }); }
-    return { blocks, ramps, pillars, gates, pads };
+    // Each gate: its ramp, and a solid platform from the ramp's lip back to the fence (lip high) that the
+    // ring stands on. The pocket behind the ramp is closed: the only way into a ring is the jump.
+    const boxes = [];
+    for (const e of gates) {
+      e.y = STRUCT.GATE_Y;
+      const d = STRUCT.GATE_LIP + RAMPS.gate.LEN / 2;        // the ramp's lip is GATE_LIP in front of the ring
+      ramps.push({ x: e.x + e.nx * d, z: e.z + e.nz * d, a: Math.atan2(-e.nz, -e.nx), k: 'gate' });
+      const back = -STRUCT.GATE_SET - 1, front = STRUCT.GATE_LIP, c = (back + front) / 2;   // along n, from the ring
+      boxes.push({ x: e.x + e.nx * c, z: e.z + e.nz * c, a: Math.atan2(e.nz, e.nx), hl: (front - back) / 2, hw: STRUCT.GATE_R + 1.6, h: RAMPS.gate.H, gate: e });
+    }
+    const pads = [];                                   // boost strips: none at the moment
+    return { blocks, ramps, pillars, gates, pads, boxes, solids: blocks.concat(boxes) };
   }
   // ---------------------------------------------------------------- pillars, warp gates, boost strips
   const STRUCT = {
     PILLAR_R: 3.4, PILLAR_H: 9,          // ice pillar radius / height (a big ramp jump clears them)
-    GATE_R: 6,                           // warp ring radius: the opening is 12 m wide
+    GATE_R: 6, GATE_Y: 11,               // warp ring radius and the height of its centre (it stands on the gate platform)
+    GATE_SET: 3, GATE_LIP: 10,           // ring this far from the fence; its ramp's lip this far in front of it
     GAP: 8,                              // a trail piece longer than this is the jump through a gate (or a respawn): never a wall
     PAD_LEN: 22, PAD_WID: 7, PAD_T: 1.6, // boost strip size / how long its burst lasts (s)
   };
@@ -110,6 +114,32 @@
   function pillarAt(w, x, z, m) {
     for (const p of w.layout.pillars) if (Math.hypot(x - p.x, z - p.z) < p.r + m) return p;
     return null;
+  }
+  // Solid platforms (boxes): { x, z, a, hl, hw, h }. A nose moving (ax,az) -> (bx,bz) below height h into one:
+  // returns { o, n } (the face it came through, outward normal) or null.
+  function boxHit(w, ax, az, bx, bz, y) {
+    if (!w.layout.boxes) return null;
+    for (const o of w.layout.boxes) {
+      if (y >= o.h) continue;
+      const c = Math.cos(o.a), s = Math.sin(o.a);
+      const lx1 = (bx - o.x) * c + (bz - o.z) * s, lz1 = -(bx - o.x) * s + (bz - o.z) * c;
+      if (Math.abs(lx1) >= o.hl || Math.abs(lz1) >= o.hw) continue;
+      const lx0 = (ax - o.x) * c + (az - o.z) * s, lz0 = -(ax - o.x) * s + (az - o.z) * c;
+      // the face it crossed (or, if it was already inside, the nearest one)
+      const ex = Math.abs(lx0) >= o.hl ? 1 : 0, ez = Math.abs(lz0) >= o.hw ? 1 : 0;
+      const useX = ex && !ez ? true : ez && !ex ? false : (o.hl - Math.abs(lx0)) < (o.hw - Math.abs(lz0));
+      const sg = Math.sign(useX ? lx0 : lz0) || 1;
+      const n = useX ? [c * sg, s * sg] : [-s * sg, c * sg];
+      return { o, n, face: useX ? o.hl : o.hw };
+    }
+    return null;
+  }
+  function boxBounce(b, hit) {
+    b.x = b.px0 !== undefined ? b.px0 : b.x0; b.z = b.pz0 !== undefined ? b.pz0 : b.z0;
+    bounce(b, hit.n);
+    const fx = Math.cos(b.h), fz = -Math.sin(b.h), nx = b.x + fx * C.NOSE, nz = b.z + fz * C.NOSE;
+    const out = (nx - hit.o.x) * hit.n[0] + (nz - hit.o.z) * hit.n[1];
+    if (out < hit.face + WALL_GAP) { const k = hit.face + WALL_GAP - out; b.x += hit.n[0] * k; b.z += hit.n[1] * k; }
   }
   // Bounce o (a bike or a decoy) off pillar p; the nose ends just outside it.
   function pillarBounce(o, p) {
@@ -123,8 +153,9 @@
   }
   // Did a nose moving (ax,az) -> (bx,bz) pass through a gate's opening? Returns { e, back } or null
   // (back: went in through the back of the ring).
-  function gateCross(w, ax, az, bx, bz) {
+  function gateCross(w, ax, az, bx, bz, y) {
     for (const e of w.layout.gates) {
+      if (Math.abs(y - e.y) > STRUCT.GATE_R - 1) continue;      // under / over the ring
       const da = (ax - e.x) * e.nx + (az - e.z) * e.nz, db = (bx - e.x) * e.nx + (bz - e.z) * e.nz;
       if ((da > 0) === (db > 0) || da === db) continue;
       const f = da / (da - db), cx = ax + (bx - ax) * f - e.x, cz = az + (bz - az) * f - e.z;
@@ -168,7 +199,7 @@
   function nearRamp(w, x, z, m) {
     for (const r of w.layout.ramps) { const P = rampSize(r); if (Math.hypot(x - r.x, z - r.z) < P.OFF + P.LEN / 2 + m) return true; }
     if (w.layout.pillars) for (const p of w.layout.pillars) if (Math.hypot(x - p.x, z - p.z) < p.r + m) return true;
-    if (w.layout.gates) for (const e of w.layout.gates) if (Math.hypot(x - e.x, z - e.z) < STRUCT.GATE_R + m) return true;
+    if (w.layout.gates) for (const e of w.layout.gates) if (Math.hypot(x - e.x, z - e.z) < STRUCT.GATE_R + 14 + m) return true;
     return false;
   }
   // ---------------------------------------------------------------- arena edge: a barrier you bounce off
@@ -261,16 +292,18 @@
   // (p = that ramp's size: RAMPS.big / RAMPS.small)
   function wedges(r) {
     const c = Math.cos(r.a), s = Math.sin(r.a), p = rampSize(r);
+    if (p.single) return [{ x: r.x, z: r.z, ux: c, uz: s, p }];     // one wedge rising along a
     return [{ x: r.x - c * p.OFF, z: r.z - s * p.OFF, ux: c, uz: s, p }, { x: r.x + c * p.OFF, z: r.z + s * p.OFF, ux: -c, uz: -s, p }];
   }
   // a bike at (x,z) heading h: is it riding up a wedge and reaching its lip? Returns that ramp's size (for
   // launch) or null. Used for every bike, including remote ones on screen; the lip band is wide enough that
   // a 30-per-second update can't skip it.
+  let upWedge = null;                                           // the wedge onRampUp found (gate ramps line you up)
   function onRampUp(w, x, z, h) {
     const fx = Math.cos(h), fz = -Math.sin(h);
     for (const r of w.layout.ramps) for (const e of wedges(r)) {
       const P = e.p, dx = x - e.x, dz = z - e.z, a = dx * e.ux + dz * e.uz;
-      if (a < P.LEN / 2 && a > P.LEN / 2 - P.LIP && Math.abs(-dx * e.uz + dz * e.ux) < P.WID / 2 && fx * e.ux + fz * e.uz > 0.35) return P;
+      if (a < P.LEN / 2 && a > P.LEN / 2 - P.LIP && Math.abs(-dx * e.uz + dz * e.ux) < P.WID / 2 && fx * e.ux + fz * e.uz > 0.35) { upWedge = e; return P; }
     }
     return null;
   }
@@ -404,7 +437,7 @@
         if (t >= 0) best = Math.min(best, t * len);
       }
     }
-    for (const o of w.layout.blocks) {                // solid blocks (slab test in the block's own frame)
+    for (const o of w.layout.solids || w.layout.blocks) {   // solid blocks / gate platforms (slab test in the block's own frame)
       const c = Math.cos(o.a), s = Math.sin(o.a), px = ox - o.x, pz = oz - o.z;
       const lx = px * c + pz * s, lz = -px * s + pz * c, vx = dx * c + dz * s, vz = -dx * s + dz * c;
       let t0 = 0, t1 = best, ok = true;
@@ -567,8 +600,9 @@
     if (hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
     if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1) { wallBounce(w, b, bx, bz); return null; }   // the edge barrier: bounce, never crash
     if (jumpY(b) < STRUCT.PILLAR_H) { const p = pillarAt(w, bx, bz, 0); if (p) { pillarBounce(b, p); return null; } }   // ice pillar: bounce
-    if (!(b.warpT > 0) && jumpY(b) < STRUCT.GATE_R * 2 - 2) {
-      const g = gateCross(w, ax, az, bx, bz);
+    { const bh = boxHit(w, ax, az, bx, bz, jumpY(b)); if (bh) { boxBounce(b, bh); return null; } }                    // a gate platform: bounce
+    if (!(b.warpT > 0) && b.fx.jump > 0) {                 // only a jump reaches the rings
+      const g = gateCross(w, ax, az, bx, bz, jumpY(b));
       if (g) {                                                // through a warp gate: out of its partner
         warp(w, b, g);
         const gx = Math.cos(b.h), gz = -Math.sin(b.h);
@@ -578,7 +612,13 @@
     }
     landOnRamp(w, b, b.x, b.z);
     if (b.fx.jump <= 0) { const f = rampFace(w, ax, az, bx, bz); if (f) { rampBounce(b, f); return null; } }   // a ramp's lip / tall side
-    if (b.fx.jump <= 0) { const rp = onRampUp(w, b.x, b.z, b.h); if (rp) launch(b, rp); }
+    if (b.fx.jump <= 0) {
+      const rp = onRampUp(w, b.x, b.z, b.h);
+      if (rp) {
+        launch(b, rp);
+        if (rp.single) { b.h = Math.atan2(-upWedge.uz, upWedge.ux); b.steer = 0; }   // a gate ramp's rails line you up with the ring
+      }
+    }
     if (b.fx.jump <= 0 && padAt(w, b.x, b.z, b.h)) { if (!(b.fx.pad > 0.2)) b.pads = (b.pads || 0) + 1; b.fx.pad = STRUCT.PAD_T; }   // boost strip
     const t = passing(b) ? -1 : sweep(w, b, ax, az, bx, bz);     // jumping / invincible: trails can't stop you
     if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by: w.hitBy }; }
@@ -703,7 +743,8 @@
         continue;
       }
       { const p = pillarAt(w, bx, bz, 0); if (p) { pillarBounce(d, p); d.bumped = 0; continue; } }
-      if (!(d.warpT > 0)) { const g = gateCross(w, ax, az, bx, bz); if (g) { warp(w, d, g); const gx = Math.cos(d.h), gz = -Math.sin(d.h); decoyPoint(w, d, d.x - gx * C.TAIL, d.z - gz * C.TAIL, stampT); continue; } }
+      { const bh = boxHit(w, ax, az, bx, bz, 0); if (bh) { boxBounce(d, bh); d.bumped = 0; continue; } }
+      if (!(d.warpT > 0)) { const g = gateCross(w, ax, az, bx, bz, 0); if (g) { warp(w, d, g); const gx = Math.cos(d.h), gz = -Math.sin(d.h); decoyPoint(w, d, d.x - gx * C.TAIL, d.z - gz * C.TAIL, stampT); continue; } }
       if (d.warpT > 0) d.warpT -= T;
       if (rampFace(w, ax, az, bx, bz) || rampY(w, d.x, d.z) > 0) {   // a ramp: swerve away from it (it can't jump)
         d.x = d.x0; d.z = d.z0; d.h += (d.steer > 0 ? 1 : -1) * Math.PI / 2; d.steer = -d.steer;
@@ -788,5 +829,5 @@
     return out;
   }
 
-  return { C, PW, NEAR, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });
