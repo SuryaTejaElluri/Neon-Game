@@ -81,6 +81,33 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #pwr .bar{width:90px;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
 #pwr .bar i{display:block;height:100%;background:#fff}
 #respawn{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:.06em;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.35);pointer-events:none}
+/* the crown: announcement, scoreboard / kill feed icons */
+#crownMsg{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);text-align:center;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s}
+#crownMsg.on{opacity:1;transform:translate(-50%,0)}
+#crownMsg .t{font-size:30px;font-weight:900;letter-spacing:.05em;color:#ffd24a;text-shadow:0 3px 0 rgba(90,50,0,.55),0 6px 22px rgba(0,0,0,.4)}
+#crownMsg .t svg{width:34px;height:34px;vertical-align:-5px;margin-right:10px}
+#crownMsg .s{font-size:15px;font-weight:700;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.crn{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-right:5px}
+#feed .cw{color:#ffd24a;margin-left:6px}
+/* kill cam: a short film. Letterbox bars, a vignette, a lower-third title, dips to black */
+#kc{position:fixed;inset:0;pointer-events:none}
+#kc .vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.5) 100%);opacity:0;transition:opacity .5s}
+#kc.on .vig{opacity:1}
+#kc .lb{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+#kc .lb.t{top:0;transform:translateY(-100%)}#kc .lb.b{bottom:0;transform:translateY(100%)}
+#kc.on .lb{transform:none}
+#kc .skip{position:absolute;right:4vw;top:50%;transform:translateY(-50%);font:600 10px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.35em;color:rgba(255,255,255,.32)}
+#kc .title{position:absolute;left:6vw;bottom:calc(11vh + 4.5vh);opacity:0;transform:translateX(-16px);transition:opacity .6s .3s,transform .8s .3s cubic-bezier(.2,.7,.2,1)}
+#kc.on .title{opacity:1;transform:none}
+#kc .pre{font:600 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.45em;color:rgba(255,255,255,.7)}
+#kc .name{font:800 38px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em;margin-top:8px;text-shadow:0 2px 20px rgba(0,0,0,.5)}
+#kc .rule{height:2px;width:0;margin-top:12px;transition:width .9s .55s cubic-bezier(.2,.7,.2,1)}
+#kc.on .rule{width:150px}
+#kc .post{font:700 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.3em;color:#ffd24a;margin-top:12px}
+#kc .post .crn{width:14px;height:14px;vertical-align:-3px}
+#kc .fade{position:absolute;inset:0;background:#000;opacity:0}
+body.kcOn #board,body.kcOn #timer,body.kcOn #alive,body.kcOn #mini,body.kcOn #feed,body.kcOn #speedo,body.kcOn #pwr,body.kcOn #help,
+body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn #ov.clear,body.kcOn #rush{opacity:0!important;transition:opacity .25s}
 </style>
 </head>
 <body>
@@ -107,12 +134,16 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
     <div class="lbl">SOUND <small id="volTxt"></small></div>
     <div class="seg" data-key="sound"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
     <input type="range" id="vol" min="0" max="100" step="5" aria-label="Volume">
+    <div class="lbl">KILL CAM <small>replay when you crash</small></div>
+    <div class="seg" data-key="killCam"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
     <button class="btn done" id="setOk">DONE</button>
   </div>
 </div>
 <div id="feed"></div>
 <div id="pwr" class="panel hidden none"><span class="ic"></span><span class="lbl">NO POWER</span></div>
 <div id="respawn" class="hidden"></div>
+<div id="crownMsg"><div class="t"></div><div class="s"></div></div>
+<div id="kc" class="hidden"><div class="vig"></div><div class="lb t"></div><div class="lb b"><span class="skip">SPACE&nbsp;&nbsp;SKIP</span></div><div class="title"><div class="pre"></div><div class="name"></div><div class="rule"></div><div class="post"></div></div><div class="fade"></div></div>
 
 <script src="config.js"></script>
 <script src="three.global.js"></script>
@@ -293,7 +324,7 @@ const sharedSide = (() => {                  // 0 on the bottom edge of the ligh
 })();
 
 class Ribbon {
-  constructor(hex, trail) {
+  constructor(hex, trail, mat) {             // mat: share another ribbon's material (kill cam copy, no new shader)
     this.pos = new Float32Array(CAP * 6);
     this.dist = new Float32Array(CAP * 2);
     this.geo = new THREE.BufferGeometry();
@@ -303,13 +334,13 @@ class Ribbon {
     this.geo.setAttribute('dist', this.distAttr);
     this.geo.setAttribute('side', sharedSide);
     this.geo.setIndex(sharedIndex);
-    this.mat = NRTrails.material(THREE, trail, hex);
+    this.mat = mat || NRTrails.material(THREE, trail, hex);
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
     this.reset();
   }
-  reset() { this.base = 0; this.written = 0; this.geo.setDrawRange(0, 0); }
+  reset() { this.base = 0; this.written = 0; this.n = 0; this.exN = 0; this.geo.setDrawRange(0, 0); }
   // y: what the bike rolled on (ground / ramp), j: its jump height there. The wall follows the bike up
   // ramps and through the air, but is always the same height (TRAIL_H): it never stretches down to the ground.
   write(r, x, z, d, y = 0, j = 0) {
@@ -346,6 +377,8 @@ class Ribbon {
     this.mat.uniforms.tail.value = b.n > 0 ? b.pd[b.tail] : 0;
     this.mat.uniforms.head.value = ld;
     this.mat.uniforms.time.value = time;
+    // what the end of the trail looked like this frame (the kill cam records it)
+    this.n = n; this.lx = lx; this.lz = lz; this.ld = ld; this.ly = ly; this.lj = lj; this.exN = exN; this.ex = ex;
   }
 }
 
@@ -390,6 +423,72 @@ function trailParticles(b, x, z, y, dt) {
 // ======================================================================
 // Power-up spots (positions + cycle live in js/sim.js; the server decides pickups online)
 // ======================================================================
+// ======================================================================
+// The Crown (Kills / Timer rooms): the leader wears it; knocking them out is worth 3 kills (server rules)
+// ======================================================================
+let crownIdx = -1, CROWN_KILLS = 3;
+const CROWN_SVG = '<svg class="crn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#ffd24a" stroke="#a8670a" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.6" fill="#e8344a"/></svg>';
+const crown = (() => {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffc43a, metalness: 0.8, roughness: 0.3, emissive: 0x8a5200, emissiveIntensity: 0.6, side: THREE.DoubleSide });
+  const ruby = new THREE.MeshStandardMaterial({ color: 0xff2a4a, emissive: 0xb0102a, emissiveIntensity: 0.9, roughness: 0.2 });
+  const sapph = new THREE.MeshStandardMaterial({ color: 0x3a8bff, emissive: 0x1040b0, emissiveIntensity: 0.9, roughness: 0.2 });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.4, 0.26, 28, 1, true), gold));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 28), gold); rim.rotation.x = Math.PI / 2; rim.position.y = -0.13; g.add(rim);
+  for (let k = 0; k < 5; k++) {
+    const a = k / 5 * Math.PI * 2;
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 10), gold);
+    sp.position.set(Math.cos(a) * 0.42, 0.31, Math.sin(a) * 0.42); g.add(sp);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), k % 2 ? sapph : ruby);
+    tip.position.set(Math.cos(a) * 0.42, 0.52, Math.sin(a) * 0.42); g.add(tip);
+    const gem = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), k % 2 ? ruby : sapph);
+    gem.position.set(Math.cos(a + 0.63) * 0.445, 0, Math.sin(a + 0.63) * 0.445); g.add(gem);
+  }
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffcf4a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.scale.set(2.6, 2.6, 1); halo.position.y = 0.15; g.add(halo);
+  // a tall soft beam of light, so everyone can see from far away who has the crown
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 46, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  beam.position.y = 23.6; g.add(beam);
+  g.scale.setScalar(1.2);
+  g.visible = false; scene.add(g);
+  return g;
+})();
+function headY(b) {                                   // top of the rider above the bike's base (measured once)
+  if (b.headY === undefined) {
+    const box = new THREE.Box3().setFromObject(b.model.lean);
+    b.headY = Math.max(1.4, Math.min(3, (box.max.y - b.model.root.position.y) || 2));
+  }
+  return b.headY;
+}
+// put the crown above bike b's model (or hide it)
+function placeCrown(b, time) {
+  if (!b || !b.model.root.visible) { crown.visible = false; return; }
+  const p = b.model.root.position;
+  crown.visible = true;
+  crown.position.set(p.x, p.y + headY(b) + 0.62 + 0.08 * Math.sin(time * 2.6), p.z);
+  crown.rotation.y = time * 1.3;
+}
+let crownMsgT = 0;
+function crownNews(m, prev) {                         // the crown changed hands: say so
+  if (crownIdx === prev || crownIdx < 0) return;
+  const h = bikes[crownIdx], took = m && m.by === crownIdx && m.i === prev;
+  if (!h) return;
+  if (prev >= 0 && bikes[prev] === player && took && SET.get().killCam) { kc.crownLostAt = performance.now(); return; }   // the kill cam title says it
+  let t, s;
+  if (h === player) { t = 'YOU HAVE THE CROWN'; s = `Everyone is hunting you: you are worth ${CROWN_KILLS} kills`; }
+  else { t = `<span style="color:${h.color}">${esc(h.name).toUpperCase()}</span> ${took ? (bikes[prev] === player ? 'TOOK YOUR' : 'TOOK THE') : 'HAS THE'} CROWN`; s = `Knock them out for ${CROWN_KILLS} kills`; }
+  const el = $('crownMsg'); el.querySelector('.t').innerHTML = CROWN_SVG + t; el.querySelector('.s').textContent = s;
+  el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 3200);
+  if (h === player) beep(1320, 0.16);
+}
+function setCrown(m) {
+  if (!m || m.crown === undefined) return;
+  const prev = crownIdx; crownIdx = m.crown;
+  crownNews(m, prev);
+  if (prev !== crownIdx) renderBoard(true);
+}
+
 const PW = Sim.PW;
 const POWER_STYLE = {
   speed: { color: '#ffd60a', name: 'SPEED', icon: '⚡' },
@@ -731,7 +830,7 @@ async function buildBikes(roster, youIdx) {
   roster.forEach((r, i) => {
     const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
+    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
     bikes.push(b);
   });
@@ -765,7 +864,7 @@ function addLateBike(i, r) {
   const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
   b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0; b.alive = false;
   b.gear = player.gear; b.model = makeBikeModel(player.gear, r.color); b.model.root.visible = false;
-  b.ribbon = new Ribbon(r.color, r.trail); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
+  b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
   b.net = []; b.netPts = [];
   bikes.push(b);
   NR.loadGear(THREE, r).then(pair => {
@@ -806,6 +905,7 @@ function joinNote(b) {
   setTimeout(() => el.remove(), 5000);
 }
 function resetVisualsForRound() {
+  killCamStop();
   for (const b of bikes) {
     b.model.root.visible = true; b.ribbon.reset();
     b.lean = 0; b.tuck = 0; b.net.length = 0; b.netPts.length = 0;
@@ -856,6 +956,7 @@ function showResult(w, over) {
   menuOpen = false;
   const who = w ? (w === player ? 'YOU WIN' : esc(w.name).toUpperCase() + ' WINS') : '';
   if (over) {
+    killCamStop();
     state = 'matchover';
     releaseMouse();
     if (!ONLINE) savePractice(w === player);
@@ -864,6 +965,7 @@ function showResult(w, over) {
       : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
   } else {
     state = 'roundover'; roundTimer = performance.now() + 2600;
+    if (kc.endAt) roundTimer = Math.max(roundTimer, kc.endAt + 500);   // practice: let the kill cam finish first
     overlay(`<h2 style="color:${w ? w.color : '#fff'}">${w ? who + ' THE ROUND' + (w === player ? '!' : '') : 'DRAW'}</h2>`, true);
   }
 }
@@ -907,7 +1009,9 @@ function keyInput() {
     boost: false,                                   // no boost: the base speed is already the old boost speed
   };
 }
-function crash(b, x, z) {
+// by: id of the rider whose trail / bike it was (-1: unknown); how: 'trail' or 'bike'
+function crash(b, x, z, by = -1, how = 'trail') {
+  if (b === player && state === 'play') killCamQueue(by, how, x, z, b.ry || 0);
   b.alive = false;
   b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = 0;      // powers are lost when you crash
   b.model.root.visible = false;
@@ -930,7 +1034,7 @@ function tickPractice() {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
     const bump0 = b.bumped || 0;
     const hit = Sim.step(world, b, input);
-    if (hit) { crash(b, hit.x, hit.z); if (!demo) practiceKill(b, hit.by); continue; }
+    if (hit) { crash(b, hit.x, hit.z, hit.by); if (!demo) practiceKill(b, hit.by); continue; }
     if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the barrier / a ramp lip
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) gotPower(b, k);
@@ -941,7 +1045,7 @@ function tickPractice() {
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
     if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
-      crash(a, a.x, a.z); crash(c, c.x, c.z);
+      crash(a, a.x, a.z, c.id, 'bike'); crash(c, c.x, c.z, a.id, 'bike');
       if (!demo) { practiceKill(a, -1); practiceKill(c, -1); }
     }
   }
@@ -959,12 +1063,12 @@ function tickOnline() {
   const bump0 = me.bumped || 0;
   const hit = Sim.step(world, me, keyInput());
   if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the barrier / a ramp lip
-  if (hit) { crash(me, hit.x, hit.z); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
+  if (hit) { crash(me, hit.x, hit.z, hit.by); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
     const ph = predictedHit(me);                                  // the newest (predicted) piece of someone's trail
-    if (ph) { crash(me, ph.x, ph.z); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by }); }
+    if (ph) { crash(me, ph.x, ph.z, ph.by); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by }); }
     else for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
-      crash(me, me.x, me.z); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
+      crash(me, me.x, me.z, o.id, 'bike'); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
   if (respawnMode() && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
@@ -1097,6 +1201,7 @@ setInterval(() => {
   send({ t: 'ping', c: now });
 }, 1000);
 function netFail(msg) {
+  killCamStop();
   state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
   overlay(`<h2>DISCONNECTED</h2><div class="sub">${esc(msg)}</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
 }
@@ -1105,11 +1210,11 @@ function setKills(m) {
   if (m.kills) bikes.forEach((b, i) => { b.kills = m.kills[i] || 0; });
 }
 // "Blaze ✕ Nova" in the top-right corner (killer's name in their colour)
-function killFeed(victim, killer, always) {
+function killFeed(victim, killer, always, worth) {
   if (!killer && !always && !respawnMode()) return;
   const el = document.createElement('div');
   el.innerHTML = killer
-    ? `<span style="color:${killer.color}">${esc(killer.name)}</span> ✕ <span style="color:${victim.color}">${esc(victim.name)}</span>`
+    ? `<span style="color:${killer.color}">${esc(killer.name)}</span> ✕ <span style="color:${victim.color}">${esc(victim.name)}</span>` + (worth > 1 ? `<span class="cw">${CROWN_SVG}+${worth}</span>` : '')
     : `<span style="color:${victim.color}">${esc(victim.name)}</span> crashed`;
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
@@ -1136,6 +1241,7 @@ function onNet(m) {
       netDown = 0;
       WIN = m.win || WIN; round = m.round; setScores(m.scores); IS_HOST = !!m.host;
       MODE = m.mode || 'rounds'; setKills(m);
+      CROWN_KILLS = m.crownKills || CROWN_KILLS; crownIdx = m.crown === undefined ? -1 : m.crown;
       if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
       setSpots(m.spots);
       setHud(true);
@@ -1159,7 +1265,7 @@ function onNet(m) {
       if (NRLoader.active()) NRLoader.set(0.97, 'Waiting for ' + m.names.join(', '));
       break;
     case 'round': {
-      round = m.round; setScores(m.scores); setKills(m);
+      round = m.round; setScores(m.scores); setKills(m); setCrown(m);
       if (MODE === 'timer') matchEnd = performance.now() + m.in + (m.dur || 0);
       respawnAt = 0; $('respawn').classList.add('hidden');
       Sim.startRound(world);
@@ -1207,14 +1313,15 @@ function onNet(m) {
       if (!b) break;
       // scores, kill feed and your respawn countdown (your own crash was already shown the moment it happened)
       setKills(m);
-      killFeed(b, m.by >= 0 ? bikes[m.by] : null);
+      killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth);
+      setCrown(m);
       if (b === player && m.respawn) respawnAt = performance.now() + m.respawn;
       if (!b.alive) break;
       if (b !== player) {                       // finish its trail right away
         for (const q of b.netPts) Sim.addPoints(world, b, q.f, q.p);
         b.netPts.length = 0; b.net.length = 0; b.x = m.x; b.z = m.z;
       }
-      crash(b, m.x, m.z);
+      crash(b, m.x, m.z, m.by);
       break;
     }
     case 'respawn': {                            // timer mode: a rider comes back (the server picked the spot)
@@ -1225,6 +1332,7 @@ function onNet(m) {
       b.model.root.visible = true; b.lean = 0; b.tuck = 0; b.ribbon.reset();
       b.rx = b.x; b.rz = b.z; b.rh = b.h;
       if (b === player) {
+        killCamStop();
         respawnAt = 0; $('respawn').classList.add('hidden');
         lastSent = m.g + 1; camTarget = player; look.yaw = 0; look.pitch = 0;
       } else b.net.push({ t: performance.now() - interpDelay, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
@@ -1256,7 +1364,7 @@ function onNet(m) {
     }
     case 'roundover':
     case 'matchover': {
-      setScores(m.scores); setKills(m);
+      setScores(m.scores); setKills(m); setCrown(m);
       respawnAt = 0; $('respawn').classList.add('hidden');
       showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
       break;
@@ -1269,6 +1377,7 @@ function onNet(m) {
       break;
     }
     case 'stopped':                             // the host ended the race: everyone goes back to the room
+      killCamStop();
       state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
       respawnAt = 0; $('respawn').classList.add('hidden');
       overlay('<h2>RACE ENDED</h2><div class="sub">The host ended the race.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
@@ -1361,7 +1470,7 @@ function updateVisuals(dt, alpha, time) {
       }
     }
     const fx = Math.cos(h), fz = -Math.sin(h);
-    if (!b.alive && b.n === 0) { b.ribbon.geo.setDrawRange(0, 0); continue; }   // not spawned yet (joined mid-match): no trail
+    if (!b.alive && b.n === 0) { b.ribbon.geo.setDrawRange(0, 0); b.ribbon.n = 0; continue; }   // not spawned yet (joined mid-match): no trail
     const lx = b.alive ? x - fx * 1.3 : b.px[b.n - 1], lz = b.alive ? z - fz * 1.3 : b.pz[b.n - 1];
     const last = b.n - 1;
     let ld, exN = 0;
@@ -1384,9 +1493,11 @@ function updateVisuals(dt, alpha, time) {
       wall[wn * 3] = lx; wall[wn * 3 + 1] = lz; wall[wn * 3 + 2] = b.jy; wn++;
       b.wallN = wn;
     } else ld = b.odo + (b.alive ? Math.hypot(lx - b.px[b.n - 1], lz - b.pz[b.n - 1]) : 0);
-    if (b.alive) trailParticles(b, lx, lz, b.gy + b.jy, dt);
+    if (b.alive && !kc.active) trailParticles(b, lx, lz, b.gy + b.jy, dt);
     b.ribbon.update(b, lx, lz, ld, b.alive ? b.gy : b.py[last] || 0, b.alive ? b.jy : b.pj[last] || 0, time, b.predEx, exN);
   }
+  const ch = crownIdx >= 0 ? bikes[crownIdx] : null;
+  placeCrown(ch && ch.alive ? ch : null, time);
 }
 // ---------------- Speed power "rush": streaks flying past the screen edges, a wider view and a blue edge glow.
 // Drawn on a small 2D canvas over the game (half resolution). Low graphics: only the wider view.
@@ -1456,8 +1567,295 @@ function updateRush(dt) {
     g.beginPath(); g.moveTo(cx + c * r0, cy + s * r0); g.lineTo(cx + c * r1, cy + s * r1); g.stroke();
   }
 }
+// ---------------- Kill cam
+// Every frame (up to 60 a second) the last few seconds are kept: each bike's pose, the end of its trail
+// and who wore the crown. The trail points themselves stay in the sim arrays (b.px ...), so a frame only
+// needs indexes plus the drawn tip. When you crash, the screen dips to black and those seconds play back
+// as a short film: a low tracking shot behind you, then a cut to a still camera at the crash, picked by
+// a small "director" so the wall, you and (if close) the rider who got you are all in view, easing into
+// slow motion for the impact. The race carries on underneath: the replay only moves the bike models,
+// swaps each trail for a copy (b.rr), moves the crown and drives the camera.
+const KC_REC = 260, KC_MAXB = 8, KC_STRIDE = 18 + PRED_MAX * 5;
+const kcRing = Array.from({ length: KC_REC }, () => ({ t: 0, nb: 0, crown: -1, d: new Float32Array(KC_MAXB * KC_STRIDE) }));
+let kcHead = 0, kcCount = 0, kcLastT = 0, kcSnap = false, kcFreeze = false;   // kcFreeze: testing only (?debug)
+const kc = { active: false, pending: 0, endAt: 0, tc: 0, r: 0, hold: 0, holdT: 0, win: 0, slow: 0, q: 1, victim: null, killer: null,
+             how: '', self: false, cx: 0, cz: 0, cy: 0, boomed: false, fi: null, ending: false, crownLostAt: -1e9,
+             shot1: 0, side: 1, P: new THREE.Vector3(), fov0: 40,
+             camP: new THREE.Vector3(), camL: new THREE.Vector3(), fov: 50 };
+const kcEl = $('kc'), kcFade = kcEl.querySelector('.fade');
+function replayRibbon(live) { const r = new Ribbon(null, null, live.mat); r.mesh.visible = false; return r; }
+function kcRecord(now) {
+  if (now - kcLastT < 15) return;                    // at most ~60 frames a second, whatever the frame rate
+  kcLastT = now;
+  const s = kcRing[kcHead]; kcHead = (kcHead + 1) % KC_REC; kcCount = Math.min(KC_REC, kcCount + 1);
+  s.t = now; s.nb = Math.min(bikes.length, KC_MAXB); s.crown = crownIdx;
+  const d = s.d;
+  for (let i = 0; i < s.nb; i++) {
+    const b = bikes[i], m = b.model, r = b.ribbon, o = i * KC_STRIDE;
+    d[o] = b.alive ? 1 : 0; d[o + 1] = m.root.visible ? 1 : 0;
+    d[o + 2] = m.root.position.x; d[o + 3] = m.root.position.y; d[o + 4] = m.root.position.z; d[o + 5] = m.root.rotation.y;
+    d[o + 6] = m.lean.rotation.x; d[o + 7] = m.flip.rotation.z; d[o + 8] = m.bubble.visible ? (b.fx.ghost > 0 ? 1 : 2) : 0;
+    d[o + 9] = r.n || 0; d[o + 10] = b.tail;
+    d[o + 11] = r.lx || 0; d[o + 12] = r.lz || 0; d[o + 13] = r.ld || 0; d[o + 14] = r.ly || 0; d[o + 15] = r.lj || 0;
+    const exN = r.ex ? r.exN || 0 : 0; d[o + 16] = exN; d[o + 17] = b.speed;
+    for (let k = 0; k < exN * 5; k++) d[o + 18 + k] = r.ex[k];
+  }
+}
+const kcFrame = k => kcRing[(kcHead - kcCount + k + KC_REC) % KC_REC];   // k = 0: oldest kept frame
+// frames either side of time t
+function kcFind(t) {
+  let a = kcFrame(0), b = a;
+  for (let k = 0; k < kcCount; k++) { const f = kcFrame(k); if (f.t <= t) { a = f; b = f; } else { b = f; break; } }
+  return { a, b, f: b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0 };
+}
+// bike i at time t (ms), smoothly between recorded frames
+function kcPoseAt(i, t, out = {}) {
+  const { a, b, f } = kcFind(t);
+  if (i >= a.nb) { out.ok = false; return out; }
+  const d = a.d, o = i * KC_STRIDE, d2 = i < b.nb ? b.d : d;
+  out.ok = true; out.vis = d[o + 1] > 0; out.alive = d[o] > 0;
+  out.x = d[o + 2] + (d2[o + 2] - d[o + 2]) * f; out.y = d[o + 3] + (d2[o + 3] - d[o + 3]) * f; out.z = d[o + 4] + (d2[o + 4] - d[o + 4]) * f;
+  out.h = lerpAngle(d[o + 5], d2[o + 5], f);
+  return out;
+}
+// You crashed: the screen dips to black and the replay starts a moment later
+function killCamQueue(by, how, x, z, y) {
+  if (!SET.get().killCam || kc.active || kc.pending || kcCount < 30) return;
+  const now = performance.now();
+  if (now - kcFrame(0).t < 800) return;              // not enough history (crashed right after spawning)
+  const respawns = respawnMode();
+  // respawn modes must be over before you ride again (2.5 s after the crash)
+  kc.win = Math.min(respawns ? 1.1 : 2.4, (now - kcFrame(0).t) / 1000 - 0.05);
+  kc.slow = respawns ? 0.35 : 0.5; kc.q = respawns ? 0.5 : 0.38; kc.hold = respawns ? 0.1 : 0.6;
+  kc.tc = now; kc.pending = now + 360;
+  kc.deadline = respawns ? now + 2250 : 1e15;        // always faded to black before you respawn (2.5 s)
+  kc.endAt = kc.pending + ((kc.win - kc.slow) + kc.slow / kc.q + kc.hold + 0.2) * 1000;
+  kc.victim = player; kc.how = how; kc.cx = x; kc.cz = z; kc.cy = y;
+  const k = by >= 0 ? bikes[by] : null;
+  kc.killer = k && k !== player ? k : null;
+  kc.self = !!(k && k === player);
+  kcFade.style.transition = 'none';
+}
+// ---- the director: picks the still camera for the crash moment
+function kcSegments(cx, cz, R) {                    // trail walls near the crash (as they stood when it happened)
+  const segs = [];
+  for (const b of bikes) for (let g = Math.max(1, b.tail + 1); g < b.n; g += 2) {
+    const x1 = b.px[g - 1], z1 = b.pz[g - 1], x2 = b.px[Math.min(b.n - 1, g + 1)], z2 = b.pz[Math.min(b.n - 1, g + 1)];
+    if (Math.abs(x1 - cx) > R || Math.abs(z1 - cz) > R) continue;
+    segs.push(x1, z1, x2, z2, b.py[g] || 0, (b.pj[g] || 0) > Sim.C.AIR_CLEAR ? 1 : 0, b.id, g);
+  }
+  return segs;
+}
+function kcDirect() {
+  const V = kc.victim.id, tc = kc.tc, win = kc.win * 1000;
+  const p1 = kcPoseAt(V, tc - 260), p0 = kcPoseAt(V, tc - 5);
+  let fx = p0.x - p1.x, fz = p0.z - p1.z, fl = Math.hypot(fx, fz);
+  if (fl < 0.5) { fx = Math.cos(p0.h); fz = -Math.sin(p0.h); fl = 1; }
+  fx /= fl; fz /= fl;
+  const C = { x: kc.cx, z: kc.cz };
+  // the wall that was hit: the trail piece closest to the crash point
+  const segs = kcSegments(C.x, C.z, 140);
+  let wx = -fz, wz = fx, best = 3;
+  for (let s = 0; s < segs.length; s += 8) {
+    const ax = segs[s], az = segs[s + 1], bx = segs[s + 2], bz = segs[s + 3], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    const u = Math.max(0, Math.min(1, ((C.x - ax) * dx + (C.z - az) * dz) / L2)), d = Math.hypot(ax + dx * u - C.x, az + dz * u - C.z);
+    if (d < best) { best = d; const L = Math.sqrt(L2); wx = dx / L; wz = dz / L; }
+  }
+  // where the victim was along the replay (for line of sight)
+  const path = [0.15, 0.45, 0.7, 0.88, 1].map(k => kcPoseAt(V, tc - win * (1 - k) - 5));
+  const K = kc.killer ? kcPoseAt(kc.killer.id, tc - 5) : null;
+  const killerNear = K && K.ok && K.vis && Math.hypot(K.x - C.x, K.z - C.z) < 45;
+  const lim = HALF - 6;
+  let bestS = -1e9;
+  for (let ang = -170; ang <= 170; ang += 10) {
+    const a = ang * Math.PI / 180, dx = fx * Math.cos(a) - fz * Math.sin(a), dz = fx * Math.sin(a) + fz * Math.cos(a);
+    for (const D of [11, 15, 20]) {
+      const px = C.x + dx * D, pz = C.z + dz * D, H = 1.9 + D * 0.11 + (kc.cy || 0) * 0.6;
+      if (Math.abs(px) > lim || Math.abs(pz) > lim || Sim.nearRamp(world, px, pz, 3)) continue;
+      let s = -Math.abs(Math.abs(ang) - 50) / 22 - Math.abs(D - 15) * 0.04;   // a three-quarter view from in front of the impact
+      const vx = (C.x - px) / D, vz = (C.z - pz) / D;
+      s -= Math.abs(vx * wx + vz * wz) * 0.9;                                 // see the wall from its side, not edge-on
+      let near = 1e9;                                                          // never right next to a wall (it would fill the frame)
+      for (let k = 0; k < segs.length; k += 8) {
+        const ax = segs[k], az = segs[k + 1], ex = segs[k + 2] - ax, ez = segs[k + 3] - az, L2 = ex * ex + ez * ez || 1;
+        const u = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / L2));
+        near = Math.min(near, Math.hypot(ax + ex * u - px, az + ez * u - pz));
+      }
+      if (near < 7) s -= (7 - near) * 0.6;
+      // nothing (no other wall) between the camera and you along the way
+      for (let j = 0; j < path.length; j++) {
+        const Q = path[j]; if (!Q.ok) continue;
+        for (let k = 0; k < segs.length; k += 8) {
+          if (segs[k + 5]) continue;                                           // high in a jump: you see under it
+          const t = Sim.segT(px, pz, Q.x, Q.z, segs[k], segs[k + 1], segs[k + 2], segs[k + 3]);
+          if (t < 0 || t > 0.93) continue;
+          const lineY = H + ((Q.y || 0) + 0.9 - H) * t;
+          if (lineY < segs[k + 4] + 1.5) { s -= j >= 3 ? 1.6 : 0.8; break; }
+        }
+      }
+      if (killerNear) {                                                        // the rider who got you in the same shot
+        const kx = K.x - px, kz = K.z - pz, kl = Math.hypot(kx, kz) || 1;
+        if ((kx * vx + kz * vz) / kl > Math.cos(0.5)) s += 0.7;
+      }
+      if (s > bestS) { bestS = s; kc.P.set(px, H, pz); kc.side = Math.sign(dx * -fz + dz * fx) || 1; }
+    }
+  }
+  if (bestS === -1e9) { kc.P.set(C.x - fx * 12 - fz * 6, 3.2, C.z - fz * 12 + fx * 6); kc.side = 1; }
+  kc.shot1 = kc.win >= 2 ? kc.win - kc.slow - 0.3 : 0;                         // long replays open with a tracking shot
+}
+function killCamStart() {
+  kc.pending = 0; kc.active = true; kc.r = 0; kc.holdT = 0; kc.boomed = false; kc.fi = null; kc.ending = false;
+  const k = kc.killer, el = kcEl;
+  const name = (b, t) => `<span style="color:${b.color}">${t}</span>`;
+  let pre, main, post = '';
+  if (k && kc.how === 'bike') { pre = 'COLLIDED WITH'; main = name(k, esc(k.name).toUpperCase()); }
+  else if (k) { pre = 'ELIMINATED BY'; main = name(k, esc(k.name).toUpperCase()); }
+  else if (kc.self) { pre = 'CAUGHT IN'; main = name(kc.victim, 'YOUR OWN TRAIL'); }
+  else { pre = 'REPLAY'; main = 'WIPEOUT'; }
+  if (k && performance.now() - kc.crownLostAt < 3000) post = `${CROWN_SVG}TOOK YOUR CROWN · +${CROWN_KILLS}`;
+  el.querySelector('.pre').textContent = pre; el.querySelector('.name').innerHTML = main;
+  el.querySelector('.rule').style.background = k ? k.color : kc.victim.color;
+  el.querySelector('.post').innerHTML = post;
+  el.classList.add('on');
+  for (const b of bikes) b.ribbon.mesh.visible = false;
+  points.visible = false;                            // the real explosion already played; the replay makes its own
+  kcDirect();
+}
+function killCamStop() {
+  kc.pending = 0; kc.endAt = 0;
+  kcHead = 0; kcCount = 0;                           // a new life / round starts a new history
+  if (!kc.active) { if (document.body.classList.contains('kcOn')) kcRelease(); return; }
+  kc.active = false;
+  for (const b of bikes) {
+    b.ribbon.mesh.visible = true; if (b.rr) b.rr.mesh.visible = false;
+    if (!b.alive) { b.model.root.visible = false; b.model.bubble.visible = false; }
+  }
+  points.visible = true;
+  kcSnap = true;                                     // the live camera jumps straight to its place (under the fade)
+  kcRelease();
+}
+function kcRelease() {                               // fade back in to the live race
+  kcEl.classList.remove('on'); document.body.classList.remove('kcOn');
+  kcFade.style.transition = 'opacity .4s ease-out'; kcFade.style.opacity = '0';
+  setTimeout(() => { if (!kc.active && !kc.pending) kcEl.classList.add('hidden'); }, 450);
+}
+function kcDrawRibbon(b, d, o) {
+  const rr = b.rr; if (!rr) return;
+  const n = Math.min(Math.round(d[o + 9]), b.n);
+  if (n <= 0) { rr.mesh.visible = false; return; }
+  rr.mesh.visible = true;
+  const tail = Math.max(0, Math.min(Math.round(d[o + 10]), n - 1));
+  let k = 0;
+  for (let g = tail; g < n; g++) rr.write(k++, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g]);
+  const exN = Math.round(d[o + 16]);
+  for (let j = 0; j < exN; j++) { const q = o + 18 + j * 5; rr.write(k++, d[q], d[q + 1], d[q + 2], d[q + 3], d[q + 4]); }
+  rr.write(k, d[o + 11], d[o + 12], d[o + 13], d[o + 14], d[o + 15]);
+  rr.posAttr.clearUpdateRanges(); rr.distAttr.clearUpdateRanges();
+  rr.posAttr.addUpdateRange(0, (k + 1) * 6); rr.distAttr.addUpdateRange(0, (k + 1) * 2);
+  rr.posAttr.needsUpdate = true; rr.distAttr.needsUpdate = true;
+  rr.geo.setDrawRange(0, k * 6);
+}
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const kcV = {}, kcV2 = {}, kcK = {};
+function killCamTick(dt, now) {
+  if (kc.pending) {                                  // dip to black over the explosion
+    const e = now - kc.tc;
+    if (e > 100) {
+      if (kcEl.classList.contains('hidden')) { kcEl.classList.remove('hidden'); document.body.classList.add('kcOn'); }
+      kcFade.style.opacity = String(smooth(100, 340, e));
+    }
+    if (now >= kc.pending) killCamStart();
+    else return;
+  }
+  if (!kc.active) return;
+  const paused = state === 'paused';
+  // replay clock: real speed, easing into slow motion for the impact, then a short hold
+  if (!paused && !kcFreeze) {
+    if (kc.r < kc.win) {
+      const rate = 1 - (1 - kc.q) * smooth(kc.win - kc.slow - 0.25, kc.win - kc.slow + 0.05, kc.r);
+      kc.r = Math.min(kc.win, kc.r + dt * rate);
+    } else kc.holdT += dt;
+  }
+  const wall = performance.now();
+  if (kc.holdT >= kc.hold + 0.2 || wall >= kc.deadline) { killCamStop(); return; }
+  // fade: in from black at the start, out to black at the very end
+  const fadeIn = 1 - smooth(0, 0.3, kc.r + kc.holdT), fadeOut = Math.max(smooth(kc.hold - 0.05, kc.hold + 0.2, kc.holdT), smooth(kc.deadline - 260, kc.deadline, wall));
+  kcFade.style.opacity = String(Math.max(fadeIn, fadeOut));
+  const t = kc.tc - (kc.win - kc.r) * 1000 - 5;
+  const { a, b: nb, f } = kcFind(t);
+  const newFrame = a !== kc.fi; kc.fi = a;
+  const spin = dt * (kc.r < kc.win ? 1 - (1 - kc.q) * smooth(kc.win - kc.slow - 0.25, kc.win - kc.slow + 0.05, kc.r) : 0);
+  for (let i = 0; i < bikes.length; i++) {
+    const b = bikes[i], m = b.model;
+    if (i >= a.nb) { m.root.visible = false; b.ribbon.mesh.visible = false; if (b.rr) b.rr.mesh.visible = false; continue; }
+    const d = a.d, o = i * KC_STRIDE, d2 = i < nb.nb ? nb.d : d;
+    m.root.visible = d[o + 1] > 0 && !(kc.boomed && b === kc.victim);
+    m.root.position.set(d[o + 2] + (d2[o + 2] - d[o + 2]) * f, d[o + 3] + (d2[o + 3] - d[o + 3]) * f, d[o + 4] + (d2[o + 4] - d[o + 4]) * f);
+    m.root.rotation.y = lerpAngle(d[o + 5], d2[o + 5], f);
+    m.lean.rotation.x = d[o + 6] + (d2[o + 6] - d[o + 6]) * f; m.flip.rotation.z = d[o + 7];
+    const bub = d[o + 8]; m.bubble.visible = bub > 0;
+    if (bub > 0) { m.bubble.material.opacity = bub === 1 ? 0.25 : 0.16; m.bubble.scale.setScalar(1); }
+    if (!b.alive) for (const w of m.wheels) w.rotation.z -= d[o + 17] * spin / 0.52;   // (live bikes' wheels already turn)
+    if (newFrame) kcDrawRibbon(b, d, o);
+    const n = Math.min(Math.round(d[o + 9]), b.n);   // the live trail set these this frame: put the replay's back
+    if (n > 0) { const u = b.ribbon.mat.uniforms; u.tail.value = b.pd[Math.max(0, Math.min(Math.round(d[o + 10]), n - 1))]; u.head.value = d[o + 13]; }
+  }
+  placeCrown(a.crown >= 0 && a.crown < bikes.length ? bikes[a.crown] : null, now / 1000);
+  // the impact: a fresh explosion when the replay reaches it
+  if (kc.r >= kc.win && !kc.boomed) {
+    kc.boomed = true; points.visible = true;
+    burst(kc.cx, kc.cz, kc.victim.color, kc.cy); camShake = Math.max(camShake, 0.35); boom(0.3);
+  }
+  kcShot(t);
+}
+// the camera for replay time t
+function kcShot(t) {
+  const V = kc.victim.id, v = kcPoseAt(V, t, kcV);
+  if (kc.r < kc.shot1) {
+    // shot 1: low tracking shot, three-quarters behind you on the same side as the crash camera (no line crossing)
+    const v0 = kcPoseAt(V, t - 300, kcV2);
+    let fx = v.x - v0.x, fz = v.z - v0.z, fl = Math.hypot(fx, fz);
+    if (fl < 0.5) { fx = Math.cos(v.h); fz = -Math.sin(v.h); fl = 1; }
+    fx /= fl; fz /= fl;
+    const k = kc.r / Math.max(0.01, kc.shot1), back = 8.6 - 2 * k, sx = -fz * kc.side, sz = fx * kc.side;
+    kc.camP.set(v.x - fx * back + sx * 3.4, (v.y || 0) + 2.1, v.z - fz * back + sz * 3.4);
+    let lx = v.x + fx * 10, lz = v.z + fz * 10;
+    if (kc.killer) {
+      const K = kcPoseAt(kc.killer.id, t, kcK);
+      if (K.ok && K.vis && Math.hypot(K.x - v.x, K.z - v.z) < 35) { lx += (K.x - lx) * 0.3; lz += (K.z - lz) * 0.3; }
+    }
+    kc.camL.set(lx, (v.y || 0) + 0.9, lz);
+    kc.fov = 54;
+    return;
+  }
+  // shot 2: the still camera at the crash; a long lens that follows you in and widens as you arrive
+  const P = kc.P;
+  kc.camP.copy(P);
+  const ahead = kcPoseAt(V, Math.min(kc.tc - 5, t + 60), kcV2);
+  const toImpact = smooth(kc.win - 0.25, kc.win, kc.r);
+  const lx = ahead.x + (kc.cx - ahead.x) * toImpact, lz = ahead.z + (kc.cz - ahead.z) * toImpact;
+  kc.camL.set(lx, (v.y || 0) + 0.8, lz);
+  const dist = Math.hypot(lx - P.x, lz - P.z);
+  const fov = Math.max(16, Math.min(52, 2 * Math.atan2(4.2, dist) * 180 / Math.PI));
+  kc.fov = fov * (1 - 0.1 * smooth(0, kc.hold, kc.holdT));                       // a slow push in on the hold
+}
+
 function updateCamera(dt) {
   let rate = 6, fov = 62;
+  if (kc.active) {                                  // kill cam: its shots are smooth already, no easing
+    camPos.copy(kc.camP); camLook.copy(kc.camL);
+    camera.position.copy(camPos);
+    if (camShake > 0) {
+      camera.position.x += rand(-.3, .3) * camShake; camera.position.y += rand(-.3, .3) * camShake;
+      camShake *= Math.exp(-dt * 6); if (camShake < .01) camShake = 0;
+    }
+    camera.lookAt(camLook);
+    if (Math.abs(camera.fov - kc.fov) > .01) { camera.fov = kc.fov; camera.updateProjectionMatrix(); }
+    sky.position.copy(camera.position);
+    sun.target.position.set(camLook.x, 0, camLook.z);
+    sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 120);
+    return;
+  }
   if (state === 'demo' || state === 'starting' || !camTarget || state === 'connecting' || state === 'waiting' || state === 'spectate') {
     orbit += dt * 0.07;
     tmpV.set(Math.cos(orbit) * 150, 55, Math.sin(orbit) * 150); tmpL.set(0, 0, 0); rate = 2;
@@ -1483,6 +1881,7 @@ function updateCamera(dt) {
     tmpL.set(b.rx + fx * 7, 1.1 + by, b.rz + fz * 7);
     rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55 + rush.k * 10;   // speed power: wider view
   }
+  if (kcSnap) { kcSnap = false; camPos.copy(tmpV); camLook.copy(tmpL); camera.fov = fov; camera.updateProjectionMatrix(); }   // back from the kill cam
   const k = 1 - Math.exp(-dt * rate);
   camPos.lerp(tmpV, k); camLook.lerp(tmpL, 1 - Math.exp(-dt * (rate + 4)));
   camera.position.copy(camPos);
@@ -1513,15 +1912,15 @@ function setHud(on) {
 }
 let boardKey = '';
 function renderBoard(force) {
-  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join();
+  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join() + '|' + crownIdx;
   if (!force && key === boardKey) return;
   boardKey = key;
-  const row = (b, val) => `<div class="row${b.alive ? '' : ' dead'}"><span class="dot" style="background:${b.color}"></span><span class="nm">${esc(b.name)}${b === player ? ' (you)' : ''}</span><span>${val}</span></div>`;
+  const row = (b, val) => `<div class="row${b.alive ? '' : ' dead'}"><span class="dot" style="background:${b.color}"></span><span class="nm">${b.id === crownIdx ? CROWN_SVG : ''}${esc(b.name)}${b === player ? ' (you)' : ''}</span><span>${val}</span></div>`;
   const roomTxt = ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE';
   if (respawnMode()) {
     // custom rooms: everyone for themselves, ranked by kills
     boardEl.innerHTML = [...bikes].sort((a, b) => b.kills - a.kills).map(b => row(b, `${b.kills}<span class="k">K</span>`)).join('');
-    aliveEl.textContent = (MODE === 'timer' ? 'MOST KILLS WINS' : `FIRST TO ${WIN} KILLS`) + roomTxt;
+    aliveEl.textContent = (MODE === 'timer' ? 'MOST KILLS WINS' : `FIRST TO ${WIN} KILLS`) + ` · CROWN = ${CROWN_KILLS} KILLS` + roomTxt;
     return;
   }
   const sorted = [...bikes].sort((a, b) => b.score - a.score);
@@ -1605,6 +2004,13 @@ function drawMini() {
     if (!b.alive) continue;
     mctx.fillStyle = b.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = b === player ? 2.5 : 1.5;
     mctx.beginPath(); mctx.arc(c + b.x * sc, c + b.z * sc, b === player ? 5 : 4, 0, 7); mctx.fill(); mctx.stroke();
+    if (b.id === crownIdx) {
+      const x = c + b.x * sc, y = c + b.z * sc;
+      mctx.strokeStyle = '#ffd24a'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(x, y, 8.5, 0, 7); mctx.stroke();
+      mctx.fillStyle = '#ffd24a'; mctx.beginPath();
+      mctx.moveTo(x - 6, y - 11); mctx.lineTo(x - 6, y - 18); mctx.lineTo(x - 3, y - 14); mctx.lineTo(x, y - 19); mctx.lineTo(x + 3, y - 14); mctx.lineTo(x + 6, y - 18); mctx.lineTo(x + 6, y - 11);
+      mctx.closePath(); mctx.fill();
+    }
   }
   mctx.restore();
 }
@@ -1631,6 +2037,7 @@ addEventListener('keydown', e => {
   initAudio();
   if (e.code === 'KeyE') { firePower(); return; }
   if (e.code === 'Escape' && settingsOpen()) { closeSettings(); return; }
+  if (e.code === 'Space' && kc.active) { killCamStop(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(); return; }
   if (ONLINE) return;
   if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
@@ -1704,7 +2111,7 @@ function frame(now) {
   const running = (state === 'play' || state === 'demo') && !netDown;     // reconnecting: your bike waits
   if (running) {
     acc += dt;
-    const ff = !ONLINE && state === 'play' && !player.alive ? 2 : 1;      // practice: speed up once you're out
+    const ff = !ONLINE && state === 'play' && !player.alive && !kc.active && !kc.pending ? 2 : 1;   // practice: speed up once you're out (after the kill cam)
     let guard = 0;
     tickMs = now - acc * 1000;                                            // time of the first tick due this frame
     while (acc >= TICK && (state === 'play' || state === 'demo')) {
@@ -1717,6 +2124,8 @@ function frame(now) {
   if (!ONLINE && state === 'roundover' && now >= roundTimer) startRound();
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
+  if (state === 'play' && !kc.active && !kc.pending) kcRecord(now);
+  killCamTick(dt, now);
   updateParticles(dt);
   animateSpots(now / 1000);
   updateRush(dt);
@@ -1795,7 +2204,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; } };
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, set kcFreeze(v) { kcFreeze = !!v; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();

@@ -366,7 +366,7 @@ function handle(client, msg) {
       if (!client.loading) race.connected.add(client.uid);
       if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
       wsSend(client.socket, { t: 'race-info', roster: race.roster.map(({ userId, ...r }) => r), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
-        phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills,
+        phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS,
         left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration, spots: spotView(race),
         // where everyone is right now (and their live trail), so a rider coming in mid-match sees the arena as it is
         bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail) })) : null });
@@ -515,6 +515,7 @@ function startRace(room, fillAI) {
     map: Cat.resolveMap(room.map), phase: 'waiting', round: 0,
     scores: roster.map(() => 0),                                  // Quick Play: rounds won per rider
     kills: roster.map(() => 0), respawnAt: roster.map(() => 0), spots: Sim.createPowers(world.HALF),
+    crown: -1,                                                    // Kills / Timer: index of the rider wearing the crown (-1: nobody yet)
     connected: new Set(), waitUntil: Date.now() + 15000, phaseEnd: 0,
     last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
   };
@@ -575,7 +576,23 @@ function beginRound(room) {
   race.world.bikes.forEach(b => { b.passUntil = 0; });
   race.hist = race.roster.map(() => []);
   race.phase = 'countdown'; race.phaseEnd = Date.now() + 3000;
-  raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores, kills: race.kills, dur: race.duration, spots: spotView(race) });
+  raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores, kills: race.kills, dur: race.duration, spots: spotView(race), crown: race.crown });
+}
+// ---------------- the Crown (Kills and Timer rooms)
+// The rider with the most kills wears a crown (the first kill of the match gives it out). Knocking out the
+// crown holder is worth CROWN_KILLS kills and hands the crown straight to whoever did it. After that,
+// a rider who gets more kills than the holder takes it over. A tie keeps it where it is.
+const CROWN_KILLS = 3;
+function crownOn(race) { return race.mode === 'score' || race.mode === 'timer'; }
+function updateCrown(room, killer, victim) {
+  const race = room.race;
+  if (!crownOn(race)) return;
+  if (killer >= 0 && victim === race.crown) { race.crown = killer; return; }
+  const h = race.crown, holderHere = h >= 0 && riderOnline(room, h);
+  let best = -1;
+  race.kills.forEach((k, j) => { if (k > 0 && riderOnline(room, j) && (best < 0 || k > race.kills[best] || (k === race.kills[best] && j === killer))) best = j; });
+  if (best < 0) return;
+  if (!holderHere || race.kills[best] > race.kills[h]) race.crown = best;
 }
 // i crashed; `by` = index of the rider whose trail it hit (-1: wall, contact or left the race)
 function markDead(room, i, x, z, by = -1) {
@@ -585,10 +602,11 @@ function markDead(room, i, x, z, by = -1) {
   if (race.hist) race.hist[i] = [];
   const r = race.roster;
   const kill = by >= 0 && by !== i && !!r[by];                  // everyone is an enemy: any other rider's trail is a kill
-  if (kill) race.kills[by]++;
+  const worth = kill && crownOn(race) && race.crown === i ? CROWN_KILLS : 1;   // the crown holder is worth more
+  if (kill) { race.kills[by] += worth; updateCrown(room, by, i); }
   if (race.respawn) race.respawnAt[i] = Date.now() + RESPAWN_MS;
   raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
-                   by: kill ? by : -1, kills: race.kills, respawn: race.respawn ? RESPAWN_MS : 0 });
+                   by: kill ? by : -1, kills: race.kills, respawn: race.respawn ? RESPAWN_MS : 0, crown: race.crown, worth: kill ? worth : 0 });
 }
 // ---------------- judging trail hits by WHEN things happened (not by when the messages arrived)
 // msg.c is the sender's own game clock (ms). The smallest (arrival - c) seen lately is the clock gap plus
@@ -682,7 +700,7 @@ function finish(room, phase, extra) {
   race.phase = phase;
   race.phaseEnd = Date.now() + (phase === 'matchover' ? 1500 : 3000);
   if (phase === 'matchover') saveResults(room, extra);
-  raceSend(room, Object.assign({ t: phase, scores: race.scores, kills: race.kills }, extra));
+  raceSend(room, Object.assign({ t: phase, scores: race.scores, kills: race.kills, crown: race.crown }, extra));
 }
 function checkRoundEnd(room) {
   const race = room.race, w = race.world;
