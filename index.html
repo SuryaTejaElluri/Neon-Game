@@ -157,7 +157,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .inv-panel{position:absolute;left:20px;top:84px;bottom:20px;width:min(560px,44vw);display:flex;flex-direction:column;gap:12px;padding:18px;background:rgba(8,13,30,.9)}
 .inv-head{display:flex;align-items:center;gap:14px}
 .inv-head h2{font-size:24px;letter-spacing:.16em;font-weight:700}
-.inv-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border-bottom:1px solid var(--line)}
+.inv-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-bottom:1px solid var(--line)}
 .inv-tab{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:11px 4px;font:700 12px var(--font);letter-spacing:.14em;color:var(--mute);background:none;cursor:pointer;transition:color .15s,border-color .15s}
 .inv-tab:hover{color:var(--text)}
 .inv-tab .ic{display:none}
@@ -543,6 +543,11 @@ html.in-game #links,html.inv-open #links{display:none}
 #inv .inv-info{border:0;border-radius:16px;background:#f2f7fd}
 #inv .inv-info b{font:400 20px var(--candy);letter-spacing:.04em;color:var(--cInk)}
 #inv .inv-info span{color:var(--cMute)}
+/* kill feed tab: live previews of each effect */
+.pick .kfp{aspect-ratio:16/10;border-radius:11px;margin-bottom:4px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#3b5a8c,#13203d)}
+.pick .kfp .kfs{transform:scale(.8)}.pick .kfp .kf{font-size:15px}
+#inv .inv-info .kfbig{margin-top:10px}
+#inv .inv-info .kfbig .kf{font-size:17px}
 #inv .inv-label{background:#fff;border:0;border-radius:18px;box-shadow:0 6px 0 var(--cEdge),0 12px 18px rgba(0,30,80,.2)}
 #inv .inv-line{font:400 17px var(--candy);letter-spacing:.04em;color:var(--cInk)}
 #inv .inv-label .hint{color:var(--cMute)}
@@ -682,6 +687,7 @@ body #acct .note,body #uname .note{opacity:1;color:var(--cMute)}
 <script src="js/settings.js"></script>
 <script src="js/trails.js"></script>
 <script src="js/lobby-bg.js"></script>
+<script src="js/killfeed.js"></script>
 <script src="js/inventory.js"></script>
 <script src="js/account.js"></script>
 <script src="js/spin.js"></script>
@@ -699,7 +705,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const CAT = window.NRCatalog;
 const profile = NR.loadProfile();
 profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider);
-profile.cap = CAT.validCap(profile.cap); profile.jacket = CAT.validJacket(profile.jacket); profile.trail = CAT.validTrail(profile.trail);
+profile.cap = CAT.validCap(profile.cap); profile.jacket = CAT.validJacket(profile.jacket); profile.trail = CAT.validTrail(profile.trail); profile.feed = CAT.validFeed(profile.feed);
 function showGearNames() {
   const b = CAT.bike(profile.bike), r = CAT.rider(profile.rider);
   const extras = [profile.cap !== 'none' ? CAT.cap(profile.cap).name : '', profile.jacket !== 'none' ? CAT.jacket(profile.jacket).name : ''].filter(Boolean);
@@ -992,12 +998,12 @@ NRAccount.init({
   profile, mount: $('me'), toast,
   onReady: () => bikeShown.then(() => requestAnimationFrame(() => lobbyStep('bike'))),   // a saved login can change the bike: wait for that one
   onProfile() {
-    profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider); profile.trail = CAT.validTrail(profile.trail);
+    profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider); profile.trail = CAT.validTrail(profile.trail); profile.feed = CAT.validFeed(profile.feed);
     nameIn.value = profile.name; paintAvatar(); showGearNames(); showBike(); showTrail();
     send(hello());
   },
 });
-function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, trail: profile.trail }; }
+function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, trail: profile.trail, feed: profile.feed }; }
 
 // ---------------- Inventory: full-screen picker for bike, rider, cap and jacket (js/inventory.js)
 inv = NRInventory.create({

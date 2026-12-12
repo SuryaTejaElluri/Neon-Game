@@ -184,7 +184,7 @@ function roomView(room) {
   return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
            mode: room.custom ? room.mode || 'score' : 'rounds', target: room.target || 10, minutes: room.minutes || 5,
            map: room.map || 'harbor',
-           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, away: !!p.away })) };
+           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, away: !!p.away })) };
 }
 function newCustomRoom(client, msg) {
   // the Create Room window picks the match mode and map up front (the host can still change them in the room)
@@ -200,12 +200,12 @@ function addToRoom(client, room, preferColor) {
   const existing = room.players.find(p => p.id === client.uid);
   if (existing) {                                   // coming back from a race
     existing.away = false; existing.name = client.name;
-    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket; existing.trail = client.trail;
+    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket; existing.trail = client.trail; existing.feed = client.feed;
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
     const used = new Set(room.players.map(p => p.color));
     const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c));
-    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, trail: client.trail, away: false });
+    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, trail: client.trail, feed: client.feed, away: false });
   }
   client.room = room.code;
   sendRoom(room);
@@ -244,7 +244,7 @@ setInterval(() => {
 }, 60 * 1000);
 
 function onConnect(socket, req) {
-  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', trail: 'classic', userId: null };
+  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', trail: 'classic', feed: 'standard', userId: null };
   clients.set(client.id, client);
   // signed-in players: the browser's session cookie comes with the WebSocket request -> their account id
   handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } }).catch(() => {});
@@ -271,10 +271,11 @@ function handle(client, msg) {
       if (msg.cap !== undefined) client.cap = Cat.validCap(msg.cap);
       if (msg.jacket !== undefined) client.jacket = Cat.validJacket(msg.jacket);
       if (msg.trail !== undefined) client.trail = Cat.validTrail(msg.trail);
+      if (msg.feed !== undefined) client.feed = Cat.validFeed(msg.feed);
       wsSend(client.socket, { t: 'welcome', id: client.uid });
       if (client.room) {                              // name changed while in a room
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
-        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; p.trail = client.trail; sendRoom(room); }
+        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
       }
       break;
     case 'create': {
@@ -510,7 +511,7 @@ function startRace(room, fillAI) {
     const usedC = new Set(roster.map(r => r.color));
     const free = PALETTE.filter(c => !usedC.has(c));
     let n = 0;
-    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), trail: Cat.randomTrail(), kind: 'ai' });
+    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai' });
   }
   const world = Sim.createWorld(Sim.arenaHalf(roster.length));   // bigger arena for more riders
   roster.forEach((r, i) => world.bikes.push(Sim.newBike(i, r)));
@@ -531,7 +532,7 @@ function startRace(room, fillAI) {
   room.race.timer = setInterval(() => raceTick(room), 5);
 }
 function riderOf(p) {
-  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, kind: 'human', userId: accountOf(p.id), color: p.color };
+  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color };
 }
 // a custom match that is running and still has room: people with the code can join it
 function canJoinLive(room) {
@@ -703,6 +704,7 @@ function usePower(room, i, msg) {
   // so the two line up. A short margin for a bumpy connection; the rider's own 'ps' flag decides the end.
   if (type === 'jump' || type === 'ghost') b.passUntil = Date.now() + Sim.PW.DUR[type] * 1000 + 120;
   const out = { t: 'used', r: race.round, i, type };
+  if (type === 'cutter') out.left = b.pw === 'cutter' ? b.pwUses : 0;   // pulses still held
   if (type === 'cutter' || type === 'decoy') {
     // where it was fired: the rider's own PC says (it is ahead of our copy by the trip here); a claim far
     // from where we have them is ignored

@@ -110,6 +110,15 @@
     { id: 'void',       name: 'Void Rift',    rarity: 'legendary', locked: true, desc: 'A black tear in space with crackling purple edges.',
       swatch: 'linear-gradient(0deg,#c36bff 0 6%,transparent 18% 82%,#c36bff 94%),radial-gradient(circle at 30% 50%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 70% 40%,#fff 0 1px,transparent 1.5px),#05000c' },
   ];
+  // Kill feed effects (drawn by js/killfeed.js): how your kills look in everyone's kill feed. Cosmetic only.
+  const feeds = [
+    { id: 'standard', name: 'Standard',  rarity: 'common',    desc: 'Clean glass card with a bar in your colour.' },
+    { id: 'inferno',  name: 'Inferno',   rarity: 'epic',      desc: 'A card on fire: licking flames and rising embers.' },
+    { id: 'voltage',  name: 'Voltage',   rarity: 'epic',      desc: 'Crackling electric arcs and a charged blue glow.' },
+    { id: 'glitch',   name: 'Glitch',    rarity: 'epic',      desc: 'Scanlines, colour split and broken signal slices.' },
+    { id: 'gold',     name: 'Gold Rush', rarity: 'legendary', desc: 'Polished gold with a light sweep and sparkles.' },
+    { id: 'nebula',   name: 'Nebula',    rarity: 'legendary', desc: 'Drifting nebula clouds, twinkling stars and a comet.' },
+  ];
   // Daily free spin: 8 wheel segments (clockwise from the top). weight = chance out of the total.
   // Item segments give a random item from that pool; an item you already own turns into Volts (DUPE_VOLTS).
   const spinWheel = [
@@ -135,12 +144,15 @@
   const has = (list, id) => list.some(x => x.id === id);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;
   return {
-    bikes, riders, maps, caps, jackets, trails,
+    bikes, riders, maps, caps, jackets, trails, feeds,
     spinWheel, spinPool, DUPE_VOLTS, SPIN_COOLDOWN_MS,
     dupeVolts: (kind, id) => kind === 'trail' ? DUPE_VOLTS[(trails.find(t => t.id === id) || {}).rarity] || 30 : DUPE_VOLTS[kind] || 30,
     trail: id => trails.find(t => t.id === id) || trails[0],
     validTrail: id => (has(trails, id) ? id : 'classic'),
     randomTrail: () => pick(trails),
+    feed: id => feeds.find(f => f.id === id) || feeds[0],
+    validFeed: id => (has(feeds, id) ? id : 'standard'),
+    randomFeed: () => (Math.random() < 0.5 ? 'standard' : pick(feeds)),
     cap: id => caps.find(c => c.id === id) || caps[0],
     jacket: id => jackets.find(j => j.id === id) || jackets[0],
     validCap: id => (has(caps, id) ? id : 'none'),

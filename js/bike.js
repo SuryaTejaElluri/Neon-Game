@@ -25,6 +25,7 @@
     def('cap', 'none');
     def('jacket', 'none');
     def('trail', 'classic');
+    def('feed', 'standard');
     if (changed) NR.saveProfile(p);
     return p;
   };

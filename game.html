@@ -17,11 +17,23 @@
 html,body{height:100%;background:#8cc4f5;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
 canvas.gl{position:fixed;inset:0;display:block}
 .panel{background:rgba(20,32,58,.72);border-radius:10px;backdrop-filter:blur(4px);box-shadow:0 4px 18px rgba(0,0,0,.18)}
-#board{position:fixed;top:16px;left:16px;padding:8px 0;min-width:210px;font-size:15px;font-weight:600}
-#board .row{display:flex;align-items:center;gap:10px;padding:4px 14px}
+#board{position:fixed;top:16px;left:16px;padding:6px 0 8px;min-width:250px;font-size:15px;font-weight:700;overflow:hidden}
+#board .hd{display:flex;align-items:center;gap:10px;padding:5px 14px 7px;margin-bottom:3px;font-size:11px;font-weight:800;letter-spacing:.16em;color:rgba(255,255,255,.6);border-bottom:1px solid rgba(255,255,255,.1)}
+#board .hd .ic{width:16px;height:16px;color:rgba(255,255,255,.75)}
+#board .row{position:relative;display:flex;align-items:center;gap:10px;padding:5px 14px;transition:opacity .3s}
+#board .row.me{background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.03))}
+#board .row.me::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:3px;border-radius:0 3px 3px 0;background:#fff}
 #board .row.dead{opacity:.4}
-#board .dot{width:14px;height:14px;border-radius:50%}
-#board .nm{flex:1}
+#board .rk{width:22px;height:22px;flex:none;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:900;background:rgba(255,255,255,.13)}
+#board .rk.r1{background:linear-gradient(180deg,#ffe58a,#e5a413);color:#4a2a00;box-shadow:0 2px 0 #a36a00}
+#board .rk.r2{background:linear-gradient(180deg,#f4f7fb,#a9b6c8);color:#2a3446;box-shadow:0 2px 0 #6f7d92}
+#board .rk.r3{background:linear-gradient(180deg,#ffc58f,#c9702e);color:#3d1a00;box-shadow:0 2px 0 #8a4413}
+#board .sw{width:5px;height:20px;flex:none;border-radius:3px}
+#board .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board .you{font-size:11px;font-weight:800;letter-spacing:.1em;opacity:.65;margin-left:4px}
+#board .c{width:40px;flex:none;display:flex;justify-content:center;font-variant-numeric:tabular-nums}
+#board .row .c.kl{font-size:18px;font-weight:900}
+#board .row .c.wn{font-size:15px;opacity:.85}
 #timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:8px 26px;font-size:30px;font-weight:800;letter-spacing:.06em}
 #alive{position:fixed;top:66px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;opacity:.9;text-shadow:0 1px 4px rgba(0,0,0,.4)}
 #help{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:14px;line-height:2}
@@ -71,10 +83,22 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #setWin input[type=range]{width:100%;margin-top:6px;accent-color:var(--cGreen)}
 #setWin .done{margin-top:16px;width:100%;min-width:0;font-size:19px;padding:11px;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 5px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD)}
 .hidden{display:none!important}
-#board .k{font-size:12px;opacity:.8;margin-left:2px}
-#feed{position:fixed;right:16px;top:58px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}
-#feed div{padding:5px 12px;font-size:13px;font-weight:700;border-radius:8px;background:rgba(20,32,58,.72);animation:feedIn .2s ease-out}
-@keyframes feedIn{from{opacity:0;transform:translateX(20px)}}
+#feed{position:fixed;left:16px;top:200px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;pointer-events:none;max-width:calc(50vw - 140px)}
+#feed .kfw{animation:kfIn .3s cubic-bezier(.2,1.4,.4,1);transition:opacity .45s,transform .45s;transform-origin:left center}
+#feed .kfw.prem{animation:kfSlam .5s cubic-bezier(.2,1.7,.4,1)}
+#feed .kfw.me .kf{outline:2px solid rgba(255,255,255,.85);outline-offset:1px}
+#feed .kfw.out{opacity:0;transform:translateX(-24px)}
+#outBar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 18px;border-radius:16px;background:rgba(10,18,38,.8);backdrop-filter:blur(4px);box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:6;animation:kfIn .3s ease-out}
+#outBar .t{font-weight:900;letter-spacing:.14em;font-size:14px;color:#ff8a8a;margin-right:6px}
+#outBar .ob{border:0;cursor:pointer;padding:9px 16px;border-radius:11px;font:800 15px "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(180deg,#5b6f93,#3b4b6b);box-shadow:0 3px 0 #26324a;transition:transform .08s,filter .15s}
+#outBar .ob.go{background:linear-gradient(180deg,#4fd36b,#22a843);box-shadow:0 3px 0 #127a2c}
+#outBar .ob:hover{filter:brightness(1.1)}#outBar .ob:active{transform:translateY(3px);box-shadow:none}
+#outBar .ob kbd{font-size:11px;margin:0 0 0 6px;padding:1px 5px;background:rgba(0,0,0,.22)}
+#outBar.ff .go{background:linear-gradient(180deg,#ffd24a,#e59b12);box-shadow:0 3px 0 #9a5f00}
+body.kcOn #outBar{display:none}
+@keyframes kfIn{from{opacity:0;transform:translateX(-34px) scale(.92)}}
+@keyframes kfSlam{0%{opacity:0;transform:translateX(-10px) scale(1.35)}60%{opacity:1;transform:scale(.97)}100%{transform:none}}
+@media (max-width:760px){#feed{max-width:60vw}#feed .kf{font-size:13px;padding:6px 11px 6px 13px}#board{min-width:190px;font-size:13px}}
 #pwr{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);padding:6px 14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;letter-spacing:.05em;transition:opacity .2s}
 #pwr.none{opacity:.45}
 #pwr .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.15)}
@@ -108,7 +132,7 @@ body.kcOn #viewMsg{opacity:0}
 #crownMsg .t svg{width:34px;height:34px;vertical-align:-5px;margin-right:10px}
 #crownMsg .s{font-size:15px;font-weight:700;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .crn{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-right:5px}
-#feed .cw{color:#ffd24a;margin-left:6px}
+
 /* kill cam: a short film. Letterbox bars, a vignette, a lower-third title, dips to black */
 #kc{position:fixed;inset:0;pointer-events:none}
 #kc .vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.5) 100%);opacity:0;transition:opacity .5s}
@@ -162,6 +186,7 @@ body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn 
   </div>
 </div>
 <div id="feed"></div>
+<div id="outBar" class="hidden"><span class="t">YOU'RE OUT</span><button type="button" class="ob go" data-x="skip">SKIP ROUND <kbd>Enter</kbd></button><button type="button" class="ob" data-x="restart">RESTART <kbd>R</kbd></button></div>
 <div id="pwr" class="panel hidden none"><span class="ic"></span><span class="lbl">NO POWER</span></div>
 <div id="respawn" class="hidden"></div>
 <div id="viewMsg"></div>
@@ -177,6 +202,7 @@ body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn 
 <script src="js/bike.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/trails.js"></script>
+<script src="js/killfeed.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/maps.js"></script>
 <script>
@@ -260,10 +286,10 @@ function netWant() {
 const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
 function practiceRoster() {
   const C = window.NRCatalog;
-  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket), trail: C.validTrail(PROFILE.trail), kind: 'you' }];
+  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket), trail: C.validTrail(PROFILE.trail), feed: C.validFeed(PROFILE.feed), kind: 'you' }];
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
-  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket(), trail: C.randomTrail(), kind: 'ai' });
+  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
   return list;
 }
 
@@ -447,6 +473,78 @@ function burst(x, z, hex, y = 0) {
     pBase[k] = w ? 1 : c.r; pBase[k + 1] = w ? 1 : c.g; pBase[k + 2] = w ? 1 : c.b;
     pLife[i] = rand(.7, 1.4); pGrav[i] = 16;
   }
+}
+// ---------------- Snow spray: powder kicked up by the back tyre on snowy maps (high and medium graphics).
+// Its own small point cloud: soft white puffs that billow up, drift back and fade. Normal blending so it
+// reads as snow (additive glow would vanish on a white floor). A fixed pool, nothing allocated per frame.
+const SNOW_GROUND = MAP_ID === 'harbor';
+const SMAX = 1600;
+const sPos = new Float32Array(SMAX * 3).fill(-999), sVel = new Float32Array(SMAX * 3), sSize = new Float32Array(SMAX), sAlpha = new Float32Array(SMAX);
+const sLife = new Float32Array(SMAX), sMax = new Float32Array(SMAX), sGrow = new Float32Array(SMAX), sA0 = new Float32Array(SMAX);
+let sIdx = 0, sLive = 0;
+const sGeo = new THREE.BufferGeometry();
+sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+sGeo.setAttribute('aSize', new THREE.BufferAttribute(sSize, 1));
+sGeo.setAttribute('aAlpha', new THREE.BufferAttribute(sAlpha, 1));
+const snowPts = new THREE.Points(sGeo, new THREE.ShaderMaterial({
+  uniforms: { map: { value: glowTex }, scale: { value: 600 } },
+  vertexShader: `attribute float aSize; attribute float aAlpha; varying float vA; uniform float scale;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = aAlpha;
+      gl_PointSize = aSize * scale / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }`,
+  // a soft round puff: bright white core, cool blue-grey rim (reads as a lump of powder against the floor)
+  fragmentShader: `varying float vA;
+    void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d) * 2.0; if (r > 1.0) discard;
+      float a = (1.0 - smoothstep(0.45, 1.0, r)) * vA; if (a < 0.01) discard;
+      vec3 c = mix(vec3(1.0), vec3(0.66, 0.74, 0.9), smoothstep(0.1, 0.95, r + d.y * 0.6));
+      gl_FragColor = vec4(c, a); }`,
+  transparent: true, depthWrite: false,
+}));
+snowPts.frustumCulled = false; snowPts.visible = SNOW_GROUND; scene.add(snowPts);
+function snowSpray(dt) {
+  const gfx = SET.get().graphics;
+  const on = SNOW_GROUND && gfx !== 'low' && !kc.active && (state === 'play' || state === 'demo' || state === 'roundover' || state === 'countdown');
+  snowPts.visible = SNOW_GROUND && (on || sLive > 0);
+  if (!SNOW_GROUND) return;
+  snowPts.material.uniforms.scale.value = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  if (on) {
+    const rate = gfx === 'high' ? 1 : 0.55, fpp = SET.get().fpp;
+    for (const b of bikes) {
+      if (!b.alive || !b.model || !b.model.root.visible || b.fx.jump > 0 || (b.gy || 0) > 0.05 || b.speed < 12) continue;
+      if (b === player && fpp) continue;                                     // you can't see your own back tyre
+      const dx = b.rx - camPos.x, dz = b.rz - camPos.z; if (dx * dx + dz * dz > 150 * 150) continue;
+      const k = Math.min(1.4, b.speed / 44);
+      b.snowAcc = (b.snowAcc || 0) + dt * 170 * k * rate;
+      const fx = Math.cos(b.rh), fz = -Math.sin(b.rh), sx = -fz, sz = fx;   // forward / right of the bike
+      const lean = b.lean || 0;                                             // carving: powder sprays out to the outside of the turn
+      while (b.snowAcc >= 1) {
+        b.snowAcc--;
+        const i = sIdx++ % SMAX, j = i * 3, big = Math.random() < 0.22;
+        const side = (Math.random() < 0.5 ? -1 : 1) * rand(0.45, 1) - lean * 2.4;   // fans out to both sides, clear of the trail wall
+        sPos[j] = b.rx - fx * 0.95 + sx * rand(-0.15, 0.15); sPos[j + 1] = 0.12; sPos[j + 2] = b.rz - fz * 0.95 + sz * rand(-0.15, 0.15);
+        const back = b.speed * rand(0.1, 0.24) * (big ? 0.5 : 1), up = rand(3, 7) * (0.6 + 0.4 * k) * (big ? 0.6 : 1), out = rand(2.5, 5.5);
+        sVel[j] = -fx * back + sx * side * out; sVel[j + 1] = up; sVel[j + 2] = -fz * back + sz * side * out;
+        sMax[i] = sLife[i] = big ? rand(0.9, 1.4) : rand(0.4, 0.8);
+        sSize[i] = big ? rand(0.8, 1.2) : rand(0.26, 0.46); sGrow[i] = big ? rand(1.6, 2.6) : rand(0.5, 0.9);
+        sA0[i] = big ? rand(0.5, 0.7) : rand(0.9, 1);
+      }
+    }
+  }
+  let live = 0;
+  const drag = Math.exp(-dt * 2.6);
+  for (let i = 0; i < SMAX; i++) {
+    if (sLife[i] <= 0) continue;
+    const j = i * 3;
+    sLife[i] -= dt;
+    if (sLife[i] <= 0) { sPos[j + 1] = -999; sAlpha[i] = 0; continue; }
+    live++;
+    sVel[j] *= drag; sVel[j + 2] *= drag; sVel[j + 1] = sVel[j + 1] * drag - 7 * dt;
+    sPos[j] += sVel[j] * dt; sPos[j + 1] = Math.max(0.05, sPos[j + 1] + sVel[j + 1] * dt); sPos[j + 2] += sVel[j + 2] * dt;
+    const t = 1 - sLife[i] / sMax[i];
+    sSize[i] += sGrow[i] * dt;
+    sAlpha[i] = sA0[i] * Math.min(1, t * 8) * (1 - t) * (1 - t);
+  }
+  sLive = live;
+  if (live || on) { sGeo.attributes.position.needsUpdate = true; sGeo.attributes.aSize.needsUpdate = true; sGeo.attributes.aAlpha.needsUpdate = true; }
 }
 // a small puff of n sparks (decoys, cuts, landings)
 function puff(x, z, hex, y = 0, n = 40, sp = 8, up = 6, life = 0.6, grav = 10) {
@@ -1102,7 +1200,7 @@ async function buildBikes(roster, youIdx) {
   roster.forEach((r, i) => {
     const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
+    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed);
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
     bikes.push(b);
   });
@@ -1136,7 +1234,7 @@ function addLateBike(i, r) {
   const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
   b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0; b.alive = false;
   b.gear = player.gear; b.model = makeBikeModel(player.gear, r.color); b.model.root.visible = false;
-  b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0;
+  b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed);
   b.net = []; b.netPts = [];
   bikes.push(b);
   NR.loadGear(THREE, r).then(pair => {
@@ -1207,7 +1305,23 @@ function newMatch() {
   state = 'starting';
   startRound();
 }
+// ---------------- Practice: once you're out, skip to the end of the round or restart the match
+let skipping = 0;                                     // roundTime when SKIP was pressed (0 = not skipping)
+function skipRound() { if (!ONLINE && state === 'play' && player && !player.alive) { if (kc.active) killCamStop(); skipping = Math.max(0.001, roundTime); } }
+function restartMatch() {
+  if (ONLINE || !player || (state !== 'play' && state !== 'roundover' && state !== 'countdown')) return;
+  killCamStop(); hideOverlay(); skipping = 0;
+  bikes.forEach(b => { b.kills = 0; });
+  newMatch();
+}
+function updateOutBar() {
+  const show = !ONLINE && state === 'play' && player && !player.alive && !kc.active && !kc.pending;
+  const el = $('outBar'); el.classList.toggle('hidden', !show); el.classList.toggle('ff', !!skipping);
+  if (show) el.querySelector('.go').firstChild.textContent = skipping ? 'SKIPPING ▶▶ ' : 'SKIP ROUND ';
+}
+$('outBar').addEventListener('click', e => { const b = e.target.closest('.ob'); if (!b) return; b.blur(); b.dataset.x === 'skip' ? skipRound() : restartMatch(); });
 function endRound() {
+  skipping = 0;
   if (state === 'demo') { startRound(); return; }
   const alive = bikes.filter(b => b.alive);
   const w = alive.length === 1 ? alive[0] : null;
@@ -1332,7 +1446,7 @@ function tickPractice() {
   }
   roundTime += TICK;
   let alive = 0; for (const b of bikes) if (b.alive) alive++;
-  if (alive <= 1) endRound();
+  if (alive <= 1 || (skipping && roundTime - skipping > 60)) endRound();   // a skipped round that goes on and on: call it a draw
 }
 // ---------------- Near miss: skim a rival's trail without touching it -> CLOSE CALL + a short burst of speed
 // It only counts once you have survived it for a moment (skimming a wall and then hitting it is no close call).
@@ -1474,7 +1588,7 @@ function connect() {
   sock = s;
   s.onopen = () => {
     lastNet = performance.now();
-    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket, trail: PROFILE.trail });
+    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket, trail: PROFILE.trail, feed: PROFILE.feed });
     send({ t: 'race', code: ROOM, wait: netReady ? 0 : 1 });   // first time: the round waits for our 'ready'
   };
   s.onmessage = e => { if (s !== sock) return; lastNet = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
@@ -1515,17 +1629,23 @@ function setScores(scores) { if (scores) bikes.forEach((b, i) => { b.score = sco
 function setKills(m) {
   if (m.kills) bikes.forEach((b, i) => { b.kills = m.kills[i] || 0; });
 }
-// "Blaze ✕ Nova" in the top-right corner (killer's name in their colour)
+// Kill feed, top-left under the scoreboard: "Blaze [icon] Nova" in the killer's kill feed effect (js/killfeed.js)
 function killFeed(victim, killer, always, worth) {
   if (!killer && !always && !respawnMode()) return;
-  const el = document.createElement('div');
-  el.innerHTML = killer
-    ? `<span style="color:${killer.color}">${esc(killer.name)}</span> ✕ <span style="color:${victim.color}">${esc(victim.name)}</span>` + (worth > 1 ? `<span class="cw">${CROWN_SVG}+${worth}</span>` : '')
-    : `<span style="color:${victim.color}">${esc(victim.name)}</span> crashed`;
+  const el = document.createElement('div'), fx = killer ? killer.feedFx : 'standard';
+  el.className = 'kfw' + (killer && fx !== 'standard' ? ' prem' : '') + (killer === player || (!killer && victim === player) ? ' me' : '');
+  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: killer && worth > 1 ? `<span class="ex">${CROWN_SVG}+${worth}</span>` : '' });
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
-  setTimeout(() => el.remove(), 5000);
+  setTimeout(() => el.classList.add('out'), 6000);
+  setTimeout(() => el.remove(), 6500);
+  placeFeed();
 }
+function placeFeed() {                              // just below the scoreboard, whatever its height
+  const r = boardEl.classList.contains('hidden') ? null : boardEl.getBoundingClientRect();
+  $('feed').style.top = (r && r.height ? r.bottom + 12 : 16) + 'px';
+}
+addEventListener('resize', placeFeed);
 let netReady = false, netQueue = null, IS_HOST = false;   // the room host can end the race for everyone
 function onNet(m) {
   if (netQueue) { m.at = performance.now(); netQueue.push(m); return; }   // still loading: handle these afterwards
@@ -1648,7 +1768,7 @@ function onNet(m) {
     case 'power': {                              // someone grabbed a power (the server decided who was first)
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || !spots[m.k]) break;
-      spots[m.k].type = m.type; gotPower(b, m.k); b.pw = m.type;
+      spots[m.k].type = m.type; gotPower(b, m.k); Sim.givePower(b, m.type);
       break;
     }
     case 'spot': {                               // a spot came back with the next power in the cycle
@@ -1660,7 +1780,7 @@ function onNet(m) {
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || b === player) break;
       // starts now on our screen too: predictRemote speeds the bike up / the jump and shield show at once
-      b.pw = null;
+      if (m.type === 'cutter' && m.left > 0) b.pwUses = m.left; else b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
         b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
@@ -2290,18 +2410,24 @@ function renderBoard(force) {
   const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join() + '|' + crownIdx;
   if (!force && key === boardKey) return;
   boardKey = key;
-  const row = (b, val) => `<div class="row${b.alive ? '' : ' dead'}"><span class="dot" style="background:${b.color}"></span><span class="nm">${b.id === crownIdx ? CROWN_SVG : ''}${esc(b.name)}${b === player ? ' (you)' : ''}</span><span>${val}</span></div>`;
+  // rank · colour · name · kills (crosshair column) [· rounds won (trophy column)]
+  const I = NRKillFeed.ICON, rounds = !respawnMode();
+  const row = (b, k) => `<div class="row${b.alive ? '' : ' dead'}${b === player ? ' me' : ''}"><span class="rk r${k + 1}">${k + 1}</span><span class="sw" style="background:${b.color}"></span>`
+    + `<span class="nm">${b.id === crownIdx ? CROWN_SVG : ''}${esc(b.name)}${b === player ? '<span class="you">YOU</span>' : ''}</span>`
+    + `<span class="c kl">${b.kills}</span>${rounds ? `<span class="c wn">${b.score}</span>` : ''}</div>`;
+  const head = `<div class="hd"><span class="nm">RIDERS</span><span class="c" title="Kills">${I.kills}</span>${rounds ? `<span class="c" title="Rounds won">${I.wins}</span>` : ''}</div>`;
   const roomTxt = ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE';
-  if (respawnMode()) {
+  if (!rounds) {
     // custom rooms: everyone for themselves, ranked by kills
-    boardEl.innerHTML = [...bikes].sort((a, b) => b.kills - a.kills).map(b => row(b, `${b.kills}<span class="k">K</span>`)).join('');
+    boardEl.innerHTML = head + [...bikes].sort((a, b) => b.kills - a.kills).map(row).join('');
     aliveEl.textContent = (MODE === 'timer' ? 'MOST KILLS WINS' : `FIRST TO ${WIN} KILLS`) + ` · CROWN = ${CROWN_KILLS} KILLS` + roomTxt;
-    return;
+    placeFeed(); return;
   }
-  const sorted = [...bikes].sort((a, b) => b.score - a.score);
-  boardEl.innerHTML = sorted.map(b => row(b, (b.kills ? `<span class="k">${b.kills}K</span>&nbsp;&nbsp;` : '') + b.score)).join('');   // kills, then rounds won
+  const sorted = [...bikes].sort((a, b) => b.score - a.score || b.kills - a.kills);
+  boardEl.innerHTML = head + sorted.map(row).join('');
   const n = bikes.filter(b => b.alive).length;
   aliveEl.textContent = `${n} RIDER${n === 1 ? '' : 'S'} LEFT · FIRST TO ${WIN}` + roomTxt;
+  placeFeed();
 }
 let lastSec = -1, miniFrame = 0, lastSpd = -1, lastBoost = -1;
 function updateHud() {
@@ -2328,7 +2454,7 @@ function updateHud() {
 let pwrKey = '';
 function updatePowerHud() {
   const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0);
-  const key = (p.pw || '') + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0);
+  const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0);
   if (key === pwrKey) return; pwrKey = key;
   const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl');
   if (act) {
@@ -2338,7 +2464,7 @@ function updatePowerHud() {
   } else if (p.pw) {
     const st = POWER_STYLE[p.pw];
     el.className = 'panel'; ic.textContent = st.icon; ic.style.background = st.color + '55';
-    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> · PRESS <kbd>E</kbd>`;
+    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${p.pw === 'cutter' && p.pwUses > 1 ? ` ×${p.pwUses}` : ''} · PRESS <kbd>E</kbd>`;
   } else { el.className = 'panel none'; ic.textContent = ''; ic.style.background = ''; lbl.textContent = 'NO POWER'; }
 }
 function drawMini() {
@@ -2424,6 +2550,8 @@ addEventListener('keydown', e => {
   if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
   if (state === 'matchover' && e.code === 'Enter') newMatch();
   if (state === 'roundover' && e.code === 'Enter') startRound();
+  if (!ONLINE && e.code === 'Enter' && state === 'play' && player && !player.alive) skipRound();
+  if (!ONLINE && e.code === 'KeyR' && !settingsOpen() && player && !player.alive && state === 'play') restartMatch();
 });
 addEventListener('keyup', e => { held[e.code] = false; });
 // ---------------- Mouse look
@@ -2492,7 +2620,8 @@ function frame(now) {
   const running = (state === 'play' || state === 'demo') && !netDown;     // reconnecting: your bike waits
   if (running) {
     acc += dt;
-    const ff = !ONLINE && state === 'play' && !player.alive && !kc.active && !kc.pending ? 2 : 1;   // practice: speed up once you're out (after the kill cam)
+    const out = !ONLINE && state === 'play' && !player.alive && !kc.active && !kc.pending;
+    const ff = out ? (skipping ? 30 : 2) : 1;   // practice: speed up once you're out (after the kill cam); SKIP races to the end
     let guard = 0;
     tickMs = now - acc * 1000;                                            // time of the first tick due this frame
     while (acc >= TICK && (state === 'play' || state === 'demo')) {
@@ -2506,14 +2635,14 @@ function frame(now) {
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
-  animateCutPulses(dt); animateRamps(now / 1000);
+  animateCutPulses(dt); animateRamps(now / 1000); snowSpray(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
   if (state === 'play' && !kc.active && !kc.pending) kcRecord(now);
   killCamTick(dt, now);
   updateParticles(dt);
   animateSpots(now / 1000);
   updateRush(dt);
-  updateEmotes();
+  updateEmotes(); updateOutBar();
   updateCamera(dt);
   MAP.update(dt, now / 1000, camera);
   renderer.render(scene, camera);

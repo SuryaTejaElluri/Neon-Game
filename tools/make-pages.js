@@ -122,13 +122,14 @@ const PAGES = [
 
 <h2><span style="color:#ff4d6d">Trail Cutter</span></h2>
 <div class="card">
-<p><b>What it does:</b> fires a red pulse straight ahead that erases every trail in a short strip in front of you, about 18 metres long and 7 metres wide. It works on any trail, rivals' and your own. The erased pieces are gone for good, so the gap stays open for everyone.</p>
+<p><b>What it does:</b> fires a red pulse straight ahead that erases every trail in a strip in front of you, about 34 metres long and 9 metres wide. It works on any trail, rivals' and your own. The erased pieces are gone for good, so the gap stays open for everyone.</p>
+<p><b>Three pulses:</b> one Trail Cutter holds 3 pulses. Press <kbd>E</kbd> for each one. The power panel shows how many you have left (×3, ×2), and a pulse you have not fired is lost if you crash.</p>
 <p><b>Best uses:</b></p>
 <ul>
 <li><b>Escape a trap.</b> Boxed in with a wall straight ahead? Fire the Cutter just before you reach it and ride through the hole.</li>
 <li><b>Open a short cut.</b> Cut through a long wall instead of riding all the way around it.</li>
 </ul>
-<p><b>Timing:</b> the strip starts at your bike and reaches 18 metres ahead, so fire it when the wall is close, not far away. Remember your rivals can use the same hole.</p>
+<p><b>Timing:</b> the strip starts at your bike and reaches 34 metres ahead, so you can fire it a little early, but not from far away. Remember your rivals can use the same hole.</p>
 </div>
 
 <h2><span style="color:#36e3ff">Decoy</span></h2>
@@ -144,7 +145,7 @@ const PAGES = [
 
 <h2><span style="color:#ff9b1c">Magnet</span></h2>
 <div class="card">
-<p><b>What it does:</b> for 3 seconds, every rider within about 45 metres is pulled toward the trail right behind you. The pull is strongest close up. Their screen flashes MAGNET PULL, and they have to steer against it.</p>
+<p><b>What it does:</b> for 3 seconds, every rider within about 65 metres is pulled hard toward the trail right behind you. The pull is strongest close up, and a rider who does not fight it is dragged into your trail in about a second and a half. Their screen flashes MAGNET PULL, and they have to steer against it.</p>
 <p><b>Best uses:</b></p>
 <ul>
 <li><b>Drag a rival into your trail.</b> Fire it when someone is riding close beside you or just behind you.</li>
@@ -159,9 +160,9 @@ const PAGES = [
 <tr><td><b style="color:#ffd60a">Speed</b></td><td>4 seconds · up to 230 km/h · wider turns · best for attacking and racing to spots</td></tr>
 <tr><td><b style="color:#39ff88">Jump</b></td><td>About 1 second in the air · fly over trails and bikes · best as an emergency escape</td></tr>
 <tr><td><b style="color:#b77bff">Invincible</b></td><td>4 seconds · ride through trails and bikes · barrier still bounces you · best for breaking out and hunting</td></tr>
-<tr><td><b style="color:#ff4d6d">Trail Cutter</b></td><td>Instant · erases trails in a strip 18 m ahead · best for escaping traps</td></tr>
+<tr><td><b style="color:#ff4d6d">Trail Cutter</b></td><td>3 pulses · each erases trails in a strip 34 m ahead · best for escaping traps</td></tr>
 <tr><td><b style="color:#36e3ff">Decoy</b></td><td>4 seconds · a fake copy of you rides off · its trail is harmless · best for losing a chaser</td></tr>
-<tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 45 m toward your trail · best for close fights</td></tr>
+<tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
 </table>
 </div>
 ` },
@@ -327,7 +328,7 @@ const PAGES = [
 <p>A <b>Trail Cutter</b> pulse erases trail pieces for good: no one can crash on an erased piece, and the gap is open for every rider. A <b>Decoy</b>'s trail is an illusion and never crashes anyone.</p>
 
 <h2>Respawning</h2>
-<p>In private rooms (Kills and Timer), a crash takes you out for about 2.5 seconds, then you come back at a safe spot away from other riders and trails, with your spawn shield on. In Quick Play and Practice there is no respawn within a round: a crash means you watch until the next round starts.</p>
+<p>In private rooms (Kills and Timer), a crash takes you out for about 2.5 seconds, then you come back at a safe spot away from other riders and trails, with your spawn shield on. In Quick Play and Practice there is no respawn within a round: a crash means you watch until the next round starts. In Practice you do not have to wait: press <b>Enter</b> (or SKIP ROUND) to race through to the end of the round, or <b>R</b> (or RESTART) to start the match again.</p>
 
 <h2>Fair play online</h2>
 <div class="card">
@@ -337,8 +338,8 @@ const PAGES = [
 ` },
 
 // ------------------------------------------------------------------ garage
-{ file: 'garage.html', title: 'Garage Guide: Bikes, Outfits, Trails and Rewards',
-  desc: 'All about customising your Turbo Trails rider: 25 bikes, caps, jackets and 18 light-trail styles, plus how XP, levels, Volts and the daily Free Spin work.',
+{ file: 'garage.html', title: 'Garage Guide: Bikes, Outfits, Trails, Kill Effects and Rewards',
+  desc: 'All about customising your Turbo Trails rider: 25 bikes, caps, jackets, 18 light-trail styles and 6 kill feed effects, plus how XP, levels, Volts and the daily Free Spin work.',
   h1: 'Garage Guide', lead: 'Your bike, your outfit and your light trail are yours to choose. This guide covers everything in the Inventory, and how you earn new items, XP and Volts.',
   body: `
 <h2>Looks, not power</h2>
@@ -381,6 +382,20 @@ const PAGES = [
 <p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Plasma throws sparks. The common and rare styles are yours when you create an account. Epic and legendary styles are won from the daily Free Spin.</p>
 </div>
 
+<h2>Kill feed effects</h2>
+<div class="card">
+<p>Every knockout shows up in the kill feed on the left of the screen, under the scoreboard. A <b>kill feed effect</b> changes how <i>your</i> knockouts look there, on every player's screen. Pick one in the <b>KILL FX</b> tab of the Inventory.</p>
+<table>
+<tr><td><b>Standard</b></td><td>A clean glass card with a bar in your colour.</td></tr>
+<tr><td><b style="color:#ff6a1a">Inferno</b> (epic)</td><td>The card is on fire, with licking flames and rising embers.</td></tr>
+<tr><td><b style="color:#3ad1ff">Voltage</b> (epic)</td><td>Crackling electric arcs and a charged blue glow.</td></tr>
+<tr><td><b style="color:#ff2bd6">Glitch</b> (epic)</td><td>Scanlines, colour split and broken signal slices.</td></tr>
+<tr><td><b style="color:#e5a413">Gold Rush</b> (legendary)</td><td>Polished gold with a light sweep and sparkles.</td></tr>
+<tr><td><b style="color:#b77bff">Nebula</b> (legendary)</td><td>Drifting nebula clouds, twinkling stars and a passing comet.</td></tr>
+</table>
+<p>The effects are cosmetic only. All six are available to every player.</p>
+</div>
+
 <h2>XP and levels</h2>
 <div class="card">
 <p>Signed-in players earn XP for every match they finish, and every <b>100 XP</b> is a new level, shown in the star next to your name.</p>
@@ -406,6 +421,32 @@ const PAGES = [
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 13, 2026</h2>
+<div class="card">
+<p><b>New scoreboard and kill feed</b></p>
+<ul>
+<li>The scoreboard shows each rider's place, colour, kills and rounds won in clear columns.</li>
+<li>The kill feed moved to the left, under the scoreboard, with bigger cards.</li>
+</ul>
+<p><b>Kill feed effects</b></p>
+<ul>
+<li>Choose how your knockouts look in everyone's kill feed: Inferno, Voltage, Glitch, Gold Rush or Nebula. Find them in the new KILL FX tab of the Inventory.</li>
+</ul>
+<p><b>Power-up changes</b></p>
+<ul>
+<li>Trail Cutter now reaches 34 metres and holds 3 pulses.</li>
+<li>Magnet pulls harder and from further away (65 metres).</li>
+</ul>
+<p><b>Snow spray</b></p>
+<ul>
+<li>On High and Medium graphics, the back tyre kicks up powder as you ride on snow, spraying out when you carve a turn.</li>
+</ul>
+<p><b>Practice</b></p>
+<ul>
+<li>Out of a round? Press Enter to skip to the end of it, or R to restart the match, instead of watching the computer riders.</li>
+</ul>
+</div>
+
 <h2>December 12, 2026</h2>
 <div class="card">
 <p><b>The Crown</b></p>

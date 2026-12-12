@@ -37,8 +37,8 @@
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
     DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 4, magnet: 3 },
-    CUT: { LEN: 18, HALFW: 3.5, BACK: 0.5 },
-    MAG: { R: 45, RATE: 0.9 },
+    CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5, USES: 3 },   // a strip 34 m long, 9 m wide; one pick-up fires 3 pulses
+    MAG: { R: 65, RATE: 1.7 },
     SUPER: 64, JUMP_H: 4.2,
     SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
   };
@@ -565,15 +565,19 @@
       const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz;
       const t = L > 0 ? Math.max(0, Math.min(1, ((s.x - x0) * dx + (s.z - z0) * dz) / L)) : 0;
       if (Math.hypot(x0 + dx * t - s.x, z0 + dz * t - s.z) < PW.RADIUS) {
-        s.active = false; s.timer = PW.RESPAWN; b.pw = s.type; return k;
+        s.active = false; s.timer = PW.RESPAWN; givePower(b, s.type); return k;
       }
     }
     return -1;
   }
   // Fire the held power. Returns its type or null.
+  function givePower(b, type) { b.pw = type; b.pwUses = type === 'cutter' ? PW.CUT.USES : 1; }
   function usePower(b) {
     if (!b.alive || !b.pw || b.safe > 0) return null;     // no powers during the spawn shield
-    const t = b.pw; b.pw = null;
+    if (b.pw === 'cutter' && b.fx.cutter > 0) return null; // one pulse at a time
+    const t = b.pw;
+    b.pwUses = (b.pwUses || 1) - 1;
+    if (b.pwUses <= 0) b.pw = null;                        // a Trail Cutter keeps its other pulses
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down
       const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
@@ -599,5 +603,5 @@
     return out;
   }
 
-  return { C, PW, NEAR, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, givePower, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });
