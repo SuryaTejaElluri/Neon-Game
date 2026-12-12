@@ -64,9 +64,9 @@ ${GUIDE_FILES.filter(f => f !== skip).map(f => `<li><a href="${f}">${PAGES.find(
 
 const PAGES = [
 // ------------------------------------------------------------------ power-ups
-{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump and Invincible',
-  desc: 'Everything about the three Turbo Trails power-ups: where they appear, how long they last, and the best moments to use Speed, Jump and Invincible.',
-  h1: 'Power-Ups Guide', lead: 'Three power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b> and <b style="color:#b77bff">Invincible</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
+{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy and Magnet',
+  desc: 'Everything about the six Turbo Trails power-ups: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy and Magnet.',
+  h1: 'Power-Ups Guide', lead: 'Six power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b> and <b style="color:#ff9b1c">Magnet</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
   body: `
 <h2>Where power-ups appear</h2>
 <div class="card">
@@ -81,7 +81,7 @@ const PAGES = [
 <li><b>Use it with <kbd>E</kbd>.</b> The power panel at the bottom of the screen shows what you are holding. Press <kbd>E</kbd> to fire it.</li>
 <li><b>Crash and it is gone.</b> A power you have not used is lost when you crash. Holding one forever is a waste.</li>
 <li><b>Not during the spawn shield.</b> For the first 1.5 seconds after you respawn you are protected, but you cannot fire a power until the shield ends.</li>
-<li><b>Everyone sees it.</b> When another rider uses a power, it shows on your screen at once: a Speed rider pulls away, a Jump rider takes off, an Invincible rider glows inside a purple bubble.</li>
+<li><b>Everyone sees it.</b> When another rider uses a power, it shows on your screen at once: a Speed rider pulls away, a Jump rider takes off, an Invincible rider glows inside a purple bubble, a Magnet rider sends orange rings rolling in.</li>
 </ul>
 
 <h2><span style="color:#ffd60a">Speed</span></h2>
@@ -120,12 +120,48 @@ const PAGES = [
 </ul>
 </div>
 
+<h2><span style="color:#ff4d6d">Trail Cutter</span></h2>
+<div class="card">
+<p><b>What it does:</b> fires a red pulse straight ahead that erases every trail in a short strip in front of you, about 18 metres long and 7 metres wide. It works on any trail, rivals' and your own. The erased pieces are gone for good, so the gap stays open for everyone.</p>
+<p><b>Best uses:</b></p>
+<ul>
+<li><b>Escape a trap.</b> Boxed in with a wall straight ahead? Fire the Cutter just before you reach it and ride through the hole.</li>
+<li><b>Open a short cut.</b> Cut through a long wall instead of riding all the way around it.</li>
+</ul>
+<p><b>Timing:</b> the strip starts at your bike and reaches 18 metres ahead, so fire it when the wall is close, not far away. Remember your rivals can use the same hole.</p>
+</div>
+
+<h2><span style="color:#36e3ff">Decoy</span></h2>
+<div class="card">
+<p><b>What it does:</b> a copy of your bike peels off to the more open side and rides on its own for 4 seconds, repeating the steering you did in the last few seconds. It looks exactly like you, leaves a trail that looks exactly like yours and shows on the minimap.</p>
+<p><b>What it does not do:</b> the decoy's trail is only an illusion. It cannot crash anyone, and the decoy itself vanishes if it hits a trail, the barrier or a ramp.</p>
+<p><b>Best uses:</b></p>
+<ul>
+<li><b>Shake a chaser.</b> Fire it when someone is right behind you, then turn hard the other way. They have to guess which one is really you.</li>
+<li><b>Bluff.</b> A rider who thinks you are coming at them may turn away and give you room.</li>
+</ul>
+</div>
+
+<h2><span style="color:#ff9b1c">Magnet</span></h2>
+<div class="card">
+<p><b>What it does:</b> for 3 seconds, every rider within about 45 metres is pulled toward the trail right behind you. The pull is strongest close up. Their screen flashes MAGNET PULL, and they have to steer against it.</p>
+<p><b>Best uses:</b></p>
+<ul>
+<li><b>Drag a rival into your trail.</b> Fire it when someone is riding close beside you or just behind you.</li>
+<li><b>Break a cut-off.</b> A rival trying to get in front of you gets pulled back toward your tail instead.</li>
+</ul>
+<p><b>If it is used on you:</b> steer away firmly for the full 3 seconds and do not ride straight. The pull ends as soon as you are out of range, or when you jump or turn invincible.</p>
+</div>
+
 <h2>Quick comparison</h2>
 <div class="card">
 <table>
 <tr><td><b style="color:#ffd60a">Speed</b></td><td>4 seconds · up to 230 km/h · wider turns · best for attacking and racing to spots</td></tr>
 <tr><td><b style="color:#39ff88">Jump</b></td><td>About 1 second in the air · fly over trails and bikes · best as an emergency escape</td></tr>
 <tr><td><b style="color:#b77bff">Invincible</b></td><td>4 seconds · ride through trails and bikes · barrier still bounces you · best for breaking out and hunting</td></tr>
+<tr><td><b style="color:#ff4d6d">Trail Cutter</b></td><td>Instant · erases trails in a strip 18 m ahead · best for escaping traps</td></tr>
+<tr><td><b style="color:#36e3ff">Decoy</b></td><td>4 seconds · a fake copy of you rides off · its trail is harmless · best for losing a chaser</td></tr>
+<tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 45 m toward your trail · best for close fights</td></tr>
 </table>
 </div>
 ` },
@@ -156,7 +192,7 @@ const PAGES = [
 <h2>The big middle ramps</h2>
 <div class="card">
 <p>The centre of the arena is the landmark everyone remembers: two huge wedge ramps facing each other across a 30-metre gap. Their high lips stand 9 metres tall.</p>
-<p>Ride straight up either ramp and off the top, and you fly across the gap and over the other ramp. The flight lasts about three seconds and peaks around 13 metres above the ice. While you are that high, trails and bikes below cannot touch you, which makes the middle ramps the biggest escape route in the arena.</p>
+<p>Ride straight up either ramp and the lip kicks you up to at least 137 km/h, then launches you across the gap and over the other ramp. The flight is short and sharp: about a second and a half, peaking around 13 metres above the ice, with a quick backflip on the way. While you are that high, trails and bikes below cannot touch you, which makes the middle ramps the biggest escape route in the arena. Land clean and you get a short burst of speed.</p>
 <ul>
 <li><b>Go up the slope, not the side.</b> The tall sides and the high front faces of the ramps are solid. Ride into them and you bounce off.</li>
 <li><b>Look before you leap.</b> Where you land is decided the moment you leave the lip. A jump into a crowded area can drop you straight into trouble.</li>
@@ -166,7 +202,7 @@ const PAGES = [
 
 <h2>The corner ramps</h2>
 <div class="card">
-<p>Each corner has a smaller pair of ramps, facing along the diagonal toward the middle. Their lips are 3 metres high and the hop lasts a bit over a second. They are perfect for slipping over a single trail when a rider is chasing you into a corner, which is exactly where the barrier makes you most vulnerable.</p>
+<p>Each corner has a smaller pair of ramps, facing along the diagonal toward the middle. Their lips are 3 metres high and the hop lasts about a second. They are perfect for slipping over a single trail when a rider is chasing you into a corner, which is exactly where the barrier makes you most vulnerable.</p>
 </div>
 
 <h2>The barrier</h2>
@@ -241,7 +277,7 @@ const PAGES = [
 
 // ------------------------------------------------------------------ trails & crashes
 { file: 'trails-and-crashes.html', title: 'Rules: Light Trails, Crashes and Kills',
-  desc: 'The exact rules of Turbo Trails: how long light trails last, what makes you crash, how kills and crown kills are counted, the kill cam, spawn shields, jumps over trails and fair play online.',
+  desc: 'The exact rules of Turbo Trails: how long light trails last, what makes you crash, how kills and crown kills are counted, close calls, the kill cam, spawn shields, jumps over trails and fair play online.',
   h1: 'Light Trails, Crashes and Kills', lead: 'The whole game is built on one idea: every bike leaves a wall of light, and walls end runs. This page explains the exact rules, so you always know why a crash happened.',
   body: `
 <h2>Your light trail</h2>
@@ -270,6 +306,12 @@ const PAGES = [
 <p><b>Crown kills:</b> in Kills and Timer matches, knocking out the rider who wears the crown counts as 3 kills, and the kill feed marks it with a crown and +3. See <a href="game-modes.html">Game Modes</a> for how the crown works.</p>
 </div>
 
+<h2>Close calls</h2>
+<div class="card">
+<p>Skim past a rival's light trail without touching it, closer than about a metre and a half, and you get a <b>CLOSE CALL</b>: a short burst of speed, up to about 209 km/h for just over a second. That is faster than full throttle, but slower than the Speed power.</p>
+<p>Close calls in quick succession build a combo (x2, x3 ...). Riding alongside the same wall pays only once: pull away and come back in for the next one. Your own trail does not count, and neither do close calls while you are jumping, invincible or protected by the spawn shield, because then there is no risk. If you hit the trail a moment later, it was not a close call.</p>
+</div>
+
 <h2>Kill cam</h2>
 <div class="card">
 <p>When you crash, a short replay shows you what happened: who got you and how. It plays the last moments before the crash in widescreen, follows your bike, then cuts to a camera placed beside the crash, slowing down for the moment of impact. In Kills and Timer matches it always finishes before you respawn, so you never lose riding time.</p>
@@ -282,6 +324,7 @@ const PAGES = [
 <div class="card"><b>Jump</b><br>While you are high in the air, from a ramp or the Jump power, you fly over trails and bikes.</div>
 <div class="card"><b>Invincible</b><br>For 4 seconds you ride straight through trails and other bikes. The barrier still bounces you.</div>
 </div>
+<p>A <b>Trail Cutter</b> pulse erases trail pieces for good: no one can crash on an erased piece, and the gap is open for every rider. A <b>Decoy</b>'s trail is an illusion and never crashes anyone.</p>
 
 <h2>Respawning</h2>
 <p>In private rooms (Kills and Timer), a crash takes you out for about 2.5 seconds, then you come back at a safe spot away from other riders and trails, with your spawn shield on. In Quick Play and Practice there is no respawn within a round: a crash means you watch until the next round starts.</p>
@@ -375,6 +418,28 @@ const PAGES = [
 <li>When you crash, a short widescreen replay shows who got you and how, with a slow-motion view of the impact.</li>
 <li>Press Space to skip it, or turn it off in Settings.</li>
 </ul>
+<p><b>Close calls</b></p>
+<ul>
+<li>Skim past a rival's trail without touching it for a CLOSE CALL and a short burst of speed. Chain them for a combo.</li>
+</ul>
+<p><b>Three new power-ups</b></p>
+<ul>
+<li><b>Trail Cutter</b> fires a pulse that erases a short strip of trail in front of you, to escape a trap.</li>
+<li><b>Decoy</b> sends a fake copy of your bike riding off, repeating your last few seconds of steering, to confuse chasers.</li>
+<li><b>Magnet</b> pulls nearby riders toward your trail for 3 seconds.</li>
+</ul>
+<p><b>Emotes</b></p>
+<ul>
+<li>Press 1 to 4 to show GG, NICE!, OOPS or CATCH ME! above your bike. Everyone in the race sees it.</li>
+</ul>
+<p><b>Faster ramp jumps</b></p>
+<ul>
+<li>The big middle ramps now launch you in a short, punchy arc instead of a long floating one, with a quicker flip, chevrons streaming up the ramp, sparks at take-off, a hard landing with a burst of snow, and a speed boost when you land.</li>
+</ul>
+<p><b>First-person view</b></p>
+<ul>
+<li>Press V during a race to switch between the chase camera and a first-person view from the rider's seat. Your choice is remembered, and you can also set it under Settings.</li>
+</ul>
 </div>
 
 <h2>December 10, 2026</h2>
@@ -450,7 +515,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="grid">
 <div class="card"><b><a href="how-to-play.html">How to Play</a></b><br>The controls and the basics of your first race. Start here if you are new.</div>
 <div class="card"><b><a href="tips.html">Tips &amp; Strategy</a></b><br>How good riders think: cutting off rivals, avoiding traps and choosing the right moment to strike.</div>
-<div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where Speed, Jump and Invincible appear, exactly what they do and when to use each one.</div>
+<div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the six power-ups appear, exactly what they do and when to use each one.</div>
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of Frozen Harbor: arena sizes, the giant middle ramps, the corner ramps and the barrier.</div>
 <div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining late, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>

@@ -29,25 +29,39 @@
   //   speed: much faster for a few seconds, no boost used
   //   jump : leap over trails (the trail under you keeps going)
   //   ghost: invincible: ride through trails and other bikes (arena walls still count)
+  //   cutter: a pulse that erases the trails just in front of you (CUT: how far ahead, half width)
+  //   decoy : a fake copy of you peels off and rides on its own for a few seconds (it can't hurt anyone)
+  //   magnet: for a few seconds riders near you are pulled toward your fresh trail (MAG: range, turn rate rad/s)
   const PW = {
-    TYPES: ['speed', 'jump', 'ghost'],
+    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet'],
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
-    DUR: { speed: 4, jump: 1.1, ghost: 4 },
+    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 4, magnet: 3 },
+    CUT: { LEN: 18, HALFW: 3.5, BACK: 0.5 },
+    MAG: { R: 45, RATE: 0.9 },
     SUPER: 64, JUMP_H: 4.2,
     SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
   };
+  // Near miss: skim past a rival's trail without touching it and you get a short burst of speed.
+  //   DIST : closer than this (m, bike centre line to the wall) counts as a close call
+  //   REARM: you must get this far away again before the next one counts (riding alongside a wall pays once)
+  //   DUR / SPEED: the burst (seconds, m/s): faster than full throttle, slower than the Speed power
+  const NEAR = { DIST: 1.5, REARM: 2.6, DUR: 1.2, SPEED: 58 };
   // Ramps: a pair of big wedges in the middle of the arena, their high lips facing each other across a gap.
   // Riding UP a wedge and off its lip launches the bike over the gap and the other wedge (a jump: trails
   // can't stop it); riding down / across one does nothing.
   //   OFF: centre of each wedge from the middle, LEN/WID: wedge size, H: lip height, LIP: how far from the
-  //   top edge the launch happens, JUMP/JUMP_H: flight time (s) and arc height (m)
-  // Two sizes: one huge pair in the middle, a small pair in each corner. Even at the slowest speed a jump
-  // clears the gap and the other ramp (big: 30 m gap, small: 10 m gap).
+  //   top edge the launch happens. KICK: the lip kicks you up to at least this speed (m/s), POP: extra
+  //   upward speed off the lip (m/s). The flight is a real arc under JUMP_G: launch speed and the deck's
+  //   angle decide how high and how far you go. You land with a short burst of speed (LAND_BOOST s).
+  // Two sizes: one huge pair in the middle, a small pair in each corner. The kick makes sure even a slow
+  // rider clears the gap and the far lip (big: 30 m gap, 9 m lip; small: 10 m gap, 3 m lip).
+  // (JUMP / JUMP_H: older fixed-arc values, only a fallback now)
   const RAMPS = {
-    big:   { OFF: 32, LEN: 34, WID: 28, H: 9, LIP: 4, JUMP: 3.0, JUMP_H: 8 },    // peaks ~13 m up; still >2 m over the far lip at full Speed
-    small: { OFF: 11, LEN: 12, WID: 10, H: 3, LIP: 3, JUMP: 1.3, JUMP_H: 6 },
+    big:   { OFF: 32, LEN: 34, WID: 28, H: 9, LIP: 4, KICK: 38, POP: 3, JUMP: 1.6, JUMP_H: 4 },   // ~1.6 s, ~70 m at cruise; >2 m over the far lip at the kick speed
+    small: { OFF: 11, LEN: 12, WID: 10, H: 3, LIP: 3, KICK: 30, POP: 2, JUMP: 1.2, JUMP_H: 3 },
   };
+  const JUMP_G = 24, LAND_BOOST = 0.8;
   const RAMP = RAMPS.big;
   const rampSize = r => RAMPS[r.k] || RAMP;
 
@@ -171,7 +185,14 @@
   // height of whatever a bike rolls on at (x,z): the ramp slope (0 while flying: the jump arc is the height then)
   function groundY(w, b, x, z, h) { return b && b.fx && b.fx.jump > 0 ? 0 : rampY(w, x, z); }
   // off a lip: fly from the lip height in an arc and land on the ground
-  function launch(b, P) { P = P && P.JUMP ? P : RAMP; b.fx.jump = P.JUMP; b.jumpDur = P.JUMP; b.jumpH = P.JUMP_H; b.jumpBase = P.H; }
+  function launch(b, P) {
+    P = P && P.JUMP ? P : RAMP;
+    b.speed = Math.max(b.speed, P.KICK || 0);
+    const vy = b.speed * Math.sin(Math.atan2(P.H, P.LEN)) + (P.POP || 0);
+    const T = (vy + Math.sqrt(vy * vy + 2 * JUMP_G * P.H)) / JUMP_G;     // until the arc reaches the ground
+    b.fx.jump = T; b.jumpDur = T; b.jumpVy = vy; b.jumpBase = P.H; b.jumpH = 0;
+    b.launches = (b.launches || 0) + 1;                                  // for the game: launch effects
+  }
   // A flying bike that comes down onto a ramp deck (e.g. the Jump power used just before a ramp) lands on
   // it instead of sinking into it: the jump ends there and it rides the ramp normally (and can launch off the lip).
   function landOnRamp(w, b, x, z) {
@@ -233,6 +254,7 @@
   function segOwner(w, self, ref) {
     const o = w.bikes[(ref / 1e7) | 0], g = ref % 1e7;
     if (!o || g - 1 < o.tail || g >= o.n) return null;
+    if (o.cut && o.cut[g]) return null;                            // erased by a Trail Cutter
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
     if (o === self && self.bounceT > 0) return null;              // just bounced off a wall: your own trail is harmless
     if (o.pj[g - 1] > C.AIR_CLEAR && o.pj[g] > C.AIR_CLEAR) return null;   // laid high in a jump: you ride under it
@@ -313,7 +335,7 @@
     b.h = -(a + Math.PI / 2) + 0.35;               // roughly tangential, angled slightly inward
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
-    b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0;
+    b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0; b.cut = null;
     b.aiSteer = 0; b.aiBoost = false;
     b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.bounceT = 0;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
@@ -348,6 +370,7 @@
   // the old trail is dropped and the jump from the old trail to the new spot is never a wall.
   function respawn(w, b, x, z, h, g) {
     if (b.n > g) { b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = g; b.n = g; }
+    if (b.cut && b.cut.length > g) b.cut.length = g;                 // cuts belonged to the points we just dropped
     while (b.n < g) {                               // missing points: pad (they sit below the tail, never walls)
       const lx = b.n ? b.px[b.n - 1] : x, lz = b.n ? b.pz[b.n - 1] : z;
       b.px.push(lx); b.pz.push(lz); b.pd.push(b.odo); b.pt.push(w.time); b.py.push(0); b.pj.push(0); b.n++;
@@ -407,14 +430,19 @@
     if (!b.alive) return null;
     const T = C.TICK;
     fxTick(b, T);
+    const air = b.fx.jump > 0;                          // touched down from a ramp jump: a short burst of speed
+    if (b.inAir && !air) { if (b.jumpVy) b.fx.near = Math.max(b.fx.near || 0, LAND_BOOST); b.landings = (b.landings || 0) + 1; b.jumpVy = 0; }
+    b.inAir = air;
     const fast = b.fx.speed > 0;
     b.steer += (input.steer - b.steer) * Math.min(1, T * 9);
     b.boosting = fast;                                  // no boost key any more: only the speed power
-    const target = fast ? PW.SUPER : input.brake ? C.MINS : input.accel ? C.MAXS : C.CRUISE;
-    const up = (fast ? C.ACC * 2.2 : C.ACC) * T, down = (input.brake ? C.DEC * 2 : C.DEC) * T;
+    const near = !fast && !input.brake && b.fx.near > 0;      // close-call burst
+    const target = fast ? PW.SUPER : input.brake ? C.MINS : near ? NEAR.SPEED : input.accel ? C.MAXS : C.CRUISE;
+    const up = (fast ? C.ACC * 2.2 : near ? C.ACC * 1.8 : C.ACC) * T, down = (input.brake ? C.DEC * 2 : C.DEC) * T;
     b.speed += Math.max(-down, Math.min(up, target - b.speed));
     const k = Math.max(0, Math.min(1, (b.speed - C.MINS) / (PW.SUPER - C.MINS)));
     b.h -= b.steer * (2.8 - 1.0 * k) * T;             // tighter turns at low speed
+    if (!passing(b)) magnetPull(w, b, T);
 
     const fx = Math.cos(b.h), fz = -Math.sin(b.h);
     const ax = b.x + fx * C.NOSE, az = b.z + fz * C.NOSE;
@@ -434,27 +462,97 @@
     return null;
   }
 
+  // ---------------------------------------------------------------- Trail Cutter / Magnet
+  // Erase every trail piece in a box in front of a bike at (x,z) heading h (any rider's trail, yours too).
+  // Returns { id: [firstSeg, lastSeg] } for the trails it cut, or null. Only pieces that exist right now:
+  // trails laid through the gap later are solid again.
+  function cutTrails(w, x, z, h) {
+    const fx = Math.cos(h), fz = -Math.sin(h), { LEN, HALFW, BACK } = PW.CUT;
+    const inBox = (px, pz) => { const dx = px - x, dz = pz - z, a = dx * fx + dz * fz; return a > -BACK && a < LEN && Math.abs(-dx * fz + dz * fx) < HALFW; };
+    const mx = x + fx * LEN / 2, mz = z + fz * LEN / 2, R = LEN / 2 + HALFW + 1;
+    let out = null;
+    for (let cx = cl(w, mx - R); cx <= cl(w, mx + R); cx++)
+      for (let cz = cl(w, mz - R); cz <= cl(w, mz + R); cz++)
+        for (const ref of w.cells[cz * w.GN + cx]) {
+          const o = w.bikes[(ref / 1e7) | 0], g = ref % 1e7;
+          if (!o || g - 1 < o.tail || g >= o.n || (o.cut && o.cut[g])) continue;
+          const x1 = o.px[g - 1], z1 = o.pz[g - 1], x2 = o.px[g], z2 = o.pz[g];
+          if (!inBox(x1, z1) && !inBox(x2, z2) && !inBox((x1 + x2) / 2, (z1 + z2) / 2)) continue;
+          (o.cut || (o.cut = []))[g] = 1;
+          out = out || {}; const r = out[o.id] || (out[o.id] = [g, g]); r[0] = Math.min(r[0], g); r[1] = Math.max(r[1], g);
+        }
+    return out;
+  }
+  // Riders near someone with an active Magnet are pulled toward the trail just behind them
+  // (a gentle turn you can steer against). Sets b.pulled while it is happening (for the game's effects).
+  function magnetPull(w, b, T) {
+    b.pulled = 0;
+    for (const o of w.bikes) {
+      if (o === b || !o.alive || !(o.fx && o.fx.magnet > 0)) continue;
+      const ofx = Math.cos(o.h), ofz = -Math.sin(o.h), tx = o.x - ofx * 6, tz = o.z - ofz * 6;
+      const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
+      if (d > PW.MAG.R || d < 2) continue;
+      let diff = Math.atan2(-dz, dx) - b.h; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      const k = PW.MAG.RATE * (0.4 + 0.6 * (1 - d / PW.MAG.R)) * T;
+      b.h += Math.max(-k, Math.min(k, diff));
+      b.pulled = o.id + 1;
+    }
+  }
+
+  // ---------------------------------------------------------------- near miss
+  // distance from point (x,z) to segment a-b
+  function segDist(x, z, ax, az, bx, bz) {
+    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez;
+    const u = L2 > 1e-9 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)) : 0;
+    return Math.hypot(ax + ex * u - x, az + ez * u - z);
+  }
+  // Call once per tick after step(). Returns the id of the rival whose trail you just skimmed (a new close
+  // call), or -1. Only rivals' trails count, and nothing while trails can't hurt you (jump / invincible / shield).
+  function nearMiss(w, b) {
+    if (!b.alive || passing(b)) { b.nearIn = false; return -1; }
+    const fx = Math.cos(b.h), fz = -Math.sin(b.h);
+    const ax = b.x + fx * C.NOSE, az = b.z + fz * C.NOSE, tx = b.x - fx * C.TAIL * 0.5, tz = b.z - fz * C.TAIL * 0.5;
+    const R = NEAR.REARM;
+    let best = 1e9, who = -1;
+    w.stamp++;
+    for (let cx = cl(w, Math.min(ax, tx) - R); cx <= cl(w, Math.max(ax, tx) + R); cx++)
+      for (let cz = cl(w, Math.min(az, tz) - R); cz <= cl(w, Math.max(az, tz) + R); cz++) {
+        const ci = cz * w.GN + cx; if (w.stampArr[ci] === w.stamp) continue; w.stampArr[ci] = w.stamp;
+        for (const ref of w.cells[ci]) {
+          const o = segOwner(w, b, ref); if (!o || o === b) continue;
+          const g = ref % 1e7, x1 = o.px[g - 1], z1 = o.pz[g - 1], x2 = o.px[g], z2 = o.pz[g];
+          const d = Math.min(segDist(ax, az, x1, z1, x2, z2), segDist(tx, tz, x1, z1, x2, z2),
+            segDist(x1, z1, ax, az, tx, tz), segDist(x2, z2, ax, az, tx, tz));
+          if (d < best) { best = d; who = o.id; }
+        }
+      }
+    if (best < NEAR.DIST) { if (!b.nearIn) { b.nearIn = true; return who; } }
+    else if (best > NEAR.REARM) b.nearIn = false;
+    return -1;
+  }
+
   // ---------------------------------------------------------------- power-ups
-  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; }
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; }
   // true while a bike can't be stopped by trails or other bikes (jumping, invincible, spawn shield)
   function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || b.safe > 0; }
   // height of a jumping bike (for drawing)
   // (a ramp jump starts at the lip height, jumpBase, and comes down to the ground)
   function jumpY(b) {
     if (b.fx.jump <= 0) return 0;
+    if (b.jumpVy) { const t = (b.jumpDur || 0) - b.fx.jump; return Math.max(0, b.jumpBase + b.jumpVy * t - JUMP_G * t * t / 2); }   // ramp: a real arc
     const d = b.jumpDur || PW.DUR.jump, p = Math.max(0, 1 - b.fx.jump / d);
     return (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * p) + (b.jumpBase || 0) * (1 - p);
   }
   // power spots down the middle, spaced with the arena size
   function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the gap between the ramp lips
-  function createPowers(half) { return powerSpots(half).map(([x, z], k) => ({ x, z, type: PW.TYPES[k % 3], active: true, timer: 0 })); }
+  function createPowers(half) { return powerSpots(half).map(([x, z], k) => ({ x, z, type: PW.TYPES[(k * 2) % PW.TYPES.length], active: true, timer: 0 })); }
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
     const back = [];
     spots.forEach((s, k) => {
       if (s.active) return;
       s.timer -= dt;
-      if (s.timer <= 0) { s.active = true; s.type = PW.TYPES[(PW.TYPES.indexOf(s.type) + 1) % 3]; back.push(k); }
+      if (s.timer <= 0) { s.active = true; s.type = PW.TYPES[(PW.TYPES.indexOf(s.type) + 1) % PW.TYPES.length]; back.push(k); }
     });
     return back;
   }
@@ -479,7 +577,7 @@
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down
       const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0;
+      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
     } else b.fx[t] = PW.DUR[t];
     return t;
   }
@@ -501,5 +599,5 @@
     return out;
   }
 
-  return { C, PW, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, createPowers, powerTick, pickup, usePower, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

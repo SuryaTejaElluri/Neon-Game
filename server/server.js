@@ -447,7 +447,16 @@ function handle(client, msg) {
     case 'use': {                                    // a player fires the power they're holding
       const room = rooms.get(client.room), race = room && room.race;
       if (!race || client.raceIdx === undefined || race.phase !== 'play') return;
-      usePower(room, client.raceIdx);
+      usePower(room, client.raceIdx, msg);
+      break;
+    }
+    case 'emote': {                                  // quick chat bubble (GG, NICE! ...), at most one every 1.2 s
+      const room = rooms.get(client.room), race = room && room.race;
+      if (!race || client.raceIdx === undefined) return;
+      const k = msg.k | 0, now = Date.now();
+      if (k < 0 || k > 3 || now - (client.emoteAt || 0) < 1200) return;
+      client.emoteAt = now;
+      raceSend(room, { t: 'emote', i: client.raceIdx, k });
       break;
     }
     case 'crash': {                                  // a player reports their own crash
@@ -634,7 +643,7 @@ function lateTrailCheck(room, oi, g0) {
   const race = room.race, w = race.world, o = w.bikes[oi];
   let hit = false;
   for (let g = Math.max(1, g0, o.tail + 1); g < o.n; g++) {
-    const laid = o.lt && o.lt[g]; if (laid === undefined) continue;
+    const laid = o.lt && o.lt[g]; if (laid === undefined || (o.cut && o.cut[g])) continue;
     const ax = o.px[g - 1], az = o.pz[g - 1], bx = o.px[g], bz = o.pz[g];
     w.bikes.forEach((b, i) => {
       if (i === oi || !b.alive) return;
@@ -686,14 +695,29 @@ function pickupPowers(room, i, x0, z0, x1, z1) {
   raceSend(room, { t: 'power', r: race.round, k, i, type: b.pw });
   if (race.roster[i].kind === 'ai') usePower(room, i);         // AI riders fire it right away
 }
-function usePower(room, i) {
+function usePower(room, i, msg) {
   const race = room.race, b = race.world.bikes[i];
   const type = Sim.usePower(b);
   if (!type) return;
   // The server's timer starts when 'use' arrives, the same trip later than on their PC as their updates,
   // so the two line up. A short margin for a bumpy connection; the rider's own 'ps' flag decides the end.
-  if (type !== 'speed') b.passUntil = Date.now() + Sim.PW.DUR[type] * 1000 + 120;
-  raceSend(room, { t: 'used', r: race.round, i, type });
+  if (type === 'jump' || type === 'ghost') b.passUntil = Date.now() + Sim.PW.DUR[type] * 1000 + 120;
+  const out = { t: 'used', r: race.round, i, type };
+  if (type === 'cutter' || type === 'decoy') {
+    // where it was fired: the rider's own PC says (it is ahead of our copy by the trip here); a claim far
+    // from where we have them is ignored
+    const num = v => (typeof v === 'number' && isFinite(v) ? v : NaN);
+    let x = num(msg && msg.x), z = num(msg && msg.z), h = num(msg && msg.h);
+    if (!(Math.hypot(x - b.x, z - b.z) < 30) || isNaN(h)) { x = b.x; z = b.z; h = b.h; }
+    out.x = Math.round(x * 100) / 100; out.z = Math.round(z * 100) / 100; out.h = Math.round(h * 1000) / 1000;
+    if (type === 'cutter') Sim.cutTrails(race.world, x, z, h);
+    else {                                           // decoy: the steering it replays (from the rider, or made up for an AI)
+      let ds = msg && Array.isArray(msg.ds) ? msg.ds.slice(0, 80).map(v => Math.max(-100, Math.min(100, v | 0))) : null;
+      if (!ds) { ds = []; let st = 0; for (let k = 0; k < 60; k++) { if (k % 12 === 0) st = Math.round((Math.random() * 2 - 1) * 70); ds.push(st); } }
+      out.ds = ds; out.s = Math.round(Math.max(Sim.C.MINS, Math.min(Sim.PW.SUPER, num(msg && msg.s) || b.speed)) * 10) / 10;
+    }
+  }
+  raceSend(room, out);
 }
 function finish(room, phase, extra) {
   const race = room.race;
