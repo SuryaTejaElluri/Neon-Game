@@ -185,7 +185,7 @@ const PAGES = [
 
 // ------------------------------------------------------------------ modes
 { file: 'game-modes.html', title: 'Game Modes: Quick Play, Rooms and Practice',
-  desc: 'How Turbo Trails matches work: Quick Play rounds, private rooms with Kills or Timer goals, joining a match in progress, and offline Practice against AI riders.',
+  desc: 'How Turbo Trails matches work: Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining a match in progress, and offline Practice against AI riders.',
   h1: 'Game Modes', lead: 'Turbo Trails has three ways to play: Quick Play for an instant match, private rooms for playing with friends, and Practice for learning on your own. Here is how each one works.',
   body: `
 <h2>Quick Play</h2>
@@ -205,6 +205,13 @@ const PAGES = [
 <div class="card"><b>Timer</b><br>Ride for a set time: 3, 5 or 10 minutes. The rider with the most kills when the clock reaches zero wins.</div>
 </div>
 <p><b>Joining late:</b> a friend who arrives after the race has started can still join a Kills or Timer match with the room code, as long as there is a free seat. They see the arena exactly as it is and ride in a moment later.</p>
+</div>
+
+<h2>The Crown</h2>
+<div class="card">
+<p>In Kills and Timer matches, the rider in the lead wears a glowing gold <b>crown</b>. You can spot them by the crown and its faint beam of light above their bike, by the crown next to their name on the scoreboard, and by the gold ring around their dot on the minimap.</p>
+<p>Knocking out the crown holder is worth <b>3 kills</b> instead of 1, and the crown moves to you. Otherwise the crown goes to whoever has the most kills; on a tie, it stays where it is. A banner tells everyone when the crown changes hands.</p>
+<p>The crown turns the leader into a target. If you have it, ride carefully: everyone is hunting you. If you are behind, catching the leader is the fastest way back into the match.</p>
 </div>
 
 <h2>Practice</h2>
@@ -234,7 +241,7 @@ const PAGES = [
 
 // ------------------------------------------------------------------ trails & crashes
 { file: 'trails-and-crashes.html', title: 'Rules: Light Trails, Crashes and Kills',
-  desc: 'The exact rules of Turbo Trails: how long light trails last, what makes you crash, how kills are counted, spawn shields, jumps over trails and fair play online.',
+  desc: 'The exact rules of Turbo Trails: how long light trails last, what makes you crash, how kills and crown kills are counted, the kill cam, spawn shields, jumps over trails and fair play online.',
   h1: 'Light Trails, Crashes and Kills', lead: 'The whole game is built on one idea: every bike leaves a wall of light, and walls end runs. This page explains the exact rules, so you always know why a crash happened.',
   body: `
 <h2>Your light trail</h2>
@@ -260,6 +267,13 @@ const PAGES = [
 <div class="card">
 <p>If you crash into another rider's trail, that rider gets the kill. The kill feed in the top-right corner shows it as <i>Killer ✕ Victim</i>. Crashing into your own trail, or into another bike, counts as a crash with no kill for anyone.</p>
 <p>In Kills and Timer matches, kills are the score. In Quick Play and Practice, rounds are the score, but kills are still counted and shown on the scoreboard.</p>
+<p><b>Crown kills:</b> in Kills and Timer matches, knocking out the rider who wears the crown counts as 3 kills, and the kill feed marks it with a crown and +3. See <a href="game-modes.html">Game Modes</a> for how the crown works.</p>
+</div>
+
+<h2>Kill cam</h2>
+<div class="card">
+<p>When you crash, a short replay shows you what happened: who got you and how. It plays the last moments before the crash in widescreen, follows your bike, then cuts to a camera placed beside the crash, slowing down for the moment of impact. In Kills and Timer matches it always finishes before you respawn, so you never lose riding time.</p>
+<p>Press <b>Space</b> to skip a replay. You can turn the kill cam off under <b>Settings</b>, in the lobby or during a race.</p>
 </div>
 
 <h2>Protection</h2>
@@ -349,6 +363,20 @@ const PAGES = [
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 12, 2026</h2>
+<div class="card">
+<p><b>The Crown</b></p>
+<ul>
+<li>In Kills and Timer matches, the rider in the lead now wears a glowing crown, shown above their bike, on the scoreboard and on the minimap.</li>
+<li>Knocking out the crown holder is worth 3 kills, and the crown moves to whoever did it.</li>
+</ul>
+<p><b>Kill cam</b></p>
+<ul>
+<li>When you crash, a short widescreen replay shows who got you and how, with a slow-motion view of the impact.</li>
+<li>Press Space to skip it, or turn it off in Settings.</li>
+</ul>
+</div>
+
 <h2>December 10, 2026</h2>
 <div class="card">
 <p><b>Loading screen and faster loading</b></p>
@@ -424,7 +452,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card"><b><a href="tips.html">Tips &amp; Strategy</a></b><br>How good riders think: cutting off rivals, avoiding traps and choosing the right moment to strike.</div>
 <div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where Speed, Jump and Invincible appear, exactly what they do and when to use each one.</div>
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of Frozen Harbor: arena sizes, the giant middle ramps, the corner ramps and the barrier.</div>
-<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, joining late, and Practice.</div>
+<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining late, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
 <div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus XP, levels, Volts and the daily Free Spin.</div>
 <div class="card"><b><a href="updates.html">Update Log</a></b><br>What is new in the game, newest first.</div>
