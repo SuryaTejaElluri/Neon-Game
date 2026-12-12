@@ -70,8 +70,6 @@
     small: { OFF: 11, LEN: 12, WID: 10, H: 3, LIP: 3, KICK: 30, POP: 2, JUMP: 1.2, JUMP_H: 3 },
     // one ramp (not a pair) in front of each warp gate: it throws you up into the ring hanging by the fence
     gate:  { OFF: 0, LEN: 22, WID: 10, H: 5, LIP: 3, KICK: 36, POP: 3, JUMP: 1.3, JUMP_H: 5, single: true },
-    // the two ends of the bridge: a slope up to the deck (no launch: you ride on along the deck)
-    bridge: { OFF: 0, LEN: 26, WID: 8, H: 6, LIP: 0, single: true, bridge: true },
   };
   const JUMP_G = 24, LAND_BOOST = 0.8;
   const RAMP = RAMPS.big;
@@ -107,68 +105,9 @@
       boxes.push({ x: e.x + e.nx * c, z: e.z + e.nz * c, a: Math.atan2(e.nz, e.nx), hl: (front - back) / 2, hw: STRUCT.GATE_R + 1.6, h: RAMPS.gate.H, gate: e });
     }
     const pads = [];                                   // boost strips: none at the moment
-    // The bridge: a raised deck across the middle, east-west, with a slope up at each end. Riders on it
-    // and riders underneath never touch each other or each other's trails. It collapses BRIDGE.ARM seconds
-    // after the first rider gets on, and is back BRIDGE.DOWN seconds later.
-    const BP = RAMPS.bridge, D = Math.round(H * BRIDGE.SPAN);
-    const bridge = { D, hw: BP.WID / 2, H: BP.H };
-    for (const sx of [-1, 1]) ramps.push({ x: sx * (D + BP.LEN / 2), z: 0, a: sx < 0 ? 0 : Math.PI, k: 'bridge' });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) pillars.push({ x: sx * D * 0.5, z: sz * (bridge.hw - 0.7), r: 0.6, bridge: true });   // its legs
-    return { blocks, ramps, rampsGround: ramps.filter(r => r.k !== 'bridge'), pillars, gates, pads, boxes, bridge, solids: blocks.concat(boxes) };
+    return { blocks, ramps, pillars, gates, pads, boxes, solids: blocks.concat(boxes) };
   }
   // ---------------------------------------------------------------- pillars, warp gates, boost strips
-  // the bridge: deck half-length (x arena half-size), how long it holds once someone is on it, how long it
-  // stays down, and the warning time (it shakes and flashes) before it goes
-  const BRIDGE = { SPAN: 0.25, ARM: 10, DOWN: 20, WARN: 3 };
-  const bridgeUp = w => !w.bridge || w.bridge.st !== 'down';
-  const liveRamps = w => (bridgeUp(w) ? w.layout.ramps : w.layout.rampsGround);
-  function onDeck(w, x, z) { const B = w.layout.bridge; return !!B && Math.abs(x) <= B.D && Math.abs(z) < B.hw; }
-  function inBridgeRamp(w, x, z) {
-    for (const r of w.layout.ramps) if (r.k === 'bridge') {
-      const P = RAMPS.bridge, dx = x - r.x, dz = z - r.z, c = Math.cos(r.a), s = Math.sin(r.a);
-      if (Math.abs(dx * c + dz * s) < P.LEN / 2 && Math.abs(-dx * s + dz * c) < P.WID / 2) return true;
-    }
-    return false;
-  }
-  // Level after moving to (x,z), from the level before: 1 = up on the bridge, 0 = on the ground. The only way
-  // up is a slope (it is solid: anyone on it is on the bridge); the deck keeps whatever level you came with,
-  // so a rider passing under it stays on the ground. Every machine works this out the same way from the
-  // trail points alone (b.pl), so nobody has to send it.
-  function levelNext(w, prev, x, z) {
-    if (!bridgeUp(w)) return 0;
-    if (inBridgeRamp(w, x, z)) return 1;
-    return onDeck(w, x, z) ? prev : 0;
-  }
-  // drop from height y (off the side of the deck, or when it collapses): a short fall, trails can't stop you
-  function startFall(b, y) {
-    if (!(y > 0.6) || b.fx.jump > 0) return;
-    const T = Math.sqrt(2 * y / JUMP_G);
-    b.fx.jump = T; b.jumpDur = T; b.jumpVy = 1e-3; b.jumpBase = y; b.jumpH = 0; b.jumpFloor = 0; b.isFall = true; b.falls = (b.falls || 0) + 1;
-  }
-  // Bridge state machine (the server, or practice, runs it; online PCs follow the server's 'bridge' messages).
-  // Returns the new state when it changes. follow: only count the timer down (online PCs).
-  function bridgeTick(w, dt, follow) {
-    const B = w.bridge; if (!B || !w.layout.bridge) return null;
-    if (B.st === 'up') {
-      if (follow) return null;
-      if (w.bikes.some(b => b.alive && b.lvl === 1)) { B.st = 'armed'; B.t = BRIDGE.ARM; return 'armed'; }
-      return null;
-    }
-    B.t -= dt;
-    if (B.t > 0 || follow) return null;
-    return bridgeSet(w, B.st === 'armed' ? 'down' : 'up');
-  }
-  function bridgeSet(w, st, t) {
-    const B = w.bridge || (w.bridge = { st: 'up', t: 0 });
-    if (B.st === st) { if (t !== undefined) B.t = t; return null; }
-    const was = B.st;
-    B.st = st; B.t = t !== undefined ? t : st === 'armed' ? BRIDGE.ARM : st === 'down' ? BRIDGE.DOWN : 0;
-    if (st === 'down' && was !== 'down') for (const b of w.bikes) if (b.alive && b.lvl === 1) {   // everyone on it falls
-      const y = onDeck(w, b.x, b.z) ? w.layout.bridge.H : rampYAll(w, b.x, b.z);
-      b.lvl = 0; startFall(b, y);
-    }
-    return st;
-  }
 
   const STRUCT = {
     PILLAR_R: 3.4, PILLAR_H: 9,          // ice pillar radius / height (a big ramp jump clears them)
@@ -178,8 +117,8 @@
     PAD_LEN: 22, PAD_WID: 7, PAD_T: 1.6, // boost strip size / how long its burst lasts (s)
   };
   const gapSeg = (b, g) => Math.hypot(b.px[g] - b.px[g - 1], b.pz[g] - b.pz[g - 1]) > STRUCT.GAP;
-  function pillarAt(w, x, z, m, b) {
-    for (const p of w.layout.pillars) if (!(p.bridge && (!bridgeUp(w) || (b && b.lvl)))) if (Math.hypot(x - p.x, z - p.z) < p.r + m) return p;
+  function pillarAt(w, x, z, m) {
+    for (const p of w.layout.pillars) if (Math.hypot(x - p.x, z - p.z) < p.r + m) return p;
     return null;
   }
   // Solid platforms (boxes): { x, z, a, hl, hw, h }. A nose moving (ax,az) -> (bx,bz) below height h into one:
@@ -264,7 +203,6 @@
   }
   // near any ramp (grown by m metres)? (spawns keep clear of them)
   function nearRamp(w, x, z, m) {
-    if (w.layout.bridge && Math.abs(z) < w.layout.bridge.hw + m && Math.abs(x) < w.layout.bridge.D + RAMPS.bridge.LEN + m) return true;   // the bridge (and under it)
     for (const r of w.layout.ramps) { const P = rampSize(r); if (Math.hypot(x - r.x, z - r.z) < P.OFF + P.LEN / 2 + m) return true; }
     if (w.layout.pillars) for (const p of w.layout.pillars) if (Math.hypot(x - p.x, z - p.z) < p.r + m) return true;
     if (w.layout.gates) for (const e of w.layout.gates) if (Math.hypot(x - e.x, z - e.z) < STRUCT.GATE_R + 14 + m) return true;
@@ -315,9 +253,8 @@
   function wedgeLocal(e, x, z) { const dx = x - e.x, dz = z - e.z; return [dx * e.ux + dz * e.uz, -dx * e.uz + dz * e.ux]; }
   const inWedge = (e, l, m = 0) => Math.abs(l[0]) < e.p.LEN / 2 + m && Math.abs(l[1]) < e.p.WID / 2 + m;
   // nose moved (ax,az) -> (bx,bz): did it run into a tall face? Returns { e, n } (wedge, outward face normal) or null
-  function rampFace(w, ax, az, bx, bz, b) {
-    for (const r of liveRamps(w)) for (const e of wedges(r)) {
-      if (e.p.bridge && b && b.lvl) continue;                              // up on the bridge: its slopes are the road
+  function rampFace(w, ax, az, bx, bz) {
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {
       const P = e.p, l1 = wedgeLocal(e, bx, bz); if (!inWedge(e, l1)) continue;
       const l0 = wedgeLocal(e, ax, az); if (inWedge(e, l0)) continue;       // already on it: fine
       if (l0[0] >= P.LEN / 2) return { e, n: [e.ux, e.uz] };                // the lip face (from the gap)
@@ -370,19 +307,16 @@
   let upWedge = null;                                           // the wedge onRampUp found (gate ramps line you up)
   function onRampUp(w, x, z, h) {
     const fx = Math.cos(h), fz = -Math.sin(h);
-    for (const r of liveRamps(w)) for (const e of wedges(r)) {
-      if (e.p.bridge) continue;                                     // the bridge slopes don't launch you
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {
       const P = e.p, dx = x - e.x, dz = z - e.z, a = dx * e.ux + dz * e.uz;
       if (a < P.LEN / 2 && a > P.LEN / 2 - P.LIP && Math.abs(-dx * e.uz + dz * e.ux) < P.WID / 2 && fx * e.ux + fz * e.uz > 0.35) { upWedge = e; return P; }
     }
     return null;
   }
   // height of the ramp surface at (x,z) (0 off the ramps); the wedge rises towards its gap
-  function rampY(w, x, z) { return rampYOf(liveRamps(w), x, z); }
-  function rampYAll(w, x, z) { return rampYOf(w.layout.ramps, x, z); }
-  function rampYOf(list, x, z) {
+  function rampY(w, x, z) {
     let y = 0;
-    for (const r of list) for (const e of wedges(r)) {
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {
       const P = e.p, dx = x - e.x, dz = z - e.z, a = dx * e.ux + dz * e.uz;
       if (Math.abs(a) < P.LEN / 2 && Math.abs(-dx * e.uz + dz * e.ux) < P.WID / 2) y = Math.max(y, P.H * (a + P.LEN / 2) / P.LEN);
     }
@@ -391,7 +325,6 @@
   // height of whatever a bike rolls on at (x,z): the ramp slope (0 while flying: the jump arc is the height then)
   function groundY(w, b, x, z, h) {
     if (b && b.fx && b.fx.jump > 0) return 0;
-    if (b && b.lvl && bridgeUp(w) && onDeck(w, x, z)) return w.layout.bridge.H;   // up on the bridge deck
     return rampY(w, x, z);
   }
   // off a lip: fly from the lip height in an arc and land on the ground
@@ -400,7 +333,7 @@
     b.speed = Math.max(b.speed, P.KICK || 0);
     const vy = b.speed * Math.sin(Math.atan2(P.H, P.LEN)) + (P.POP || 0);
     const T = (vy + Math.sqrt(vy * vy + 2 * JUMP_G * P.H)) / JUMP_G;     // until the arc reaches the ground
-    b.fx.jump = T; b.jumpDur = T; b.jumpVy = vy; b.jumpBase = P.H; b.jumpH = 0; b.jumpFloor = 0; b.isFall = false;
+    b.fx.jump = T; b.jumpDur = T; b.jumpVy = vy; b.jumpBase = P.H; b.jumpH = 0;
     b.launches = (b.launches || 0) + 1;                                  // for the game: launch effects
   }
   // A flying bike that comes down onto a ramp deck (e.g. the Jump power used just before a ramp) lands on
@@ -415,14 +348,14 @@
   // ---------------------------------------------------------------- world
   function createWorld(half) {
     const HALF = half || C.HALF, GN = Math.ceil(HALF * 2 / C.GC);
-    return { HALF, GN, layout: layout(HALF), bridge: { st: 'up', t: 0 }, cells: Array.from({ length: GN * GN }, () => []), stampArr: new Uint32Array(GN * GN), stamp: 1, bikes: [], time: 0 };
+    return { HALF, GN, layout: layout(HALF), cells: Array.from({ length: GN * GN }, () => []), stampArr: new Uint32Array(GN * GN), stamp: 1, bikes: [], time: 0 };
   }
   function newBike(id, o) {
     o = o || {};
     return {
       id, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null,
       x: 0, z: 0, h: 0, px0: 0, pz0: 0, h0: 0, speed: C.CRUISE, steer: 0, boost: 100, boosting: false, alive: true,
-      px: [], pz: [], pd: [], pt: [], py: [], pj: [], pl: [], n: 0, tail: 0, odo: 0, lvl: 0,
+      px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0,
       aiSteer: 0, aiBoost: false, aiTimer: id, chaos: 3 + Math.random() * 6, aggro: 0.2 + Math.random() * 0.8,
       pw: null, fx: { speed: 0, jump: 0, ghost: 0 },      // held power + seconds left on active ones
       safe: 0,                                            // spawn shield seconds left (PW.SAFE after a respawn)
@@ -440,15 +373,9 @@
   }
   function pushPoint(w, b, x, z) {
     if (b.n > 0) { const d = Math.hypot(x - b.px[b.n - 1], z - b.pz[b.n - 1]); if (d <= STRUCT.GAP) b.odo += d; }
-    const prevL = b.n > 0 && b.pl ? b.pl[b.n - 1] | 0 : 0, lv = levelNext(w, prevL, x, z);
-    if (!b.pl) b.pl = [];
-    b.px.push(x); b.pz.push(z); b.pd.push(b.odo); b.pt.push(w.time); b.pl.push(lv); b.n++;
-    if (b.lvlBy !== 'step') {                                    // a bike we only see (online): its level comes from its trail
-      if (prevL && !lv && bridgeUp(w) && onDeck(w, b.px[b.n - 2], b.pz[b.n - 2]) && !onDeck(w, x, z)) startFall(b, w.layout.bridge.H);   // off the side
-      b.lvl = lv;
-    }
+    b.px.push(x); b.pz.push(z); b.pd.push(b.odo); b.pt.push(w.time); b.n++;
     if (b.fx && b.fx.stealth > 0) (b.hid || (b.hid = []))[b.n - 1] = 1;   // Ghost Trail: drawn only on its owner's screen
-    b.py.push(lv && bridgeUp(w) && onDeck(w, x, z) && !(b.fx && b.fx.jump > 0) ? w.layout.bridge.H : groundY(w, lv ? b : null, x, z, b.h));
+    b.py.push(groundY(w, null, x, z, b.h));
     b.pj.push(jumpY(b));   // drawing only: the light wall follows the bike up ramps and jumps
     if (b.n > 1) addSeg(w, b, b.n - 1);
     if (b.n - b.tail > C.TRAIL_MAXPTS) b.tail++;
@@ -483,9 +410,6 @@
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
     if (o === self && self.bounceT > 0) return null;              // just bounced off a wall: your own trail is harmless
     if (o.pj[g - 1] > C.AIR_CLEAR && o.pj[g] > C.AIR_CLEAR) return null;   // laid high in a jump: you ride under it
-    const L = o.pl ? o.pl[g - 1] & o.pl[g] : 0;                    // laid up on the bridge?
-    if (L && !bridgeUp(w)) return null;                            // it fell with the bridge
-    if (self && L !== (self.lvl | 0)) return null;                 // bridge and ground never meet
     return o;
   }
   // First trail hit along p->q (t in 0..1) or -1. w.hitBy = id of the bike whose trail was hit.
@@ -535,15 +459,13 @@
       }
       if (ok) best = Math.min(best, t0);
     }
-    for (const p of w.layout.pillars) {                // pillars / bridge legs (circles, with a little room)
-      if (p.bridge && (self && self.lvl || !bridgeUp(w))) continue;
+    for (const p of w.layout.pillars) {                // pillars (circles, with a little room)
       const qx = p.x - ox, qz = p.z - oz, along = qx * dx + qz * dz;
       if (along <= 0 || along - p.r > best) continue;
       const side = Math.abs(qx * dz - qz * dx), R = p.r + 1.4;
       if (side < R) best = Math.min(best, Math.max(0, along - Math.sqrt(R * R - side * side)));
     }
-    for (const r of liveRamps(w)) for (const e of wedges(r)) {   // ramps: solid unless you ride up from the low end
-      if (e.p.bridge && self && self.lvl) continue;                 // on the bridge: its slopes are the road
+    for (const r of w.layout.ramps) for (const e of wedges(r)) {   // ramps: solid unless you ride up from the low end
       const P = e.p, px = ox - e.x, pz = oz - e.z;
       const lx = px * e.ux + pz * e.uz, lz = -px * e.uz + pz * e.ux, vx = dx * e.ux + dz * e.uz, vz = -dx * e.uz + dz * e.ux;
       if (Math.abs(lx) < P.LEN / 2 && Math.abs(lz) < P.WID / 2) continue;          // already on it
@@ -557,7 +479,7 @@
       if (ok) best = Math.min(best, t0);
     }
     for (const o of w.bikes) {
-      if (o === self || !o.alive || (self && (o.lvl | 0) !== (self.lvl | 0))) continue;
+      if (o === self || !o.alive) continue;
       const rx = o.x - ox, rz = o.z - oz, along = rx * dx + rz * dz;
       if (along > 0 && along < best && Math.abs(rx * dz - rz * dx) < 2) best = along;
     }
@@ -571,7 +493,7 @@
     b.h = -(a + Math.PI / 2) + 0.35;               // roughly tangential, angled slightly inward
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
-    b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; if (b.pl) b.pl.length = 0; else b.pl = []; b.n = 0; b.tail = 0; b.odo = 0; b.cut = null; b.hid = null; b.lvl = 0;
+    b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0; b.cut = null; b.hid = null;
     b.aiSteer = 0; b.aiBoost = false;
     b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.bounceT = 0;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
@@ -580,12 +502,12 @@
     b.x = x; b.z = z; b.h = h; b.px0 = x; b.pz0 = z; b.h0 = h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.bounceT = 0; b.safe = 0; b.lvl = 0; b.streak = b.streak || 0;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = undefined; b.bounceT = 0; b.safe = 0; b.streak = b.streak || 0;
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
     clearGrid(w); w.decoys = [];
-    w.time = 0; w.bridge = { st: 'up', t: 0 };
+    w.time = 0;
     w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length));
   }
   // Respawn modes: choose a safe, open spot (the server decides, then tells everyone).
@@ -606,13 +528,11 @@
   // the old trail is dropped and the jump from the old trail to the new spot is never a wall.
   function respawn(w, b, x, z, h, g) {
     if (b.n > g) { b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = g; b.n = g; }
-    if (!b.pl) b.pl = [];
-    if (b.pl.length > g) b.pl.length = g;
     if (b.cut && b.cut.length > g) b.cut.length = g;                 // cuts belonged to the points we just dropped
     if (b.hid && b.hid.length > g) b.hid.length = g;
     while (b.n < g) {                               // missing points: pad (they sit below the tail, never walls)
       const lx = b.n ? b.px[b.n - 1] : x, lz = b.n ? b.pz[b.n - 1] : z;
-      b.px.push(lx); b.pz.push(lz); b.pd.push(b.odo); b.pt.push(w.time); b.py.push(0); b.pj.push(0); b.pl.push(0); b.n++;
+      b.px.push(lx); b.pz.push(lz); b.pd.push(b.odo); b.pt.push(w.time); b.py.push(0); b.pj.push(0); b.n++;
     }
     b.tail = g;
     place(w, b, x, z, h);
@@ -669,15 +589,12 @@
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     if (!b.alive) return null;
     const T = C.TICK;
-    b.lvlBy = 'step';                                   // this machine moves this bike: it keeps its own level
-    const y0 = b.lvl && onDeck(w, b.x, b.z) ? w.layout.bridge.H : 0;   // up on the deck (even if it just collapsed)
     fxTick(b, T);
-    if (b.gateLock && !(b.fx.jump > 0)) b.gateLock = false;
     const air = b.fx.jump > 0;                          // touched down from a ramp jump: a short burst of speed
     if (b.inAir && !air) { if (b.jumpVy) b.fx.near = Math.max(b.fx.near || 0, LAND_BOOST); b.landings = (b.landings || 0) + 1; b.jumpVy = 0; }
     b.inAir = air;
     const fast = b.fx.speed > 0 || b.fx.pad > 0;         // Speed power or a boost strip
-    b.steer += ((b.gateLock ? 0 : input.steer) - b.steer) * Math.min(1, T * 9);   // flying at a warp ring: no steering till you're through
+    b.steer += (input.steer - b.steer) * Math.min(1, T * 9);
     b.boosting = fast;                                  // no boost key any more: only the speed power
     const near = !fast && !input.brake && b.fx.near > 0;      // close-call burst
     const target = fast ? PW.SUPER : input.brake ? C.MINS : near ? NEAR.SPEED : input.accel ? C.MAXS : C.CRUISE;
@@ -691,30 +608,27 @@
     const ax = b.x + fx * C.NOSE, az = b.z + fz * C.NOSE;
     b.x += fx * b.speed * T; b.z += fz * b.speed * T;
     const bx = b.x + fx * C.NOSE, bz = b.z + fz * C.NOSE;
-    { const lv = levelNext(w, b.lvl | 0, b.x, b.z);            // up on the bridge / down on the ground
-      if (b.lvl && !lv && y0 > 0) startFall(b, y0);            // off the side of the deck (or it fell): drop
-      b.lvl = lv; }
 
     if (hitBlock(w, bx, bz, 0.3)) { b.alive = false; return { x: bx, z: bz, by: -1 }; }
     if (Math.abs(bx) > w.HALF - 1 || Math.abs(bz) > w.HALF - 1) { wallBounce(w, b, bx, bz); return null; }   // the edge barrier: bounce, never crash
-    if (jumpY(b) < STRUCT.PILLAR_H) { const p = pillarAt(w, bx, bz, 0, b); if (p) { pillarBounce(b, p); return null; } }   // a pillar / bridge leg: bounce
+    if (jumpY(b) < STRUCT.PILLAR_H) { const p = pillarAt(w, bx, bz, 0); if (p) { pillarBounce(b, p); return null; } }   // a pillar: bounce
     { const bh = boxHit(w, ax, az, bx, bz, jumpY(b)); if (bh) { boxBounce(b, bh); return null; } }                    // a gate platform: bounce
     if (!(b.warpT > 0) && b.fx.jump > 0) {                 // only a jump reaches the rings
       const g = gateCross(w, ax, az, bx, bz, jumpY(b));
       if (g) {                                                // through a warp gate: out of its partner
-        warp(w, b, g); b.gateLock = false;
+        warp(w, b, g);
         const gx = Math.cos(b.h), gz = -Math.sin(b.h);
         pushPoint(w, b, b.x - gx * C.TAIL, b.z - gz * C.TAIL);  // the trail starts again here (the jump is never a wall)
         return null;
       }
     }
     landOnRamp(w, b, b.x, b.z);
-    if (b.fx.jump <= 0) { const f = rampFace(w, ax, az, bx, bz, b); if (f) { rampBounce(b, f); return null; } }   // a ramp's lip / tall side
+    if (b.fx.jump <= 0) { const f = rampFace(w, ax, az, bx, bz); if (f) { rampBounce(b, f); return null; } }   // a ramp's lip / tall side
     if (b.fx.jump <= 0) {
       const rp = onRampUp(w, b.x, b.z, b.h);
       if (rp) {
         launch(b, rp);
-        if (rp.single) { b.h = Math.atan2(-upWedge.uz, upWedge.ux); b.steer = 0; b.gateLock = true; }   // a gate ramp's rails line you up with the ring
+        if (rp.single) { b.h = Math.atan2(-upWedge.uz, upWedge.ux); b.steer = 0; }   // a gate ramp's rails line you up with the ring
       }
     }
     if (b.fx.jump <= 0 && padAt(w, b.x, b.z, b.h)) { if (!(b.fx.pad > 0.2)) b.pads = (b.pads || 0) + 1; b.fx.pad = STRUCT.PAD_T; }   // boost strip
@@ -753,11 +667,10 @@
         }
     return out;
   }
-  // Burn a hole HOLE_R metres around (x,z) in every trail at by's level there (not by's own newest pieces).
+  // Burn a hole HOLE_R metres around (x,z) in every trail there (not by's own newest pieces).
   // Returns { id: [firstSeg, lastSeg] } like cutTrails, or null.
   const HOLE_R = 2.6;
   function holeAt(w, x, z, by) {
-    const lv = by ? by.lvl | 0 : 0;
     let out = null;
     for (let cx = cl(w, x - HOLE_R - 1); cx <= cl(w, x + HOLE_R + 1); cx++)
       for (let cz = cl(w, z - HOLE_R - 1); cz <= cl(w, z + HOLE_R + 1); cz++)
@@ -765,7 +678,6 @@
           const o = trailOf(w, (ref / 1e7) | 0), g = ref % 1e7;
           if (!o || g - 1 < o.tail || g >= o.n || (o.cut && o.cut[g])) continue;
           if (by && o === by && g > o.n - 1 - 12) continue;
-          if ((o.pl ? o.pl[g - 1] & o.pl[g] : 0) !== lv) continue;
           if (segDist(x, z, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]) > HOLE_R) continue;
           (o.cut || (o.cut = []))[g] = 1;
           out = out || {}; const r = out[o.id] || (out[o.id] = [g, g]); r[0] = Math.min(r[0], g); r[1] = Math.max(r[1], g);
@@ -890,7 +802,7 @@
     if (b.fx.jump <= 0) return 0;
     if (b.jumpVy) { const t = (b.jumpDur || 0) - b.fx.jump; return Math.max(0, b.jumpBase + b.jumpVy * t - JUMP_G * t * t / 2); }   // ramp: a real arc
     const d = b.jumpDur || PW.DUR.jump, p = Math.max(0, 1 - b.fx.jump / d);
-    return (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * p) + (b.jumpBase || 0) * (1 - p) + (b.jumpFloor || 0) * p;   // floor: lands back on the bridge deck
+    return (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * p) + (b.jumpBase || 0) * (1 - p);
   }
   // power spots down the middle, spaced with the arena size
   function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the gap between the ramp lips
@@ -908,7 +820,7 @@
   // Bike b moved from (x0,z0) to (x1,z1): grab a power if it passed over an active spot and holds none.
   // Returns the spot index or -1.
   function pickup(spots, b, x0, z0, x1, z1) {
-    if (!b.alive || b.pw || b.lvl) return -1;                // (riders up on the bridge pass over the spots)
+    if (!b.alive || b.pw) return -1;
     for (let k = 0; k < spots.length; k++) {
       const s = spots[k]; if (!s.active) continue;
       const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz;
@@ -930,8 +842,7 @@
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down
       const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-      const deck = w && b.lvl && bridgeUp(w) && onDeck(w, b.x, b.z) ? w.layout.bridge.H : 0;
-      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0 || deck; b.jumpFloor = deck; b.jumpVy = 0; b.isFall = false;
+      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
     } else b.fx[t] = PW.DUR[t];
     return t;
   }
@@ -953,5 +864,5 @@
     return out;
   }
 
-  return { C, PW, NEAR, BOUNTY, bountyOf, rampYAll, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, BRIDGE, gapSeg, pillarAt, boxHit, holeAt, bridgeTick, bridgeSet, bridgeUp, onDeck, levelNext, startFall, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

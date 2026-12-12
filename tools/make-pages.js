@@ -225,12 +225,6 @@ const PAGES = [
 <p>The ramp lines you up with the ring as you take off, so any jump from it goes through. Your trail breaks at the gate: the trail you left before the ring stays where it was, and a new one starts at the far ring. Nobody can crash on the jump in between. Gates are a great escape when you are boxed in against the fence, and a sneaky way to appear behind a rival.</p>
 </div>
 
-<h2>The bridge</h2>
-<div class="card">
-<p>A raised bridge crosses the middle of the arena from west to east, 6 metres up, with a slope at each end. Ride up a slope and you're on the deck. Riders on the bridge and riders on the ground below never touch each other or each other's trails, so it's a way to cross the middle over everyone's walls. Steer off the side and you drop to the ground.</p>
-<p>The bridge doesn't last. Ten seconds after the first rider gets on, it collapses. Its edges turn orange, then flash red for the last three seconds. Anyone still on it falls to the ground unhurt, and every trail laid on the deck goes with it. Twenty seconds later it rises again.</p>
-</div>
-
 <h2>The barrier</h2>
 <div class="card">
 <p>A glowing barrier runs around the whole arena. It is not deadly: ride into it and you bounce back toward the centre, losing some speed. Right after a hard bounce your own trail is harmless for a moment, so you will not crash into the wall of light you just laid along it.</p>
@@ -335,42 +329,9 @@ const PAGES = [
 
 <h2>Trail fights</h2>
 <div class="card">
-<p>When you ride straight through a trail on the ground, with Invincible or during your spawn shield, you burn a hole about 5 metres wide in it. The newer trail wins. Anyone can ride through that hole afterwards, so you can open an escape route for yourself or break a wall someone built around you.</p>
+<p>When you ride straight through a trail with Invincible or during your spawn shield, you burn a hole about 5 metres wide in it. The newer trail wins. Anyone can ride through that hole afterwards, so you can open an escape route for yourself or break a wall someone built around you.</p>
 </div>
 
-<h2>Steering in the air</h2>
-<div class="card">
-<p>You can steer during a jump from a ramp or the Jump power. A glowing ring on the ground shows where you'll land if you keep steering the way you are, so you can land right across a rival's path. Warp gate jumps are the exception: your bike stays lined up with the ring until you're through it.</p>
-</div>
-
-<h2>Close calls</h2>
-<div class="card">
-<p>Skim past a rival's light trail without touching it, closer than about a metre and a half, and you get a <b>CLOSE CALL</b>: a short burst of speed, up to about 209 km/h for just over a second. That is faster than full throttle, but slower than the Speed power.</p>
-<p>Close calls in quick succession build a combo (x2, x3 ...). Riding alongside the same wall pays only once: pull away and come back in for the next one. Your own trail does not count, and neither do close calls while you are jumping, invincible or protected by the spawn shield, because then there is no risk. If you hit the trail a moment later, it was not a close call.</p>
-</div>
-
-<h2>Kill cam</h2>
-<div class="card">
-<p>When you crash, a short replay shows you what happened: who got you and how. It plays the last moments before the crash in widescreen, follows your bike, then cuts to a camera placed beside the crash, slowing down for the moment of impact. In Kills and Timer matches it always finishes before you respawn, so you never lose riding time.</p>
-<p>Press <b>Space</b> to skip a replay. You can turn the kill cam off under <b>Settings</b>, in the lobby or during a race.</p>
-</div>
-
-<h2>Protection</h2>
-<div class="grid">
-<div class="card"><b>Spawn shield</b><br>After every respawn you have 1.5 seconds of protection: trails and bikes cannot hurt you. You cannot fire a power during the shield.</div>
-<div class="card"><b>Jump</b><br>While you are high in the air, from a ramp or the Jump power, you fly over trails and bikes.</div>
-<div class="card"><b>Invincible</b><br>For 4 seconds you ride straight through trails and other bikes. The barrier still bounces you.</div>
-</div>
-<p>A <b>Trail Cutter</b> pulse erases trail pieces for good: no one can crash on an erased piece, and the gap is open for every rider. A <b>Decoy</b>'s trail is as deadly as a real one for everyone except the rider who sent it, and a crash on it counts as that rider's kill.</p>
-
-<h2>Respawning</h2>
-<p>In private rooms (Kills and Timer), a crash takes you out for about 2.5 seconds, then you come back at a safe spot away from other riders and trails, with your spawn shield on. In Quick Play and Practice there is no respawn within a round: a crash means you watch until the next round starts. In Practice you do not have to wait: press <b>Enter</b> (or SKIP ROUND) to race through to the end of the round, or <b>R</b> (or RESTART) to start the match again.</p>
-
-<h2>Fair play online</h2>
-<div class="card">
-<p>Online, every player's game shows the other riders where they are right now, not where they were a moment ago. Each game predicts where the other bikes are by the time their data arrives, so what you see matches what is really happening as closely as possible.</p>
-<p>The game server is the final judge. It checks every rider's path against every trail, judged by the moment things actually happened, not by which message arrived first. Two riders who cut through each other's newest trail at almost the same instant are both judged correctly, and protection from Jump, Invincible and the spawn shield lasts exactly as long as it should.</p>
-</div>
 ` },
 
 // ------------------------------------------------------------------ garage
@@ -459,14 +420,12 @@ const PAGES = [
   body: `
 <h2>December 13, 2026</h2>
 <div class="card">
-<p><b>The bridge, bounties, trail fights and Ghost Trail</b></p>
+<p><b>Bounties, trail fights and Ghost Trail</b></p>
 <ul>
 <li>Just two warp gates now, on the west and east fences, facing each other. They're rebuilt as stone portals with a swirling vortex.</li>
-<li>A raised bridge across the middle: ride over everyone's trails, but it collapses 10 seconds after the first rider gets on.</li>
 <li>Bounty: 3 kills in a row puts a price on your head, worth +1 extra kill to whoever stops you (+2 at 6 in a row).</li>
 <li>Trail fights: ride through a trail with Invincible or your spawn shield and you burn a hole in it.</li>
 <li>New power-up, Ghost Trail: your trail is invisible to everyone else for 4 seconds.</li>
-<li>A landing marker shows where you'll touch down when you steer in the air.</li>
 </ul>
 <p><b>A deadlier Decoy, name tags and power badges</b></p>
 <ul>

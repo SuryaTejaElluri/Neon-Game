@@ -396,8 +396,7 @@ const sharedSide = (() => {                  // 0 on the bottom edge of the ligh
 // narrower than the real one, never wider)
 const gapAt = (b, g) => g >= 1 && g < b.n && Sim.gapSeg(b, g);          // a warp-gate jump (or a respawn): no wall
 const cutPt = (b, g) => !!(b.cut && b.cut[g] && (g + 1 >= b.n || b.cut[g + 1])) || gapAt(b, g) || gapAt(b, g + 1)
-  || !!(b.hid && b.hid[g] && b !== player)                              // Ghost Trail: invisible to everyone else
-  || !!(b.pl && b.pl[g] && !Sim.bridgeUp(world));                        // it was up on the bridge, which fell
+  || !!(b.hid && b.hid[g] && b !== player);                             // Ghost Trail: invisible to everyone else
 class Ribbon {
   constructor(hex, trail, mat) {             // mat: share another ribbon's material (kill cam copy, no new shader)
     this.pos = new Float32Array(CAP * 6);
@@ -974,63 +973,7 @@ const PORTAL = { arm: '#a35bff', core: '#5fe8ff', rune: '#8fe6ff', spark: '#d9b8
 const GATE_COLORS = ['#a35bff'];
 function gateColor(e) { const i = e ? world.layout.gates.indexOf(e) : 0; return GATE_COLORS[Math.max(0, i >> 1) % GATE_COLORS.length]; }
 const structAnim = { pads: [], portals: [], rings: [], vortex: [], sparks: [], runes: [] };
-// the bridge changed state (practice: Sim.bridgeTick; online: the server's 'bridge' message)
-function bridgeEvent(st) {
-  const A = structAnim.bridge; if (!A) return;
-  A.st = st; A.t0 = performance.now();
-  const B = world.layout.bridge, near = Math.abs(camPos.x) < B.D + 90 && Math.abs(camPos.z) < 90;
-  if (st === 'down') {
-    for (let x = -B.D; x <= B.D; x += 9) puff(x, rand(-B.hw, B.hw), '#9fb6ff', B.H, 6, 6, 5, 0.6, 9);
-    if (near) { boom(0.3); camShake = Math.max(camShake, 0.45); }
-  }
-  if (st === 'armed' && player && player.lvl && player.alive) { beep(300, .1); setTimeout(() => beep(240, .14), 120); }
-  for (const b of bikes) b.ribbon && b.ribbon.refresh(b, b.tail, b.n - 1);   // pieces laid up there go (or come back)
-}
-function animateBridge(time) {
-  const A = structAnim.bridge; if (!A) return;
-  const B = world.bridge || { st: 'up', t: 0 }, since = (performance.now() - A.t0) / 1000;
-  let y = 0, tilt = 0, vis = true, shake = 0;
-  if (B.st === 'down') { y = -12 * Math.min(1, since / 1.1) ** 2; tilt = 0.12 * Math.min(1, since / 1.1); vis = since < 1.15; }
-  else if (B.st === 'up' && A.st === 'up' && since < 1.4 && A.t0 > 0) y = -10 * (1 - since / 1.4) ** 2;   // rising back
-  else if (B.st === 'armed' && B.t < Sim.BRIDGE.WARN) shake = 0.06 * (1 - B.t / Sim.BRIDGE.WARN);
-  A.grp.visible = vis; A.grp.position.set(rand(-shake, shake), y + rand(-shake, shake), 0); A.grp.rotation.x = tilt;
-  for (const im of structAnim.bridgeRamps || []) { im.visible = vis; im.position.y = y; }
-  const warn = B.st === 'armed' && B.t < Sim.BRIDGE.WARN && Math.sin(time * (14 + 10 * (1 - B.t / Sim.BRIDGE.WARN))) > 0;
-  A.trimMat.color.set(warn ? 0xff3d2e : B.st === 'armed' ? 0xffb02e : 0x4fe3ff);
-  if (B.st === 'armed' && B.t < Sim.BRIDGE.WARN && player && player.alive && player.lvl) {   // ticking on the bridge
-    const sec = Math.ceil(B.t); if (A.tick !== sec) { A.tick = sec; beep(700, .06); }
-  }
-}
-// Mid-air: a ring on the ground where you'll touch down if you keep steering like this
-const landRing = (() => {
-  const grp = new THREE.Group();
-  // solid colour with a dark edge, so it shows on bright snow (additive light would vanish there)
-  // (drawn over everything: from a low chase camera a flat ring far ahead is nearly edge-on)
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false });
-  const edge = new THREE.MeshBasicMaterial({ color: 0x0a1430, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
-  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.6, 40), mat); ring.rotation.x = -Math.PI / 2; grp.add(ring);
-  const rim = new THREE.Mesh(new THREE.RingGeometry(3.6, 4.1, 40), edge); ring.add(rim);
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.8, 16), mat); dot.rotation.x = -Math.PI / 2; grp.add(dot);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.9, 7, 16, 1, true), beamMat); beam.position.y = 3.5; grp.add(beam);
-  for (const m of [ring, rim, dot]) m.renderOrder = 20;
-  grp.visible = false; scene.add(grp); return { grp, mat, ring, beamMat };
-})();
-function landMark(time) {
-  const b = player, R = landRing;
-  const on = b && b.alive && camTarget === player && state === 'play' && b.fx.jump > 0.22 && !b.gateLock && !b.isFall && !kc.active;
-  R.grp.visible = !!on; if (!on) return;
-  let x = b.x, z = b.z, h = b.h, t = b.fx.jump;
-  const k = Math.max(0, Math.min(1, (b.speed - Sim.C.MINS) / (PW.SUPER - Sim.C.MINS))), rate = (2.8 - 1.0 * k) * b.steer, dt = 1 / 30;
-  for (; t > 0; t -= dt) { const s = Math.min(dt, t); h -= rate * s; x += Math.cos(h) * b.speed * s; z -= Math.sin(h) * b.speed * s; }
-  x = Math.max(-HALF + 1, Math.min(HALF - 1, x)); z = Math.max(-HALF + 1, Math.min(HALF - 1, z));
-  const y = (b.jumpFloor || 0) > 0 ? b.jumpFloor : Sim.rampY(world, x, z);
-  R.grp.position.set(x, y + 0.08, z);
-  R.mat.color.set(b.color); R.beamMat.color.set(b.color); R.mat.opacity = 0.75 + 0.2 * Math.sin(time * 10);
-  R.ring.scale.setScalar(1 + 0.12 * Math.sin(time * 6));
-}
 function animateStructs(time) {
-  animateBridge(time);
   for (const m of structAnim.pads) m.map.offset.x = -((time * 1.6) % 1);
   for (const p of structAnim.portals) { p.rotation.z = -time * 1.8 * p.userData.dir; p.material.opacity = 0.62 + 0.12 * Math.sin(time * 5 + p.userData.ph); }
   for (const r of structAnim.rings) r.material.color.copy(r.userData.base).multiplyScalar(1.25 + 0.3 * Math.sin(time * 4 + r.userData.ph));
@@ -1080,7 +1023,7 @@ function jumpFx(b) {                                   // take-off / touch-down 
   const air = b.fx.jump > 0;
   if (b._air === undefined) b._air = air;
   if (air && !b._air) {                              // take-off
-    b._ramp = !!b.jumpVy && !b.isFall;
+    b._ramp = !!b.jumpVy;
     if (b._ramp) {
       puff(b.rx, b.rz, '#ffe14d', (b.gy || 0) + Sim.jumpY(b) - 0.6, 36, 10, 9, 0.5, 18);
       puff(b.rx, b.rz, b.color, (b.gy || 0) + Sim.jumpY(b) - 0.6, 24, 8, 6, 0.5, 18);
@@ -1208,7 +1151,7 @@ function buildStructs(L, toon, neon, outline, tex) {
   const footGeo = new THREE.CylinderGeometry(S.PILLAR_R * 1.18, S.PILLAR_R * 1.3, 0.9, 12);
   const capGeo = new THREE.TorusGeometry(S.PILLAR_R * 0.96, 0.22, 6, 24);
   for (const p of L.pillars) {
-    if (p.foot || p.bridge) continue;
+    if (p.foot) continue;
     const m = new THREE.Mesh(colGeo, iceMat); m.position.set(p.x, S.PILLAR_H / 2, p.z); m.castShadow = !LOW; m.receiveShadow = true;
     outline(colGeo, m, 0.08); scene.add(m);
     const f = new THREE.Mesh(footGeo, footMat); f.position.set(p.x, 0.45, p.z); f.receiveShadow = true; scene.add(f);
@@ -1310,24 +1253,6 @@ function buildStructs(L, toon, neon, outline, tex) {
       beam.position.set(px - e.nx * (S.GATE_SET / 2), S.GATE_Y - 1.5, pz - e.nz * (S.GATE_SET / 2)); beam.rotation.y = Math.atan2(e.nx, e.nz); scene.add(beam);
     }
   });
-  // the bridge: a deck across the middle on four legs, neon edges (they flash red before it collapses)
-  if (L.bridge) {
-    const B = L.bridge, grp = new THREE.Group();
-    const deckGeo = new THREE.BoxGeometry(B.D * 2, 0.9, B.hw * 2);
-    const deck = new THREE.Mesh(deckGeo, toon(0x2b3a66)); deck.position.y = B.H - 0.45; deck.castShadow = !LOW; deck.receiveShadow = true;
-    outline(deckGeo, deck, 0.08); grp.add(deck);
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(B.D * 2, B.hw * 2 - 1.2), new THREE.MeshBasicMaterial({ color: 0x3a4f8c, polygonOffset: true, polygonOffsetFactor: -2 }));
-    lane.rotation.x = -Math.PI / 2; lane.position.y = B.H + 0.01; grp.add(lane);
-    const trimMat = new THREE.MeshBasicMaterial({ color: 0x4fe3ff, toneMapped: false });
-    for (const sz of [-1, 1]) {
-      const t = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.3, 0.35), trimMat); t.position.set(0, B.H + 0.12, sz * (B.hw - 0.18)); grp.add(t);
-      const u = new THREE.Mesh(new THREE.BoxGeometry(B.D * 2, 0.18, 0.2), trimMat); u.position.set(0, B.H - 0.95, sz * (B.hw - 0.1)); grp.add(u);
-    }
-    const legGeo = new THREE.CylinderGeometry(0.5, 0.65, B.H - 0.9, 10), legMat = toon(0x34507a);
-    for (const p of L.pillars) if (p.bridge) { const m = new THREE.Mesh(legGeo, legMat); m.position.set(p.x, (B.H - 0.9) / 2, p.z); m.castShadow = !LOW; grp.add(m); }
-    scene.add(grp);
-    structAnim.bridge = { grp, trimMat, ramps: [], y: 0, st: 'up', t0: 0 };
-  }
   // boost strips: dark plate with bright green chevrons streaming the way they push you
   const chev = tex(256, 64, (c, w, h) => {
     c.fillStyle = '#0c2a22'; c.fillRect(0, 0, w, h);
@@ -1501,7 +1426,6 @@ function buildCourse(L) {
       im.castShadow = !LOW && P.H > 5; im.receiveShadow = true;
       im.computeBoundingSphere();
       scene.add(im);
-      if (P.bridge) (structAnim.bridgeRamps || (structAnim.bridgeRamps = [])).push(im);
     }
   }
   buildStructs(L, toon, neon, outline, tex);
@@ -1592,7 +1516,6 @@ function joinNote(b) {
   setTimeout(() => el.remove(), 5000);
 }
 function resetVisualsForRound() {
-  if (structAnim.bridge) { structAnim.bridge.st = 'up'; structAnim.bridge.t0 = 0; }
   killCamStop(); clearDecoys();
   for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
@@ -1739,7 +1662,6 @@ function practiceKill(victim, by) {
 function tickPractice() {
   const demo = state === 'demo';
   Sim.advance(world, TICK);
-  { const ev = Sim.bridgeTick(world, TICK); if (ev) bridgeEvent(ev); }
   for (const b of bikes) {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
     if (b === player) recSteer(input.steer);
@@ -1761,7 +1683,6 @@ function tickPractice() {
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
-    if ((a.lvl | 0) !== (c.lvl | 0)) continue;                          // one is up on the bridge
     if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
       crash(a, a.x, a.z, c.id, 'bike'); crash(c, c.x, c.z, a.id, 'bike');
       if (!demo) { practiceKill(a, -1); practiceKill(c, -1); }
@@ -1803,7 +1724,6 @@ function tickOnline() {
   const bump0 = me.bumped || 0;
   const inp = keyInput(); recSteer(inp.steer);
   const hit = Sim.step(world, me, inp);
-  Sim.bridgeTick(world, TICK, true);                               // the server decides when it falls; we count down
   if (me.xcuts) {                                                  // burned holes in trails: show them, tell the others
     for (let k = 0; k < me.xcuts.length; k += 2) { holeFx(me.xres[k / 2], me.xcuts[k], me.xcuts[k + 1], me); send({ t: 'xcut', r: round, x: r3(me.xcuts[k]), z: r3(me.xcuts[k + 1]) }); }
     me.xcuts = me.xres = null;
@@ -1814,7 +1734,7 @@ function tickOnline() {
   else if (wasAlive && !Sim.passing(me)) {
     const ph = predictedHit(me);                                  // the newest (predicted) piece of someone's trail
     if (ph) { crash(me, ph.x, ph.z, ph.by); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by }); }
-    else for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && (o.lvl | 0) === (me.lvl | 0) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+    else for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
       crash(me, me.x, me.z, o.id, 'bike'); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
@@ -1894,7 +1814,7 @@ function predictedHit(me) {
   const ax = me.px0 + fx * N, az = me.pz0 + fz * N, bx = me.x + fx * N, bz = me.z + fz * N;
   let best = 2, by = -1;
   for (const o of bikes) {
-    if (o === me || !o.alive || !(o.wallN > 1) || (o.lvl | 0) !== (me.lvl | 0)) continue;   // (bridge and ground never meet)
+    if (o === me || !o.alive || !(o.wallN > 1)) continue;
     const w = o.wall;
     for (let k = 0; k + 1 < o.wallN; k++) {
       if (w[k * 3 + 2] > Sim.C.AIR_CLEAR && w[k * 3 + 5] > Sim.C.AIR_CLEAR) continue;   // high in a jump: you ride under it
@@ -2018,7 +1938,6 @@ function onNet(m) {
       CROWN_KILLS = m.crownKills || CROWN_KILLS; crownIdx = m.crown === undefined ? -1 : m.crown;
       if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
       setSpots(m.spots);
-      if (m.bridge) { const st = Sim.bridgeSet(world, m.bridge.st, m.bridge.left); if (st) bridgeEvent(st); }
       if (m.streak) bikes.forEach((b, i) => { b.streak = m.streak[i] || 0; });
       setHud(true);
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); NRLoader.set(0.97, 'Waiting for the other riders'); }
@@ -2133,8 +2052,7 @@ function onNet(m) {
       if (m.type === 'cutter' && m.left > 0) b.pwUses = m.left; else b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-        const deck = b.lvl && Sim.bridgeUp(world) && Sim.onDeck(world, b.x, b.z) ? world.layout.bridge.H : 0;
-        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0 || deck; b.jumpFloor = deck; b.jumpVy = 0; b.isFall = false;
+        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
       } else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
       if (m.type !== 'cutter' && m.type !== 'decoy' && m.type !== 'magnet') notePower(b, m.type);
@@ -2145,12 +2063,6 @@ function onNet(m) {
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || b === player) break;
       holeFx(Sim.holeAt(world, m.x, m.z, b), m.x, m.z, b);
-      break;
-    }
-    case 'bridge': {                             // the bridge: armed / down / up (the server decides)
-      if (m.r !== round) break;
-      const st = Sim.bridgeSet(world, m.st, m.left);
-      if (st) bridgeEvent(st);
       break;
     }
     case 'emote': {
@@ -2252,7 +2164,7 @@ function updateVisuals(dt, alpha, time) {
       b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
       m.lean.rotation.x = b.lean;
       // jumps (ramps and the Jump power): a full 360 backflip, finished just before landing
-      if (b.fx.jump > 0 && !b.isFall) {
+      if (b.fx.jump > 0) {
         const p = 1 - b.fx.jump / (b.jumpDur || Sim.PW.DUR.jump);
         const q = Math.min(1, Math.max(0, (p - 0.05) / 0.6));        // a quick flip, level again well before landing
         m.flip.rotation.z = Math.PI * 2 * q * q * (3 - 2 * q);   // nose up and over backwards
@@ -2872,11 +2784,6 @@ function drawMini() {
   }
   mctx.fillStyle = 'rgba(220,240,255,.9)';                  // ice pillars
   for (const p of world.layout.pillars) if (!p.foot) { mctx.beginPath(); mctx.arc(c + p.x * sc, c + p.z * sc, Math.max(2, p.r * sc), 0, 7); mctx.fill(); }
-  if (world.layout.bridge) {                                 // the bridge deck (faint once it has fallen)
-    const B = world.layout.bridge, up = Sim.bridgeUp(world);
-    mctx.fillStyle = up ? (world.bridge.st === 'armed' ? 'rgba(255,140,60,.9)' : 'rgba(110,200,255,.85)') : 'rgba(110,140,190,.25)';
-    mctx.fillRect(c - B.D * sc, c - B.hw * sc, B.D * 2 * sc, Math.max(2, B.hw * 2 * sc));
-  }
   mctx.fillStyle = 'rgba(80,100,170,.9)';                   // gate platforms
   for (const o of world.layout.boxes || []) {
     mctx.save(); mctx.translate(c + o.x * sc, c + o.z * sc); mctx.rotate(o.a);
@@ -3042,7 +2949,7 @@ function frame(now) {
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
-  animateCutPulses(dt); animateRamps(now / 1000); animateStructs(now / 1000); snowSpray(dt); landMark(now / 1000);
+  animateCutPulses(dt); animateRamps(now / 1000); animateStructs(now / 1000); snowSpray(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
   if (state === 'play' && !kc.active && !kc.pending) kcRecord(now);
   killCamTick(dt, now);
