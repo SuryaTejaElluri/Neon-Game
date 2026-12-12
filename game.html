@@ -1023,7 +1023,7 @@ function jumpFx(b) {                                   // take-off / touch-down 
   const air = b.fx.jump > 0;
   if (b._air === undefined) b._air = air;
   if (air && !b._air) {                              // take-off
-    b._ramp = !!b.jumpVy;
+    b._ramp = !!b.jumpVy && !b.isFall;
     if (b._ramp) {
       puff(b.rx, b.rz, '#ffe14d', (b.gy || 0) + Sim.jumpY(b) - 0.6, 36, 10, 9, 0.5, 18);
       puff(b.rx, b.rz, b.color, (b.gy || 0) + Sim.jumpY(b) - 0.6, 24, 8, 6, 0.5, 18);
@@ -2052,7 +2052,7 @@ function onNet(m) {
       if (m.type === 'cutter' && m.left > 0) b.pwUses = m.left; else b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
+        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
       } else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
       if (m.type !== 'cutter' && m.type !== 'decoy' && m.type !== 'magnet') notePower(b, m.type);
@@ -2117,6 +2117,8 @@ function updateVisuals(dt, alpha, time) {
       if (b.alive) {
         sampleRemote(b, rt); Sim.fxTick(b, dt);
         predictRemote(b, rt);                                          // where they are now (b.pX, b.pZ, b.pH)
+        if (b._dX !== undefined) Sim.rampDrop(world, b, b._dX, b._dZ, b.pX, b.pZ);   // off a ramp's side: drop smoothly
+        b._dX = b.pX; b._dZ = b.pZ;
         Sim.landOnRamp(world, b, b.pX, b.pZ);
         if (b.fx.jump <= 0) { const rp = Sim.onRampUp(world, b.pX, b.pZ, b.pH); if (rp) Sim.launch(b, rp); }   // show their ramp jumps too
         // A sudden hop in the shown position (fresh data turned out a bit different from the guess) is
@@ -2164,7 +2166,7 @@ function updateVisuals(dt, alpha, time) {
       b.lean += (leanTarget - b.lean) * (1 - Math.exp(-dt * 10));
       m.lean.rotation.x = b.lean;
       // jumps (ramps and the Jump power): a full 360 backflip, finished just before landing
-      if (b.fx.jump > 0) {
+      if (b.fx.jump > 0 && !b.isFall) {
         const p = 1 - b.fx.jump / (b.jumpDur || Sim.PW.DUR.jump);
         const q = Math.min(1, Math.max(0, (p - 0.05) / 0.6));        // a quick flip, level again well before landing
         m.flip.rotation.z = Math.PI * 2 * q * q * (3 - 2 * q);   // nose up and over backwards

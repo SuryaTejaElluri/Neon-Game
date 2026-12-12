@@ -333,11 +333,21 @@
     b.speed = Math.max(b.speed, P.KICK || 0);
     const vy = b.speed * Math.sin(Math.atan2(P.H, P.LEN)) + (P.POP || 0);
     const T = (vy + Math.sqrt(vy * vy + 2 * JUMP_G * P.H)) / JUMP_G;     // until the arc reaches the ground
-    b.fx.jump = T; b.jumpDur = T; b.jumpVy = vy; b.jumpBase = P.H; b.jumpH = 0;
+    b.fx.jump = T; b.jumpDur = T; b.jumpVy = vy; b.jumpBase = P.H; b.jumpH = 0; b.isFall = false;
     b.launches = (b.launches || 0) + 1;                                  // for the game: launch effects
   }
   // A flying bike that comes down onto a ramp deck (e.g. the Jump power used just before a ramp) lands on
   // it instead of sinking into it: the jump ends there and it rides the ramp normally (and can launch off the lip).
+  // Rode off the side of a ramp (no launch): drop to the ground in a short curve instead of snapping down,
+  // so the bike and its light wall come down smoothly.
+  function rampDrop(w, b, x0, z0, x1, z1) {
+    if (b.fx.jump > 0) return false;
+    const y0 = rampY(w, x0, z0); if (y0 < 1) return false;
+    if (rampY(w, x1, z1) > y0 - 0.8) return false;
+    const T = Math.max(0.2, Math.sqrt(2 * y0 / JUMP_G));
+    b.fx.jump = T; b.jumpDur = T; b.jumpVy = 0; b.jumpH = 0; b.jumpBase = y0; b.isFall = true;
+    return true;
+  }
   function landOnRamp(w, b, x, z) {
     if (!(b.fx.jump > 0) || b.fx.jump > (b.jumpDur || 0) - 0.1) return false;
     const ry = rampY(w, x, z);
@@ -375,7 +385,7 @@
     if (b.n > 0) { const d = Math.hypot(x - b.px[b.n - 1], z - b.pz[b.n - 1]); if (d <= STRUCT.GAP) b.odo += d; }
     b.px.push(x); b.pz.push(z); b.pd.push(b.odo); b.pt.push(w.time); b.n++;
     if (b.fx && b.fx.stealth > 0) (b.hid || (b.hid = []))[b.n - 1] = 1;   // Ghost Trail: drawn only on its owner's screen
-    b.py.push(groundY(w, null, x, z, b.h));
+    b.py.push(groundY(w, b, x, z, b.h));                       // (0 while flying: the jump height covers it)
     b.pj.push(jumpY(b));   // drawing only: the light wall follows the bike up ramps and jumps
     if (b.n > 1) addSeg(w, b, b.n - 1);
     if (b.n - b.tail > C.TRAIL_MAXPTS) b.tail++;
@@ -622,6 +632,7 @@
         return null;
       }
     }
+    rampDrop(w, b, b.px0, b.pz0, b.x, b.z);
     landOnRamp(w, b, b.x, b.z);
     if (b.fx.jump <= 0) { const f = rampFace(w, ax, az, bx, bz); if (f) { rampBounce(b, f); return null; } }   // a ramp's lip / tall side
     if (b.fx.jump <= 0) {
@@ -802,6 +813,7 @@
     if (b.fx.jump <= 0) return 0;
     if (b.jumpVy) { const t = (b.jumpDur || 0) - b.fx.jump; return Math.max(0, b.jumpBase + b.jumpVy * t - JUMP_G * t * t / 2); }   // ramp: a real arc
     const d = b.jumpDur || PW.DUR.jump, p = Math.max(0, 1 - b.fx.jump / d);
+    if (b.isFall) return b.jumpBase * (1 - p * p);                      // off a ramp's side: falling
     return (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * p) + (b.jumpBase || 0) * (1 - p);
   }
   // power spots down the middle, spaced with the arena size
@@ -842,7 +854,7 @@
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down
       const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0;
+      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
     } else b.fx[t] = PW.DUR[t];
     return t;
   }
@@ -864,5 +876,5 @@
     return out;
   }
 
-  return { C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });
