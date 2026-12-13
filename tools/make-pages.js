@@ -64,9 +64,9 @@ ${GUIDE_FILES.filter(f => f !== skip).map(f => `<li><a href="${f}">${PAGES.find(
 
 const PAGES = [
 // ------------------------------------------------------------------ power-ups
-{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet and Ghost Trail',
-  desc: 'Everything about the seven Turbo Trails power-ups: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet and Ghost Trail.',
-  h1: 'Power-Ups Guide', lead: 'Seven power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b> and <b style="color:#9b7bff">Ghost Trail</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
+{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail and Weapons',
+  desc: 'Everything about the Turbo Trails power-ups and weapons: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, the Homing Rocket, the Plasma Cannon and the Sticky Mine.',
+  h1: 'Power-Ups Guide', lead: 'Seven power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b> and <b style="color:#9b7bff">Ghost Trail</b>. Three weapons knock riders out directly: the <b style="color:#ff6a2b">Homing Rocket</b>, the <b style="color:#3dfcff">Plasma Cannon</b> and the <b style="color:#ff2d55">Sticky Mine</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
   body: `
 <h2>Where power-ups appear</h2>
 <div class="card">
@@ -166,6 +166,28 @@ const PAGES = [
 <p><b>If it is used on you:</b> watch where the rider goes while the badge above them shows the ghost. A trail is always right behind a bike, even when you can't see it.</p>
 </div>
 
+<h2>Weapons</h2>
+<p>Weapons come up in the same spots as the power-ups, about half the time. They follow the same rules: you hold one at a time, fire it with <kbd>E</kbd>, and lose it if you crash. A weapon kill counts exactly like a trail kill, bounty and crown included. Invincible and the spawn shield protect you from all of them.</p>
+
+<h2><span style="color:#ff6a2b">Homing Rocket</span></h2>
+<div class="card">
+<p><b>What it does:</b> keep a rider in front of you for a moment and a reticle closes in on them. When it turns red and says LOCKED, press <kbd>E</kbd>. The rocket pops up, chases them above the trails and dives in for the kill. A rocket cam in the corner of your screen follows it all the way.</p>
+<p><b>The catch:</b> the rocket turns more slowly than a bike. A sharp turn at the right moment makes it overshoot, and it has to loop around. During the dive, a trail in its way blows it up.</p>
+<p><b>If it is used on you:</b> your screen edges glow red, an arrow shows where the rocket is coming from, and the distance counts down. Turn hard just before it reaches you, or use Jump or Invincible.</p>
+</div>
+
+<h2><span style="color:#3dfcff">Plasma Cannon</span></h2>
+<div class="card">
+<p><b>What it does:</b> three very fast bolts, fired straight ahead. One hit knocks a rider out instantly. Your aim bends slightly toward a rider in your sights.</p>
+<p><b>The catch:</b> a trail the bolt crosses stops it, so a rider behind a wall of light is safe. You can still shoot the rider you are chasing along their own trail.</p>
+</div>
+
+<h2><span style="color:#ff2d55">Sticky Mine</span></h2>
+<div class="card">
+<p><b>What it does:</b> two mines, thrown up and back. A mine sticks to the first thing it touches: the floor, a ramp, the fence, or a rider. On the ground it arms after a moment and blows up when anyone rides close, you included. The blast knocks out everyone nearby and burns holes in the trails around it.</p>
+<p><b>Stuck to a rider:</b> it goes off 1.5 seconds later. If it lands on you, your screen counts down. Only Invincible can save you.</p>
+</div>
+
 <h2>Quick comparison</h2>
 <div class="card">
 <table>
@@ -176,6 +198,9 @@ const PAGES = [
 <tr><td><b style="color:#36e3ff">Decoy</b></td><td>8 seconds · a copy of you rides off · its trail kills rivals (the kill is yours) · you pass through it safely</td></tr>
 <tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
 <tr><td><b style="color:#9b7bff">Ghost Trail</b></td><td>4 seconds · your trail is invisible to everyone else but still kills · best for traps</td></tr>
+<tr><td><b style="color:#ff6a2b">Homing Rocket</b></td><td>1 rocket · lock on, then fire · chases its target and dives in · a sharp turn can shake it</td></tr>
+<tr><td><b style="color:#3dfcff">Plasma Cannon</b></td><td>3 bolts · instant kill on a hit · a trail it crosses stops it</td></tr>
+<tr><td><b style="color:#ff2d55">Sticky Mine</b></td><td>2 mines · stick where they land (or to a rider) · big blast when someone comes close</td></tr>
 </table>
 </div>
 ` },
@@ -418,6 +443,17 @@ const PAGES = [
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 14, 2026</h2>
+<div class="card">
+<p><b>Weapons</b></p>
+<ul>
+<li>Homing Rocket: lock on to a rider, fire, and watch it chase them down in the rocket cam. A sharp turn can shake it off.</li>
+<li>Plasma Cannon: three bolts, and a hit is an instant knockout. A trail it crosses stops it.</li>
+<li>Sticky Mine: two mines that stick to the floor, a ramp, the fence or a rider, and blow up anyone who comes close.</li>
+<li>Weapons come up in the power spots about half the time. Weapon kills get a big explosion and their own kill cam.</li>
+</ul>
+</div>
+
 <h2>December 13, 2026</h2>
 <div class="card">
 <p><b>Bounties, trail fights and Ghost Trail</b></p>

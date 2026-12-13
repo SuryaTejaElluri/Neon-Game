@@ -36,7 +36,9 @@
   //   stealth: Ghost Trail: for 4 seconds the trail you lay is invisible on everyone else's screen (it is
   //            still a real wall); the trail points get b.hid[g] = 1 (drawing only)
   const PW = {
-    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth'],
+    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'rocket', 'plasma', 'mine'],
+    // the order a spot hands them out (weapons come up about half the time)
+    CYCLE: ['rocket', 'speed', 'plasma', 'jump', 'mine', 'ghost', 'rocket', 'cutter', 'plasma', 'decoy', 'mine', 'magnet', 'rocket', 'stealth', 'plasma', 'mine'],
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
     DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4 },
@@ -516,7 +518,7 @@
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
-    clearGrid(w); w.decoys = [];
+    clearGrid(w); w.decoys = []; w.shots = [];
     w.time = 0;
     w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length));
   }
@@ -681,15 +683,16 @@
   // Burn a hole HOLE_R metres around (x,z) in every trail there (not by's own newest pieces).
   // Returns { id: [firstSeg, lastSeg] } like cutTrails, or null.
   const HOLE_R = 2.6;
-  function holeAt(w, x, z, by) {
+  function holeAt(w, x, z, by, r) {
     let out = null;
-    for (let cx = cl(w, x - HOLE_R - 1); cx <= cl(w, x + HOLE_R + 1); cx++)
-      for (let cz = cl(w, z - HOLE_R - 1); cz <= cl(w, z + HOLE_R + 1); cz++)
+    const HR = r || HOLE_R;
+    for (let cx = cl(w, x - HR - 1); cx <= cl(w, x + HR + 1); cx++)
+      for (let cz = cl(w, z - HR - 1); cz <= cl(w, z + HR + 1); cz++)
         for (const ref of w.cells[cz * w.GN + cx]) {
           const o = trailOf(w, (ref / 1e7) | 0), g = ref % 1e7;
           if (!o || g - 1 < o.tail || g >= o.n || (o.cut && o.cut[g])) continue;
           if (by && o === by && g > o.n - 1 - 12) continue;
-          if (segDist(x, z, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]) > HOLE_R) continue;
+          if (segDist(x, z, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]) > HR) continue;
           (o.cut || (o.cut = []))[g] = 1;
           out = out || {}; const r = out[o.id] || (out[o.id] = [g, g]); r[0] = Math.min(r[0], g); r[1] = Math.max(r[1], g);
         }
@@ -804,7 +807,7 @@
   }
 
   // ---------------------------------------------------------------- power-ups
-  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; }
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; if (b.wcd > 0) b.wcd -= dt; }
   // true while a bike can't be stopped by trails or other bikes (jumping, invincible, spawn shield)
   function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || b.safe > 0; }
   // height of a jumping bike (for drawing)
@@ -818,14 +821,14 @@
   }
   // power spots down the middle, spaced with the arena size
   function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the gap between the ramp lips
-  function createPowers(half) { return powerSpots(half).map(([x, z], k) => ({ x, z, type: PW.TYPES[(k * 2) % PW.TYPES.length], active: true, timer: 0 })); }
+  function createPowers(half) { return powerSpots(half).map(([x, z], k) => { const ci = (k * 5) % PW.CYCLE.length; return { x, z, ci, type: PW.CYCLE[ci], active: true, timer: 0 }; }); }
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
     const back = [];
     spots.forEach((s, k) => {
       if (s.active) return;
       s.timer -= dt;
-      if (s.timer <= 0) { s.active = true; s.type = PW.TYPES[(PW.TYPES.indexOf(s.type) + 1) % PW.TYPES.length]; back.push(k); }
+      if (s.timer <= 0) { s.active = true; s.ci = ((s.ci || 0) + 1) % PW.CYCLE.length; s.type = PW.CYCLE[s.ci]; back.push(k); }
     });
     return back;
   }
@@ -844,19 +847,303 @@
     return -1;
   }
   // Fire the held power. Returns its type or null.
-  function givePower(b, type) { b.pw = type; b.pwUses = type === 'cutter' ? PW.CUT.USES : 1; }
+  function givePower(b, type) { b.pw = type; b.pwUses = type === 'cutter' ? PW.CUT.USES : WPN[type] ? WPN[type].USES : 1; b.holdT = 0; b.lockOn = -1; b.lockT = 0; }
   function usePower(b, w) {
     if (!b.alive || !b.pw || b.safe > 0) return null;     // no powers during the spawn shield
     if (b.pw === 'cutter' && b.fx.cutter > 0) return null; // one pulse at a time
+    if (WPN[b.pw] && b.wcd > 0) return null;               // a weapon between shots
     const t = b.pw;
     b.pwUses = (b.pwUses || 1) - 1;
     if (b.pwUses <= 0) b.pw = null;                        // a Trail Cutter keeps its other pulses
+    if (WPN[t]) { b.wcd = WPN[t].CD; return t; }           // a weapon: the caller fires the shot (fireWeapon)
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down
       const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
       b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
     } else b.fx[t] = PW.DUR[t];
     return t;
+  }
+
+  // ---------------------------------------------------------------- weapons
+  // Three pick-ups that shoot (they come up in the power spots like the other powers):
+  //   rocket: hold a rider in your sights for LOCK_T s to lock on, then fire. It pops up, chases them above
+  //           the trails and dives in for the kill. It turns slower than a bike, so a sharp turn at the
+  //           right moment makes it overshoot (it loops round and comes back until LIFE runs out). Jump,
+  //           Invincible, or a trail in its way during the dive can save you.
+  //   plasma: three bolts straight ahead, very fast. A direct hit knocks a rider out at once; any trail in
+  //           the way stops the bolt (your trail is your shield). ASSIST: how far a shot may bend toward a
+  //           rider in your sights.
+  //   mine  : two sticky mines thrown up and back in a real arc (gravity, your speed carries them). A mine
+  //           sticks to the first thing it touches: the floor, a ramp, the fence... or a rider, and then it
+  //           goes off STUCK s later. On the ground it arms after ARM s and blows up FUSE s after anyone
+  //           comes within TRIG m (you too). BLAST: everyone that close is knocked out.
+  // Blasts burn a hole of HOLE m in every trail near them. Invincible and the spawn shield protect you.
+  const WPN = {
+    rocket: { USES: 1, CD: 0.3, SPEED: 86, ACC: 70, TURN: 2.6, LIFE: 7, CRUISE: 3.4, POP: 5.5, DIVE: 26, HIT: 2.3, BLAST: 5.5, HOLE: 5,
+              LOCK_T: 0.7, LOCK_R: 200, LOCK_CONE: 0.5, SEEK_CONE: 0.9, SEEK_R: 170, BOOST: 0.4 },
+    plasma: { USES: 3, CD: 0.3, SPEED: 165, LIFE: 1.3, HIT: 1.6, Y: 1.0, ASSIST: 0.1 },
+    mine:   { USES: 2, CD: 0.5, BACK: 14, UP: 8, ARM: 0.7, TRIG: 5, FUSE: 0.08, STUCK: 1.5, BLAST: 8, HOLE: 6, LIFE: 30, MAX: 3, R: 0.45 },
+  };
+  const TRAIL_TOP = 1.6;                                  // shots lower than this hit trails
+  const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  const clampA = (a, c, m) => c + Math.max(-m, Math.min(m, angD(a, c)));
+  function bikeY(w, b) { return groundY(w, b, b.x, b.z, b.h) + jumpY(b); }
+  function shielded(b) { return b.fx.ghost > 0 || b.safe > 0; }
+  const simPos = (w, o) => ({ x: o.x, y: bikeY(w, o), z: o.z, h: o.h, s: o.speed });
+  // The rider best in the sights from (x,z) looking along h (within cone radians and range metres), or -1.
+  // pos(o) -> { x, y, z, h, s } (where each rider is on this machine)
+  function lockTarget(w, self, x, z, h, cone, range, pos) {
+    pos = pos || (o => simPos(w, o));
+    let best = -1, bs = 1e9;
+    for (const o of w.bikes) {
+      if (o.id === self || !o.alive) continue;
+      const p = pos(o), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
+      if (d > range || d < 3) continue;
+      const a = Math.abs(angD(Math.atan2(-dz, dx), h));
+      if (a > cone) continue;
+      const sc = a * 140 + d;
+      if (sc < bs) { bs = sc; best = o.id; }
+    }
+    return best;
+  }
+  // Plasma: the heading to fire along so the bolt meets a rider in the sights (where they will be), bent
+  // at most ASSIST from h. No rider: h.
+  function aimAssist(w, b, x, z, h, pos) {
+    pos = pos || (o => simPos(w, o));
+    const P = WPN.plasma, id = lockTarget(w, b.id, x, z, h, P.ASSIST * 1.6, 230, pos);
+    if (id < 0) return h;
+    const p = pos(w.bikes[id]), v = P.SPEED + (b.speed || 0);
+    let tx = p.x, tz = p.z;
+    for (let k = 0; k < 3; k++) { const t = Math.hypot(tx - x, tz - z) / v; tx = p.x + Math.cos(p.h) * p.s * t; tz = p.z - Math.sin(p.h) * p.s * t; }
+    return clampA(Math.atan2(-(tz - z), tx - x), h, P.ASSIST);
+  }
+  // Fire weapon `type` for bike b. o = { x, z, h, s (speed), y (ground height), tgt (rocket), ah (plasma
+  // aim heading), id (the shot's id: the server's, so every machine uses the same) }. Returns the shot.
+  function fireWeapon(w, b, type, o) {
+    const P = WPN[type]; if (!P) return null;
+    const shots = w.shots || (w.shots = []);
+    const id = o.id !== undefined ? o.id : (w.shotSeq = (w.shotSeq || 0) + 1);
+    const h = o.h, fx = Math.cos(h), fz = -Math.sin(h), y0 = o.y || 0, s = o.s || C.CRUISE;
+    const sh = { id, type, own: b.id, age: 0, life: P.LIFE, dead: false, x: o.x, y: y0 + 1.2, z: o.z, h, s, vx: 0, vy: 0, vz: 0, tgt: -1, st: 'fly' };
+    if (type === 'rocket') {
+      sh.x += fx * 0.6; sh.z += fz * 0.6; sh.y = y0 + 1.7; sh.s = s * 0.7; sh.vy = P.POP * 2;
+      sh.tgt = o.tgt >= 0 && w.bikes[o.tgt] && o.tgt !== b.id ? o.tgt : -1;
+    } else if (type === 'plasma') {
+      sh.h = clampA(typeof o.ah === 'number' && isFinite(o.ah) ? o.ah : h, h, P.ASSIST);
+      sh.x += fx * C.NOSE; sh.z += fz * C.NOSE; sh.y = y0 + P.Y; sh.s = P.SPEED + s;
+    } else {
+      sh.x -= fx * 1.4; sh.z -= fz * 1.4; sh.y = y0 + 1.4;
+      sh.vx = fx * (s - P.BACK); sh.vz = fz * (s - P.BACK); sh.vy = P.UP; sh.to = -1;
+      const mine = shots.filter(q => q.type === 'mine' && q.own === b.id && !q.dead);
+      if (mine.length >= P.MAX) mine[0].life = 0;                  // too many: the oldest one goes
+    }
+    shots.push(sh);
+    return sh;
+  }
+  // What a shot moving (x0,y0,z0) -> (x,y,z) runs into: { f (0..1 along the move), why } or null.
+  // Trails count only for shots low enough (trails: false to skip them).
+  function shotObstacle(w, s, x0, y0, z0, x, y, z, trails) {
+    const lim = w.HALF - 0.6;
+    if (Math.abs(x) > lim || Math.abs(z) > lim) {
+      const fx = Math.abs(x) > lim ? (lim - Math.abs(x0)) / Math.max(1e-6, Math.abs(x) - Math.abs(x0)) : 1;
+      const fz = Math.abs(z) > lim ? (lim - Math.abs(z0)) / Math.max(1e-6, Math.abs(z) - Math.abs(z0)) : 1;
+      return { f: Math.max(0, Math.min(1, fx, fz)), why: 'wall' };
+    }
+    if (y <= rampY(w, x, z) + 0.05) {                               // the floor or a ramp
+      const g0 = y0 - rampY(w, x0, z0), g1 = y - rampY(w, x, z);
+      return { f: g0 > 0 && g0 !== g1 ? Math.max(0, Math.min(1, g0 / (g0 - g1))) : 0, why: 'ground' };
+    }
+    if (boxHit(w, x0, z0, x, z, y)) return { f: 0.5, why: 'wall' };
+    if (y < STRUCT.PILLAR_H && pillarAt(w, x, z, 0.3)) return { f: 0.5, why: 'wall' };
+    if (hitBlock(w, x, z, 0.3)) return { f: 0.5, why: 'wall' };
+    if (trails && Math.min(y0, y) < TRAIL_TOP) {
+      // only a trail it crosses counts: one running (nearly) the same way as the shot is skimmed past, so
+      // you can shoot the rider you're chasing along their own trail
+      const mx = x - x0, mz = z - z0, M = Math.hypot(mx, mz) || 1;
+      const t = sweep(w, null, x0, z0, x, z, (o, g) => {
+        const ex = o.px[g] - o.px[g - 1], ez = o.pz[g] - o.pz[g - 1];
+        return Math.abs(ex * mz - ez * mx) / ((Math.hypot(ex, ez) || 1) * M) > 0.26;
+      });
+      if (t >= 0) return { f: t, why: 'trail', by: w.hitBy };
+    }
+    return null;
+  }
+  // distance from point (px,py,pz) to the segment a->b (3D)
+  function segPt3(ax, ay, az, bx, by, bz, px, py, pz) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, L = dx * dx + dy * dy + dz * dz;
+    const t = L > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / L)) : 0;
+    return { d: Math.hypot(ax + dx * t - px, ay + dy * t - py, az + dz * t - pz), t };
+  }
+  // Move every shot by dt. Returns events:
+  //   { e: 'boom', id, type, own, x, y, z, why, kills: [rider ids], direct, holes }   (a shot went off)
+  //   { e: 'stick', id, x, y, z, to }   a mine stuck (to = rider id, -1 = the floor / a wall)
+  //   { e: 'arm', id } / { e: 'trig', id }   a mine armed / was set off
+  //   { e: 'seek', id, tgt }   a rocket picked a new target      { e: 'gone', id }   fizzled out
+  // opt.judge (default true): this machine decides hits (practice, the server). false: a rider's own PC
+  //   online. Shots still fly and burst on walls / trails for the picture, but hit no one: they hold on
+  //   to a rider they reach (latch) and wait for the server's verdict; mines never go off by themselves.
+  // opt.pos(o): where rider o is on this machine (default: its sim position). opt.immune(o): can't be hurt.
+  function weaponTick(w, dt, opt) {
+    const shots = w.shots, ev = [];
+    if (!shots || !shots.length) return ev;
+    opt = opt || {};
+    const judge = opt.judge !== false, immune = opt.immune || shielded, cache = {};
+    const pos = o => cache[o.id] || (cache[o.id] = opt.pos ? opt.pos(o) : simPos(w, o));
+    const boom = (s, x, y, z, why, direct, local) => {
+      s.dead = true; s.x = x; s.y = y; s.z = z;
+      const P = WPN[s.type], kills = [];
+      let holes = null;
+      if (judge) {
+        const d = direct >= 0 ? w.bikes[direct] : null;
+        if (d && d.alive && !immune(d)) kills.push(direct);
+        if (P.BLAST) for (const o of w.bikes) {
+          if (!o.alive || kills.includes(o.id) || immune(o)) continue;
+          const p = pos(o);
+          if (Math.hypot(p.x - x, p.y + 0.9 - y, p.z - z) < P.BLAST) kills.push(o.id);
+        }
+        if (P.HOLE && y < 5) holes = holeAt(w, x, z, null, P.HOLE);
+      }
+      ev.push({ e: 'boom', id: s.id, type: s.type, own: s.own, x, y, z, why, kills, direct: direct >= 0 ? direct : -1, holes, local: !!local });
+    };
+    for (const s of shots) {
+      if (s.dead) continue;
+      s.age += dt;
+      if (s.type === 'mine') { mineTick(w, s, dt, judge, immune, pos, boom, ev); continue; }
+      if (s.latch !== undefined) {                       // (not judging) riding along with the rider it reached
+        const o = w.bikes[s.latch], p = o && pos(o);
+        s.latchT += dt;
+        if (p) { s.x = p.x; s.y = p.y + 0.9; s.z = p.z; }
+        if (!o || !o.alive || s.latchT > 0.45) boom(s, s.x, s.y, s.z, 'latch', -1, true);
+        continue;
+      }
+      const P = WPN[s.type], x0 = s.x, y0 = s.y, z0 = s.z;
+      if (s.type === 'rocket') {
+        let T = s.tgt >= 0 ? w.bikes[s.tgt] : null;
+        if (T && !T.alive) { T = null; s.tgt = -1; }
+        if (!T && s.age > P.BOOST) {
+          const id = lockTarget(w, s.own, s.x, s.z, s.h, P.SEEK_CONE, P.SEEK_R, pos);
+          if (id >= 0) { s.tgt = id; T = w.bikes[id]; ev.push({ e: 'seek', id: s.id, tgt: id }); }
+        }
+        s.s = Math.min(P.SPEED, s.s + P.ACC * dt);
+        let wantY = s.age < P.BOOST ? P.CRUISE + P.POP : P.CRUISE;
+        if (T) {
+          const p = pos(T), d0 = Math.hypot(p.x - s.x, p.z - s.z), lead = Math.min(0.45, d0 / s.s) * 0.7;
+          const lx = p.x + Math.cos(p.h) * p.s * lead, lz = p.z - Math.sin(p.h) * p.s * lead;
+          const turn = P.TURN * (s.age < P.BOOST ? 0.45 : 1) * dt;
+          s.h += Math.max(-turn, Math.min(turn, angD(Math.atan2(-(lz - s.z), lx - s.x), s.h)));
+          const hy = p.y + 0.9;
+          if (s.age >= P.BOOST && d0 < P.DIVE) wantY = hy + (Math.max(P.CRUISE, hy) - hy) * (d0 / P.DIVE);   // the dive
+          else wantY = Math.max(wantY, hy);
+        }
+        const vyT = Math.max(-30, Math.min(24, (wantY - s.y) * 7));
+        s.vy += (vyT - s.vy) * Math.min(1, dt * 9);
+        s.x += Math.cos(s.h) * s.s * dt; s.z -= Math.sin(s.h) * s.s * dt; s.y += s.vy * dt;
+      } else {
+        s.x += Math.cos(s.h) * s.s * dt; s.z -= Math.sin(s.h) * s.s * dt;
+      }
+      // riders along the way (the first one reached)
+      let hit = -1, hf = 2;
+      for (const o of w.bikes) {
+        if (!o.alive || (o.id === s.own && s.age < 0.8)) continue;
+        const p = pos(o);
+        if (s.type === 'plasma') {
+          if (Math.abs(p.y + 0.8 - s.y) > 1.6) continue;
+          const r = segPt3(x0, 0, z0, s.x, 0, s.z, p.x, 0, p.z);
+          if (r.d < P.HIT && r.t < hf) { hf = r.t; hit = o.id; }
+        } else {
+          const r = segPt3(x0, y0, z0, s.x, s.y, s.z, p.x, p.y + 0.9, p.z);
+          if (r.d < P.HIT && r.t < hf) { hf = r.t; hit = o.id; }
+        }
+      }
+      const ob = shotObstacle(w, s, x0, y0, z0, s.x, s.y, s.z, true);
+      if (ob && ob.f <= hf) {
+        const f = ob.f;
+        boom(s, x0 + (s.x - x0) * f, Math.max(0.3, y0 + (s.y - y0) * f), z0 + (s.z - z0) * f, ob.why, -1, !judge);
+        continue;
+      }
+      if (hit >= 0) {
+        if (!judge) { s.latch = hit; s.latchT = 0; continue; }
+        boom(s, x0 + (s.x - x0) * hf, y0 + (s.y - y0) * hf, z0 + (s.z - z0) * hf, 'hit', hit);
+        continue;
+      }
+      if (s.age >= s.life) {
+        if (s.type === 'rocket') boom(s, s.x, s.y, s.z, 'fuel', -1, !judge);
+        else { s.dead = true; ev.push({ e: 'gone', id: s.id }); }
+      }
+    }
+    if (shots.some(s => s.dead)) w.shots = shots.filter(s => !s.dead);
+    return ev;
+  }
+  function mineTick(w, s, dt, judge, immune, pos, boom, ev) {
+    const P = WPN.mine;
+    if (s.st === 'fly') {
+      const x0 = s.x, y0 = s.y, z0 = s.z;
+      s.vy -= JUMP_G * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      s.spin = (s.spin || 0) + dt * 14;
+      if (judge) {                                           // onto a rider: it sticks to them
+        for (const o of w.bikes) {
+          if (!o.alive || (o.id === s.own && s.age < 1.2)) continue;
+          const p = pos(o), r = segPt3(x0, y0, z0, s.x, s.y, s.z, p.x, p.y + 0.9, p.z);
+          if (r.d < 1.7) { s.st = 'rider'; s.to = o.id; s.fuse = P.STUCK; ev.push({ e: 'stick', id: s.id, x: p.x, y: p.y + 1.1, z: p.z, to: o.id }); return; }
+        }
+      }
+      const ob = shotObstacle(w, s, x0, y0, z0, s.x, s.y, s.z, false);
+      if (ob) {
+        const f = ob.why === 'ground' ? ob.f : Math.max(0, ob.f - 0.05);
+        s.x = x0 + (s.x - x0) * f; s.z = z0 + (s.z - z0) * f; s.y = ob.why === 'ground' ? rampY(w, s.x, s.z) + P.R : Math.max(P.R, y0 + (s.y - y0) * f);
+        s.st = 'set'; s.arm = P.ARM; s.wall = ob.why !== 'ground'; s.age = 0;
+        ev.push({ e: 'stick', id: s.id, x: s.x, y: s.y, z: s.z, to: -1 });
+      }
+      return;
+    }
+    if (s.st === 'rider') {
+      const o = w.bikes[s.to], p = o && pos(o);
+      if (p) { s.x = p.x; s.y = p.y + 1.1; s.z = p.z; }
+      s.fuse -= dt;
+      if (!judge) return;                                     // the server says when it goes
+      if (!o || !o.alive || s.fuse <= 0) boom(s, s.x, s.y, s.z, 'stuck', o && o.alive ? o.id : -1);
+      return;
+    }
+    if (s.st === 'set') {
+      if (!s.armed) { s.arm -= dt; if (s.arm <= 0) { s.armed = true; ev.push({ e: 'arm', id: s.id }); } return; }
+      if (s.age >= s.life + P.ARM) { s.dead = true; ev.push({ e: 'gone', id: s.id }); return; }
+      if (!judge) return;
+      for (const o of w.bikes) {
+        if (!o.alive || immune(o)) continue;
+        const p = pos(o);
+        if (Math.hypot(p.x - s.x, p.z - s.z) < P.TRIG && Math.abs(p.y - s.y) < 3) { s.st = 'trig'; s.fuse = P.FUSE; s.by = o.id; ev.push({ e: 'trig', id: s.id }); break; }
+      }
+      return;
+    }
+    if (s.st === 'trig') {
+      s.fuse -= dt;
+      if (judge && s.fuse <= 0) boom(s, s.x, s.y, s.z, 'mine', -1);
+    }
+  }
+  // An AI rider holding a weapon: when to fire it. Returns { tgt, ah } or null.
+  function aiWeapon(w, b, dt, pos) {
+    const t = b.pw; if (!t || !WPN[t] || !b.alive || b.safe > 0 || b.wcd > 0) return null;
+    pos = pos || (o => simPos(w, o));
+    b.holdT = (b.holdT || 0) + dt;
+    if (t === 'rocket') {
+      const P = WPN.rocket, id = lockTarget(w, b.id, b.x, b.z, b.h, P.LOCK_CONE, P.LOCK_R, pos);
+      if (id !== b.lockOn) { b.lockOn = id; b.lockT = 0; } else if (id >= 0) b.lockT += dt;
+      if (b.aiWait === undefined) b.aiWait = 0.2 + Math.random() * 0.8;
+      if ((id >= 0 && b.lockT >= P.LOCK_T + b.aiWait) || b.holdT > 14) { b.aiWait = undefined; return { tgt: id }; }
+    } else if (t === 'plasma') {
+      const id = lockTarget(w, b.id, b.x, b.z, b.h, 0.14, 130, pos);
+      if (id >= 0 && Math.random() < dt * 2.2) return { tgt: id, ah: aimAssist(w, b, b.x, b.z, b.h, pos) + (Math.random() - 0.5) * 0.05 };
+      if (b.holdT > 16 && Math.random() < dt) return { tgt: -1 };
+    } else {
+      for (const o of w.bikes) {
+        if (o === b || !o.alive) continue;
+        const p = pos(o), dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz);
+        if (d < 40 && d > 5 && Math.abs(angD(Math.atan2(-dz, dx), b.h)) > 2.2 && Math.random() < dt * 3) return { tgt: -1 };
+      }
+      if (b.holdT > 9 && Math.random() < dt * 0.4) return { tgt: -1 };
+    }
+    return null;
   }
 
   // Add trail points received from the network for bike b (index `from` = index of first point)
@@ -876,5 +1163,5 @@
     return out;
   }
 
-  return { C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, aimAssist, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

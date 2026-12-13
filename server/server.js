@@ -370,7 +370,8 @@ function handle(client, msg) {
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS, streak: race.streak,
         left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration, spots: spotView(race),
         // where everyone is right now (and their live trail), so a rider coming in mid-match sees the arena as it is
-        bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail) })) : null });
+        bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail) })) : null,
+        mines: (race.world.shots || []).filter(q => q.type === 'mine' && q.st === 'set').map(q => ({ id: q.id, o: q.own, x: r2(q.x), y: r2(q.y), z: r2(q.z), a: q.armed ? 1 : 0 })) });
       if (race.phase === 'play' || race.phase === 'countdown') {
         const b = race.world.bikes[idx];
         if (late) { b.alive = false; race.respawnAt[idx] = Date.now() + 1200; }   // new rider: in after a moment
@@ -465,6 +466,14 @@ function handle(client, msg) {
       const room = rooms.get(client.room), race = room && room.race;
       if (!race || client.raceIdx === undefined || race.phase !== 'play') return;
       usePower(room, client.raceIdx, msg);
+      break;
+    }
+    case 'lock': {                                   // a player locked a rocket on someone (-1: lost it): warn them
+      const room = rooms.get(client.room), race = room && room.race;
+      if (!race || client.raceIdx === undefined || race.phase !== 'play') return;
+      const b = race.world.bikes[client.raceIdx], k = Number.isInteger(msg.k) && msg.k >= 0 && msg.k < race.roster.length ? msg.k : -1;
+      if (b.pw !== 'rocket' && k >= 0) return;
+      raceSend(room, { t: 'lock', r: race.round, i: client.raceIdx, k });
       break;
     }
     case 'emote': {                                  // quick chat bubble (GG, NICE! ...), at most one every 1.2 s
@@ -622,7 +631,7 @@ function updateCrown(room, killer, victim) {
   if (!holderHere || race.kills[best] > race.kills[h]) race.crown = best;
 }
 // i crashed; `by` = index of the rider whose trail it hit (-1: wall, contact or left the race)
-function markDead(room, i, x, z, by = -1) {
+function markDead(room, i, x, z, by = -1, how) {
   const race = room.race, b = race.world.bikes[i];
   b.alive = false;
   b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.passUntil = 0; b.xcuts = b.xres = null;   // powers are lost when you crash
@@ -637,7 +646,7 @@ function markDead(room, i, x, z, by = -1) {
   if (race.respawn) race.respawnAt[i] = Date.now() + RESPAWN_MS;
   raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
                    by: kill ? by : -1, kills: race.kills, respawn: race.respawn ? RESPAWN_MS : 0, crown: race.crown, worth: kill ? worth : 0,
-                   crowned: crowned ? 1 : 0, bty, streak: race.streak });
+                   crowned: crowned ? 1 : 0, bty, streak: race.streak, w: how || undefined });
 }
 // ---------------- judging trail hits by WHEN things happened (not by when the messages arrived)
 // msg.c is the sender's own game clock (ms). The smallest (arrival - c) seen lately is the clock gap plus
@@ -715,7 +724,7 @@ function pickupPowers(room, i, x0, z0, x1, z1) {
   const k = Sim.pickup(race.spots, b, x0, z0, x1, z1);
   if (k < 0) return;
   raceSend(room, { t: 'power', r: race.round, k, i, type: b.pw });
-  if (race.roster[i].kind === 'ai') usePower(room, i);         // AI riders fire it right away
+  if (race.roster[i].kind === 'ai' && !Sim.WPN[b.pw]) usePower(room, i);   // AI riders fire powers right away (weapons: aiWeapon picks the moment)
 }
 function usePower(room, i, msg) {
   const race = room.race, b = race.world.bikes[i];
@@ -724,6 +733,7 @@ function usePower(room, i, msg) {
   // The server's timer starts when 'use' arrives, the same trip later than on their PC as their updates,
   // so the two line up. A short margin for a bumpy connection; the rider's own 'ps' flag decides the end.
   if (type === 'jump' || type === 'ghost') b.passUntil = Date.now() + Sim.PW.DUR[type] * 1000 + 120;
+  if (Sim.WPN[type]) { fireShot(room, i, type, msg); return; }
   const out = { t: 'used', r: race.round, i, type };
   if (type === 'cutter') out.left = b.pw === 'cutter' ? b.pwUses : 0;   // pulses still held
   if (type === 'cutter' || type === 'decoy') {
@@ -746,6 +756,34 @@ function usePower(room, i, msg) {
     }
   }
   raceSend(room, out);
+}
+// ---------------- weapons (rocket, plasma, mine): the server flies every shot and decides every hit
+const r2 = v => Math.round(v * 100) / 100;
+function fireShot(room, i, type, msg) {
+  const race = room.race, w = race.world, b = w.bikes[i];
+  const num = v => (typeof v === 'number' && isFinite(v) ? v : NaN);
+  // where it was fired: the rider's own PC says (ahead of our copy by the trip here); a claim far off is ignored
+  let x = num(msg && msg.x), z = num(msg && msg.z), h = num(msg && msg.h);
+  if (!(Math.hypot(x - b.x, z - b.z) < 30) || isNaN(h)) { x = b.x; z = b.z; h = b.h; }
+  const s = Math.max(Sim.C.MINS, Math.min(Sim.PW.SUPER, num(msg && msg.s) || b.speed));
+  const tgt = msg && Number.isInteger(msg.tgt) ? msg.tgt : -1, ah = num(msg && msg.ah);
+  const y = Sim.rampY(w, x, z) + (Sim.jumpY(b) || 0);
+  const sh = Sim.fireWeapon(w, b, type, { x, z, h, s, y, tgt, ah: isNaN(ah) ? h : ah });
+  if (!sh) return;
+  raceSend(room, { t: 'shot', r: race.round, i, id: sh.id, q: msg && Number.isInteger(msg.q) ? msg.q : undefined, type,
+                   x: r2(x), z: r2(z), h: Math.round(h * 1000) / 1000, s: r2(s), y: r2(y), tgt: sh.tgt, ah: Math.round(sh.h * 1000) / 1000, left: b.pw === type ? b.pwUses : 0 });
+}
+function weaponEvents(room, evs) {
+  const race = room.race, w = race.world;
+  for (const e of evs) {
+    if (e.e === 'boom') {
+      raceSend(room, { t: 'boom', r: race.round, id: e.id, type: e.type, x: r2(e.x), y: r2(e.y), z: r2(e.z), why: e.why, k: e.kills, d: e.direct, o: e.own });
+      for (const k of e.kills) { const v = w.bikes[k]; if (v.alive) markDead(room, k, v.x, v.z, e.own, e.type); }
+      if (e.kills.length) checkRoundEnd(room);
+    } else if (e.e === 'stick') raceSend(room, { t: 'stick', r: race.round, id: e.id, x: r2(e.x), y: r2(e.y), z: r2(e.z), to: e.to });
+    else if (e.e === 'trig' || e.e === 'gone') raceSend(room, { t: e.e, r: race.round, id: e.id });
+    else if (e.e === 'seek') raceSend(room, { t: 'seek', r: race.round, id: e.id, tgt: e.tgt });
+  }
 }
 function finish(room, phase, extra) {
   const race = room.race;
@@ -786,7 +824,8 @@ function snapshot(room) {
     out.push({ i, x: r3(b.x), z: r3(b.z), h: r3(b.h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, a: b.alive ? 1 : 0, f, p });
   });
   // ms = the moment this tick belongs to (ticks that run late in a catch-up burst keep their own times)
-  raceSend(room, { t: 'snap', r: race.round, ms: Math.round(Date.now() - race.acc * 1000), b: out });
+  const rk = (race.world.shots || []).filter(q => q.type === 'rocket' && !q.dead).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), Math.round(q.h * 1000) / 1000, r2(q.s), q.tgt]);
+  raceSend(room, { t: 'snap', r: race.round, ms: Math.round(Date.now() - race.acc * 1000), b: out, rk: rk.length ? rk : undefined });
 }
 function raceTick(room) {
   const race = room.race; if (!race) return;
@@ -838,9 +877,19 @@ function raceTick(room) {
           remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b) || (b.warps || 0) !== w0);
           if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) raceSend(room, { t: 'xcut', r: race.round, i, x: Math.round(b.xcuts[k] * 1000) / 1000, z: Math.round(b.xcuts[k + 1] * 1000) / 1000 }); b.xcuts = b.xres = null; }
           pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
-          if (b.pw && !(b.safe > 0)) usePower(room, i);             // an AI holding a power (picked up during its spawn shield)
+          if (b.pw && !(b.safe > 0)) {                               // an AI holding a power (picked up during its spawn shield)
+            if (!Sim.WPN[b.pw]) usePower(room, i);
+            else {
+              const f = Sim.aiWeapon(w, b, T);
+              const lk = b.pw === 'rocket' && b.lockT > 0.15 ? b.lockOn : -1;      // a rocket locking on: warn whoever it is
+              if (lk !== (b.lkSent === undefined ? -1 : b.lkSent)) { b.lkSent = lk; raceSend(room, { t: 'lock', r: race.round, i, k: lk }); }
+              if (f) { b.lkSent = -1; usePower(room, i, { x: b.x, z: b.z, h: b.h, s: b.speed, tgt: f.tgt, ah: f.ah }); }
+            }
+          }
         }
       });
+      if (race.phase === 'play' && w.shots && w.shots.length) weaponEvents(room, Sim.weaponTick(w, T));
+      if (race.phase !== 'play') break;
       // AI bikes touching anyone
       for (let i = 0; i < w.bikes.length; i++) for (let j = i + 1; j < w.bikes.length; j++) {
         const a = w.bikes[i], c = w.bikes[j];

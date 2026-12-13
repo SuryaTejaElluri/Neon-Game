@@ -167,7 +167,36 @@ body.kcOn #viewMsg{opacity:0}
 #kc .post .crn{width:14px;height:14px;vertical-align:-3px}
 #kc .fade{position:absolute;inset:0;background:#000;opacity:0}
 body.kcOn #board,body.kcOn #timer,body.kcOn #alive,body.kcOn #mini,body.kcOn #feed,body.kcOn #speedo,body.kcOn #pwr,body.kcOn #help,
-body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn #ov.clear,body.kcOn #rush{opacity:0!important;transition:opacity .25s}
+body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn #ov.clear,body.kcOn #rush,
+body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcOn #rcam,body.kcOn #wban{opacity:0!important;transition:opacity .25s}
+/* weapons: lock-on reticle, threat warnings, kill banner, rocket cam */
+#lockRet{position:fixed;left:0;top:0;width:120px;height:120px;color:#ffb020;pointer-events:none;filter:drop-shadow(0 0 6px currentColor);transition:color .15s}
+#lockRet svg{width:100%;height:100%;display:block}
+#lockRet b{position:absolute;left:50%;top:100%;transform:translateX(-50%) rotate(0);margin-top:6px;font:italic 900 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#lockRet.on{color:#ff2e3e}
+#tEdge{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px rgba(255,20,45,.75)}
+#tArrow{position:fixed;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:34px solid #ff2e3e;filter:drop-shadow(0 0 10px #ff2e3e)}
+#threat{position:fixed;left:50%;top:17%;transform:translateX(-50%);text-align:center;pointer-events:none;white-space:nowrap;animation:thrPulse .5s ease-in-out infinite alternate}
+#threat .t{font:italic 900 34px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px #ff2e3e,0 0 4px #ff2e3e,0 3px 0 rgba(90,0,10,.6)}
+#threat .s{margin-top:6px;font:800 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ffd0d4;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+@keyframes thrPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
+#wban{position:fixed;left:50%;top:30%;transform:translate(-50%,0);text-align:center;pointer-events:none;opacity:0;white-space:nowrap;--c:#ff6a2b}
+#wban .t{display:flex;align-items:center;justify-content:center;gap:12px;font:italic 900 54px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 22px var(--c),0 0 6px var(--c),0 4px 0 rgba(0,0,0,.35)}
+#wban .t .wsv{width:54px;height:54px;filter:drop-shadow(0 0 10px var(--c))}
+#wban .s{margin-top:8px;font:800 16px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+#wban.go{animation:wbanPop 2.2s ease-out forwards}
+@keyframes wbanPop{0%{opacity:0;transform:translate(-50%,0) scale(2.2)}10%{opacity:1;transform:translate(-50%,0) scale(.94)}16%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
+#rcam{position:fixed;right:16px;bottom:224px;width:min(340px,28vw);aspect-ratio:16/9;border:2px solid #ff6a2b;border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 22px rgba(255,106,43,.55);pointer-events:none;overflow:hidden}
+#rcam .lab{position:absolute;left:10px;top:8px;font:900 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ff6a2b;text-shadow:0 1px 3px rgba(0,0,0,.8);animation:rcBlink 1s steps(2) infinite}
+#rcam .tg{position:absolute;right:10px;top:8px;font:800 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.12em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#rcam .msg{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:italic 900 24px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.1em;color:#fff;text-shadow:0 0 14px #ff6a2b,0 2px 0 rgba(0,0,0,.5)}
+#rcam.hit{border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 40px rgba(255,200,120,.9)}
+#rcam.miss .msg{text-shadow:0 0 12px #8aa0c8,0 2px 0 rgba(0,0,0,.5)}
+@keyframes rcBlink{50%{opacity:.35}}
+#wflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff;mix-blend-mode:screen}
+.kfw .ex.wp .wsv{width:20px;height:20px;vertical-align:-5px}
+#pwr .lk{color:#ff2e3e;text-shadow:0 0 8px rgba(255,46,62,.8)}
+@media (max-width:760px){#rcam{width:44vw;bottom:auto;top:120px}#wban .t{font-size:34px}#threat .t{font-size:24px}}
 </style>
 </head>
 <body>
@@ -175,7 +204,7 @@ body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn 
 <div id="board" class="panel hidden"></div>
 <div id="timer" class="panel hidden">00:00</div>
 <div id="alive" class="hidden"></div>
-<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power<br><kbd>V</kbd>Camera view<br><kbd>1</kbd>-<kbd>4</kbd>Emotes<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
+<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power / fire<br><kbd>V</kbd>Camera view<br><kbd>1</kbd>-<kbd>4</kbd>Emotes<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
 <div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost" style="display:none"><i></i></div></div>
 <canvas id="mini" width="190" height="190" class="hidden"></canvas>
 <canvas id="rush"></canvas>
@@ -211,6 +240,13 @@ body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn 
 <div id="pullMsg">MAGNET PULL</div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
 <div id="crownMsg"><div class="t"></div><div class="s"></div></div>
+<div id="lockRet" class="hidden"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 28V4h24M72 4h24v24M96 72v24H72M28 96H4V72" fill="none" stroke="currentColor" stroke-width="6"/><path d="M50 40l10 10-10 10-10-10z" fill="currentColor"/></svg><b>LOCKING</b></div>
+<div id="tEdge"></div>
+<div id="tArrow"></div>
+<div id="threat" class="hidden"></div>
+<div id="wban"></div>
+<div id="rcam" class="hidden"><span class="lab">● ROCKET CAM</span><span class="tg"></span><div class="msg"></div></div>
+<div id="wflash"></div>
 <div id="kc" class="hidden"><div class="vig"></div><div class="lb t"></div><div class="lb b"><span class="skip">SPACE&nbsp;&nbsp;SKIP</span></div><div class="title"><div class="pre"></div><div class="name"></div><div class="rule"></div><div class="post"></div></div><div class="fade"></div></div>
 
 <script src="config.js"></script>
@@ -671,6 +707,9 @@ const POWER_STYLE = {
   decoy: { color: '#36e3ff', name: 'DECOY', icon: '👥' },
   magnet: { color: '#ff9b1c', name: 'MAGNET', icon: '🧲' },
   stealth: { color: '#cdb8ff', name: 'GHOST TRAIL', icon: '👻' },
+  rocket: { color: '#ff6a2b', name: 'HOMING ROCKET', icon: '🚀' },
+  plasma: { color: '#3dfcff', name: 'PLASMA CANNON', icon: '◉' },
+  mine: { color: '#ff2d55', name: 'STICKY MINE', icon: '✹' },
 };
 // Icon textures drawn once (bolt / double arrow / shield) so they look the same on every PC
 const powerTex = {};
@@ -692,6 +731,19 @@ for (const type of PW.TYPES) {
     } else if (type === 'magnet') {                       // a U magnet, white tips
       g.lineWidth = 20; g.lineCap = 'butt'; g.beginPath(); g.moveTo(38, 30); g.lineTo(38, 66); g.arc(64, 66, 26, Math.PI, 0, true); g.lineTo(90, 30); g.stroke();
       g.fillStyle = '#fff'; g.fillRect(28, 26, 20, 14); g.fillRect(80, 26, 20, 14);
+    } else if (type === 'rocket') {                       // a rocket climbing to the right, flame behind
+      g.save(); g.translate(64, 66); g.rotate(-Math.PI / 4);
+      g.fillStyle = c; g.beginPath(); g.moveTo(40, 0); g.lineTo(22, -11); g.lineTo(-22, -11); g.lineTo(-22, 11); g.lineTo(22, 11); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(-14, -11); g.lineTo(-30, -26); g.lineTo(-24, -11); g.moveTo(-14, 11); g.lineTo(-30, 26); g.lineTo(-24, 11); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(8, 0, 5, 0, 7); g.fill();
+      g.fillStyle = '#ffd34a'; g.beginPath(); g.moveTo(-24, -7); g.lineTo(-46, 0); g.lineTo(-24, 7); g.closePath(); g.fill(); g.restore();
+    } else if (type === 'plasma') {                       // a glowing ball with speed lines
+      g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 46); g.lineTo(48, 46); g.moveTo(14, 64); g.lineTo(46, 64); g.moveTo(20, 82); g.lineTo(48, 82); g.stroke();
+      g.beginPath(); g.arc(78, 64, 24, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(78, 64, 11, 0, 7); g.fill();
+    } else if (type === 'mine') {                         // a spiked disc with a red light
+      g.lineWidth = 8; g.lineCap = 'round';
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 26, 64 + Math.sin(a) * 26); g.lineTo(64 + Math.cos(a) * 42, 64 + Math.sin(a) * 42); g.stroke(); }
+      g.beginPath(); g.arc(64, 64, 28, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 10, 0, 7); g.fill();
     } else if (type === 'stealth') {                      // a trail fading away behind a rider
       g.lineWidth = 12; g.lineCap = 'round';
       for (let k = 0; k < 4; k++) { g.globalAlpha = 0.9 - k * 0.24; g.beginPath(); g.moveTo(80 - k * 18, 70); g.lineTo(70 - k * 18, 70); g.stroke(); }
@@ -747,6 +799,7 @@ function gotPower(b, k) {                        // b picked up the power at spo
 function firePower() {                            // E key: use the power you're holding
   if (state !== 'play' || !player || !player.alive || !player.pw) return;
   if (player.safe > 0) { beep(220, .12); return; }          // spawn shield: powers wait until it ends
+  if (WPN[player.pw]) { fireMyWeapon(); return; }
   const me = player, x = me.x, z = me.z, h = me.h, s = me.speed;
   const type = Sim.usePower(me, world);
   if (!type) return;
@@ -900,6 +953,508 @@ function magnetVisuals(b, time) {
   });
 }
 // ---------------- Emotes: 1-4 (a speech bubble above your bike, everyone in the race sees it)
+// ======================================================================
+// Weapons: Homing Rocket, Plasma Cannon, Sticky Mine
+// Flight and hits live in js/sim.js. Practice judges hits here; online the server flies every shot and
+// decides every hit, and this page flies its own copy for the picture (weaponStepOnline) until the
+// server's 'boom' / 'stick' / 'trig' messages say what really happened.
+// ======================================================================
+const WPN = Sim.WPN;
+const W_COL = { rocket: '#ff6a2b', plasma: '#3dfcff', mine: '#ff2d55' };
+const W_SVG = {
+  rocket: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l3-3.5h9.5L21 12l-3.5 3.5H8z" fill="#ffe3d2" stroke="#ff6a2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8.5L6.5 5M8.5 15.5l-2 3.5" stroke="#ff6a2b" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="12" r="1.8" fill="#ffb020"/></svg>',
+  plasma: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="12" r="5" fill="#d8feff" stroke="#3dfcff" stroke-width="2"/><path d="M2 12h8M4 8h6M4 16h6" stroke="#3dfcff" stroke-width="2" stroke-linecap="round"/></svg>',
+  mine: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v3M4.5 8l2.6 1.5M19.5 8l-2.6 1.5" stroke="#ff2d55" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="14" r="6.5" fill="#2a2f45" stroke="#ff2d55" stroke-width="2"/><circle cx="12" cy="14" r="2.3" fill="#ff2d55"/></svg>',
+};
+// where rider o is on THIS screen (remote riders online: where they are drawn)
+function seenPos(o) {
+  const live = o.alive && o.rx !== undefined;
+  return { x: live ? o.rx : o.x, y: live ? (o.ry || 0) : Sim.bikeY(world, o), z: live ? o.rz : o.z, h: live ? o.rh : o.h, s: o.speed };
+}
+const findShot = id => (world.shots || []).find(q => q.id === id);
+
+// ---------------- the shots' 3D models
+const shotGroup = new THREE.Group(); scene.add(shotGroup);
+const kcShotGroup = new THREE.Group(); kcShotGroup.visible = false; scene.add(kcShotGroup);
+const shotVis = new Map();                          // shot id -> its meshes
+const W_MAT = {
+  metal: new THREE.MeshStandardMaterial({ color: 0xe9edf6, roughness: .3, metalness: .65 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x22273a, roughness: .45, metalness: .75 }),
+  nose: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3b2e').multiplyScalar(1.5), toneMapped: false }),
+  white: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+};
+const SHARED_MAT = new Set(Object.values(W_MAT));
+const addMat = (hex, op = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+const glowSprite = (hex, s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(hex), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.scale.setScalar(s); return m; };
+const W_GEO = {
+  body: new THREE.CylinderGeometry(0.17, 0.2, 1.3, 12).rotateZ(-Math.PI / 2),
+  nose: new THREE.ConeGeometry(0.17, 0.5, 12).rotateZ(-Math.PI / 2).translate(0.9, 0, 0),
+  band: new THREE.CylinderGeometry(0.205, 0.205, 0.12, 12).rotateZ(-Math.PI / 2).translate(0.35, 0, 0),
+  finA: new THREE.BoxGeometry(0.42, 0.66, 0.03).translate(-0.5, 0, 0),
+  finB: new THREE.BoxGeometry(0.42, 0.03, 0.66).translate(-0.5, 0, 0),
+  flame: new THREE.ConeGeometry(0.19, 1.6, 10, 1, true).rotateZ(Math.PI / 2).translate(-1.45, 0, 0),
+  core: new THREE.SphereGeometry(0.3, 14, 10),
+  streak: new THREE.CylinderGeometry(0.02, 0.17, 8, 8, 1, true).rotateZ(Math.PI / 2).translate(-4.1, 0, 0),
+  puck: new THREE.CylinderGeometry(0.42, 0.5, 0.26, 18),
+  dome: new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.12, 0),
+  spike: new THREE.ConeGeometry(0.07, 0.32, 6),
+  ring: new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2),
+  ball: new THREE.SphereGeometry(1, 24, 16),
+};
+function buildVis(type) {
+  const g = new THREE.Group(), v = { g, type, acc: 0 };
+  if (type === 'rocket') {
+    const body = new THREE.Group(); g.add(body); v.body = body;
+    body.add(new THREE.Mesh(W_GEO.body, W_MAT.metal), new THREE.Mesh(W_GEO.nose, W_MAT.nose), new THREE.Mesh(W_GEO.band, W_MAT.nose),
+             new THREE.Mesh(W_GEO.finA, W_MAT.dark), new THREE.Mesh(W_GEO.finB, W_MAT.dark));
+    v.flame = new THREE.Mesh(W_GEO.flame, addMat('#ffb347', 0.9)); body.add(v.flame);
+    v.glow = glowSprite(W_COL.rocket, 3); v.glow.position.x = -1; body.add(v.glow);
+  } else if (type === 'plasma') {
+    g.add(new THREE.Mesh(W_GEO.core, W_MAT.white));
+    g.add(new THREE.Mesh(W_GEO.streak, addMat(W_COL.plasma, 0.85)));
+    v.glow = glowSprite(W_COL.plasma, 3.6); g.add(v.glow);
+  } else {
+    const puck = new THREE.Group(); g.add(puck); v.puck = puck;
+    puck.add(new THREE.Mesh(W_GEO.puck, W_MAT.dark));
+    v.dome = new THREE.Mesh(W_GEO.dome, new THREE.MeshBasicMaterial({ color: 0x4a0c14, toneMapped: false })); puck.add(v.dome);
+    const up = new THREE.Vector3(0, 1, 0);
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * Math.PI * 2, sp = new THREE.Mesh(W_GEO.spike, W_MAT.metal), d = new THREE.Vector3(Math.cos(a), 0.25, Math.sin(a)).normalize();
+      sp.position.set(Math.cos(a) * 0.52, 0.02, Math.sin(a) * 0.52); sp.quaternion.setFromUnitVectors(up, d); puck.add(sp);
+    }
+    v.glow = glowSprite(W_COL.mine, 1.8); v.glow.position.y = 0.3; g.add(v.glow);
+    v.ring = new THREE.Mesh(W_GEO.ring, addMat(W_COL.mine, 0)); v.ring.scale.setScalar(WPN.mine.TRIG); v.ring.position.y = -WPN.mine.R + 0.07; g.add(v.ring);
+  }
+  return v;
+}
+function makeVis(s) { const v = buildVis(s.type); shotGroup.add(v.g); shotVis.set(s.id, v); return v; }
+function dropVis(id) {
+  const v = shotVis.get(id); if (!v) return;
+  shotGroup.remove(v.g); shotVis.delete(id);
+  v.g.traverse(o => { if (o.material && !SHARED_MAT.has(o.material)) o.material.dispose(); });
+}
+function clearShots() {
+  for (const id of [...shotVis.keys()]) dropVis(id);
+  if (world.shots) world.shots.length = 0;
+  localBooms.clear(); idAlias.clear(); lockers.clear();
+  rcamStop(); lock.k = -1; lock.t = 0; lock.sent = -1;
+}
+
+// ---------------- particles straight into the shared particle cloud (no random offsets, own velocity)
+const wpc = new THREE.Color();
+function emitP(x, y, z, hex, vx, vy, vz, life, grav) {
+  const i = pIdx++ % PMAX, k = i * 3; wpc.set(hex);
+  pPos[k] = x; pPos[k + 1] = y; pPos[k + 2] = z; pVel[k] = vx; pVel[k + 1] = vy; pVel[k + 2] = vz;
+  pBase[k] = wpc.r; pBase[k + 1] = wpc.g; pBase[k + 2] = wpc.b; pLife[i] = life; pGrav[i] = grav;
+}
+function sphereBurst(x, y, z, cols, n, s0, s1, life, grav, upBias = 0) {
+  for (let q = 0; q < n; q++) {
+    const u = rand(-1, 1), a = rand(0, 6.28), r = Math.sqrt(1 - u * u), v = rand(s0, s1);
+    emitP(x, y, z, cols[q % cols.length], Math.cos(a) * r * v, (Math.abs(u) + upBias) * v * (u < 0 && !upBias ? -1 : 1), Math.sin(a) * r * v, rand(life * 0.6, life * 1.3), grav);
+  }
+}
+
+// ---------------- sound: a little synth (noise sweeps and tones), quieter with distance from the camera
+let noiseBuf = null;
+function nbuf() {
+  if (!noiseBuf && actx) { const n = actx.sampleRate * 2; noiseBuf = actx.createBuffer(1, n, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  return noiseBuf;
+}
+function sNoise(dur, vol, f0, f1, type = 'lowpass', q = 0.8) {
+  if (!actx || vol < 0.003) return;
+  const t = actx.currentTime, s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = nbuf(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.05);
+}
+function sTone(f0, f1, dur, vol, type = 'sine') {
+  if (!actx || vol < 0.003) return;
+  const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+const nearCam = (x, z, R = 180) => Math.max(0, 1 - Math.hypot(camPos.x - x, camPos.z - z) / R);
+
+// ---------------- explosions: fireball, white-hot core, a shock ring along the ground, sparks, embers, a flash
+const BOOMS = [];
+const boomLight = new THREE.PointLight(0xffa040, 0, 70, 1.5); boomLight.position.set(0, -200, 0); scene.add(boomLight);
+const flashEl = () => $('wflash');
+function screenFlash(v, hex = '#fff') {
+  const el = flashEl(); if (!el || v <= 0.02) return;
+  el.style.transition = 'none'; el.style.background = hex; el.style.opacity = String(Math.min(0.85, v));
+  void el.offsetWidth; el.style.transition = 'opacity .5s ease-out'; el.style.opacity = '0';
+}
+function boomFx(type, x, y, z, why, own) {
+  const P = WPN[type] || {}, big = type !== 'plasma', R = type === 'mine' ? 6.5 : type === 'rocket' ? 5 : 1.6;
+  let b = BOOMS.find(q => q.t >= q.dur);
+  if (!b) {
+    b = { fire: new THREE.Mesh(W_GEO.ball, addMat('#ff7a2e', 1)), core: new THREE.Mesh(W_GEO.ball, addMat('#ffffff', 1)), ring: new THREE.Mesh(W_GEO.ring, addMat('#ffd29a', 1)), t: 1, dur: 1 };
+    b.fire.material.side = b.core.material.side = THREE.FrontSide;
+    scene.add(b.fire, b.core, b.ring); BOOMS.push(b);
+  }
+  const col = type === 'plasma' ? W_COL.plasma : type === 'mine' ? '#ff5a3a' : '#ff8a2e';
+  b.t = 0; b.dur = big ? 1.0 : 0.45; b.R = R; b.big = big;
+  b.fire.material.color.set(col); b.ring.material.color.set(type === 'plasma' ? '#bffcff' : '#ffd29a');
+  b.fire.position.set(x, y, z); b.core.position.set(x, y, z);
+  b.ring.position.set(x, Math.max(0.08, Sim.rampY(world, x, z) + 0.08), z);
+  b.ring.visible = big || y < 3; b.fire.visible = b.core.visible = true;
+  const hot = ['#ffffff', '#fff2b0', '#ffb347', col];
+  if (big) {
+    sphereBurst(x, y, z, hot, LOW ? 50 : 110, 12, 38, 0.9, 20);                 // sparks
+    sphereBurst(x, y, z, ['#ffcf7a', '#ff7a2e', '#ff4020'], LOW ? 20 : 45, 3, 9, 1.8, 2, 0.8);   // embers drifting up
+    if (own && own.color) sphereBurst(x, y, z, [own.color], LOW ? 10 : 24, 8, 22, 0.8, 14);
+    puff(x, z, '#ffffff', Math.max(0, y - 1), LOW ? 15 : 34, 16, 5, 0.6, 6);   // dust kicked out along the ground
+  } else sphereBurst(x, y, z, ['#ffffff', '#bffcff', W_COL.plasma], LOW ? 18 : 40, 6, 20, 0.45, 8);
+  boomLight.position.set(x, y + 2, z); boomLight.color.set(type === 'plasma' ? '#7ff8ff' : '#ffa040'); boomLight.intensity = big ? 90 : 30;
+  const k = nearCam(x, z, big ? 150 : 80);
+  camShake = Math.max(camShake, (big ? 1.3 : 0.4) * k * k);
+  if (big) screenFlash(0.55 * k * k, type === 'mine' ? '#ffd0c0' : '#fff3dc');
+  if (big) {
+    boom(0.55 * k + 0.05); sNoise(1.6, 0.5 * k, 2400, 90, 'lowpass', 0.7); sTone(90, 28, 0.9, 0.5 * k, 'sine');
+    setTimeout(() => sNoise(1.1, 0.18 * k, 900, 120, 'lowpass'), 90);                              // the rumble after
+  } else { sNoise(0.25, 0.3 * k, 5000, 600, 'bandpass', 1.2); sTone(1200, 200, 0.18, 0.12 * k, 'square'); }
+}
+function animateBooms(dt) {
+  for (const b of BOOMS) {
+    if (b.t >= b.dur) { if (b.fire.visible) b.fire.visible = b.core.visible = b.ring.visible = false; continue; }
+    b.t = Math.min(b.dur, b.t + dt);
+    const t = b.t, R = b.R, grow = 1 - Math.pow(1 - Math.min(1, t / (b.big ? 0.26 : 0.12)), 3);
+    b.fire.scale.setScalar(R * (0.25 + 0.75 * grow)); b.fire.material.opacity = 1 - smooth(b.dur * 0.15, b.dur * 0.75, t);
+    b.core.scale.setScalar(R * 0.6 * (1 - smooth(0, b.dur * 0.3, t)) + 0.01); b.core.material.opacity = 1 - smooth(0, b.dur * 0.3, t);
+    b.ring.scale.setScalar(R * (b.big ? 3 : 1.6) * (1 - Math.pow(1 - Math.min(1, t / (b.dur * 0.6)), 2)) + 0.01);
+    b.ring.material.opacity = 0.95 * (1 - smooth(b.dur * 0.1, b.dur * 0.7, t));
+  }
+  if (boomLight.intensity > 0.05) boomLight.intensity *= Math.exp(-dt * 7); else boomLight.intensity = 0;
+}
+
+// ---------------- firing (any rider; yours from firePower). o: { x, z, h, s, y, tgt, ah, id }
+let shotSeqLocal = 0;
+function fireWeaponLocal(b, type, o) {
+  const s = Sim.fireWeapon(world, b, type, o); if (!s) return null;
+  s.ox = s.x; s.oy = s.y; s.oz = s.z;
+  notePower(b, type);
+  const k = b === camTarget ? 1 : nearCam(o.x, o.z, 140), fx = Math.cos(o.h), fz = -Math.sin(o.h), y = (b.ry || o.y || 0);
+  if (type === 'rocket') {
+    sphereBurst(o.x - fx * 1.2, y + 1.2, o.z - fz * 1.2, ['#ffffff', '#ffb347', '#ff6a2b'], LOW ? 14 : 30, 3, 10, 0.6, 2, 0.5);
+    sNoise(0.9, 0.42 * k, 400, 3200, 'bandpass', 1.1); sTone(170, 55, 0.6, 0.22 * k, 'sawtooth');
+  } else if (type === 'plasma') {
+    sphereBurst(o.x + fx * 1.6, y + 1, o.z + fz * 1.6, ['#ffffff', '#bffcff', W_COL.plasma], LOW ? 8 : 18, 4, 12, 0.3, 0);
+    sTone(2200, 260, 0.2, 0.2 * k, 'square'); sNoise(0.12, 0.22 * k, 7000, 1500, 'highpass');
+    b.squash = Math.max(b.squash || 0, 0.5);                                   // the kick
+  } else { sTone(520, 980, 0.12, 0.14 * k, 'triangle'); sNoise(0.15, 0.1 * k, 2000, 600, 'bandpass'); }
+  if (b === player) {
+    camShake = Math.max(camShake, type === 'rocket' ? 0.4 : type === 'plasma' ? 0.22 : 0.08);
+    fovKick = Math.max(fovKick, type === 'rocket' ? 7 : type === 'plasma' ? 4 : 0);
+    if (type === 'rocket') rcamStart(s);
+  }
+  return s;
+}
+function fireMyWeapon() {
+  const me = player, type = me.pw, x = me.x, z = me.z, h = me.h, s = me.speed, y = Sim.rampY(world, x, z) + Sim.jumpY(me);
+  const tgt = type === 'rocket' && lock.k >= 0 && lock.t >= WPN.rocket.LOCK_T ? lock.k : -1;
+  const ah = type === 'plasma' ? Sim.aimAssist(world, me, x, z, h, seenPos) : h;
+  if (!Sim.usePower(me, world)) return;                       // between two shots
+  const q = ++shotSeqLocal, o = { x, z, h, s, y, tgt, ah };
+  if (ONLINE) o.id = -q;                                      // ours until the server numbers it ('shot')
+  fireWeaponLocal(me, type, o);
+  if (ONLINE) send({ t: 'use', x: r3(x), z: r3(z), h: r3(h), s: r3(s), tgt, ah: r3(ah), q });
+  if (type === 'rocket') { lock.k = -1; lock.t = 0; }
+}
+
+// ---------------- moving the shots each tick
+const localBooms = new Map(), idAlias = new Map();   // online: shots that burst on our screen first; server id -> our id
+function weaponEvent(e, judged) {
+  if (e.e === 'boom') {
+    const own = bikes[e.own];
+    boomFx(e.type, e.x, e.y, e.z, e.why, own);
+    rcamImpact(e.id, e.why, e.kills && e.kills.length, e);
+    if (!judged) { localBooms.set(e.id, { x: e.x, z: e.z, t: performance.now() }); return; }
+    if (e.holes) showCuts(e.holes);
+    const victims = e.kills.map(k => bikes[k]).filter(v => v && v.alive);
+    for (const v of victims) { crash(v, v.x, v.z, e.own, e.type); if (state !== 'demo') practiceKill(v, e.own, e.type); }
+    if (own === player && state !== 'demo') killConfirm(e.type, victims.filter(v => v !== player), e);
+  } else if (e.e === 'stick') { const s = findShot(e.id); if (s) stickFx(s, e.to); }
+  else if (e.e === 'trig') { const s = findShot(e.id); if (s) trigFx(s); }
+  else if (e.e === 'arm') { const s = findShot(e.id); if (s) { const k = nearCam(s.x, s.z, 60); sTone(1700, 1700, 0.06, 0.08 * k, 'square'); } }
+}
+function weaponStep(judge) {
+  const shots = world.shots; if (!shots || !shots.length) return;
+  for (const s of shots) { s.ox = s.x; s.oy = s.y; s.oz = s.z; }
+  const ev = Sim.weaponTick(world, TICK, judge ? undefined : { judge: false, pos: seenPos });
+  for (const e of ev) weaponEvent(e, judge);
+}
+function stickFx(s, to) {
+  if (s.stuckFx && to < 0) return;
+  s.stuckFx = true;
+  const k = to >= 0 && (bikes[to] === player || s.own === player.id) ? 1 : nearCam(s.x, s.z, 90);
+  sNoise(0.12, 0.25 * k, 1500, 300, 'lowpass'); sTone(240, 120, 0.15, 0.14 * k, 'triangle');
+  puff(s.x, s.z, W_COL.mine, Math.max(0, s.y - 0.4), 10, 4, 2, 0.4, 4);
+  if (to >= 0) { const v = bikes[to]; if (v === player) { camShake = Math.max(camShake, 0.3); beep(1900, 0.1); } else if (s.own === player.id) beep(1500, 0.12); }
+}
+function trigFx(s) { const k = nearCam(s.x, s.z, 90); sTone(2400, 2400, 0.05, 0.16 * k, 'square'); setTimeout(() => sTone(2400, 2400, 0.05, 0.16 * k, 'square'), 45); }
+
+// ---------------- drawing the shots
+function shotVisuals(alpha, dt, time) {
+  const live = new Set();
+  for (const s of world.shots || []) {
+    live.add(s.id);
+    const v = shotVis.get(s.id) || makeVis(s);
+    let x, y, z;
+    const ride = s.type === 'mine' && s.st === 'rider' ? bikes[s.to] : s.latch !== undefined ? bikes[s.latch] : null;
+    if (ride && ride.alive) { x = ride.rx; y = (ride.ry || 0) + (s.type === 'mine' ? 1.15 : 0.9); z = ride.rz; }
+    else { const k = s.ox === undefined ? 1 : alpha; x = s.ox + (s.x - s.ox) * k; y = s.oy + (s.y - s.oy) * k; z = s.oz + (s.z - s.oz) * k; }
+    v.g.position.set(x, y, z); v.x = x; v.y = y; v.z = z;
+    if (s.type === 'rocket') {
+      const pitch = Math.atan2(s.vy || 0, s.s || 1);
+      v.g.rotation.set(0, s.h, 0); v.body.rotation.z = pitch; v.body.rotation.x += dt * 10;
+      v.flame.scale.set(0.7 + Math.random() * 0.7, 0.8 + Math.random() * 0.4, 0.8 + Math.random() * 0.4);
+      v.glow.scale.setScalar(2.6 + Math.random() * 1.2);
+      // exhaust: sparks and a smoke trail behind the tail
+      const cp = Math.cos(pitch), dx = Math.cos(s.h) * cp, dy = Math.sin(pitch), dz = -Math.sin(s.h) * cp;
+      v.acc += dt * (LOW ? 40 : 110);
+      while (v.acc >= 1) {
+        v.acc--;
+        const f = rand(0, 1), tx = x - dx * (1.3 + f * (s.s || 0) * dt), ty = y - dy * 1.3, tz = z - dz * (1.3 + f * (s.s || 0) * dt);
+        if (Math.random() < 0.55) emitP(tx, ty, tz, Math.random() < 0.5 ? '#ffd28a' : '#ff6a2b', -dx * 9 + rand(-2, 2), -dy * 9 + rand(-1, 2), -dz * 9 + rand(-2, 2), rand(0.15, 0.35), 0);
+        else emitP(tx, ty, tz, '#4d4760', rand(-0.8, 0.8), rand(0.3, 1.4), rand(-0.8, 0.8), rand(0.6, 1.1), -0.6);
+      }
+    } else if (s.type === 'plasma') {
+      v.g.rotation.set(0, s.h, 0); v.glow.scale.setScalar(3.2 + Math.random() * 1.2);
+      if (Math.random() < 0.6) emitP(x, y, z, '#bffcff', rand(-1, 1), rand(-1, 1), rand(-1, 1), 0.25, 0);
+    } else {
+      if (s.st === 'fly') { v.puck.rotation.x += dt * 9; v.puck.rotation.z += dt * 6; } else v.puck.rotation.set(0, v.puck.rotation.y, 0);
+      // the light: slow blink lying in wait, fast once armed and someone is close, solid when it goes
+      let rate = s.st === 'fly' ? 6 : !s.armed && s.st === 'set' ? 3 : 1.6;
+      if (s.st === 'rider') rate = 4 + 14 * (1 - Math.max(0, s.fuse) / WPN.mine.STUCK);
+      if (s.st === 'set' && s.armed && camTarget && Math.hypot(camTarget.rx - x, camTarget.rz - z) < 20) rate = 6;
+      v.ph = (v.ph || 0) + dt * rate;
+      const on = s.st === 'trig' || (v.ph % 1) < 0.35;
+      if (on !== v.on) {
+        v.on = on;
+        v.dome.material.color.set(on ? '#ff2a3a' : '#4a0c14');
+      }
+      v.glow.material.opacity = on ? 1 : 0.15; v.glow.scale.setScalar(on ? 2.2 : 1.2);
+      v.ring.material.opacity = s.st === 'set' && s.armed && !s.wall ? 0.22 + 0.12 * Math.sin(time * 5) : s.st === 'trig' ? 0.9 : 0;
+    }
+  }
+  for (const id of [...shotVis.keys()]) if (!live.has(id)) dropVis(id);
+}
+
+// ---------------- lock-on (you're holding a rocket): keep a rider in your sights LOCK_T s
+const lock = { k: -1, t: 0, sent: -1, beepT: 0, state: 0 };
+const projV = new THREE.Vector3();
+function toScreen(x, y, z) {
+  projV.set(x, y, z).project(camera);
+  if (projV.z > 1) return null;
+  return { x: (projV.x + 1) / 2 * innerWidth, y: (1 - projV.y) / 2 * innerHeight };
+}
+function lockTick(dt) {
+  const el = $('lockRet'), me = player;
+  const can = state === 'play' && me && me.alive && me.pw === 'rocket' && !kc.active && !kc.pending;
+  const k = can ? Sim.lockTarget(world, me.id, me.rx, me.rz, me.rh, WPN.rocket.LOCK_CONE, WPN.rocket.LOCK_R, seenPos) : -1;
+  if (k !== lock.k) { lock.k = k; lock.t = 0; } else if (k >= 0) lock.t += dt;
+  const locked = k >= 0 && lock.t >= WPN.rocket.LOCK_T, st = k < 0 ? 0 : locked ? 2 : 1;
+  lock.state = st;
+  if (ONLINE && can) { const want = locked ? k : -1; if (want !== lock.sent) { lock.sent = want; send({ t: 'lock', k: want }); } }
+  else if (ONLINE && lock.sent >= 0 && !can) { lock.sent = -1; if (me && me.alive) send({ t: 'lock', k: -1 }); }
+  const T = k >= 0 ? bikes[k] : null, sp = T ? toScreen(T.rx, (T.ry || 0) + 1, T.rz) : null;
+  if (!sp) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const p = Math.min(1, lock.t / WPN.rocket.LOCK_T), size = locked ? 70 + 6 * Math.sin(performance.now() / 70) : 190 - 110 * p;
+  el.style.left = sp.x + 'px'; el.style.top = sp.y + 'px'; el.style.width = el.style.height = size + 'px';
+  el.style.transform = `translate(-50%,-50%) rotate(${locked ? 45 : p * 135}deg)`;
+  el.classList.toggle('on', locked);
+  const lb = el.querySelector('b'), txt = locked ? 'LOCKED · E' : 'LOCKING';
+  if (lb.textContent !== txt) lb.textContent = txt;
+}
+
+// ---------------- warnings when someone is after YOU
+const lockers = new Set();                          // online: riders whose rocket is locked on you
+const tdir = new THREE.Vector3();
+let alarmT = 0, threatTxt = '';
+function screenAngle(x, y, z) { tdir.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); return Math.atan2(tdir.x, -tdir.z); }
+function threatTick(dt, time) {
+  const me = player, el = $('threat'), edge = $('tEdge'), arr = $('tArrow');
+  let lvl = 0, txt = '', sub = '', ang = null, period = 0, tone = 980;
+  if (me && me.alive && state === 'play' && !kc.active && !kc.pending) {
+    let stuck = null, inc = null, incD = 1e9, locker = null;
+    for (const s of world.shots || []) {
+      if (s.type === 'mine' && s.st === 'rider' && s.to === me.id) stuck = s;
+      else if (s.type === 'rocket' && s.tgt === me.id && s.own !== me.id) {
+        const d = Math.hypot(s.x - me.rx, s.y - (me.ry || 0), s.z - me.rz); if (d < incD) { incD = d; inc = s; }
+      }
+    }
+    if (ONLINE) { for (const i of lockers) if (bikes[i] && bikes[i].alive) { locker = bikes[i]; break; } }
+    else for (const b of bikes) if (b !== me && b.alive && b.pw === 'rocket' && b.lockOn === me.id && b.lockT > 0.15) { locker = b; break; }
+    if (stuck) { lvl = 1; txt = 'MINE STUCK ON YOU!'; sub = 'BOOM IN ' + Math.max(0, stuck.fuse).toFixed(1); period = 0.08; tone = 1900; }
+    else if (inc) {
+      const v = shotVis.get(inc.id);
+      lvl = Math.max(0.35, 1 - incD / 150); txt = 'INCOMING ROCKET'; sub = Math.round(incD) + ' m · TURN HARD!';
+      period = 0.05 + 0.4 * Math.min(1, incD / 150); tone = 1250; ang = screenAngle(v ? v.x : inc.x, v ? v.y : inc.y, v ? v.z : inc.z);
+    } else if (locker) { lvl = 0.3; txt = 'MISSILE LOCK'; sub = esc(locker.name).toUpperCase() + ' HAS YOU IN THEIR SIGHTS'; period = 0.5; ang = screenAngle(locker.rx, (locker.ry || 0) + 1, locker.rz); }
+  }
+  const key = txt + '|' + sub;
+  if (key !== threatTxt) {
+    threatTxt = key;
+    el.classList.toggle('hidden', !txt);
+    if (txt) el.innerHTML = `<div class="t">${txt === 'MISSILE LOCK' ? '⚠ ' : ''}${txt}</div><div class="s">${sub}</div>`;
+  }
+  edge.style.opacity = lvl ? String(lvl * (0.55 + 0.45 * Math.abs(Math.sin(time * (2 + lvl * 8))))) : '0';
+  if (ang !== null) { arr.style.display = 'block'; arr.style.transform = `translate(-50%,-50%) rotate(${ang}rad) translateY(-${Math.min(innerWidth, innerHeight) * 0.28}px)`; }
+  else if (arr.style.display !== 'none') arr.style.display = 'none';
+}
+
+// ---------------- your kills with a weapon: a big banner (and a moment of slow motion in practice)
+const slow = { until: 0, k: 1 };
+function slowMo(sec, k) { if (ONLINE) return; slow.until = performance.now() + sec * 1000; slow.k = k; }
+function timeScale(now) {
+  if (ONLINE || now >= slow.until) return 1;
+  const left = (slow.until - now) / 1000;
+  return slow.k + (1 - slow.k) * smooth(0.25, 0, left);         // eases back to full speed over the last 0.25 s
+}
+let fovKick = 0;
+function killConfirm(type, victims, e) {
+  if (!victims.length) return;
+  const n = victims.length, d = Math.round(Math.hypot(player.x - e.x, player.z - e.z));
+  const title = n >= 3 ? 'TRIPLE KILL!' : n === 2 ? 'DOUBLE KILL!' : type === 'rocket' ? 'ROCKET KILL' : type === 'plasma' ? (d > 90 ? 'LONG SHOT!' : 'VAPORIZED!') : 'MINE KILL';
+  const el = $('wban');
+  el.style.setProperty('--c', W_COL[type]);
+  el.innerHTML = `<div class="t">${W_SVG[type]}<span>${title}</span></div><div class="s">${victims.map(v => `<span style="color:${v.color}">${esc(v.name)}</span>`).join(' + ')} · ${d} m</div>`;
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  beep(880, 0.1); setTimeout(() => beep(1175, 0.1), 90); setTimeout(() => beep(1760, 0.25), 180);
+  slowMo(0.8, 0.28);
+}
+
+// ---------------- Rocket cam: a picture-in-picture view riding behind your rocket until it hits
+const rcam = { on: false, id: null, until: 0, cam: new THREE.PerspectiveCamera(60, 16 / 9, 0.2, 3000), p: new THREE.Vector3(), l: new THREE.Vector3(), snap: true, boom: null, last: null };
+function rcamStart(s) {
+  if (LOW) return;
+  rcam.on = true; rcam.id = s.id; rcam.until = 0; rcam.snap = true; rcam.boom = null;
+  const el = $('rcam'); el.classList.remove('hidden', 'hit', 'miss'); el.querySelector('.msg').textContent = '';
+  const T = s.tgt >= 0 ? bikes[s.tgt] : null;
+  el.querySelector('.tg').innerHTML = T ? `→ <span style="color:${T.color}">${esc(T.name)}</span>` : 'SEEKING…';
+}
+function rcamStop() { rcam.on = false; rcam.id = null; const el = $('rcam'); if (el) el.classList.add('hidden'); }
+function rcamImpact(id, why, kills, e) {
+  if (!rcam.on || (rcam.id !== id && rcam.id !== idAlias.get(id))) return;
+  const el = $('rcam'), m = el.querySelector('.msg');
+  const hit = kills > 0 || why === 'hit';
+  if (!rcam.until || hit) {
+    m.textContent = hit ? 'TARGET DOWN' : why === 'latch' ? 'IMPACT' : why === 'trail' ? 'BLOCKED BY A TRAIL' : why === 'fuel' ? 'OUT OF FUEL' : 'MISSED';
+    el.classList.toggle('hit', hit || why === 'latch'); el.classList.toggle('miss', !hit && why !== 'latch');
+  }
+  if (!rcam.until) { rcam.until = performance.now() + 1200; rcam.boom = { x: e.x, y: e.y, z: e.z }; }
+}
+function rcamTick(dt) {
+  if (!rcam.on) return;
+  if (rcam.until && performance.now() > rcam.until) { rcamStop(); return; }
+  const s = findShot(rcam.id), v = s && shotVis.get(s.id);
+  if (s && v) {
+    const dx = Math.cos(s.h), dz = -Math.sin(s.h);
+    tmpV.set(v.x - dx * 8 - dz * 2.2, v.y + 2.6, v.z - dz * 8 + dx * 2.2);      // behind, above and a little to the side (out of the exhaust)
+    let lx = v.x + dx * 14, ly = v.y, lz = v.z + dz * 14;
+    const T = s.tgt >= 0 ? bikes[s.tgt] : null;
+    if (T && T.alive) { lx += (T.rx - lx) * 0.45; ly += ((T.ry || 0) + 1 - ly) * 0.45; lz += (T.rz - lz) * 0.45; }
+    rcam.last = { x: v.x, y: v.y, z: v.z };
+    tmpL.set(lx, ly, lz);
+    const tg = $('rcam').querySelector('.tg'), want = T ? `→ <span style="color:${T.color}">${esc(T.name)}</span>` : 'SEEKING…';
+    if (tg.innerHTML !== want) tg.innerHTML = want;
+  } else if (rcam.boom) { tmpL.set(rcam.boom.x, rcam.boom.y, rcam.boom.z); tmpV.copy(rcam.p); }
+  else { rcamStop(); return; }
+  if (rcam.snap) { rcam.p.copy(tmpV); rcam.l.copy(tmpL); rcam.snap = false; }
+  rcam.p.lerp(tmpV, 1 - Math.exp(-dt * 14)); rcam.l.lerp(tmpL, 1 - Math.exp(-dt * 10));
+  rcam.cam.position.copy(rcam.p); rcam.cam.lookAt(rcam.l);
+}
+function rcamRender() {
+  if (!rcam.on || kc.active || state !== 'play') return;
+  const el = $('rcam'), r = el.getBoundingClientRect();
+  if (r.width < 10) return;
+  const w = Math.round(r.width) - 4, h = Math.round(r.height) - 4, x = Math.round(r.left) + 2, y = Math.round(innerHeight - r.bottom) + 2;
+  if (Math.abs(rcam.cam.aspect - w / h) > 0.01) { rcam.cam.aspect = w / h; rcam.cam.updateProjectionMatrix(); }
+  const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  const skyAt = sky.position.clone(); sky.position.copy(rcam.cam.position);
+  renderer.setScissorTest(true); renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+  renderer.render(scene, rcam.cam);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  sky.position.copy(skyAt); renderer.shadowMap.autoUpdate = auto;
+}
+
+// ---------------- online: the server's word on shots
+function netShot(m) {
+  const b = bikes[m.i]; if (!b) return;
+  lockers.delete(m.i);
+  if (b === player) {                                   // ours: it already flies here, now it has the server's number
+    const s = findShot(-m.q);
+    idAlias.set(m.id, -m.q);
+    if (s) { const v = shotVis.get(s.id); if (v) { shotVis.delete(s.id); shotVis.set(m.id, v); } if (rcam.id === s.id) rcam.id = m.id; s.id = m.id; }
+    return;
+  }
+  b.pwUses = m.left; if (!m.left) b.pw = null;
+  fireWeaponLocal(b, m.type, { id: m.id, x: m.x, z: m.z, h: m.h, s: m.s, y: m.y, tgt: m.tgt, ah: m.ah });
+}
+function netBoom(m) {
+  const s = findShot(m.id), lb = localBooms.get(m.id) || localBooms.get(idAlias.get(m.id));
+  if (s) world.shots.splice(world.shots.indexOf(s), 1);
+  const shown = !s && lb && Math.hypot(lb.x - m.x, lb.z - m.z) < 12;
+  if (!shown) boomFx(m.type, m.x, m.y, m.z, m.why, bikes[m.o]);
+  rcamImpact(m.id, m.why, (m.k || []).length, m);
+  const P = WPN[m.type];
+  if (P && P.HOLE && m.y < 5) { const res = Sim.holeAt(world, m.x, m.z, null, P.HOLE); if (res) showCuts(res); }
+  if (m.o === player.id) killConfirm(m.type, (m.k || []).map(k => bikes[k]).filter(v => v && v !== player), m);
+}
+function netStick(m) {
+  const s = findShot(m.id); if (!s) return;
+  if (m.to >= 0) { s.st = 'rider'; s.to = m.to; s.fuse = WPN.mine.STUCK; }
+  else if (s.st === 'fly' || Math.hypot(s.x - m.x, s.z - m.z) > 1.5) { s.st = 'set'; s.arm = WPN.mine.ARM; s.armed = false; s.age = 0; s.wall = Math.abs(m.y - Sim.rampY(world, m.x, m.z)) > 1; }
+  s.x = s.ox = m.x; s.y = s.oy = m.y; s.z = s.oz = m.z; s.vx = s.vy = s.vz = 0;
+  stickFx(s, m.to);
+}
+function netMines(list) {                               // mines already lying in the arena when we arrived
+  world.shots = world.shots || [];
+  for (const q of list || []) world.shots.push({ id: q.id, type: 'mine', own: q.o, x: q.x, y: q.y, z: q.z, ox: q.x, oy: q.y, oz: q.z, vx: 0, vy: 0, vz: 0, h: 0, s: 0, st: 'set', armed: !!q.a, arm: 0, age: 0, life: WPN.mine.LIFE, tgt: -1, to: -1, dead: false });
+}
+function netRockets(list) {                             // the server's rockets (snapshots): steer ours onto them
+  const lat = ((pingMs || 80) / 2 + 20) / 1000;
+  for (const [id, x, y, z, h, sp, tgt] of list) {
+    const s = findShot(id); if (!s || s.type !== 'rocket' || s.latch !== undefined) continue;
+    const ex = x + Math.cos(h) * sp * lat, ez = z - Math.sin(h) * sp * lat;
+    s.x += (ex - s.x) * 0.3; s.y += (y - s.y) * 0.3; s.z += (ez - s.z) * 0.3; s.h += Math.atan2(Math.sin(h - s.h), Math.cos(h - s.h)) * 0.3; s.tgt = tgt;
+  }
+}
+
+// ---------------- the kill cam replays the shots too
+const KC_SH = 12, W_TYPES = ['rocket', 'plasma', 'mine'];
+function kcRecordShots(f) {
+  const d = f.sh || (f.sh = new Float32Array(KC_SH * 6)); let n = 0;
+  for (const s of world.shots || []) {
+    if (n >= KC_SH) break;
+    const v = shotVis.get(s.id); if (!v) continue;
+    const o = n * 6;
+    d[o] = W_TYPES.indexOf(s.type); d[o + 1] = v.x; d[o + 2] = v.y; d[o + 3] = v.z; d[o + 4] = s.h;
+    d[o + 5] = s.type === 'rocket' ? Math.atan2(s.vy || 0, s.s || 1) : s.st === 'trig' || s.st === 'rider' ? 2 : s.armed ? 1 : 0;
+    n++;
+  }
+  f.ns = n;
+}
+const kcPool = { rocket: [], plasma: [], mine: [] };
+function kcDrawShots(f, time) {
+  const used = { rocket: 0, plasma: 0, mine: 0 };
+  for (let k = 0; k < (f.ns || 0); k++) {
+    const o = k * 6, type = W_TYPES[f.sh[o]]; if (!type) continue;
+    const pool = kcPool[type];
+    let v = pool[used[type]];
+    if (!v) { v = buildVis(type); kcShotGroup.add(v.g); pool.push(v); }
+    used[type]++;
+    v.g.visible = true; v.g.position.set(f.sh[o + 1], f.sh[o + 2], f.sh[o + 3]);
+    if (type === 'rocket') { v.g.rotation.set(0, f.sh[o + 4], 0); v.body.rotation.z = f.sh[o + 5]; v.flame.scale.set(0.7 + Math.random() * 0.7, 1, 1); }
+    else if (type === 'plasma') v.g.rotation.set(0, f.sh[o + 4], 0);
+    else { const st = f.sh[o + 5], on = st === 2 || Math.sin(time * 12) > 0; v.dome.material.color.set(on ? '#ff2a3a' : '#4a0c14'); v.glow.material.opacity = on ? 1 : 0.15; v.ring.material.opacity = st === 1 ? 0.25 : 0; }
+  }
+  for (const t of W_TYPES) for (let k = used[t]; k < kcPool[t].length; k++) kcPool[t][k].g.visible = false;
+}
+
 const EMOTES = ['GG', 'NICE!', 'OOPS', 'CATCH ME!'];
 let emoteAt = 0;
 function sendEmote(k) {
@@ -1516,7 +2071,7 @@ function joinNote(b) {
   setTimeout(() => el.remove(), 5000);
 }
 function resetVisualsForRound() {
-  killCamStop(); clearDecoys();
+  killCamStop(); clearDecoys(); clearShots();
   for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
     b.model.root.visible = true; b.ribbon.reset();
@@ -1649,12 +2204,12 @@ function crash(b, x, z, by = -1, how = 'trail') {
   if (state !== 'demo') boom(b === player ? .5 : .25 * Math.max(.2, 1 - d / 120));
 }
 // practice: credit the kill (whose trail it was) and show it in the kill feed, like online
-function practiceKill(victim, by) {
+function practiceKill(victim, by, how) {
   const killer = by >= 0 ? bikes.find(o => o.id === by && o !== victim) : null;
   const bty = killer ? Sim.bountyOf(victim.streak || 0) : 0;
   victim.streak = 0;
   if (killer) { killer.kills = (killer.kills || 0) + 1 + bty; killer.streak = (killer.streak || 0) + 1; if (killer.streak === Sim.BOUNTY.AT || killer.streak === Sim.BOUNTY.BIG) bountyNews(killer); }
-  killFeed(victim, killer, true, 1 + bty, false, bty);
+  killFeed(victim, killer, true, 1 + bty, false, bty, how);
   if (killer === player) beep(1180, 0.12);
   if (killer && killer !== player && victim === player && Math.random() < 0.5) setTimeout(() => showEmote(killer, Math.random() < 0.5 ? 0 : 3), 500);
   if (killer === player && Math.random() < 0.35) setTimeout(() => showEmote(victim, 2), 400);
@@ -1674,12 +2229,18 @@ function tickPractice() {
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) gotPower(b, k);
     if (b.pw && (b !== player || demo)) {                                // (not during a spawn shield: then it fires once that ends)
-      const x = b.x, z = b.z, h = b.h, t = Sim.usePower(b, world);
-      if (t) powerFired(b, t, { x, z, h, s: b.speed, ds: randomSteer() });
+      if (WPN[b.pw]) {                                                   // weapons: the AI waits for a good moment
+        const f = Sim.aiWeapon(world, b, TICK), t = b.pw;
+        if (f && Sim.usePower(b, world)) fireWeaponLocal(b, t, { x: b.x, z: b.z, h: b.h, s: b.speed, y: Sim.bikeY(world, b), tgt: f.tgt, ah: f.ah });
+      } else {
+        const x = b.x, z = b.z, h = b.h, t = Sim.usePower(b, world);
+        if (t) powerFired(b, t, { x, z, h, s: b.speed, ds: randomSteer() });
+      }
     }
   }
   for (const k of Sim.powerTick(spots, TICK)) showSpot(k);
   decoyTick(TICK);
+  weaponStep(true);                                                     // rockets, plasma bolts, mines
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
@@ -1729,6 +2290,7 @@ function tickOnline() {
     me.xcuts = me.xres = null;
   }
   decoyTick(TICK);
+  weaponStep(false);                                               // shots fly here for the picture; the server decides hits
   if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the barrier / a ramp lip
   if (hit) { crash(me, hit.x, hit.z, hit.by); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
@@ -1897,12 +2459,12 @@ function setStreaks(m) {
   if (!m.streak) return;
   bikes.forEach((b, i) => { const was = b.streak || 0; b.streak = m.streak[i] || 0; if (b.streak > was && (b.streak === Sim.BOUNTY.AT || b.streak === Sim.BOUNTY.BIG)) bountyNews(b); });
 }
-function killFeed(victim, killer, always, worth, crowned, bty) {
+function killFeed(victim, killer, always, worth, crowned, bty, how) {
   if (!killer && !always && !respawnMode()) return;
   const el = document.createElement('div'), fx = killer ? killer.feedFx : 'standard';
   el.className = 'kfw' + (killer && fx !== 'standard' ? ' prem' : '') + (killer === player || (!killer && victim === player) ? ' me' : '');
   const icon = (crowned ? CROWN_SVG : '') + (bty ? TARGET_SVG : '');
-  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: killer && worth > 1 ? `<span class="ex">${icon || CROWN_SVG}+${worth}</span>` : '' });
+  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: (killer && W_SVG[how] ? `<span class="ex wp">${W_SVG[how]}</span>` : '') + (killer && worth > 1 ? `<span class="ex">${icon || CROWN_SVG}+${worth}</span>` : '') });
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
   setTimeout(() => el.classList.add('out'), 6000);
@@ -1947,6 +2509,7 @@ function onNet(m) {
       }
       else if (respawnMode() && m.bikes) {       // joined a running match: see everyone where they are, ride in after a moment
         joinRunning(m.bikes);
+        netMines(m.mines);
       }
       else {                                    // joined in the middle of a round: ride from the next one
         state = 'spectate';
@@ -1984,6 +2547,7 @@ function onNet(m) {
         if (b.net.length > 40) b.net.shift();
         if (s.p && s.p.length) b.netPts.push({ t, f: s.f, p: s.p });
       }
+      if (m.rk) netRockets(m.rk);
       break;
     }
     case 'p': {                                  // another player's own bike state, relayed by the server as it arrived
@@ -2008,7 +2572,7 @@ function onNet(m) {
       if (!b) break;
       // scores, kill feed and your respawn countdown (your own crash was already shown the moment it happened)
       setKills(m);
-      killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth, m.crowned, m.bty);
+      killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth, m.crowned, m.bty, m.w);
       setCrown(m); setStreaks(m);
       if (b === player && m.respawn) respawnAt = performance.now() + m.respawn;
       if (!b.alive) break;
@@ -2016,7 +2580,7 @@ function onNet(m) {
         for (const q of b.netPts) Sim.addPoints(world, b, q.f, q.p);
         b.netPts.length = 0; b.net.length = 0; b.x = m.x; b.z = m.z;
       }
-      crash(b, m.x, m.z, m.by);
+      crash(b, m.x, m.z, m.by, m.w || 'trail');
       break;
     }
     case 'respawn': {                            // timer mode: a rider comes back (the server picked the spot)
@@ -2059,6 +2623,13 @@ function onNet(m) {
       if (m.type === 'cutter' || m.type === 'decoy' || m.type === 'magnet') powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, ds: m.ds, dh: m.dh });
       break;
     }
+    case 'shot': if (m.r === round) netShot(m); break;            // someone fired a weapon (the server numbered the shot)
+    case 'boom': if (m.r === round) netBoom(m); break;            // a shot went off (its kills follow as 'dead')
+    case 'stick': if (m.r === round) netStick(m); break;          // a mine stuck (to a rider, or where it landed)
+    case 'trig': { const s = m.r === round && findShot(m.id); if (s) { s.st = 'trig'; s.fuse = WPN.mine.FUSE; trigFx(s); } break; }
+    case 'gone': { const s = m.r === round && findShot(m.id); if (s) world.shots.splice(world.shots.indexOf(s), 1); break; }
+    case 'seek': { const s = m.r === round && findShot(m.id); if (s) s.tgt = m.tgt; break; }
+    case 'lock': if (m.r === round) { if (m.k === player.id) lockers.add(m.i); else lockers.delete(m.i); } break;
     case 'xcut': {                               // someone rode through a trail and burned a hole in it
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || b === player) break;
@@ -2328,6 +2899,7 @@ function kcRecord(now) {
     const exN = r.ex ? r.exN || 0 : 0; d[o + 16] = exN; d[o + 17] = b.speed;
     for (let k = 0; k < exN * 5; k++) d[o + 18 + k] = r.ex[k];
   }
+  kcRecordShots(s);
 }
 const kcFrame = k => kcRing[(kcHead - kcCount + k + KC_REC) % KC_REC];   // k = 0: oldest kept frame
 // frames either side of time t
@@ -2436,7 +3008,10 @@ function killCamStart() {
   const k = kc.killer, el = kcEl;
   const name = (b, t) => `<span style="color:${b.color}">${t}</span>`;
   let pre, main, post = '';
-  if (k && kc.how === 'bike') { pre = 'COLLIDED WITH'; main = name(k, esc(k.name).toUpperCase()); }
+  const WHY = { rocket: 'BLOWN UP BY', plasma: 'VAPORIZED BY', mine: 'MINED BY' };
+  if (k && WHY[kc.how]) { pre = WHY[kc.how]; main = name(k, esc(k.name).toUpperCase()); }
+  else if (kc.self && WHY[kc.how]) { pre = 'CAUGHT IN'; main = name(kc.victim, kc.how === 'mine' ? 'YOUR OWN MINE' : 'YOUR OWN BLAST'); }
+  else if (k && kc.how === 'bike') { pre = 'COLLIDED WITH'; main = name(k, esc(k.name).toUpperCase()); }
   else if (k) { pre = 'ELIMINATED BY'; main = name(k, esc(k.name).toUpperCase()); }
   else if (kc.self) { pre = 'CAUGHT IN'; main = name(kc.victim, 'YOUR OWN TRAIL'); }
   else { pre = 'REPLAY'; main = 'WIPEOUT'; }
@@ -2447,6 +3022,7 @@ function killCamStart() {
   el.classList.add('on');
   for (const b of bikes) b.ribbon.mesh.visible = false;
   points.visible = false;                            // the real explosion already played; the replay makes its own
+  shotGroup.visible = false; kcShotGroup.visible = true;
   kcDirect();
 }
 function killCamStop() {
@@ -2459,6 +3035,7 @@ function killCamStop() {
     if (!b.alive) { b.model.root.visible = false; b.model.bubble.visible = false; }
   }
   points.visible = true;
+  shotGroup.visible = true; kcShotGroup.visible = false;
   kcSnap = true;                                     // the live camera jumps straight to its place (under the fade)
   kcRelease();
 }
@@ -2529,10 +3106,12 @@ function killCamTick(dt, now) {
     if (n > 0) { const u = b.ribbon.mat.uniforms; u.tail.value = b.pd[Math.max(0, Math.min(Math.round(d[o + 10]), n - 1))]; u.head.value = d[o + 13]; }
   }
   placeCrown(a.crown >= 0 && a.crown < bikes.length ? bikes[a.crown] : null, now / 1000);
+  if (kc.boomed) { for (const t of W_TYPES) for (const v of kcPool[t]) v.g.visible = false; } else kcDrawShots(a, now / 1000);
   // the impact: a fresh explosion when the replay reaches it
   if (kc.r >= kc.win && !kc.boomed) {
     kc.boomed = true; points.visible = true;
     burst(kc.cx, kc.cz, kc.victim.color, kc.cy); camShake = Math.max(camShake, 0.35); boom(0.3);
+    if (WPN[kc.how]) boomFx(kc.how, kc.cx, (kc.cy || 0) + 1, kc.cz, 'hit', kc.killer);
   }
   kcShot(t);
 }
@@ -2643,7 +3222,8 @@ function updateCamera(dt) {
     const by = b.alive ? (b.gy || 0) + 0.7 * (b.jy || 0) : 0;   // follow the bike up ramps and jumps
     tmpV.set(b.rx - fx * horiz, Math.max(0.6, up) + by, b.rz - fz * horiz);
     tmpL.set(b.rx + fx * 7, 1.1 + by, b.rz + fz * 7);
-    rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55 + rush.k * 10;   // speed power: wider view
+    rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55 + rush.k * 10 + fovKick;   // speed power: wider view; firing: a kick
+    fovKick *= Math.exp(-dt * 5);
   }
   if (kcSnap) { kcSnap = false; camPos.copy(tmpV); camLook.copy(tmpL); camera.fov = fov; camera.updateProjectionMatrix(); }   // back from the kill cam
   const k = 1 - Math.exp(-dt * rate);
@@ -2747,7 +3327,7 @@ function updateHud() {
 let pwrKey = '';
 function updatePowerHud() {
   const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0);
-  const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0);
+  const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state;
   if (key === pwrKey) return; pwrKey = key;
   const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl');
   if (act) {
@@ -2757,7 +3337,9 @@ function updatePowerHud() {
   } else if (p.pw) {
     const st = POWER_STYLE[p.pw];
     el.className = 'panel'; ic.textContent = st.icon; ic.style.background = st.color + '55';
-    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${p.pw === 'cutter' && p.pwUses > 1 ? ` ×${p.pwUses}` : ''} · PRESS <kbd>E</kbd>`;
+    const uses = (p.pw === 'cutter' || WPN[p.pw]) && p.pwUses > 1 ? ` ×${p.pwUses}` : '';
+    const hint = p.pw !== 'rocket' ? ' · PRESS <kbd>E</kbd>' : lock.state === 2 ? ' · <b class="lk">LOCKED</b> · PRESS <kbd>E</kbd>' : lock.state === 1 ? ' · LOCKING ON…' : ' · AIM AT A RIDER';
+    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}`;
   } else { el.className = 'panel none'; ic.textContent = ''; ic.style.background = ''; lbl.textContent = 'NO POWER'; }
 }
 function drawMini() {
@@ -2817,6 +3399,12 @@ function drawMini() {
     mctx.fillStyle = POWER_STYLE[s.type].color;
     mctx.save(); mctx.translate(c + s.x * sc, c + s.z * sc); mctx.rotate(Math.PI / 4); mctx.fillRect(-4, -4, 8, 8); mctx.restore();
   });
+  for (const q of world.shots || []) {             // rockets (orange), armed mines (red)
+    if (q.type === 'plasma') continue;
+    mctx.fillStyle = W_COL[q.type]; mctx.globalAlpha = q.type === 'mine' && !q.armed ? 0.5 : 1;
+    mctx.beginPath(); mctx.arc(c + q.x * sc, c + q.z * sc, q.type === 'rocket' ? 3.5 : 2.5, 0, 7); mctx.fill();
+  }
+  mctx.globalAlpha = 1;
   for (const e of decoys) {                       // decoys look just like the real rider on the map too
     const d = e.d; mctx.fillStyle = e.owner.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.arc(c + d.x * sc, c + d.z * sc, 4, 0, 7); mctx.fill(); mctx.stroke();
@@ -2924,6 +3512,7 @@ function frame(now) {
   const t0 = performance.now();
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.1) dt = 0.1;
+  dt *= timeScale(now);                                  // practice: a moment of slow motion after your weapon kill
 
   if (state === 'countdown') {
     const rem = countdownEnd - now;
@@ -2952,6 +3541,7 @@ function frame(now) {
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
   animateCutPulses(dt); animateRamps(now / 1000); animateStructs(now / 1000); snowSpray(dt);
+  shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
   if (state === 'play' && !kc.active && !kc.pending) kcRecord(now);
   killCamTick(dt, now);
@@ -2960,8 +3550,10 @@ function frame(now) {
   updateRush(dt);
   updateTags(); updateEmotes(); updateOutBar();
   updateCamera(dt);
+  lockTick(dt); threatTick(dt, now / 1000); rcamTick(dt);
   MAP.update(dt, now / 1000, camera);
   renderer.render(scene, camera);
+  rcamRender();
   if (camTarget && state !== 'demo' && state !== 'connecting' && state !== 'waiting' && state !== 'spectate') updateHud();
   if (camTarget) setEngine(camTarget.speed, state === 'play' && player.alive && !menuOpen ? true
                                          : (state === 'countdown' || state === 'starting') && player && player.alive ? 'idle' : false);
@@ -3034,7 +3626,8 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; } };
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return interpDelay; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
+  give: t => { if (player) Sim.givePower(player, t); }, get lock() { return { ...lock }; }, get shots() { return world.shots || []; }, fire: () => firePower(), get rcam() { return rcam.on; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();
