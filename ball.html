@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/logo/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/logo/icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ball Brawl</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<script src="js/loader.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0c1430;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas.gl{position:fixed;inset:0;display:block}
+.panel{background:rgba(20,32,58,.72);border-radius:10px;backdrop-filter:blur(4px);box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.hide{display:none!important}
+/* score bar */
+#score{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:0;border-radius:12px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.3);font-family:"Lilita One",sans-serif}
+#score .tm{display:flex;align-items:center;gap:10px;padding:6px 16px;font-size:15px;letter-spacing:.06em}
+#score .t0{background:linear-gradient(90deg,#0c6f93,#14b6e6)}
+#score .t1{background:linear-gradient(90deg,#e0349a,#a01a6a)}
+#score .n{font-size:32px;line-height:1;min-width:26px;text-align:center}
+#score .clk{background:rgba(12,18,40,.88);padding:6px 18px;font-size:28px;display:flex;align-items:center;min-width:104px;justify-content:center}
+#score .clk.ot{color:#ffd60a}
+/* banners */
+#banner{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font-family:"Lilita One",sans-serif;text-shadow:0 4px 0 rgba(0,0,0,.25),0 0 30px rgba(0,0,0,.35)}
+#banner b{display:block;font-size:110px;line-height:1;letter-spacing:.03em;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#banner small{display:block;font-size:24px;margin-top:6px;letter-spacing:.05em;opacity:.95}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+/* dash + hop */
+#abil{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+#abil .ab{position:relative;width:132px;padding:8px 12px 10px;font-size:12px;font-weight:800;letter-spacing:.12em;text-align:center}
+#abil .bar{margin-top:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+#abil .bar i{display:block;height:100%;width:100%;background:#ffd60a;border-radius:3px}
+#abil .ab.ready{box-shadow:0 0 0 2px #ffd60a inset,0 4px 18px rgba(0,0,0,.2)}
+#speed{position:fixed;right:18px;bottom:18px;padding:8px 14px;font-size:26px;font-weight:800;text-align:right}
+#speed small{font-size:12px;opacity:.7;margin-left:4px}
+#help{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:13px;line-height:2}
+kbd{display:inline-block;min-width:24px;text-align:center;background:rgba(255,255,255,.18);border-radius:4px;padding:0 6px;margin-right:6px;font-family:inherit;font-weight:700}
+#leave{position:fixed;top:12px;right:12px;padding:8px 14px;font-weight:800;font-size:13px;letter-spacing:.06em;color:#fff;border:0;cursor:pointer}
+#feed{position:fixed;top:74px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#feed div{padding:4px 12px;font-size:13px;font-weight:700;border-radius:8px;background:rgba(12,18,40,.7);animation:pop .3s}
+/* choose screen / end screen */
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(8,14,36,.35),rgba(8,14,36,.82))}
+.card{width:min(760px,94vw);padding:26px 28px;text-align:center}
+.card h1{font-family:"Lilita One",sans-serif;font-size:56px;letter-spacing:.03em;line-height:1;background:linear-gradient(180deg,#fff,#9be7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card .sub{opacity:.8;margin:6px 0 18px;font-size:15px}
+.rides{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 16px}
+.ride{padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid transparent;cursor:pointer;text-align:left;color:#fff;font:inherit}
+.ride:hover{background:rgba(255,255,255,.12)}
+.ride.on{border-color:#ffd60a;background:rgba(255,214,10,.12)}
+.ride b{font-family:"Lilita One",sans-serif;font-size:26px;letter-spacing:.04em}
+.ride p{font-size:13px;opacity:.8;margin:2px 0 8px}
+.st{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.1em;margin:4px 0}
+.st span{width:76px;opacity:.75}
+.st i{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.st i u{display:block;height:100%;background:linear-gradient(90deg,#22d3ff,#ffd60a)}
+.sizes{display:flex;gap:8px;justify-content:center;margin:4px 0 18px}
+.sizes button{padding:8px 18px;border-radius:9px;border:2px solid transparent;background:rgba(255,255,255,.08);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.sizes button.on{border-color:#ffd60a;background:rgba(255,214,10,.12)}
+.go{padding:13px 46px;border:0;border-radius:12px;font-family:"Lilita One",sans-serif;font-size:26px;letter-spacing:.05em;color:#3a2600;background:linear-gradient(180deg,#ffe066,#f5a400);box-shadow:0 5px 0 #a36a00;cursor:pointer}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a36a00}
+.alt{margin-left:10px;padding:13px 24px;border:0;border-radius:12px;font-weight:800;font-size:16px;color:#fff;background:rgba(255,255,255,.14);cursor:pointer}
+.res{font-family:"Lilita One",sans-serif;font-size:64px;margin:4px 0}
+.res .a{color:#3fd6ff}.res .b{color:#ff4fbf}
+.stats{margin:10px auto 20px;font-size:14px;border-collapse:collapse;min-width:60%}
+.stats td{padding:4px 12px;text-align:left}
+.stats td.n{text-align:center;font-weight:800}
+.stats tr.me td{color:#ffd60a}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+</style>
+</head>
+<body>
+<script>NRLoader.mount('Building the glass arena')</script>
+<div id="score" class="hide"><div class="tm t0"><span>CYAN</span><span class="n" id="s0">0</span></div><div class="clk" id="clock">3:00</div><div class="tm t1"><span class="n" id="s1">0</span><span>MAGENTA</span></div></div>
+<div id="feed"></div>
+<div id="banner"></div>
+<div id="abil" class="hide"><div class="ab panel" id="abDash">DASH · E<div class="bar"><i id="dashBar"></i></div></div><div class="ab panel" id="abHop">HOP · SPACE<div class="bar"><i id="hopBar"></i></div></div></div>
+<div id="speed" class="panel hide"><span id="spd">0</span><small>km/h</small></div>
+<div id="help" class="panel hide"><kbd>W</kbd><kbd>S</kbd>drive / reverse &nbsp; <kbd>A</kbd><kbd>D</kbd>steer<br><kbd>E</kbd>dash &nbsp; <kbd>Space</kbd>hop &nbsp; <kbd>C</kbd>ball camera</div>
+<button id="leave" class="panel" type="button">LEAVE</button>
+
+<div id="pick" class="ov hide"><div class="card panel">
+  <h1>BALL BRAWL</h1>
+  <div class="sub">A glass arena, one giant ball, two goals. Knock it into the other team's goal.</div>
+  <div class="rides">
+    <button class="ride" data-kind="bike" type="button"><b>BIKE</b><p>Fast and nimble. Light, so big hits knock you around.</p>
+      <div class="st"><span>SPEED</span><i><u style="width:90%"></u></i></div><div class="st"><span>HANDLING</span><i><u style="width:88%"></u></i></div><div class="st"><span>POWER</span><i><u style="width:45%"></u></i></div></button>
+    <button class="ride" data-kind="car" type="button"><b>CAR</b><p>Heavy and tough. Hits the ball and other riders harder.</p>
+      <div class="st"><span>SPEED</span><i><u style="width:72%"></u></i></div><div class="st"><span>HANDLING</span><i><u style="width:62%"></u></i></div><div class="st"><span>POWER</span><i><u style="width:95%"></u></i></div></button>
+  </div>
+  <div class="sizes"><button data-n="1" type="button">1 v 1</button><button data-n="2" type="button">2 v 2</button><button data-n="3" type="button">3 v 3</button></div>
+  <button class="go" id="start" type="button">PLAY</button>
+</div></div>
+<div id="end" class="ov hide"><div class="card panel" id="endCard"></div></div>
+
+<script src="config.js"></script>
+<script src="three.global.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/bike.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/ballsim.js"></script>
+<script>
+(() => {
+'use strict';
+const THREE = window.THREE, BB = window.NRBall, F = BB.F, BR = BB.BALL.R;
+const $ = id => document.getElementById(id);
+const PARAMS = new URLSearchParams(location.search);
+const PROFILE = NR.loadProfile();
+const SET = window.NRSettings, LOW = SET.get().graphics === 'low';
+const TEAM = [{ name: 'CYAN', hex: '#22d3ff', glow: 0x22d3ff }, { name: 'MAGENTA', hex: '#ff3fb4', glow: 0xff3fb4 }];
+const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet', 'Bolt'];
+const rand = (a, b) => a + Math.random() * (b - a);
+NRLoader.set(0.12, 'Building the glass arena');
+
+// ====================================================================== renderer / scene
+const renderer = new THREE.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, SET.get().graphics === 'high' ? 1.5 : SET.get().graphics === 'medium' ? 1 : 0.85));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.domElement.className = 'gl';
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.2, 3000);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const MAP_ID = window.NRCatalog.validMap(PARAMS.get('map'));
+const MAP = NRMaps.build(THREE, scene, renderer, { map: MAP_ID, HALF: 74, GAME_NAME: '', low: LOW });
+const sun = MAP.sun; sun.castShadow = SET.get().graphics === 'high';
+
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+}
+const glowTex = canvasTex(128, 128, g => {
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+});
+const neon = (c, k = 1.5) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
+const grad = (() => { const t = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const toon = (color, map) => new THREE.MeshToonMaterial({ color, gradientMap: grad, map: map || null });
+const ink = new THREE.MeshBasicMaterial({ color: 0x0b0d1a, side: THREE.BackSide });
+function outline(mesh, k = 0.05) { const o = new THREE.Mesh(mesh.geometry, ink); mesh.geometry.computeBoundingBox(); const s = mesh.geometry.boundingBox.getSize(new THREE.Vector3()); o.scale.set(1 + k * 2 / Math.max(s.x, .1), 1 + k * 2 / Math.max(s.y, .1), 1 + k * 2 / Math.max(s.z, .1)); mesh.add(o); return o; }
+
+// ====================================================================== the arena
+// outline points of the field (same as the physics), used for the floor shape
+const OUT = (() => { const { LX, LZ, CORNER: C, GW, GD } = F; return [[-LX + C, -LZ], [LX - C, -LZ], [LX, -LZ + C], [LX, -GW], [LX + GD, -GW], [LX + GD, GW], [LX, GW], [LX, LZ - C], [LX - C, LZ], [-LX + C, LZ], [-LX, LZ - C], [-LX, GW], [-LX - GD, GW], [-LX - GD, -GW], [-LX, -GW], [-LX, -LZ + C]]; })();
+const FX = F.LX + F.GD, FZ = F.LZ;                 // floor texture covers [-FX,FX] x [-FZ,FZ]
+const arenaFx = { goalFrames: [[], []], floorMat: null, glassMat: null };
+function buildArena() {
+  // ---- floor: dark pitch, each half tinted by its team, a fine hex grid, glowing lines
+  const S = 12, W = Math.round(FX * 2 * S), H = Math.round(FZ * 2 * S);
+  const X = x => (x + FX) * S, Z = z => (z + FZ) * S;
+  const floorTex = canvasTex(W, H, (g) => {
+    g.fillStyle = '#121a3a'; g.fillRect(0, 0, W, H);
+    const gl = g.createLinearGradient(X(-F.LX), 0, X(F.LX), 0);
+    gl.addColorStop(0, 'rgba(34,211,255,.28)'); gl.addColorStop(.48, 'rgba(34,211,255,.05)'); gl.addColorStop(.52, 'rgba(255,63,180,.05)'); gl.addColorStop(1, 'rgba(255,63,180,.28)');
+    g.fillStyle = gl; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,200,255,.10)'; g.lineWidth = 2;          // hex grid
+    const r = 2.6 * S, hh = r * Math.sqrt(3) / 2;
+    for (let y = 0, row = 0; y < H + hh; y += hh, row++) for (let x = (row % 2) * r * 1.5; x < W + r * 2; x += r * 3) {
+      g.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke();
+    }
+    const line = (w, c) => { g.lineWidth = w * S; g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 18; };
+    line(0.35, 'rgba(255,255,255,.85)');
+    g.beginPath(); g.moveTo(X(0), Z(-F.LZ)); g.lineTo(X(0), Z(F.LZ)); g.stroke();            // halfway line
+    g.beginPath(); g.arc(X(0), Z(0), 9 * S, 0, 7); g.stroke();                               // centre circle
+    g.beginPath(); g.arc(X(0), Z(0), 1.2 * S, 0, 7); g.fillStyle = '#fff'; g.fill();
+    for (const sx of [-1, 1]) {                                                              // goal areas
+      line(0.3, sx < 0 ? 'rgba(34,211,255,.95)' : 'rgba(255,63,180,.95)');
+      g.strokeRect(X(sx < 0 ? -F.LX : F.LX - 14), Z(-15), 14 * S, 30 * S);
+      g.beginPath(); g.arc(X(sx * F.LX), Z(0), 24 * S, sx < 0 ? -Math.PI / 2 : Math.PI / 2, sx < 0 ? Math.PI / 2 : Math.PI * 1.5); g.stroke();
+      g.fillStyle = sx < 0 ? 'rgba(34,211,255,.35)' : 'rgba(255,63,180,.35)'; g.fillRect(X(sx < 0 ? -F.LX - F.GD : F.LX), Z(-F.GW), F.GD * S, F.GW * 2 * S);
+    }
+    g.shadowBlur = 0;
+  });
+  const shape = new THREE.Shape(OUT.map(([x, z]) => new THREE.Vector2(x, z)));
+  const fgeo = new THREE.ShapeGeometry(shape); fgeo.rotateX(Math.PI / 2);
+  const pos = fgeo.attributes.position, uv = fgeo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + FX) / (FX * 2), 1 - (pos.getZ(i) + FZ) / (FZ * 2));
+  const floor = new THREE.Mesh(fgeo, new THREE.MeshStandardMaterial({ map: floorTex, roughness: .55, metalness: .2, side: THREE.DoubleSide }));
+  floor.position.y = 0.03; floor.receiveShadow = true; scene.add(floor);
+  // ---- glass: faint hex panels, brighter near the floor, a lit frame along every edge
+  const glassTex = canvasTex(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(150,220,255,.55)'); gr.addColorStop(.25, 'rgba(150,220,255,.16)'); gr.addColorStop(1, 'rgba(150,220,255,.07)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(200,240,255,.35)'; g.lineWidth = 2;
+    const r = 22, hh = r * Math.sqrt(3) / 2;
+    for (let y = 0, row = 0; y < h + hh; y += hh, row++) for (let x = (row % 2) * r * 1.5; x < w + r * 2; x += r * 3) {
+      g.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke();
+    }
+  });
+  glassTex.wrapS = THREE.RepeatWrapping;
+  const frameMat = neon(0x9fe8ff, 1.2), postMat = new THREE.MeshStandardMaterial({ color: 0x2a3456, roughness: .4, metalness: .7 });
+  const Hh = F.ROOF;
+  const panel = (ax, az, bx, bz, y0, y1, mat) => {
+    const L = Math.hypot(bx - ax, bz - az), m = new THREE.Mesh(new THREE.PlaneGeometry(L, y1 - y0), mat);
+    m.position.set((ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2); m.rotation.y = -Math.atan2(bz - az, bx - ax); m.renderOrder = 5; scene.add(m); return m;
+  };
+  const glassFor = L => { const m = new THREE.MeshBasicMaterial({ map: glassTex.clone(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 1 }); m.map.wrapS = THREE.RepeatWrapping; m.map.repeat.set(Math.max(1, Math.round(L / 10)), 1); m.map.needsUpdate = true; return m; };
+  const bar = (ax, ay, az, bx, by, bz, r, mat) => {
+    const L = Math.hypot(bx - ax, by - ay, bz - az), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), mat);
+    m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(bx - ax, by - ay, bz - az).normalize()); scene.add(m); return m;
+  };
+  for (const w of BB.WALLS) {
+    const inGoal = Math.abs(w.ax) > F.LX + 0.1 || Math.abs(w.bx) > F.LX + 0.1 || (Math.abs(Math.abs(w.ax) - F.LX) < .1 && Math.abs(Math.abs(w.bx) - F.LX) < .1 && Math.abs(w.az) <= F.GW + .1 && Math.abs(w.bz) <= F.GW + .1 && w.yMin === 0);
+    if (w.yMin > 0) {                                                   // above the goal mouth: glass up to the roof
+      panel(w.ax, w.az, w.bx, w.bz, F.GH, Hh, glassFor(w.L));
+      continue;
+    }
+    if (inGoal) continue;                                               // goal boxes are drawn below
+    panel(w.ax, w.az, w.bx, w.bz, 0, Hh, glassFor(w.L));
+    bar(w.ax, Hh, w.az, w.bx, Hh, w.bz, 0.22, frameMat);                // top edge
+    bar(w.ax, 0.15, w.az, w.bx, 0.15, w.bz, 0.18, frameMat);            // floor edge
+    bar(w.ax, 0, w.az, w.ax, Hh, w.az, 0.35, postMat);                  // a post at each corner
+  }
+  // roof outline: lit lines across the top so you can see the arena is closed
+  for (let x = -F.LX + 13; x <= F.LX - 13; x += 26) bar(x, Hh, -F.LZ, x, Hh, F.LZ, 0.12, frameMat);
+  // ---- goals: a lit frame in the colour of the team that defends it, a hex net behind
+  for (const side of [-1, 1]) {
+    const team = side < 0 ? 0 : 1, col = TEAM[team].glow, gx = side * F.LX, bx = side * (F.LX + F.GD);
+    const fm = neon(col, 1.8); arenaFx.goalFrames[team].push(fm);
+    for (const sz of [-1, 1]) bar(gx, 0, sz * F.GW, gx, F.GH, sz * F.GW, 0.45, fm);             // posts
+    bar(gx, F.GH, -F.GW, gx, F.GH, F.GW, 0.45, fm);                                              // crossbar
+    for (const sz of [-1, 1]) { bar(gx, F.GH, sz * F.GW, bx, F.GH, sz * F.GW, 0.2, fm); bar(bx, 0, sz * F.GW, bx, F.GH, sz * F.GW, 0.2, fm); }
+    bar(bx, F.GH, -F.GW, bx, F.GH, F.GW, 0.2, fm);
+    const netTex = canvasTex(256, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.strokeStyle = TEAM[team].hex; g.globalAlpha = .55; g.lineWidth = 3;
+      const r = 12, hh = r * Math.sqrt(3) / 2;
+      for (let y = 0, row = 0; y < h + hh; y += hh, row++) for (let x = (row % 2) * r * 1.5; x < w + r * 2; x += r * 3) { g.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); }
+    });
+    const net = () => new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+    panel(bx, -F.GW, bx, F.GW, 0, F.GH, net());
+    for (const sz of [-1, 1]) panel(gx, sz * F.GW, bx, sz * F.GW, 0, F.GH, net());
+    const roof = new THREE.Mesh(new THREE.PlaneGeometry(F.GD, F.GW * 2), net()); roof.rotation.x = -Math.PI / 2; roof.position.set((gx + bx) / 2, F.GH, 0); scene.add(roof);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(F.GD * 2.2, F.GW * 2.4), new THREE.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.rotation.x = -Math.PI / 2; glow.position.set(bx - side * F.GD * 0.4, 0.06, 0); scene.add(glow);
+  }
+  // ---- floodlights on the four corners (just the look; the map's sun lights the scene)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = sx * (F.LX + 4), z = sz * (F.LZ + 4);
+    bar(x, 0, z, x, Hh + 8, z, 0.5, postMat);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(4, 1.6, 1.2), neon(0xfff4d6, 2)); lamp.position.set(x, Hh + 8, z); lamp.lookAt(0, 0, 0); scene.add(lamp);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff1c9, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.set(16, 16, 1); halo.position.copy(lamp.position); scene.add(halo);
+  }
+}
+
+// ====================================================================== the ball
+const ballFx = {};
+function buildBall() {
+  const tex = canvasTex(1024, 512, (g, w, h) => {            // dark shell, glowing seams in a panel pattern
+    g.fillStyle = '#1b2244'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.shadowColor = '#bff3ff'; g.shadowBlur = 16;
+    for (let i = 0; i < 8; i++) { const x = i * w / 8; g.beginPath(); for (let y = 0; y <= h; y += 8) g.lineTo(x + Math.sin(y / h * Math.PI * 2) * 30, y); g.stroke(); }
+    for (const y of [h * 0.3, h * 0.5, h * 0.7]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.08)';
+    for (let i = 0; i < 260; i++) g.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+  });
+  const emis = canvasTex(1024, 512, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#fff'; g.lineWidth = 7;
+    for (let i = 0; i < 8; i++) { const x = i * w / 8; g.beginPath(); for (let y = 0; y <= h; y += 8) g.lineTo(x + Math.sin(y / h * Math.PI * 2) * 30, y); g.stroke(); }
+    for (const y of [h * 0.3, h * 0.5, h * 0.7]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: emis, emissive: 0xbff3ff, emissiveIntensity: 1.6, roughness: .35, metalness: .4 });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 48, 32), mat); mesh.castShadow = true;
+  const root = new THREE.Group(); root.add(mesh); scene.add(root);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xbff3ff, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.scale.set(BR * 4.2, BR * 4.2, 1); root.add(halo);
+  // shadow + ring right under it, so you can always read how high it is
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(BR * 1.05, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .45, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(BR * 1.25, BR * 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xbff3ff, transparent: true, opacity: .7, depthWrite: false, toneMapped: false }));
+  ring.rotation.x = -Math.PI / 2; scene.add(ring);
+  let light = null; if (!LOW) { light = new THREE.PointLight(0xbff3ff, 6, 22, 1.6); root.add(light); }
+  Object.assign(ballFx, { root, mesh, mat, halo, shadow, ring, light, col: new THREE.Color(0xbff3ff) });
+}
+
+// ====================================================================== vehicles
+// A chunky neon car, built here (no model file): wedge body, dark glass cabin, fat wheels with lit rims,
+// underglow, spoiler. Faces +x like the bikes.
+function buildCar(hex) {
+  const col = new THREE.Color(hex), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const prof = [[-2.25, 0.38], [2.3, 0.38], [2.38, 0.78], [1.5, 1.0], [0.55, 1.52], [-0.95, 1.58], [-1.95, 1.16], [-2.3, 1.0]];
+  const shape = new THREE.Shape(prof.map(([x, y]) => new THREE.Vector2(x, y)));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 2.1, bevelEnabled: true, bevelThickness: .12, bevelSize: .1, bevelSegments: 2 }); geo.translate(0, 0, -1.05);
+  const paint = toon(col.clone().multiplyScalar(0.9)); const shell = new THREE.Mesh(geo, paint); shell.castShadow = true; outline(shell, 0.06); body.add(shell);
+  const cab = [[1.32, 1.02], [0.5, 1.48], [-0.9, 1.54], [-1.78, 1.15]];
+  const cgeo = new THREE.ExtrudeGeometry(new THREE.Shape(cab.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 2.16, bevelEnabled: false }); cgeo.translate(0, 0.02, -1.08);
+  body.add(new THREE.Mesh(cgeo, new THREE.MeshStandardMaterial({ color: 0x0d1630, roughness: .15, metalness: .8 })));
+  const stripe = neon(hex, 1.6);
+  for (const sz of [-1, 1]) { const s = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.09, 0.05), stripe); s.position.set(0.05, 0.72, sz * 1.18); body.add(s); }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.5), stripe); top.position.set(-0.2, 1.62, 0); body.add(top);
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 2.3), paint); spoiler.position.set(-2.1, 1.55, 0); body.add(spoiler);
+  for (const sz of [-0.7, 0.7]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.1), paint); st.position.set(-2.05, 1.3, sz); body.add(st); }
+  const head = neon(0xfff6d8, 2.2), tail = neon(0xff2a3a, 2);
+  for (const sz of [-0.7, 0.7]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.5), head); h.position.set(2.42, 0.72, sz); body.add(h); const t = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.55), tail); t.position.set(-2.34, 0.95, sz); body.add(t); }
+  const wheels = [], tyre = new THREE.MeshStandardMaterial({ color: 0x14161d, roughness: .8 }), rim = neon(hex, 1.8);
+  const wgeo = new THREE.CylinderGeometry(0.52, 0.52, 0.44, 18), rgeo = new THREE.TorusGeometry(0.34, 0.06, 6, 18);
+  for (const [x, z] of [[1.45, 1.08], [1.45, -1.08], [-1.4, 1.08], [-1.4, -1.08]]) {
+    const wh = new THREE.Group(); wh.position.set(x, 0.52, z);
+    const t = new THREE.Mesh(wgeo, tyre); t.rotation.x = Math.PI / 2; t.castShadow = true; wh.add(t);
+    const r = new THREE.Mesh(rgeo, rim); r.position.z = Math.sign(z) * 0.23; wh.add(r);
+    body.add(wh); wheels.push(wh);
+  }
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 3.2), new THREE.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  under.rotation.x = -Math.PI / 2; under.position.y = 0.05; root.add(under);
+  return { root, body, wheels, lean: body };
+}
+function makeBikeModel(pair, hex) {
+  const { root, lean, wheels } = NR.makeBike(THREE, pair, hex);
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.2), new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(hex), transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04; root.add(pad);
+  return { root, lean, wheels, body: lean };
+}
+// a floating name tag (canvas sprite)
+function nameTag(text, hex, you) {
+  const t = canvasTex(256, 64, (g, w, h) => {
+    g.font = '800 30px Segoe UI, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const tw = Math.min(w - 8, g.measureText(text).width + 30);
+    g.fillStyle = 'rgba(10,16,36,.7)'; g.beginPath(); g.roundRect((w - tw) / 2, 8, tw, 46, 14); g.fill();
+    g.fillStyle = you ? '#ffd60a' : hex; g.fillText(text, w / 2, 32);
+  });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+  s.scale.set(5.2, 1.3, 1); s.renderOrder = 30; return s;
+}
+
+// ====================================================================== particles (one Points cloud)
+const PN = LOW ? 300 : 900;
+const parts = { geo: new THREE.BufferGeometry(), pos: new Float32Array(PN * 3), colA: new Float32Array(PN * 3), vel: new Float32Array(PN * 3), life: new Float32Array(PN), max: new Float32Array(PN), base: new Float32Array(PN * 3), next: 0 };
+parts.geo.setAttribute('position', new THREE.BufferAttribute(parts.pos, 3).setUsage(THREE.DynamicDrawUsage));
+parts.geo.setAttribute('color', new THREE.BufferAttribute(parts.colA, 3).setUsage(THREE.DynamicDrawUsage));
+const partPts = new THREE.Points(parts.geo, new THREE.PointsMaterial({ map: glowTex, size: 1.3, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+partPts.frustumCulled = false; scene.add(partPts);
+for (let i = 0; i < PN; i++) parts.pos[i * 3 + 1] = -999;
+const tmpC = new THREE.Color();
+function burst(x, y, z, hex, n, spd, life = 0.8, up = 0.4) {
+  tmpC.set(hex);
+  for (let k = 0; k < n; k++) {
+    const i = parts.next; parts.next = (parts.next + 1) % PN;
+    const a = Math.random() * Math.PI * 2, e = Math.random() * Math.PI - Math.PI / 2 * (1 - up), s = spd * (0.35 + Math.random() * 0.65);
+    parts.pos[i * 3] = x; parts.pos[i * 3 + 1] = y; parts.pos[i * 3 + 2] = z;
+    parts.vel[i * 3] = Math.cos(a) * Math.cos(e) * s; parts.vel[i * 3 + 1] = Math.abs(Math.sin(e)) * s * (up > 0 ? 1 : 0.4); parts.vel[i * 3 + 2] = Math.sin(a) * Math.cos(e) * s;
+    parts.life[i] = parts.max[i] = life * (0.6 + Math.random() * 0.6);
+    parts.base[i * 3] = tmpC.r; parts.base[i * 3 + 1] = tmpC.g; parts.base[i * 3 + 2] = tmpC.b;
+  }
+}
+function tickParts(dt) {
+  for (let i = 0; i < PN; i++) {
+    if (parts.life[i] <= 0) continue;
+    parts.life[i] -= dt; const f = Math.max(0, parts.life[i] / parts.max[i]);
+    parts.vel[i * 3 + 1] -= 9 * dt;
+    for (let k = 0; k < 3; k++) { parts.pos[i * 3 + k] += parts.vel[i * 3 + k] * dt; parts.vel[i * 3 + k] *= 1 - 1.5 * dt; parts.colA[i * 3 + k] = parts.base[i * 3 + k] * f * 1.6; }
+    if (parts.pos[i * 3 + 1] < 0.1) { parts.pos[i * 3 + 1] = 0.1; parts.vel[i * 3 + 1] *= -0.3; }
+    if (parts.life[i] <= 0) parts.pos[i * 3 + 1] = -999;
+  }
+  parts.geo.attributes.position.needsUpdate = true; parts.geo.attributes.color.needsUpdate = true;
+}
+
+// ====================================================================== sound (tiny synth, no files)
+let actx = null, master = null;
+function audio() {
+  if (actx || !SET.get().sound) return;
+  try { actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.gain.value = SET.get().volume * 0.6; master.connect(actx.destination); } catch (e) { actx = null; }
+}
+function tone(f, d, type = 'sine', v = 0.3, slide = 0) {
+  if (!actx) return; const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + 0.02);
+}
+function noise(d, v = 0.3, lp = 1200) {
+  if (!actx) return; const n = Math.floor(actx.sampleRate * d), buf = actx.createBuffer(1, n, actx.sampleRate), a = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = lp; g.gain.value = v;
+  s.connect(f).connect(g).connect(master); s.start();
+}
+
+// ====================================================================== match state
+let world = null, vehicles = [], me = null, state = 'pick', ballCam = true, camShake = 0, lastGoalFx = 0;
+const choice = (() => { try { return Object.assign({ kind: 'car', n: 2 }, JSON.parse(localStorage.getItem('nr_ball') || '{}')); } catch (e) { return { kind: 'car', n: 2 }; } })();
+const bikeCache = new Map();
+async function bikePair(g) { const k = [g.bike, g.rider, g.cap, g.jacket].join('|'); if (!bikeCache.has(k)) bikeCache.set(k, NR.loadGear(THREE, g)); return bikeCache.get(k); }
+
+async function newMatch() {
+  for (const v of vehicles) scene.remove(v.model.root);
+  vehicles = [];
+  world = BB.createWorld();
+  const C = window.NRCatalog, n = Math.max(1, Math.min(3, choice.n | 0));
+  const roster = [];
+  for (let k = 0; k < n; k++) for (let t = 0; t < 2; t++) {
+    const you = k === 0 && t === 0;
+    const kind = you ? choice.kind : (Math.random() < 0.5 ? 'car' : 'bike');
+    roster.push({ team: t, kind, you, name: you ? PROFILE.name : AI_NAMES[roster.length % AI_NAMES.length],
+      gear: you ? { bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket) } : { bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket() } });
+  }
+  NRLoader.show('Getting the riders ready');
+  let got = 0;
+  const models = await Promise.all(roster.map(async r => {
+    const hex = TEAM[r.team].hex;
+    const m = r.kind === 'bike' ? makeBikeModel(await bikePair(r.gear), hex) : buildCar(hex);
+    NRLoader.set(0.3 + 0.6 * (++got / roster.length), `Getting the riders ready ${got}/${roster.length}`);
+    return m;
+  }));
+  roster.forEach((r, i) => {
+    const c = BB.newVehicle(i, r.team, r.kind, { name: r.name, color: TEAM[r.team].hex, ai: !r.you });
+    world.cars.push(c);
+    const m = models[i]; scene.add(m.root);
+    if (!r.you) { const tag = nameTag(r.name, TEAM[r.team].hex, false); tag.position.y = r.kind === 'car' ? 3.2 : 3.4; m.root.add(tag); }
+    vehicles.push({ c, model: m, you: r.you, lean: 0 });
+    if (r.you) me = vehicles[vehicles.length - 1];
+  });
+  BB.kickoff(world);
+  ballFx.root.visible = true;
+  NRLoader.done('KICK OFF');
+  setScore(); $('score').classList.remove('hide'); $('abil').classList.remove('hide'); $('speed').classList.remove('hide'); $('help').classList.remove('hide');
+  state = 'play'; lastCount = -1;
+}
+
+// ====================================================================== input
+const held = {};
+addEventListener('keydown', e => {
+  held[e.code] = true; audio();
+  if (e.code === 'KeyC' && state === 'play') { ballCam = !ballCam; feed(ballCam ? 'Ball camera on' : 'Ball camera off'); }
+  if (e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => { held[e.code] = false; });
+addEventListener('blur', () => { for (const k in held) held[k] = false; });
+addEventListener('pointerdown', audio);
+function myInput() {
+  return {
+    steer: ((held.KeyD || held.ArrowRight) ? 1 : 0) - ((held.KeyA || held.ArrowLeft) ? 1 : 0),
+    throttle: ((held.KeyW || held.ArrowUp) ? 1 : 0) - ((held.KeyS || held.ArrowDown) ? 1 : 0),
+    hop: !!held.Space, dash: !!(held.KeyE || held.ShiftLeft || held.ShiftRight),
+  };
+}
+
+// ====================================================================== HUD
+const fmt = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function setScore() { $('s0').textContent = world.score[0]; $('s1').textContent = world.score[1]; }
+let bannerT = 0, lastCount = -1;
+function banner(big, small, color, secs = 1.6) {
+  $('banner').innerHTML = `<b style="color:${color || '#fff'}">${big}</b>${small ? `<small>${small}</small>` : ''}`;
+  bannerT = secs;
+}
+function feed(text) {
+  const d = document.createElement('div'); d.textContent = text; $('feed').prepend(d);
+  setTimeout(() => d.remove(), 3200); while ($('feed').children.length > 3) $('feed').lastChild.remove();
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function updateHud(dt) {
+  const cl = $('clock'); cl.textContent = world.overtime ? '+' + fmt(world.t - (world.otFrom || world.t)) : fmt(world.clock); cl.classList.toggle('ot', world.overtime);
+  if (world.phase === 'kickoff') {
+    const n = Math.ceil(world.phaseT);
+    if (n !== lastCount && n > 0) { lastCount = n; banner(String(n), world.overtime ? 'OVERTIME · NEXT GOAL WINS' : '', '#fff', 1.1); tone(520, 0.12, 'square', 0.12); }
+  }
+  if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').innerHTML = ''; }
+  const c = me.c, K = BB.KINDS[c.kind];
+  const dashF = c.dashCd > 0 ? 1 - c.dashCd / BB.DASH_CD : 1, hopF = c.hopCd > 0 ? 1 - c.hopCd / 0.9 : 1;
+  $('dashBar').style.width = (dashF * 100) + '%'; $('abDash').classList.toggle('ready', dashF >= 1);
+  $('hopBar').style.width = (hopF * 100) + '%'; $('abHop').classList.toggle('ready', hopF >= 1 && c.onGround);
+  $('spd').textContent = Math.round(c.speed * 3.6);
+}
+
+// ====================================================================== events -> effects
+function onEvents() {
+  for (const e of world.events) {
+    if (e.t === 'go') { banner('GO!', '', '#ffd60a', 0.9); tone(880, 0.3, 'square', 0.16); }
+    else if (e.t === 'hit') {
+      const v = vehicles[e.id], hex = TEAM[v.c.team].hex;
+      burst(e.x, e.y, e.z, hex, Math.min(40, 8 + e.s * 1.2), 6 + e.s * 0.4, 0.6);
+      if (e.s > 4 || e.dash) { tone(e.dash ? 160 : 220, 0.16, 'triangle', Math.min(0.45, 0.12 + e.s * 0.012), 0.5); noise(0.08, Math.min(0.3, e.s * 0.01), 900); }
+      if (v === me && e.s > 10) camShake = Math.max(camShake, Math.min(0.5, e.s * 0.015));
+      ballFx.col.set(hex);
+    } else if (e.t === 'wall') { burst(e.x, e.y, e.z, '#bff3ff', Math.min(24, e.s), 5, 0.5); tone(140, 0.12, 'sine', Math.min(0.3, e.s * 0.01)); }
+    else if (e.t === 'bounce') { if (e.s > 5) noise(0.06, Math.min(0.18, e.s * 0.008), 500); }
+    else if (e.t === 'bump') {
+      burst(e.x, 1.2, e.z, '#ffffff', 16, 9, 0.5); noise(0.12, 0.25, 700); tone(110, 0.18, 'sawtooth', 0.12, 0.6);
+      if (vehicles[e.b] === me) { feed('Bumped by ' + vehicles[e.a].c.name); camShake = 0.45; }
+      else if (vehicles[e.a] === me) feed('You bumped ' + vehicles[e.b].c.name);
+    } else if (e.t === 'goal') goalFx(e);
+    else if (e.t === 'overtime') { world.otFrom = world.t; banner('OVERTIME', 'NEXT GOAL WINS', '#ffd60a', 2.2); tone(440, 0.5, 'square', 0.15); }
+    else if (e.t === 'end') endMatch();
+  }
+}
+function goalFx(e) {
+  setScore();
+  const T = TEAM[e.team], sc = vehicles[e.by], as = vehicles[e.assist];
+  const who = sc ? sc.c.name : '';
+  banner(e.own ? 'OWN GOAL!' : 'GOAL!', e.own ? (sc === me ? 'You put it in your own net' : `${who} put it in their own net`) : (who ? (sc === me ? `You scored for ${T.name}` : `${who} scores for ${T.name}`) + (as ? ` · assist ${as === me ? 'you' : as.c.name}` : '') : T.name + ' scores'), T.hex, 2.6);
+  // explode the ball in the scoring team's colour
+  for (let k = 0; k < 4; k++) burst(e.x, e.y, e.z, k % 2 ? '#ffffff' : T.hex, LOW ? 50 : 120, 26 + k * 6, 1.6, 0.8);
+  ballFx.root.visible = false; ballFx.shadow.visible = ballFx.ring.visible = false;
+  lastGoalFx = performance.now(); camShake = 0.9;
+  noise(1.4, 0.35, 2500); tone(330, 0.6, 'square', 0.14); setTimeout(() => tone(494, 0.6, 'square', 0.14), 140); setTimeout(() => tone(659, 0.9, 'square', 0.16), 280);
+  feed(`${T.name} ${world.score[0]} - ${world.score[1]}`);
+}
+function endMatch() {
+  state = 'end';
+  const s = world.score, won = s[me.c.team] > s[1 - me.c.team];
+  const rows = vehicles.slice().sort((a, b) => b.c.goals - a.c.goals || b.c.touches - a.c.touches)
+    .map(v => `<tr class="${v === me ? 'me' : ''}"><td><span class="sw" style="background:${TEAM[v.c.team].hex}"></span>${esc(v === me ? v.c.name + ' (you)' : v.c.name)} · ${v.c.kind}</td><td class="n">${v.c.goals}</td><td class="n">${v.c.touches}</td></tr>`).join('');
+  $('endCard').innerHTML = `<h1>${won ? 'YOU WIN!' : 'YOU LOSE'}</h1><div class="res"><span class="a">${s[0]}</span> – <span class="b">${s[1]}</span></div>
+    <table class="stats"><tr><td></td><td class="n">GOALS</td><td class="n">TOUCHES</td></tr>${rows}</table>
+    <button class="go" id="again" type="button">PLAY AGAIN</button><button class="alt" id="change" type="button">CHANGE RIDE</button><button class="alt" id="lobby" type="button">LOBBY</button>`;
+  $('end').classList.remove('hide');
+  $('again').onclick = () => { $('end').classList.add('hide'); newMatch(); };
+  $('change').onclick = () => { $('end').classList.add('hide'); showPick(); };
+  $('lobby').onclick = () => { location.href = 'index.html'; };
+  tone(won ? 660 : 220, 0.8, 'square', 0.15, won ? 1.5 : 0.6);
+}
+
+// ====================================================================== drawing each frame
+const camPos = new THREE.Vector3(0, 30, -70), camLook = new THREE.Vector3();
+function updateVisuals(dt, time) {
+  for (const v of vehicles) {
+    const c = v.c, m = v.model, K = BB.KINDS[c.kind];
+    m.root.position.set(c.x, c.y, c.z); m.root.rotation.y = c.h;
+    const turn = -c.steer * Math.min(1, c.speed / 20);
+    v.lean += ((c.kind === 'bike' ? turn * 0.45 : turn * 0.06) - v.lean) * Math.min(1, dt * 8);
+    m.lean.rotation.x = v.lean;
+    if (c.kind === 'car') m.body.rotation.z = (c.dashT > 0 ? -0.05 : 0) + (c.onGround ? 0 : 0.08);
+    const s = c.vx * Math.cos(c.h) - c.vz * Math.sin(c.h);
+    for (const w of m.wheels) w.rotation.z -= s * dt / (c.kind === 'car' ? 0.52 : 0.52);
+    if (c.dashT > 0 && Math.random() < 0.8) burst(c.x - Math.cos(c.h) * 2, 0.8 + c.y, c.z + Math.sin(c.h) * 2, TEAM[c.team].hex, 2, 4, 0.4, 0.1);
+  }
+  const b = world.ball;
+  if (world.phase !== 'goal') { ballFx.root.visible = true; ballFx.shadow.visible = ballFx.ring.visible = true; }
+  ballFx.root.position.set(b.x, b.y, b.z);
+  ballFx.mesh.rotation.set(b.spinX, 0, b.spinZ);
+  const hgt = Math.max(0, b.y - BR);
+  ballFx.shadow.position.set(b.x, 0.07, b.z); ballFx.shadow.scale.setScalar(Math.max(0.35, 1 - hgt / 26)); ballFx.shadow.material.opacity = Math.max(0.12, 0.45 - hgt / 40);
+  ballFx.ring.position.set(b.x, 0.08, b.z); ballFx.ring.material.color.copy(ballFx.col); ballFx.ring.material.opacity = hgt > 0.5 ? 0.85 : 0.35;
+  ballFx.mat.emissive.lerp(ballFx.col, Math.min(1, dt * 3)); ballFx.halo.material.color.copy(ballFx.mat.emissive);
+  if (ballFx.light) ballFx.light.color.copy(ballFx.mat.emissive);
+  const bs = Math.hypot(b.vx, b.vy, b.vz); if (bs > 28 && Math.random() < 0.6) burst(b.x, b.y, b.z, '#' + ballFx.mat.emissive.getHexString(), 1, 1.5, 0.5, 0);
+  // goals glow, and flash when scored in
+  const since = (performance.now() - lastGoalFx) / 1000;
+  for (let t = 0; t < 2; t++) for (const fm of arenaFx.goalFrames[t]) {
+    const flash = world.lastGoal && world.lastGoal.team !== t && since < 2.5 ? (Math.sin(since * 20) > 0 ? 2.6 : 1) : 1;
+    fm.color.set(TEAM[t].glow).multiplyScalar(1.6 * flash + 0.2 * Math.sin(time * 3 + t));
+  }
+}
+function updateCamera(dt) {
+  if (state === 'pick' || !me) {                         // slow orbit over the arena
+    const a = performance.now() / 9000;
+    camPos.set(Math.cos(a) * 78, 34, Math.sin(a) * 52); camera.position.copy(camPos); camera.lookAt(0, 2, 0); return;
+  }
+  const c = me.c, b = world.ball, fx = Math.cos(c.h), fz = -Math.sin(c.h);
+  let dx = fx, dz = fz;
+  if (ballCam && world.phase !== 'goal') { const ex = b.x - c.x, ez = b.z - c.z, L = Math.hypot(ex, ez); if (L > 3) { dx = ex / L; dz = ez / L; } }
+  const dist = c.kind === 'car' ? 13.5 : 12, up = 6.2 + (ballCam ? Math.min(6, Math.max(0, b.y - 6) * 0.35) : 0);
+  const want = new THREE.Vector3(c.x - dx * dist, c.y + up, c.z - dz * dist);
+  want.x = Math.max(-F.LX - F.GD + 1, Math.min(F.LX + F.GD - 1, want.x)); want.z = Math.max(-F.LZ + 1, Math.min(F.LZ - 1, want.z));   // stay inside the glass
+  camPos.lerp(want, Math.min(1, dt * 7));
+  const look = ballCam && world.phase !== 'goal' ? new THREE.Vector3(c.x + (b.x - c.x) * 0.45, Math.max(1.2, c.y + 1.2 + (b.y - c.y) * 0.4), c.z + (b.z - c.z) * 0.45) : new THREE.Vector3(c.x + fx * 8, c.y + 1.6, c.z + fz * 8);
+  camLook.lerp(look, Math.min(1, dt * 9));
+  camera.position.copy(camPos);
+  if (camShake > 0) { camera.position.x += rand(-1, 1) * camShake; camera.position.y += rand(-1, 1) * camShake * 0.6; camShake = Math.max(0, camShake - dt * 1.8); }
+  camera.lookAt(camLook);
+  const fov = 66 + Math.min(10, Math.max(0, c.speed - 28) * 0.5); if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+}
+
+// ====================================================================== choose screen
+function showPick() {
+  state = 'pick';
+  $('score').classList.add('hide'); $('abil').classList.add('hide'); $('speed').classList.add('hide'); $('help').classList.add('hide'); $('banner').innerHTML = '';
+  for (const v of vehicles) scene.remove(v.model.root);
+  vehicles = []; me = null;
+  if (world) { world.ball.x = 0; world.ball.y = BR; world.ball.z = 0; }
+  const paint = () => {
+    document.querySelectorAll('.ride').forEach(b => b.classList.toggle('on', b.dataset.kind === choice.kind));
+    document.querySelectorAll('.sizes button').forEach(b => b.classList.toggle('on', +b.dataset.n === choice.n));
+  };
+  document.querySelectorAll('.ride').forEach(b => b.onclick = () => { choice.kind = b.dataset.kind; paint(); });
+  document.querySelectorAll('.sizes button').forEach(b => b.onclick = () => { choice.n = +b.dataset.n; paint(); });
+  paint();
+  $('pick').classList.remove('hide');
+  $('start').onclick = () => {
+    audio(); try { localStorage.setItem('nr_ball', JSON.stringify(choice)); } catch (e) {}
+    $('pick').classList.add('hide');
+    newMatch().catch(err => { NRLoader.hide(); alertBox('Could not load the riders', err.message); });
+  };
+}
+function alertBox(title, text) { $('endCard').innerHTML = `<h1 style="font-size:36px">${esc(title)}</h1><div class="sub">${esc(text || '')}</div><button class="go" onclick="location.reload()" type="button">TRY AGAIN</button>`; $('end').classList.remove('hide'); }
+$('leave').onclick = () => { location.href = 'index.html'; };
+
+// ====================================================================== main loop
+buildArena(); buildBall();
+world = BB.createWorld();
+let acc = 0, prev = performance.now();
+const limit = SET.limiter();
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!limit(now)) return;
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (state === 'play') {
+    acc += dt;
+    let n = 0;
+    while (acc >= BB.TICK && n < 4) {
+      const inputs = world.cars.map((c, i) => vehicles[i].you ? myInput() : BB.aiInput(world, c));
+      BB.step(world, inputs); onEvents(); acc -= BB.TICK; n++;
+      if (state !== 'play') break;
+    }
+    if (n >= 4) acc = 0;
+    updateHud(dt);
+  }
+  if (world && vehicles.length) updateVisuals(dt, now / 1000);
+  tickParts(dt);
+  updateCamera(dt);
+  MAP.update(dt, now / 1000, camera);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+NRLoader.set(0.9, 'Polishing the glass');
+NRLoader.done('BALL BRAWL').then(showPick);
+window.__ball = { get world() { return world; }, get me() { return me; }, get vehicles() { return vehicles; }, scene, camera };
+})();
+</script>
+</body>
+</html>
