@@ -65,8 +65,8 @@ ${GUIDE_FILES.filter(f => f !== skip).map(f => `<li><a href="${f}">${PAGES.find(
 const PAGES = [
 // ------------------------------------------------------------------ power-ups
 { file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail and Weapons',
-  desc: 'Everything about the Turbo Trails power-ups and weapons: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, the Homing Rocket, the Plasma Cannon and the Sticky Mine.',
-  h1: 'Power-Ups Guide', lead: 'Seven power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b> and <b style="color:#9b7bff">Ghost Trail</b>. Three weapons knock riders out directly: the <b style="color:#ff6a2b">Homing Rocket</b>, the <b style="color:#3dfcff">Plasma Cannon</b> and the <b style="color:#ff2d55">Sticky Mine</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
+  desc: 'Everything about the Turbo Trails power-ups and weapons: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, the Homing Rocket and the Sticky Mine.',
+  h1: 'Power-Ups Guide', lead: 'Seven power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b> and <b style="color:#9b7bff">Ghost Trail</b>. Two weapons knock riders out directly: the <b style="color:#ff6a2b">Homing Rocket</b> and the <b style="color:#ff2d55">Sticky Mine</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
   body: `
 <h2>Where power-ups appear</h2>
 <div class="card">
@@ -176,12 +176,6 @@ const PAGES = [
 <p><b>If it is used on you:</b> your screen edges glow red, an arrow shows where the rocket is coming from, and the distance counts down. Turn hard just before it reaches you, or use Jump or Invincible.</p>
 </div>
 
-<h2><span style="color:#3dfcff">Plasma Cannon</span></h2>
-<div class="card">
-<p><b>What it does:</b> three very fast bolts, fired straight ahead. One hit knocks a rider out instantly. Your aim bends slightly toward a rider in your sights.</p>
-<p><b>The catch:</b> a trail the bolt crosses stops it, so a rider behind a wall of light is safe. You can still shoot the rider you are chasing along their own trail.</p>
-</div>
-
 <h2><span style="color:#ff2d55">Sticky Mine</span></h2>
 <div class="card">
 <p><b>What it does:</b> two mines, thrown up and back. A mine sticks to the first thing it touches: the floor, a ramp, the fence, or a rider. On the ground it arms after a moment and blows up when anyone rides close, you included. The blast knocks out everyone nearby and burns holes in the trails around it.</p>
@@ -199,7 +193,6 @@ const PAGES = [
 <tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
 <tr><td><b style="color:#9b7bff">Ghost Trail</b></td><td>4 seconds · your trail is invisible to everyone else but still kills · best for traps</td></tr>
 <tr><td><b style="color:#ff6a2b">Homing Rocket</b></td><td>1 rocket · lock on, then fire · chases its target and dives in · a sharp turn can shake it</td></tr>
-<tr><td><b style="color:#3dfcff">Plasma Cannon</b></td><td>3 bolts · instant kill on a hit · a trail it crosses stops it</td></tr>
 <tr><td><b style="color:#ff2d55">Sticky Mine</b></td><td>2 mines · stick where they land (or to a rider) · big blast when someone comes close</td></tr>
 </table>
 </div>
@@ -212,7 +205,7 @@ const PAGES = [
   body: `
 <h2>Frozen Harbor</h2>
 <div class="card">
-<p>Every match takes place at <b>Frozen Harbor</b>: a square arena of smooth ice on a snowy night, under green and violet northern lights, with a lighthouse, snow-covered houses and pine trees around the edge. Snow drifts down while you ride (you can turn the weather off with the Low graphics setting).</p>
+<p>Every match takes place at <b>Frozen Harbor</b>: a square arena of fresh snow and frozen ice on a snowy night, walled in by a bank of packed snow, under green and violet northern lights, with a lighthouse, snow-covered houses and pine trees around the edge. Snow drifts down while you ride (you can turn the weather off with the Low graphics setting).</p>
 <p>The look is only scenery. What matters for the race is the flat ice floor, the barrier around the edge, the five ramps and the three power-up spots.</p>
 </div>
 
@@ -230,7 +223,7 @@ const PAGES = [
 
 <h2>The big middle ramps</h2>
 <div class="card">
-<p>The centre of the arena is the landmark everyone remembers: two huge wedge ramps facing each other across a 30-metre gap. Their high lips stand 9 metres tall.</p>
+<p>The centre of the arena is the landmark everyone remembers: two huge ramps of packed snow facing each other across a 30-metre gap. Their high lips stand 9 metres tall, with a glowing ice edge and icicles hanging under it, so you can see exactly where the jump is.</p>
 <p>Ride straight up either ramp and the lip kicks you up to at least 137 km/h, then launches you across the gap and over the other ramp. The flight is short and sharp: about a second and a half, peaking around 13 metres above the ice, with a quick backflip on the way. While you are that high, trails and bikes below cannot touch you, which makes the middle ramps the biggest escape route in the arena. Land clean and you get a short burst of speed.</p>
 <ul>
 <li><b>Go up the slope, not the side.</b> The tall sides and the high front faces of the ramps are solid. Ride into them and you bounce off.</li>
@@ -246,13 +239,13 @@ const PAGES = [
 
 <h2>Warp gates</h2>
 <div class="card">
-<p>Two stone portals face each other across the arena, one against the middle of the west fence and one against the east fence, each with a swirling purple vortex inside. Each portal stands on a solid stone platform, and a ramp runs up to it from the arena. The platform is closed on every side, so you bounce off it like the barrier, and the only way into a ring is the jump off its ramp. Fly through and you come out of the ring on the opposite fence, still in the air, heading back into the arena, and land about 50 metres in.</p>
+<p>Two ice portals face each other across the arena, one against the middle of the west fence and one against the east fence: rings of frozen ice blocks bristling with crystals, each with a swirling icy-blue vortex inside. Each portal stands on a solid platform of packed ice, and a snow ramp runs up to it from the arena. The platform is closed on every side, so you bounce off it like the barrier, and the only way into a ring is the jump off its ramp. Fly through and you come out of the ring on the opposite fence, still in the air, heading back into the arena, and land about 50 metres in.</p>
 <p>The ramp lines you up with the ring as you take off, so any jump from it goes through. Your trail breaks at the gate: the trail you left before the ring stays where it was, and a new one starts at the far ring. Nobody can crash on the jump in between. Gates are a great escape when you are boxed in against the fence, and a sneaky way to appear behind a rival.</p>
 </div>
 
 <h2>The barrier</h2>
 <div class="card">
-<p>A glowing barrier runs around the whole arena. It is not deadly: ride into it and you bounce back toward the centre, losing some speed. Right after a hard bounce your own trail is harmless for a moment, so you will not crash into the wall of light you just laid along it.</p>
+<p>A bank of packed snow runs around the whole arena, with a thin ice-blue line glowing along its foot. It is not deadly: ride into it and you bounce back toward the centre, losing some speed. Right after a hard bounce your own trail is harmless for a moment, so you will not crash into the wall of light you just laid along it.</p>
 <p>The danger of the barrier is that it limits where you can turn. A rider who chases you along the edge can trap you between their trail and the barrier. Keep some distance from the edge unless you are using it on purpose.</p>
 </div>
 
@@ -443,6 +436,17 @@ const PAGES = [
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 18, 2026</h2>
+<div class="card">
+<p><b>A frozen arena and smoother rematches</b></p>
+<ul>
+<li>Frozen Harbor is fully snowbound: solid packed-snow ramps (big, corner and gate ramps) with ice faces and icicles, a continuous snow bank all the way round the edge, frozen ice patches on the floor, and ice portals with crystal spikes and an icy vortex.</li>
+<li>The Plasma Cannon is gone. The Homing Rocket and the Sticky Mine stay.</li>
+<li>When an online match ends, everyone goes back to the room together after 5 seconds. The host can't start the rematch until everyone is back (or 15 seconds have passed), and if the host doesn't come back, another rider becomes host.</li>
+<li>Smoother on low-end devices: distant riders skip their outline, and the weapon effects are prepared while the race loads so the first explosion doesn't stutter.</li>
+</ul>
+</div>
+
 <h2>December 14, 2026</h2>
 <div class="card">
 <p><b>Weapons</b></p>

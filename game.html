@@ -407,7 +407,20 @@ function makeBikeModel(pair, hex) {
   pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04; root.add(pad);
   const bubble = ghostBubble(); root.add(bubble);
   scene.add(root);
-  return { root, lean, wheels, rider, bubble, flip };
+  // the ink outlines (a second copy of every part, js/bike.js): only drawn near the camera (outlineLod)
+  const outlines = [];
+  root.traverse(o => { if (o.isMesh && o.material && o.material.isShaderMaterial && o.material.side === THREE.BackSide) outlines.push(o); });
+  return { root, lean, wheels, rider, bubble, flip, outlines, olFar: false };
+}
+// Outline level of detail: far away an outline is thinner than a pixel, but it still costs a second copy of
+// the whole bike. Beyond 110 m (35 m on low graphics, where your own bike goes without too) a bike is drawn without it.
+function outlineLod(b, x, z) {
+  const m = b.model; if (!m || !m.outlines || !m.outlines.length) return;
+  const low = SET.get().graphics === 'low';
+  const lim = low ? (b === camTarget ? -1 : 35) : b === camTarget ? 1e9 : 110;    // low graphics: none on your own bike either (it's the biggest cost on screen)
+  const far = Math.hypot(x - camPos.x, z - camPos.z) > lim;
+  if (far === m.olFar) return;
+  m.olFar = far; for (const o of m.outlines) o.visible = !far;
 }
 
 // ======================================================================
@@ -708,7 +721,6 @@ const POWER_STYLE = {
   magnet: { color: '#ff9b1c', name: 'MAGNET', icon: '🧲' },
   stealth: { color: '#cdb8ff', name: 'GHOST TRAIL', icon: '👻' },
   rocket: { color: '#ff6a2b', name: 'HOMING ROCKET', icon: '🚀' },
-  plasma: { color: '#3dfcff', name: 'PLASMA CANNON', icon: '◉' },
   mine: { color: '#ff2d55', name: 'STICKY MINE', icon: '✹' },
 };
 // Icon textures drawn once (bolt / double arrow / shield) so they look the same on every PC
@@ -737,9 +749,6 @@ for (const type of PW.TYPES) {
       g.beginPath(); g.moveTo(-14, -11); g.lineTo(-30, -26); g.lineTo(-24, -11); g.moveTo(-14, 11); g.lineTo(-30, 26); g.lineTo(-24, 11); g.fill();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(8, 0, 5, 0, 7); g.fill();
       g.fillStyle = '#ffd34a'; g.beginPath(); g.moveTo(-24, -7); g.lineTo(-46, 0); g.lineTo(-24, 7); g.closePath(); g.fill(); g.restore();
-    } else if (type === 'plasma') {                       // a glowing ball with speed lines
-      g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(20, 46); g.lineTo(48, 46); g.moveTo(14, 64); g.lineTo(46, 64); g.moveTo(20, 82); g.lineTo(48, 82); g.stroke();
-      g.beginPath(); g.arc(78, 64, 24, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(78, 64, 11, 0, 7); g.fill();
     } else if (type === 'mine') {                         // a spiked disc with a red light
       g.lineWidth = 8; g.lineCap = 'round';
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 26, 64 + Math.sin(a) * 26); g.lineTo(64 + Math.cos(a) * 42, 64 + Math.sin(a) * 42); g.stroke(); }
@@ -960,10 +969,9 @@ function magnetVisuals(b, time) {
 // server's 'boom' / 'stick' / 'trig' messages say what really happened.
 // ======================================================================
 const WPN = Sim.WPN;
-const W_COL = { rocket: '#ff6a2b', plasma: '#3dfcff', mine: '#ff2d55' };
+const W_COL = { rocket: '#ff6a2b', mine: '#ff2d55' };
 const W_SVG = {
   rocket: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l3-3.5h9.5L21 12l-3.5 3.5H8z" fill="#ffe3d2" stroke="#ff6a2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8.5L6.5 5M8.5 15.5l-2 3.5" stroke="#ff6a2b" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="12" r="1.8" fill="#ffb020"/></svg>',
-  plasma: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="12" r="5" fill="#d8feff" stroke="#3dfcff" stroke-width="2"/><path d="M2 12h8M4 8h6M4 16h6" stroke="#3dfcff" stroke-width="2" stroke-linecap="round"/></svg>',
   mine: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v3M4.5 8l2.6 1.5M19.5 8l-2.6 1.5" stroke="#ff2d55" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="14" r="6.5" fill="#2a2f45" stroke="#ff2d55" stroke-width="2"/><circle cx="12" cy="14" r="2.3" fill="#ff2d55"/></svg>',
 };
 // where rider o is on THIS screen (remote riders online: where they are drawn)
@@ -993,8 +1001,6 @@ const W_GEO = {
   finA: new THREE.BoxGeometry(0.42, 0.66, 0.03).translate(-0.5, 0, 0),
   finB: new THREE.BoxGeometry(0.42, 0.03, 0.66).translate(-0.5, 0, 0),
   flame: new THREE.ConeGeometry(0.19, 1.6, 10, 1, true).rotateZ(Math.PI / 2).translate(-1.45, 0, 0),
-  core: new THREE.SphereGeometry(0.3, 14, 10),
-  streak: new THREE.CylinderGeometry(0.02, 0.17, 8, 8, 1, true).rotateZ(Math.PI / 2).translate(-4.1, 0, 0),
   puck: new THREE.CylinderGeometry(0.42, 0.5, 0.26, 18),
   dome: new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.12, 0),
   spike: new THREE.ConeGeometry(0.07, 0.32, 6),
@@ -1009,10 +1015,6 @@ function buildVis(type) {
              new THREE.Mesh(W_GEO.finA, W_MAT.dark), new THREE.Mesh(W_GEO.finB, W_MAT.dark));
     v.flame = new THREE.Mesh(W_GEO.flame, addMat('#ffb347', 0.9)); body.add(v.flame);
     v.glow = glowSprite(W_COL.rocket, 3); v.glow.position.x = -1; body.add(v.glow);
-  } else if (type === 'plasma') {
-    g.add(new THREE.Mesh(W_GEO.core, W_MAT.white));
-    g.add(new THREE.Mesh(W_GEO.streak, addMat(W_COL.plasma, 0.85)));
-    v.glow = glowSprite(W_COL.plasma, 3.6); g.add(v.glow);
   } else {
     const puck = new THREE.Group(); g.add(puck); v.puck = puck;
     puck.add(new THREE.Mesh(W_GEO.puck, W_MAT.dark));
@@ -1087,16 +1089,11 @@ function screenFlash(v, hex = '#fff') {
   void el.offsetWidth; el.style.transition = 'opacity .5s ease-out'; el.style.opacity = '0';
 }
 function boomFx(type, x, y, z, why, own) {
-  const P = WPN[type] || {}, big = type !== 'plasma', R = type === 'mine' ? 6.5 : type === 'rocket' ? 5 : 1.6;
-  let b = BOOMS.find(q => q.t >= q.dur);
-  if (!b) {
-    b = { fire: new THREE.Mesh(W_GEO.ball, addMat('#ff7a2e', 1)), core: new THREE.Mesh(W_GEO.ball, addMat('#ffffff', 1)), ring: new THREE.Mesh(W_GEO.ring, addMat('#ffd29a', 1)), t: 1, dur: 1 };
-    b.fire.material.side = b.core.material.side = THREE.FrontSide;
-    scene.add(b.fire, b.core, b.ring); BOOMS.push(b);
-  }
-  const col = type === 'plasma' ? W_COL.plasma : type === 'mine' ? '#ff5a3a' : '#ff8a2e';
+  const big = true, R = type === 'mine' ? 6.5 : 5;
+  const b = BOOMS.find(q => q.t >= q.dur) || newBoom();
+  const col = type === 'mine' ? '#ff5a3a' : '#ff8a2e';
   b.t = 0; b.dur = big ? 1.0 : 0.45; b.R = R; b.big = big;
-  b.fire.material.color.set(col); b.ring.material.color.set(type === 'plasma' ? '#bffcff' : '#ffd29a');
+  b.fire.material.color.set(col); b.ring.material.color.set('#ffd29a');
   b.fire.position.set(x, y, z); b.core.position.set(x, y, z);
   b.ring.position.set(x, Math.max(0.08, Sim.rampY(world, x, z) + 0.08), z);
   b.ring.visible = big || y < 3; b.fire.visible = b.core.visible = true;
@@ -1106,8 +1103,8 @@ function boomFx(type, x, y, z, why, own) {
     sphereBurst(x, y, z, ['#ffcf7a', '#ff7a2e', '#ff4020'], LOW ? 20 : 45, 3, 9, 1.8, 2, 0.8);   // embers drifting up
     if (own && own.color) sphereBurst(x, y, z, [own.color], LOW ? 10 : 24, 8, 22, 0.8, 14);
     puff(x, z, '#ffffff', Math.max(0, y - 1), LOW ? 15 : 34, 16, 5, 0.6, 6);   // dust kicked out along the ground
-  } else sphereBurst(x, y, z, ['#ffffff', '#bffcff', W_COL.plasma], LOW ? 18 : 40, 6, 20, 0.45, 8);
-  boomLight.position.set(x, y + 2, z); boomLight.color.set(type === 'plasma' ? '#7ff8ff' : '#ffa040'); boomLight.intensity = big ? 90 : 30;
+  }
+  boomLight.position.set(x, y + 2, z); boomLight.color.set('#ffa040'); boomLight.intensity = big ? 90 : 30;
   const k = nearCam(x, z, big ? 150 : 80);
   camShake = Math.max(camShake, (big ? 1.3 : 0.4) * k * k);
   if (big) screenFlash(0.55 * k * k, type === 'mine' ? '#ffd0c0' : '#fff3dc');
@@ -1115,6 +1112,12 @@ function boomFx(type, x, y, z, why, own) {
     boom(0.55 * k + 0.05); sNoise(1.6, 0.5 * k, 2400, 90, 'lowpass', 0.7); sTone(90, 28, 0.9, 0.5 * k, 'sine');
     setTimeout(() => sNoise(1.1, 0.18 * k, 900, 120, 'lowpass'), 90);                              // the rumble after
   } else { sNoise(0.25, 0.3 * k, 5000, 600, 'bandpass', 1.2); sTone(1200, 200, 0.18, 0.12 * k, 'square'); }
+}
+function newBoom() {
+  const b = { fire: new THREE.Mesh(W_GEO.ball, addMat('#ff7a2e', 1)), core: new THREE.Mesh(W_GEO.ball, addMat('#ffffff', 1)), ring: new THREE.Mesh(W_GEO.ring, addMat('#ffd29a', 1)), t: 1, dur: 1 };
+  b.fire.material.side = b.core.material.side = THREE.FrontSide;
+  b.fire.visible = b.core.visible = b.ring.visible = false; b.fire.position.y = b.core.position.y = b.ring.position.y = -60;
+  scene.add(b.fire, b.core, b.ring); BOOMS.push(b); return b;
 }
 function animateBooms(dt) {
   for (const b of BOOMS) {
@@ -1139,14 +1142,10 @@ function fireWeaponLocal(b, type, o) {
   if (type === 'rocket') {
     sphereBurst(o.x - fx * 1.2, y + 1.2, o.z - fz * 1.2, ['#ffffff', '#ffb347', '#ff6a2b'], LOW ? 14 : 30, 3, 10, 0.6, 2, 0.5);
     sNoise(0.9, 0.42 * k, 400, 3200, 'bandpass', 1.1); sTone(170, 55, 0.6, 0.22 * k, 'sawtooth');
-  } else if (type === 'plasma') {
-    sphereBurst(o.x + fx * 1.6, y + 1, o.z + fz * 1.6, ['#ffffff', '#bffcff', W_COL.plasma], LOW ? 8 : 18, 4, 12, 0.3, 0);
-    sTone(2200, 260, 0.2, 0.2 * k, 'square'); sNoise(0.12, 0.22 * k, 7000, 1500, 'highpass');
-    b.squash = Math.max(b.squash || 0, 0.5);                                   // the kick
   } else { sTone(520, 980, 0.12, 0.14 * k, 'triangle'); sNoise(0.15, 0.1 * k, 2000, 600, 'bandpass'); }
   if (b === player) {
-    camShake = Math.max(camShake, type === 'rocket' ? 0.4 : type === 'plasma' ? 0.22 : 0.08);
-    fovKick = Math.max(fovKick, type === 'rocket' ? 7 : type === 'plasma' ? 4 : 0);
+    camShake = Math.max(camShake, type === 'rocket' ? 0.4 : 0.08);
+    fovKick = Math.max(fovKick, type === 'rocket' ? 7 : 0);
     if (type === 'rocket') rcamStart(s);
   }
   return s;
@@ -1154,12 +1153,11 @@ function fireWeaponLocal(b, type, o) {
 function fireMyWeapon() {
   const me = player, type = me.pw, x = me.x, z = me.z, h = me.h, s = me.speed, y = Sim.rampY(world, x, z) + Sim.jumpY(me);
   const tgt = type === 'rocket' && lock.k >= 0 && lock.t >= WPN.rocket.LOCK_T ? lock.k : -1;
-  const ah = type === 'plasma' ? Sim.aimAssist(world, me, x, z, h, seenPos) : h;
   if (!Sim.usePower(me, world)) return;                       // between two shots
-  const q = ++shotSeqLocal, o = { x, z, h, s, y, tgt, ah };
+  const q = ++shotSeqLocal, o = { x, z, h, s, y, tgt };
   if (ONLINE) o.id = -q;                                      // ours until the server numbers it ('shot')
   fireWeaponLocal(me, type, o);
-  if (ONLINE) send({ t: 'use', x: r3(x), z: r3(z), h: r3(h), s: r3(s), tgt, ah: r3(ah), q });
+  if (ONLINE) send({ t: 'use', x: r3(x), z: r3(z), h: r3(h), s: r3(s), tgt, q });
   if (type === 'rocket') { lock.k = -1; lock.t = 0; }
 }
 
@@ -1220,9 +1218,6 @@ function shotVisuals(alpha, dt, time) {
         if (Math.random() < 0.55) emitP(tx, ty, tz, Math.random() < 0.5 ? '#ffd28a' : '#ff6a2b', -dx * 9 + rand(-2, 2), -dy * 9 + rand(-1, 2), -dz * 9 + rand(-2, 2), rand(0.15, 0.35), 0);
         else emitP(tx, ty, tz, '#4d4760', rand(-0.8, 0.8), rand(0.3, 1.4), rand(-0.8, 0.8), rand(0.6, 1.1), -0.6);
       }
-    } else if (s.type === 'plasma') {
-      v.g.rotation.set(0, s.h, 0); v.glow.scale.setScalar(3.2 + Math.random() * 1.2);
-      if (Math.random() < 0.6) emitP(x, y, z, '#bffcff', rand(-1, 1), rand(-1, 1), rand(-1, 1), 0.25, 0);
     } else {
       if (s.st === 'fly') { v.puck.rotation.x += dt * 9; v.puck.rotation.z += dt * 6; } else v.puck.rotation.set(0, v.puck.rotation.y, 0);
       // the light: slow blink lying in wait, fast once armed and someone is close, solid when it goes
@@ -1318,7 +1313,7 @@ let fovKick = 0;
 function killConfirm(type, victims, e) {
   if (!victims.length) return;
   const n = victims.length, d = Math.round(Math.hypot(player.x - e.x, player.z - e.z));
-  const title = n >= 3 ? 'TRIPLE KILL!' : n === 2 ? 'DOUBLE KILL!' : type === 'rocket' ? 'ROCKET KILL' : type === 'plasma' ? (d > 90 ? 'LONG SHOT!' : 'VAPORIZED!') : 'MINE KILL';
+  const title = n >= 3 ? 'TRIPLE KILL!' : n === 2 ? 'DOUBLE KILL!' : type === 'rocket' ? 'ROCKET KILL' : 'MINE KILL';
   const el = $('wban');
   el.style.setProperty('--c', W_COL[type]);
   el.innerHTML = `<div class="t">${W_SVG[type]}<span>${title}</span></div><div class="s">${victims.map(v => `<span style="color:${v.color}">${esc(v.name)}</span>`).join(' + ')} · ${d} m</div>`;
@@ -1392,7 +1387,7 @@ function netShot(m) {
     return;
   }
   b.pwUses = m.left; if (!m.left) b.pw = null;
-  fireWeaponLocal(b, m.type, { id: m.id, x: m.x, z: m.z, h: m.h, s: m.s, y: m.y, tgt: m.tgt, ah: m.ah });
+  fireWeaponLocal(b, m.type, { id: m.id, x: m.x, z: m.z, h: m.h, s: m.s, y: m.y, tgt: m.tgt });
 }
 function netBoom(m) {
   const s = findShot(m.id), lb = localBooms.get(m.id) || localBooms.get(idAlias.get(m.id));
@@ -1425,7 +1420,7 @@ function netRockets(list) {                             // the server's rockets 
 }
 
 // ---------------- the kill cam replays the shots too
-const KC_SH = 12, W_TYPES = ['rocket', 'plasma', 'mine'];
+const KC_SH = 12, W_TYPES = ['rocket', 'mine'];
 function kcRecordShots(f) {
   const d = f.sh || (f.sh = new Float32Array(KC_SH * 6)); let n = 0;
   for (const s of world.shots || []) {
@@ -1438,9 +1433,11 @@ function kcRecordShots(f) {
   }
   f.ns = n;
 }
-const kcPool = { rocket: [], plasma: [], mine: [] };
+const kcPool = { rocket: [], mine: [] };
+newBoom();                                          // (warm-up: see newBoom)
+for (const t of W_TYPES) { const v = buildVis(t); v.g.position.y = -60; kcShotGroup.add(v.g); kcPool[t].push(v); }
 function kcDrawShots(f, time) {
-  const used = { rocket: 0, plasma: 0, mine: 0 };
+  const used = { rocket: 0, mine: 0 };
   for (let k = 0; k < (f.ns || 0); k++) {
     const o = k * 6, type = W_TYPES[f.sh[o]]; if (!type) continue;
     const pool = kcPool[type];
@@ -1449,7 +1446,6 @@ function kcDrawShots(f, time) {
     used[type]++;
     v.g.visible = true; v.g.position.set(f.sh[o + 1], f.sh[o + 2], f.sh[o + 3]);
     if (type === 'rocket') { v.g.rotation.set(0, f.sh[o + 4], 0); v.body.rotation.z = f.sh[o + 5]; v.flame.scale.set(0.7 + Math.random() * 0.7, 1, 1); }
-    else if (type === 'plasma') v.g.rotation.set(0, f.sh[o + 4], 0);
     else { const st = f.sh[o + 5], on = st === 2 || Math.sin(time * 12) > 0; v.dome.material.color.set(on ? '#ff2a3a' : '#4a0c14'); v.glow.material.opacity = on ? 1 : 0.15; v.ring.material.opacity = st === 1 ? 0.25 : 0; }
   }
   for (const t of W_TYPES) for (let k = used[t]; k < kcPool[t].length; k++) kcPool[t][k].g.visible = false;
@@ -1524,8 +1520,8 @@ function updateEmotes() {
   }
 }
 // ---------------- Pillars, warp gates, boost strips (built in buildCourse, animated here)
-const PORTAL = { arm: '#a35bff', core: '#5fe8ff', rune: '#8fe6ff', spark: '#d9b8ff' };   // the warp gates' colours
-const GATE_COLORS = ['#a35bff'];
+const PORTAL = { arm: '#36c4ff', core: '#f0fcff', rune: '#c6f4ff', spark: '#ffffff' };   // the warp gates' colours (ice)
+const GATE_COLORS = ['#5fd4ff'];
 function gateColor(e) { const i = e ? world.layout.gates.indexOf(e) : 0; return GATE_COLORS[Math.max(0, i >> 1) % GATE_COLORS.length]; }
 const structAnim = { pads: [], portals: [], rings: [], vortex: [], sparks: [], runes: [] };
 function animateStructs(time) {
@@ -1547,7 +1543,7 @@ function animateStructs(time) {
 // ---------------- Ramps: chevrons that stream up the deck, kick + sparks on take-off, squash + dust on landing
 const rampDecks = [];
 function animateRamps(time) {
-  for (const m of rampDecks) { m.emissiveMap.offset.x = -((time * 0.9) % 1); m.emissiveIntensity = 1.05 + 0.35 * Math.sin(time * 7); }
+  for (const m of rampDecks) { m.emissiveMap.offset.x = -((time * 0.9) % 1); m.emissiveIntensity = (m.userData.glow || 1.05) * (1 + 0.3 * Math.sin(time * 7)); }
 }
 function whoosh() {
   if (!actx) return;
@@ -1692,7 +1688,7 @@ buildCourse(world.layout);
 
 // ---------------- Course: solid blocks (crash like the wall) and jump ramps, same layout everywhere (js/sim.js)
 // Anime look: flat cel shading, black ink outlines, neon trims.
-function buildStructs(L, toon, neon, outline, tex) {
+function buildStructs(L, toon, neon, outline, tex, merge) {
   const S = Sim.STRUCT;
   // ice pillars: a pale icy column with frost bands, a darker foot and a glowing cap ring
   const iceTex = tex(64, 256, (c, w, h) => {
@@ -1712,17 +1708,22 @@ function buildStructs(L, toon, neon, outline, tex) {
     const f = new THREE.Mesh(footGeo, footMat); f.position.set(p.x, 0.45, p.z); f.receiveShadow = true; scene.add(f);
     const cap = new THREE.Mesh(capGeo, capMat); cap.rotation.x = Math.PI / 2; cap.position.set(p.x, S.PILLAR_H - 0.6, p.z); scene.add(cap);
   }
-  // warp gates: a ring of carved, frosted stone blocks with glowing runes, round a swirling vortex
-  // (a shader: twisting arms that spiral into a bright core), sparks drawn into it, standing on a stone plinth
-  const stoneTex = tex(256, 256, (c, w, h) => {
-    c.fillStyle = '#7b8290'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 5000; i++) { const v = 95 + Math.random() * 60 | 0; c.fillStyle = `rgba(${v},${v + 4},${v + 12},.5)`; c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2); }
-    c.strokeStyle = 'rgba(40,44,56,.55)'; c.lineWidth = 2;                         // cracks
-    for (let q = 0; q < 6; q++) { let x = Math.random() * w, y = Math.random() * h; c.beginPath(); c.moveTo(x, y); for (let s = 0; s < 6; s++) { x += (Math.random() - 0.5) * 40; y += Math.random() * 26; c.lineTo(x, y); } c.stroke(); }
-    const fr = c.createLinearGradient(0, 0, 0, h * 0.35); fr.addColorStop(0, 'rgba(235,245,255,.85)'); fr.addColorStop(1, 'rgba(235,245,255,0)');   // frost on top
-    c.fillStyle = fr; c.fillRect(0, 0, w, h * 0.35);
+  // warp gates: a ring of frozen ice blocks with glowing frost runes and crystal spikes, round an icy vortex
+  // (a shader: twisting arms that spiral into a bright core), snowflakes drawn into it, held by two ice
+  // columns with crystal tips, on a plinth of packed ice under a snow cap. Everything that doesn't move is
+  // merged into one mesh per material (a handful of draw calls for both gates).
+  const iceBlockTex = tex(256, 256, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#effaff'); gr.addColorStop(.5, '#acdcf6'); gr.addColorStop(1, '#6db3e2');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.22)'; for (let x = -h; x < w; x += 26) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + 8, h); c.lineTo(x + 8 + h, 0); c.lineTo(x + h, 0); c.fill(); }   // light streaks
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2;                       // cracks
+    for (let q = 0; q < 7; q++) { let x = Math.random() * w, y = Math.random() * h; c.beginPath(); c.moveTo(x, y); for (let s = 0; s < 5; s++) { x += (Math.random() - .5) * 46; y += (Math.random() - .5) * 46; c.lineTo(x, y); } c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 0, 7); c.fill(); }   // bubbles
   });
-  const stoneMat = toon(0xffffff, stoneTex), darkStone = toon(0x5c6372, stoneTex);
+  const ringIce = new THREE.MeshStandardMaterial({ map: iceBlockTex, roughness: .1, metalness: .2, emissive: 0x0d4466, emissiveIntensity: .85 });
+  const deepIce = new THREE.MeshStandardMaterial({ map: iceBlockTex, color: 0x9fcdee, roughness: .14, metalness: .25, emissive: 0x082f4c, emissiveIntensity: .8 });
+  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf3f7fd, roughness: .95 });
+  const crystalMat = new THREE.MeshStandardMaterial({ color: 0xd2f4ff, roughness: .05, metalness: .3, emissive: 0x2a90d2, emissiveIntensity: .55, flatShading: true });
   const RUNES = [[[0.2, 0.15, 0.2, 0.85], [0.2, 0.5, 0.75, 0.2], [0.2, 0.5, 0.75, 0.8]], [[0.5, 0.1, 0.5, 0.9], [0.2, 0.3, 0.8, 0.6], [0.8, 0.3, 0.2, 0.6]],
                  [[0.25, 0.15, 0.75, 0.85], [0.75, 0.15, 0.25, 0.85], [0.5, 0.1, 0.5, 0.35]], [[0.3, 0.1, 0.3, 0.9], [0.7, 0.1, 0.7, 0.9], [0.3, 0.5, 0.7, 0.3]]];
   const runeTex = RUNES.map(r => tex(128, 128, (c, w) => {
@@ -1744,23 +1745,31 @@ function buildStructs(L, toon, neon, outline, tex) {
         float tw = a + 2.4 / (r + 0.2) - time * 1.6;                 // twists harder toward the middle
         float f = fbm(vec2(cos(tw), sin(tw)) * 2.0 + vec2(r * 3.0 - time * 0.7, time * 0.15));
         float arms = smoothstep(0.25, 0.95, sin(tw * 3.0 + f * 6.0) * 0.5 + 0.5);
-        vec3 deep = vec3(0.03, 0.02, 0.09);
-        vec3 col = mix(deep, c1, arms * (0.35 + f));                 // dark depths, bright arms
-        col = mix(col, c2, smoothstep(0.6, 0.05, r) * (0.55 + 0.45 * f)); // the core
+        vec3 deep = vec3(0.02, 0.07, 0.17);                           // cold deep blue
+        vec3 col = mix(deep, c1, arms * (0.35 + f));
+        col = mix(col, c2, smoothstep(0.6, 0.05, r) * (0.55 + 0.45 * f));
         col += vec3(1.0) * smoothstep(0.2, 0.0, r) * 0.85;
-        col += c1 * smoothstep(0.8, 0.98, r) * 0.9;                  // a lit rim where it meets the stone
+        col += vec3(0.85, 0.97, 1.0) * smoothstep(0.8, 0.98, r) * 0.9; // a frosted rim where it meets the ice
         gl_FragColor = vec4(col, smoothstep(1.0, 0.93, r));
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
   });
-  const NB = 14, RB = S.GATE_R + 0.75, blockGeo = new THREE.BoxGeometry(2 * Math.PI * RB / NB * 0.9, 1.5, 1.9), plateGeo = new THREE.PlaneGeometry(0.95, 0.95);
-  const discGeo = new THREE.CircleGeometry(S.GATE_R - 0.02, 64), bandGeo = new THREE.TorusGeometry(S.GATE_R + 0.02, 0.16, 8, 64);
+  const NB = 14, RB = S.GATE_R + 0.75, blockGeo = new THREE.BoxGeometry(2 * Math.PI * RB / NB * 0.92, 1.5, 1.9), plateGeo = new THREE.PlaneGeometry(0.95, 0.95);
+  const discGeo = new THREE.CircleGeometry(S.GATE_R - 0.02, 64), bandGeo = new THREE.TorusGeometry(S.GATE_R + 0.02, 0.18, 8, 64);
   const runeMats = runeTex.map(t => new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(PORTAL.rune), transparent: true, depthWrite: false, toneMapped: false }));
   structAnim.runes = runeMats;
-  // the plinth each ring stands on: from its ramp's lip back to the fence, as high as the lip (stone blocks)
+  const snowCapGeo = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const spikeGeo = new THREE.ConeGeometry(1, 1, 6);
+  const still = new THREE.Group();                         // everything that doesn't move: merged at the end
+  const spike = (parent, x, y, z, len, r, dx, dy, dz) => {  // an ice crystal from (x,y,z) pointing along d
+    const m = new THREE.Mesh(spikeGeo, crystalMat); m.scale.set(r, len, r);
+    const d = new THREE.Vector3(dx, dy, dz).normalize(); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    m.position.set(x + d.x * len / 2, y + d.y * len / 2, z + d.z * len / 2); parent.add(m); return m;
+  };
+  // the plinth each ring stands on: from its ramp's lip back to the fence, as high as the lip (packed ice blocks, snow on top)
   const plinthTex = tex(256, 128, (c, w, h) => {
-    c.drawImage(stoneTex.image, 0, 0, w, h);
-    c.strokeStyle = 'rgba(30,34,44,.7)'; c.lineWidth = 3;
+    c.drawImage(iceBlockTex.image, 0, 0, w, h);
+    c.strokeStyle = 'rgba(235,248,255,.85)'; c.lineWidth = 3;
     for (let y = 0; y <= h; y += h / 3) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
     for (let r = 0; r < 3; r++) for (let x = (r % 2) * 42; x < w; x += 84) { c.beginPath(); c.moveTo(x, r * h / 3); c.lineTo(x, (r + 1) * h / 3); c.stroke(); }
   });
@@ -1768,46 +1777,66 @@ function buildStructs(L, toon, neon, outline, tex) {
   for (const o of L.boxes || []) {
     const geo = new THREE.BoxGeometry(o.hl * 2, o.h, o.hw * 2);
     const t = plinthTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(o.hw * 2 / 5)), 1);
-    const m = new THREE.Mesh(geo, toon(0xffffff, t)); m.position.set(o.x, o.h / 2, o.z); m.rotation.y = -o.a;
-    m.castShadow = !LOW; m.receiveShadow = true; outline(geo, m, 0.08); scene.add(m);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(o.hl * 2 + 0.5, 0.4, o.hw * 2 + 0.5), darkStone);   // a capstone ledge
-    cap.position.set(o.x, o.h + 0.05, o.z); cap.rotation.y = -o.a; cap.receiveShadow = true; scene.add(cap);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: .12, metalness: .2, emissive: 0x0a3858, emissiveIntensity: .7 }));
+    m.position.set(o.x, o.h / 2, o.z); m.rotation.y = -o.a; outline(geo, m, 0.06); still.add(m);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(o.hl * 2 + 0.6, 0.55, o.hw * 2 + 0.6), snowCapMat);   // a snow cap with a soft overhang
+    cap.position.set(o.x, o.h + 0.2, o.z); cap.rotation.y = -o.a; still.add(cap);
   }
   const baseY = L.boxes && L.boxes.length ? L.boxes[0].h : 0;
-  const pillarGeo = new THREE.BoxGeometry(1.7, S.GATE_Y - baseY, 1.7), pcapGeo = new THREE.BoxGeometry(2.2, 0.5, 2.2), beamGeo = new THREE.BoxGeometry(1.1, 1.1, S.GATE_SET + 1);
+  const colH = S.GATE_Y - baseY, colGeo2 = new THREE.CylinderGeometry(0.95, 1.15, colH, 6), beamGeo = new THREE.BoxGeometry(1.1, 1.1, S.GATE_SET + 1);
   L.gates.forEach((e, k) => {
-    const grp = new THREE.Group();
-    grp.position.set(e.x, e.y, e.z); grp.rotation.y = Math.atan2(e.nx, e.nz);
-    for (let q = 0; q < NB; q++) {                            // the stone ring, keystone on top
-      const an = (q + 0.5) / NB * Math.PI * 2, key = Math.abs(Math.sin(an) - 1) < 0.05;
-      const blk = new THREE.Mesh(blockGeo, stoneMat);
-      blk.position.set(Math.cos(an) * RB, Math.sin(an) * RB, 0); blk.rotation.z = an + Math.PI / 2;
-      if (key) blk.scale.set(1.1, 1.3, 1.25);
-      blk.castShadow = !LOW; outline(blockGeo, blk, 0.05); grp.add(blk);
-      for (const sd of [-1, 1]) {                              // a rune carved into each face
+    const grp = new THREE.Group();                         // the ring (static): merged below
+    grp.position.set(e.x, e.y, e.z); grp.rotation.y = Math.atan2(e.nx, e.nz); still.add(grp);
+    const live = new THREE.Group();                        // the vortex, its snowflakes and light
+    live.position.copy(grp.position); live.rotation.copy(grp.rotation); scene.add(live);
+    for (let q = 0; q < NB; q++) {                            // the ice ring
+      const an = (q + 0.5) / NB * Math.PI * 2, ca = Math.cos(an), sa = Math.sin(an);
+      const blk = new THREE.Mesh(blockGeo, q % 3 ? ringIce : deepIce);
+      blk.position.set(ca * RB, sa * RB, 0); blk.rotation.z = an + Math.PI / 2;
+      blk.scale.set(1, 0.92 + ((q * 7) % 5) * 0.05, 1 + ((q * 3) % 4) * 0.04);
+      outline(blockGeo, blk, 0.04); grp.add(blk);
+      for (const sd of [-1, 1]) {                              // a frost rune on each face
         const pl = new THREE.Mesh(plateGeo, runeMats[(q + k) % runeMats.length]);
-        pl.position.set(Math.cos(an) * RB, Math.sin(an) * RB, sd * 0.97); pl.rotation.set(0, sd < 0 ? Math.PI : 0, an - Math.PI / 2); grp.add(pl);
+        pl.position.set(ca * RB, sa * RB, sd * 0.97); pl.rotation.set(0, sd < 0 ? Math.PI : 0, an - Math.PI / 2); grp.add(pl);
+      }
+      if (sa > 0.5) {                                          // snow resting on the upper blocks
+        const c = new THREE.Mesh(snowCapGeo, snowCapMat); c.scale.set(1.25, 0.42, 1.05);
+        c.position.set(ca * (RB + 0.72), sa * (RB + 0.72), 0); c.rotation.z = an - Math.PI / 2; grp.add(c);
       }
     }
-    grp.add(new THREE.Mesh(bandGeo, new THREE.MeshStandardMaterial({ color: 0x3b3f4a, roughness: .4, metalness: .8 })));   // an iron band inside the stones
+    // crystal spikes bursting out of the ring (none at the bottom, where it meets the plinth)
+    for (let q = 0; q < 11; q++) {
+      const an = 0.15 + q / 10 * (Math.PI - 0.3) + (q % 2 ? 0.12 : -0.08), len = 1.6 + ((q * 5) % 7) * 0.45;
+      spike(grp, Math.cos(an) * (RB + 0.6), Math.sin(an) * (RB + 0.6), ((q % 3) - 1) * 0.35, len, 0.32 + (q % 3) * 0.1, Math.cos(an), Math.sin(an), ((q % 3) - 1) * 0.25);
+    }
+    spike(grp, -0.7, RB + 0.9, 0, 3.6, 0.55, -0.25, 1, 0); spike(grp, 0.8, RB + 0.85, 0.2, 2.8, 0.45, 0.3, 1, 0.1);   // the crown on top
+    grp.add(new THREE.Mesh(bandGeo, snowCapMat));            // frost lining inside the blocks
     const vm = vortexMat(); vm.uniforms.dir.value = k % 2 ? -1 : 1;
-    const disc = new THREE.Mesh(discGeo, vm); grp.add(disc); structAnim.vortex.push(vm);
-    // sparks spiralling into the vortex
+    live.add(new THREE.Mesh(discGeo, vm)); structAnim.vortex.push(vm);
+    // snowflakes spiralling into the vortex
     const NP = LOW ? 24 : 70, pp = new Float32Array(NP * 3), seeds = [];
     for (let i = 0; i < NP; i++) seeds.push({ a: Math.random() * 7, r: Math.random(), s: 0.25 + Math.random() * 0.5, z: (Math.random() - 0.5) * 1.6 });
     const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-    const pts = new THREE.Points(pgeo, new THREE.PointsMaterial({ map: glowTex, color: new THREE.Color(PORTAL.spark), size: 0.55, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    pts.frustumCulled = false; grp.add(pts); structAnim.sparks.push({ geo: pgeo, seeds, dir: vm.uniforms.dir.value });
-    if (!LOW) { const lt = new THREE.PointLight(new THREE.Color(PORTAL.arm), 3, 26, 1.6); lt.position.set(0, 0, 2.5); grp.add(lt); }   // it lights the stones and the ramp
-    scene.add(grp);
-    for (const sg of [-1, 1]) {                                // stone pillars either side, braced to the fence
+    const pts = new THREE.Points(pgeo, new THREE.PointsMaterial({ map: glowTex, color: new THREE.Color(PORTAL.spark), size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    pts.frustumCulled = false; live.add(pts); structAnim.sparks.push({ geo: pgeo, seeds, dir: vm.uniforms.dir.value });
+    if (!LOW) { const lt = new THREE.PointLight(new THREE.Color(PORTAL.arm), 3, 26, 1.6); lt.position.set(0, 0, 2.5); live.add(lt); }   // it lights the ice and the ramp
+    for (const sg of [-1, 1]) {                                // ice columns either side, braced to the fence
       const px = e.x - e.nz * sg * (S.GATE_R + 1.2), pz = e.z + e.nx * sg * (S.GATE_R + 1.2);
-      const pil = new THREE.Mesh(pillarGeo, stoneMat); pil.position.set(px, (S.GATE_Y + baseY) / 2, pz); pil.castShadow = !LOW; outline(pillarGeo, pil, 0.06); scene.add(pil);
-      const pc = new THREE.Mesh(pcapGeo, darkStone); pc.position.set(px, S.GATE_Y + 0.25, pz); scene.add(pc);
-      const beam = new THREE.Mesh(beamGeo, darkStone);
-      beam.position.set(px - e.nx * (S.GATE_SET / 2), S.GATE_Y - 1.5, pz - e.nz * (S.GATE_SET / 2)); beam.rotation.y = Math.atan2(e.nx, e.nz); scene.add(beam);
+      const col = new THREE.Mesh(colGeo2, ringIce); col.position.set(px, baseY + colH / 2, pz); outline(colGeo2, col, 0.05); still.add(col);
+      spike(still, px, S.GATE_Y - 0.2, pz, 2.6, 0.9, 0, 1, 0);
+      spike(still, px + 0.5, S.GATE_Y - 0.6, pz + 0.3, 1.5, 0.45, 0.4, 1, 0.2);
+      const ring = new THREE.Mesh(snowCapGeo, snowCapMat); ring.scale.set(1.6, 0.5, 1.6); ring.position.set(px, baseY + 0.25, pz); still.add(ring);   // snow piled at its foot
+      const beam = new THREE.Mesh(beamGeo, deepIce);
+      beam.position.set(px - e.nx * (S.GATE_SET / 2), S.GATE_Y - 1.5, pz - e.nz * (S.GATE_SET / 2)); beam.rotation.y = Math.atan2(e.nx, e.nz); still.add(beam);
+      const bc = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.3, S.GATE_SET + 1.1), snowCapMat);
+      bc.position.copy(beam.position); bc.position.y += 0.65; bc.rotation.y = beam.rotation.y; still.add(bc);
     }
   });
+  for (const { geo, mat } of merge(still)) {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = !LOW && !mat.transparent && mat !== snowCapMat; m.receiveShadow = !mat.transparent;
+    scene.add(m);
+  }
   // boost strips: dark plate with bright green chevrons streaming the way they push you
   const chev = tex(256, 64, (c, w, h) => {
     c.fillStyle = '#0c2a22'; c.fillRect(0, 0, w, h);
@@ -1852,85 +1881,105 @@ function buildCourse(L) {
     foot.position.y = -o.h / 2 + .25; m.add(foot);
     scene.add(m);
   });
-  // ramps: a huge pair in the middle and a small pair in each corner, lips facing each other.
-  // Each is a dark asphalt deck on legs: glowing blue chevrons up the slope, side rails with blue light
-  // strips, a hazard-striped lip face with a glowing yellow edge, open truss sides and lit feet.
-  // Each size is built once, merged into one mesh per material and instanced at every spot, so all the
-  // ramps together cost ~14 draw calls (fine on low graphics).
-  function drawChev(g, w, h, col) {
+  function drawChev(g, w, h, col) {                      // arrows pointing up the slope (+u)
     g.fillStyle = col;
     for (let x = 40; x < w - 60; x += 150) {
       g.beginPath(); g.moveTo(x, 34); g.lineTo(x + 46, 34); g.lineTo(x + 110, h / 2); g.lineTo(x + 46, h - 34);
       g.lineTo(x, h - 34); g.lineTo(x + 64, h / 2); g.closePath(); g.fill();
     }
   }
-  const deckTex0 = tex(512, 256, (g, w, h) => {          // asphalt, edge lines, chevrons pointing up the slope (+u)
-    g.fillStyle = '#1c1f26'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) { const v = 24 + Math.random() * 26 | 0; g.fillStyle = `rgb(${v},${v + 2},${v + 6})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    g.fillStyle = '#e8edf5'; g.fillRect(0, 10, w, 5); g.fillRect(0, h - 15, w, 5);
-    drawChev(g, w, h, '#4cc4ff');
+  // Ramps: a huge pair in the middle, a small pair in each corner and one in front of each warp gate.
+  // Each is a solid wedge of packed snow: groomed corduroy up the slope with faint ice-blue arrows that
+  // stream toward the lip, soft rounded snow edges, snow drifts along its foot (it sits in the snow, no gap),
+  // a glassy blue ice face under the lip with icicles, and a glowing ice edge along the lip so you can see
+  // where the jump is. Each size is built once, merged into one mesh per material and instanced at every
+  // spot (5 draw calls per size), so it is cheap on low graphics too.
+  const snowDeckTex = tex(512, 256, (g, w, h) => {        // u: up the slope, v: across
+    g.fillStyle = '#edf2f9'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) { g.fillStyle = (y / 8) % 2 ? 'rgba(160,184,222,.20)' : 'rgba(255,255,255,.45)'; g.fillRect(0, y, w, 4); }   // corduroy
+    for (let i = 0; i < 3000; i++) { g.fillStyle = Math.random() < .55 ? 'rgba(255,255,255,.6)' : 'rgba(170,192,228,.28)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.fillStyle = 'rgba(140,182,232,.38)'; g.fillRect(0, 6, w, 7); g.fillRect(0, h - 13, w, 7);     // packed edges
   });
-  const glowTex0 = tex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); drawChev(g, w, h, '#fff'); });
-  const hazardTex0 = tex(256, 128, (g, w, h) => {        // yellow / black diagonal stripes
-    g.fillStyle = '#ffc61a'; g.fillRect(0, 0, w, h); g.fillStyle = '#121318';
-    for (let x = -h; x < w + h; x += 48) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 24, h); g.lineTo(x + 24 + h, 0); g.lineTo(x + h, 0); g.fill(); }
+  const snowGlowTex = tex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); drawChev(g, w, h, '#fff'); });
+  const snowSideTex = tex(256, 256, (g, w, h) => {        // a cut through packed snow: soft blue layers
+    g.fillStyle = '#e6eef8'; g.fillRect(0, 0, w, h);
+    for (let y = 10; y < h; y += 34 + Math.random() * 30) {               // soft wavy layers in the snow
+      g.strokeStyle = `rgba(150,180,222,${0.08 + Math.random() * 0.08})`; g.lineWidth = 3 + Math.random() * 5; g.beginPath();
+      for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x / 40 + y) * 4);
+      g.stroke();
+    }
+    for (let i = 0; i < 1800; i++) { g.fillStyle = Math.random() < .6 ? 'rgba(255,255,255,.55)' : 'rgba(160,186,226,.25)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
-  const trussTex = tex(256, 128, (g, w, h) => {           // see-through side frame: border + diagonal struts
-    g.clearRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 12;
-    g.strokeRect(6, 6, w - 12, h - 12);
-    g.lineWidth = 9; g.beginPath();
-    for (let x = 0; x < w; x += 64) { g.moveTo(x, h - 6); g.lineTo(x + 64, 6); g.moveTo(x, 6); g.lineTo(x + 64, h - 6); }
-    g.stroke();
+  snowSideTex.wrapS = snowSideTex.wrapT = THREE.RepeatWrapping;
+  const iceFaceTex = tex(256, 256, (g, w, h) => {         // glassy blue ice, lighter at the top, white cracks
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e4f7ff'); gr.addColorStop(.45, '#9ed6f6'); gr.addColorStop(1, '#4f9ed8');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2;
+    for (let q = 0; q < 9; q++) { let x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - .5) * 50; y += (Math.random() - .5) * 50; g.lineTo(x, y); } g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.18)'; for (let x = 0; x < w; x += 22) g.fillRect(x + Math.random() * 8, 0, 3, h);   // streaks
   });
-  trussTex.wrapS = trussTex.wrapT = THREE.RepeatWrapping;
-  const metal = new THREE.MeshStandardMaterial({ color: 0x2c3039, roughness: .45, metalness: .7 });
-  const trussMat = new THREE.MeshStandardMaterial({ color: 0x3a3f4b, alphaMap: trussTex, alphaTest: .5, side: THREE.DoubleSide, roughness: .5, metalness: .6 });
-  const blue = neon(0x35b6ff), yellow = neon(0xffe14d);
+  iceFaceTex.wrapS = iceFaceTex.wrapT = THREE.RepeatWrapping;
+  const snowSide = new THREE.MeshStandardMaterial({ map: snowSideTex, roughness: .95, metalness: 0 });
+  const rampIce = new THREE.MeshStandardMaterial({ map: iceFaceTex, roughness: .12, metalness: .18, emissive: 0x0b3a5a, emissiveIntensity: .75 });
+  const iceEdge = neon(0x8fe8ff);
   const repeatTex = (t, rx, ry = 1) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+  // a quad (p1..p4 in order round its edge) as two triangles facing `out`, with uvs
+  function quad(pos, uv, p, t, out) {
+    const ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], az = p[1][2] - p[0][2];
+    const bx = p[2][0] - p[0][0], by = p[2][1] - p[0][1], bz = p[2][2] - p[0][2];
+    const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const flip = nx * out[0] + ny * out[1] + nz * out[2] < 0;
+    const order = flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+    for (const i of order) { pos.push(...p[i]); uv.push(...t[i]); }
+  }
+  function geoOf(pos, uv) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals(); return g;
+  }
   // one ramp of size P, built along +X: low end at x=-a, lip (height hgt) at x=+a, width along Z
   function buildRamp(P) {
-    const a = P.LEN / 2, b = P.WID / 2, hgt = P.H, k = Math.max(1, P.H / 3);   // k: detail scale (rails, legs) for the big one
-    const th = Math.atan2(hgt, P.LEN), S = Math.hypot(P.LEN, hgt), nX = -Math.sin(th), nY = Math.cos(th);
-    const sets = Math.max(1, Math.round(S / 12));          // chevron sets along the deck
-    const deckMat = new THREE.MeshStandardMaterial({ map: repeatTex(deckTex0, sets), emissiveMap: repeatTex(glowTex0, sets), emissive: 0x1f8fff, emissiveIntensity: 1.1, roughness: .82, metalness: .1 });
-    rampDecks.push(deckMat);                               // its chevrons stream up the deck (animateRamps)
-    const hazardMat = new THREE.MeshStandardMaterial({ map: repeatTex(hazardTex0, Math.max(2, Math.round(P.WID / (3 + k))), Math.max(1, Math.round(hgt / 4))), roughness: .55, metalness: .2 });
+    const a = P.LEN / 2, b = P.WID / 2, hgt = P.H, k = Math.max(1, P.H / 3);    // k: detail scale for the big one
+    const th = Math.atan2(hgt, P.LEN), S = Math.hypot(P.LEN, hgt);
+    const bi = b - Math.min(0.7, 0.08 * hgt);                 // the top edge sits a little in: the sides lean out like a snow bank
+    const sets = Math.max(1, Math.round(S / 12));             // arrow sets along the deck
+    const deckMat = new THREE.MeshStandardMaterial({ map: repeatTex(snowDeckTex, sets), emissiveMap: repeatTex(snowGlowTex, sets), emissive: 0x4ab8ff, emissiveIntensity: .42, roughness: .9, metalness: 0 });
+    deckMat.userData.glow = 0.42;
+    rampDecks.push(deckMat);                                  // its arrows stream up the deck (animateRamps)
     const g = new THREE.Group();
-    const T = 0.32 * k;                                     // deck thickness
-    const along = (len, ht, dep, up, z, mat) => {           // a box lying on the slope, 'up' metres above the deck surface
-      const m = new THREE.Mesh(new THREE.BoxGeometry(len, ht, dep), mat);
-      m.position.set(nX * up, hgt / 2 + nY * up, z); m.rotation.z = th; g.add(m); return m;
-    };
-    along(S, T, P.WID, -T / 2, 0, [metal, metal, deckMat, metal, metal, metal]);
-    const rh = 0.35 + 0.15 * k, rw = 0.3 + 0.08 * k;       // side rails with a blue light strip on the inside and outside
+    // the deck
+    { const pos = [], uv = [];
+      quad(pos, uv, [[-a, 0, -bi], [a, hgt, -bi], [a, hgt, bi], [-a, 0, bi]], [[0, 0], [1, 0], [1, 1], [0, 1]], [-Math.sin(th), Math.cos(th), 0]);
+      g.add(new THREE.Mesh(geoOf(pos, uv), deckMat)); }
+    // the two sides (packed snow layers) and the ice face under the lip
+    { const pos = [], uv = [];
+      for (const sz of [-1, 1]) quad(pos, uv, [[-a, 0, sz * b], [a, 0, sz * b], [a, hgt, sz * bi], [-a, 0, sz * bi]], [[-a / 6, 0], [a / 6, 0], [a / 6, hgt / 6], [-a / 6, 0]], [0, 0, sz]);
+      g.add(new THREE.Mesh(geoOf(pos, uv), snowSide)); }
+    { const pos = [], uv = [], r = Math.max(1, Math.round(b / 4));
+      quad(pos, uv, [[a, 0, -b], [a, 0, b], [a, hgt, bi], [a, hgt, -bi]], [[0, 0], [r, 0], [r, hgt / 5], [0, hgt / 5]], [1, 0, 0]);
+      g.add(new THREE.Mesh(geoOf(pos, uv), rampIce)); }
+    // soft rounded snow along both deck edges
+    const rc = 0.22 + 0.1 * k;
     for (const sz of [-1, 1]) {
-      const z = sz * (b - rw / 2 - 0.05);
-      along(S, rh, rw, rh / 2, z, metal);
-      along(S * 0.97, 0.1 * k, 0.05, rh * 0.6, z - sz * (rw / 2 + 0.03), blue);
-      along(S * 0.97, 0.08 * k, 0.05, -T * 0.4, sz * (b + 0.03), blue);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(rc, rc * 1.2, S, 10).rotateZ(Math.PI / 2), snowSide);
+      c.position.set(0, hgt / 2 + rc * 0.25, sz * bi); c.rotation.z = th; g.add(c);
     }
-    // lip face (the solid front): hazard stripes, glowing yellow edge on top
-    const face = new THREE.Mesh(new THREE.BoxGeometry(0.3 * k, hgt, P.WID), [hazardMat, metal, metal, metal, metal, metal]);
-    face.position.set(a - 0.15 * k, hgt / 2, 0); g.add(face);
-    const lipBar = new THREE.Mesh(new THREE.BoxGeometry(0.4 * k, 0.22 * k, P.WID + 0.2), yellow); lipBar.position.set(a - 0.1 * k, hgt + 0.06, 0); g.add(lipBar);
-    // open truss sides (triangles under the deck)
-    const tri = new THREE.Shape([new THREE.Vector2(-a, 0), new THREE.Vector2(a - 0.3, 0), new THREE.Vector2(a - 0.3, hgt * (P.LEN - 0.3) / P.LEN)]);
-    const triGeo = new THREE.ShapeGeometry(tri), tp = triGeo.attributes.position, tu = triGeo.attributes.uv;
-    for (let q = 0; q < tu.count; q++) tu.setXY(q, (tp.getX(q) + a) / (4 * k), tp.getY(q) / (2 * k));
-    for (const sz of [-1, 1]) { const m = new THREE.Mesh(triGeo, trussMat); m.position.z = sz * (b - 0.05); g.add(m); }
-    // angled legs under the deck, glowing blue feet (skipped on low graphics)
-    if (!LOW) {
-      const legGeo = new THREE.CylinderGeometry(0.14 * k, 0.18 * k, 1, 8), footGeo = new THREE.CylinderGeometry(0.42 * k, 0.5 * k, 0.16 * k, 14), ringGeo = new THREE.TorusGeometry(0.46 * k, 0.05 * k, 6, 20);
-      const xs = k > 1.5 ? [a - 1.5, a * 0.55, a * 0.1, -a * 0.35] : [a - 1.2, a * 0.3, -a * 0.35];
-      for (const lx of xs) for (const sz of [-1, 1]) {
-        const topY = hgt * (lx + a) / P.LEN - T, fx = lx - 0.9 * k, fz = sz * (b - 1.3 * k), tz = sz * (b - 0.8 * k);
-        if (topY < 0.6) continue;
-        const leg = new THREE.Mesh(legGeo, metal), dx = lx - fx, dz = tz - fz, L = Math.hypot(dx, topY, dz);
-        leg.scale.y = L; leg.position.set((lx + fx) / 2, topY / 2, (tz + fz) / 2);
-        leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, topY, dz).normalize()); g.add(leg);
-        const foot = new THREE.Mesh(footGeo, metal); foot.position.set(fx, 0.08 * k, fz); g.add(foot);
-        const ring = new THREE.Mesh(ringGeo, blue); ring.rotation.x = Math.PI / 2; ring.position.set(fx, 0.1 * k, fz); g.add(ring);
-      }
+    // snow drifts along the foot of each side and the lip face: the ramp sits in the snow with no gap
+    const rd = 0.45 + 0.25 * k, half = (r, len) => new THREE.CylinderGeometry(r, r, len, 12, 1, false, 0, Math.PI);
+    for (const sz of [-1, 1]) {
+      const d = new THREE.Mesh(half(rd, P.LEN * 0.92).rotateZ(Math.PI / 2), snowSide);
+      d.scale.set(1, 0.55, 1); d.position.set(0.04 * P.LEN, 0, sz * (b - rd * 0.15)); g.add(d);
+    }
+    { const d = new THREE.Mesh(half(rd * 1.1, P.WID + 0.4).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), snowSide);
+      d.scale.set(1, 0.6, 1); d.position.set(a + rd * 0.1, 0, 0); g.add(d); }
+    // the lip: a glowing edge of ice, icicles hanging under it
+    const re = 0.16 + 0.07 * k;
+    { const e = new THREE.Mesh(new THREE.CylinderGeometry(re, re, bi * 2 + 0.3, 10).rotateX(Math.PI / 2), iceEdge); e.position.set(a - re * 0.4, hgt + re * 0.2, 0); g.add(e); }
+    const step = 0.55 + 0.25 * k;
+    for (let z = -bi + step / 2; z < bi; z += step + Math.random() * step * 0.6) {
+      const len = Math.min(hgt * 0.45, (0.35 + Math.random() * 1.1) * k * 0.8), r = 0.05 + 0.05 * k * (0.6 + Math.random() * 0.6);
+      const ic = new THREE.Mesh(new THREE.ConeGeometry(r, len, 5).rotateX(Math.PI), rampIce);
+      ic.position.set(a + r * 0.6, hgt - len / 2 - re * 0.3, z); g.add(ic);
     }
     return g;
   }
@@ -1983,7 +2032,7 @@ function buildCourse(L) {
       scene.add(im);
     }
   }
-  buildStructs(L, toon, neon, outline, tex);
+  buildStructs(L, toon, neon, outline, tex, mergeByMaterial);
 }
 let player = null, camTarget = null;
 
@@ -2126,7 +2175,19 @@ function endRound() {
 }
 // ---------------- shared
 let leaving = false;
-function goToLobby() { leaving = true; if (sock) try { sock.close(); } catch (e) {} location.href = 'index.html'; }
+function goToLobby() { if (leaving) return; leaving = true; if (sock) try { sock.close(); } catch (e) {} location.href = 'index.html'; }
+// online match over: the results stay up, then everyone goes back to the room together (the server says
+// when with 'tolobby'; this count is a fallback in case that message never arrives)
+let backTimer = 0;
+function backCountdown(sec) {
+  clearInterval(backTimer);
+  const t0 = performance.now();
+  backTimer = setInterval(() => {
+    const left = Math.max(0, Math.ceil(sec - (performance.now() - t0) / 1000)), el = $('backIn');
+    if (el) el.textContent = left > 0 ? `Everyone goes back to the room in ${left}…` : 'Going back to the room…';
+    if (performance.now() - t0 > (sec + 4) * 1000) { clearInterval(backTimer); goToLobby(); }
+  }, 250);
+}
 // practice results go to the signed-in player's match history (online matches are saved by the server)
 function savePractice(won) {
   fetch('/api/matches', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
@@ -2143,8 +2204,9 @@ function showResult(w, over) {
     state = 'matchover';
     releaseMouse();
     if (!ONLINE) savePractice(w === player);
+    else backCountdown(5);
     overlay((w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + (ONLINE
-      ? `<div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`
+      ? `<div class="sub" id="backIn">Everyone goes back to the room in 5…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>`
       : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
   } else {
     state = 'roundover'; roundTimer = performance.now() + 2600;
@@ -2231,7 +2293,7 @@ function tickPractice() {
     if (b.pw && (b !== player || demo)) {                                // (not during a spawn shield: then it fires once that ends)
       if (WPN[b.pw]) {                                                   // weapons: the AI waits for a good moment
         const f = Sim.aiWeapon(world, b, TICK), t = b.pw;
-        if (f && Sim.usePower(b, world)) fireWeaponLocal(b, t, { x: b.x, z: b.z, h: b.h, s: b.speed, y: Sim.bikeY(world, b), tgt: f.tgt, ah: f.ah });
+        if (f && Sim.usePower(b, world)) fireWeaponLocal(b, t, { x: b.x, z: b.z, h: b.h, s: b.speed, y: Sim.bikeY(world, b), tgt: f.tgt });
       } else {
         const x = b.x, z = b.z, h = b.h, t = Sim.usePower(b, world);
         if (t) powerFired(b, t, { x, z, h, s: b.speed, ds: randomSteer() });
@@ -2240,7 +2302,7 @@ function tickPractice() {
   }
   for (const k of Sim.powerTick(spots, TICK)) showSpot(k);
   decoyTick(TICK);
-  weaponStep(true);                                                     // rockets, plasma bolts, mines
+  weaponStep(true);                                                     // rockets, mines
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
     if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
@@ -2654,6 +2716,9 @@ function onNet(m) {
       renderBoard(true);
       break;
     }
+    case 'tolobby':                             // the match is over: everyone goes back to the room together
+      clearInterval(backTimer); goToLobby();
+      break;
     case 'stopped':                             // the host ended the race: everyone goes back to the room
       killCamStop();
       state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
@@ -2722,6 +2787,7 @@ function updateVisuals(dt, alpha, time) {
       b.jy = Sim.jumpY(b); b.ry = b.gy + b.jy;
       m.root.position.set(x, b.ry, z);
       m.root.rotation.y = h;
+      outlineLod(b, x, z);
       const ghost = b.fx.ghost > 0, shield = b.safe > 0;
       m.bubble.visible = ghost || shield;
       if (ghost) {
@@ -3008,7 +3074,7 @@ function killCamStart() {
   const k = kc.killer, el = kcEl;
   const name = (b, t) => `<span style="color:${b.color}">${t}</span>`;
   let pre, main, post = '';
-  const WHY = { rocket: 'BLOWN UP BY', plasma: 'VAPORIZED BY', mine: 'MINED BY' };
+  const WHY = { rocket: 'BLOWN UP BY', mine: 'MINED BY' };
   if (k && WHY[kc.how]) { pre = WHY[kc.how]; main = name(k, esc(k.name).toUpperCase()); }
   else if (kc.self && WHY[kc.how]) { pre = 'CAUGHT IN'; main = name(kc.victim, kc.how === 'mine' ? 'YOUR OWN MINE' : 'YOUR OWN BLAST'); }
   else if (k && kc.how === 'bike') { pre = 'COLLIDED WITH'; main = name(k, esc(k.name).toUpperCase()); }
@@ -3400,7 +3466,6 @@ function drawMini() {
     mctx.save(); mctx.translate(c + s.x * sc, c + s.z * sc); mctx.rotate(Math.PI / 4); mctx.fillRect(-4, -4, 8, 8); mctx.restore();
   });
   for (const q of world.shots || []) {             // rockets (orange), armed mines (red)
-    if (q.type === 'plasma') continue;
     mctx.fillStyle = W_COL[q.type]; mctx.globalAlpha = q.type === 'mine' && !q.armed ? 0.5 : 1;
     mctx.beginPath(); mctx.arc(c + q.x * sc, c + q.z * sc, q.type === 'rocket' ? 3.5 : 2.5, 0, 7); mctx.fill();
   }

@@ -184,7 +184,8 @@ function roomView(room) {
   return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
            mode: room.custom ? room.mode || 'score' : 'rounds', target: room.target || 10, minutes: room.minutes || 5,
            map: room.map || 'harbor',
-           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, away: !!p.away })) };
+           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, away: !!p.away })),
+           back: room.backUntil && !room.race ? Math.max(0, room.backUntil - Date.now()) : 0 };
 }
 function newCustomRoom(client, msg) {
   // the Create Room window picks the match mode and map up front (the host can still change them in the room)
@@ -200,6 +201,8 @@ function addToRoom(client, room, preferColor) {
   const existing = room.players.find(p => p.id === client.uid);
   if (existing) {                                   // coming back from a race
     existing.away = false; existing.name = client.name;
+    if (room.backUntil && !awayRiders(room).length) room.backUntil = 0;   // everyone is back: the host can start
+    settleHost(room);
     existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket; existing.trail = client.trail; existing.feed = client.feed;
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
@@ -291,7 +294,7 @@ function handle(client, msg) {
       const seated = room.players.some(p => p.id === client.uid);
       const live = canJoinLive(room);                // a custom match that's running: you can drop in
       if (!seated) {
-        if (room.state !== 'lobby' && !live) return err('That room is racing right now. Try again in a moment.');
+        if (room.state !== 'lobby' && !live) return msg.rejoin ? wsSend(client.socket, { t: 'left', why: 'Your room started a new race without you.' }) : err('That room is racing right now. Try again in a moment.');
         if (room.players.length >= MAX_PLAYERS) return err('That room is full.');
       }
       if (client.room !== room.code) {
@@ -333,6 +336,8 @@ function handle(client, msg) {
       const room = rooms.get(client.room);
       if (!room || room.hostId !== client.uid) return err('Only the host can start.');
       if (room.race) return err('A race is still running in this room.');
+      const coming = room.backUntil && Date.now() < room.backUntil ? awayRiders(room) : [];
+      if (coming.length) return err('Waiting for ' + coming.map(p => p.name).join(', ') + ' to come back from the race…');
       const here = room.players.filter(p => !p.away);
       if (room.custom && here.length < 2) return err('You need at least 2 riders. Share the room code!');
       room.players = here;
@@ -347,6 +352,7 @@ function handle(client, msg) {
       if (!room.race) return;
       raceSend(room, { t: 'stopped' });
       endRace(room);
+      waitForReturn(room);
       sendRoom(room);
       break;
     }
@@ -587,6 +593,47 @@ function endRace(room) {
   room.race = null;
   room.state = 'lobby';
 }
+// The match is over: every race page goes back to the room at the same moment. For BACK_MS the room waits
+// for them: nobody is dropped and the host stays the host while riders are still on their way back.
+const BACK_MS = 15000;
+function backToRoom(room) {
+  raceSend(room, { t: 'tolobby' });
+  endRace(room);
+  waitForReturn(room);
+  sendRoom(room);
+}
+// Riders still on the race page (no room-screen connection yet) are on their way back: the room waits for them.
+function waitForReturn(room) {
+  for (const p of room.players) p.away = !socketsOf(p.id).some(c => c.room === room.code && c.raceIdx === undefined);
+  room.backUntil = awayRiders(room).length ? Date.now() + BACK_MS : 0;
+}
+const awayRiders = room => room.players.filter(p => p.away);
+// The host is gone (left, or never came back after the grace time) while others are here: the first rider
+// who is here becomes host, so the room is never stuck waiting for someone who isn't coming.
+function settleHost(room) {
+  if (room.race || !room.players.length) return false;
+  const h = room.players.find(p => p.id === room.hostId);
+  if (h && (!h.away || Date.now() < (room.backUntil || 0))) return false;
+  const next = room.players.find(p => !p.away);
+  if (!next || next.id === room.hostId) return false;
+  room.hostId = next.id;
+  return true;
+}
+setInterval(() => {                                  // rooms in the lobby: host hand-over and the end of the wait
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (room.race) continue;
+    let changed = settleHost(room);
+    if (room.backUntil && now >= room.backUntil) {
+      room.backUntil = 0;
+      // riders who never came back (closed the tab) give up their seat; a slow one can still come back in
+      const gone = room.players.filter(p => p.away && !socketsOf(p.id).some(c => c.room === room.code));
+      if (gone.length && gone.length < room.players.length) { room.players = room.players.filter(p => !gone.includes(p)); settleHost(room); }
+      changed = true;
+    }
+    if (changed && room.players.length) sendRoom(room);
+  }
+}, 1000);
 function raceSockets(room) {
   return [...clients.values()].filter(c => c.room === room.code && c.raceIdx !== undefined);
 }
@@ -766,12 +813,12 @@ function fireShot(room, i, type, msg) {
   let x = num(msg && msg.x), z = num(msg && msg.z), h = num(msg && msg.h);
   if (!(Math.hypot(x - b.x, z - b.z) < 30) || isNaN(h)) { x = b.x; z = b.z; h = b.h; }
   const s = Math.max(Sim.C.MINS, Math.min(Sim.PW.SUPER, num(msg && msg.s) || b.speed));
-  const tgt = msg && Number.isInteger(msg.tgt) ? msg.tgt : -1, ah = num(msg && msg.ah);
+  const tgt = msg && Number.isInteger(msg.tgt) ? msg.tgt : -1;
   const y = Sim.rampY(w, x, z) + (Sim.jumpY(b) || 0);
-  const sh = Sim.fireWeapon(w, b, type, { x, z, h, s, y, tgt, ah: isNaN(ah) ? h : ah });
+  const sh = Sim.fireWeapon(w, b, type, { x, z, h, s, y, tgt });
   if (!sh) return;
   raceSend(room, { t: 'shot', r: race.round, i, id: sh.id, q: msg && Number.isInteger(msg.q) ? msg.q : undefined, type,
-                   x: r2(x), z: r2(z), h: Math.round(h * 1000) / 1000, s: r2(s), y: r2(y), tgt: sh.tgt, ah: Math.round(sh.h * 1000) / 1000, left: b.pw === type ? b.pwUses : 0 });
+                   x: r2(x), z: r2(z), h: Math.round(h * 1000) / 1000, s: r2(s), y: r2(y), tgt: sh.tgt, left: b.pw === type ? b.pwUses : 0 });
 }
 function weaponEvents(room, evs) {
   const race = room.race, w = race.world;
@@ -788,7 +835,7 @@ function weaponEvents(room, evs) {
 function finish(room, phase, extra) {
   const race = room.race;
   race.phase = phase;
-  race.phaseEnd = Date.now() + (phase === 'matchover' ? 1500 : 3000);
+  race.phaseEnd = Date.now() + (phase === 'matchover' ? 5000 : 3000);    // the results stay up 5 s, then everyone goes back together
   if (phase === 'matchover') saveResults(room, extra);
   raceSend(room, Object.assign({ t: phase, scores: race.scores, kills: race.kills, crown: race.crown }, extra));
 }
@@ -845,7 +892,7 @@ function raceTick(room) {
     if (race.mode === 'timer' && !race.endsAt) race.endsAt = now + race.duration;
   }
   if (race.phase === 'roundover' && now >= race.phaseEnd) { beginRound(room); return; }
-  if (race.phase === 'matchover' && now >= race.phaseEnd) { endRace(room); return; }
+  if (race.phase === 'matchover' && now >= race.phaseEnd) { backToRoom(room); return; }
   if (race.phase !== 'play') return;
 
   const w = race.world, T = Sim.C.TICK;
@@ -883,7 +930,7 @@ function raceTick(room) {
               const f = Sim.aiWeapon(w, b, T);
               const lk = b.pw === 'rocket' && b.lockT > 0.15 ? b.lockOn : -1;      // a rocket locking on: warn whoever it is
               if (lk !== (b.lkSent === undefined ? -1 : b.lkSent)) { b.lkSent = lk; raceSend(room, { t: 'lock', r: race.round, i, k: lk }); }
-              if (f) { b.lkSent = -1; usePower(room, i, { x: b.x, z: b.z, h: b.h, s: b.speed, tgt: f.tgt, ah: f.ah }); }
+              if (f) { b.lkSent = -1; usePower(room, i, { x: b.x, z: b.z, h: b.h, s: b.speed, tgt: f.tgt }); }
             }
           }
         }

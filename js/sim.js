@@ -36,9 +36,9 @@
   //   stealth: Ghost Trail: for 4 seconds the trail you lay is invisible on everyone else's screen (it is
   //            still a real wall); the trail points get b.hid[g] = 1 (drawing only)
   const PW = {
-    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'rocket', 'plasma', 'mine'],
-    // the order a spot hands them out (weapons come up about half the time)
-    CYCLE: ['rocket', 'speed', 'plasma', 'jump', 'mine', 'ghost', 'rocket', 'cutter', 'plasma', 'decoy', 'mine', 'magnet', 'rocket', 'stealth', 'plasma', 'mine'],
+    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'rocket', 'mine'],
+    // the order a spot hands them out (weapons come up a little under half the time)
+    CYCLE: ['rocket', 'speed', 'mine', 'jump', 'ghost', 'rocket', 'cutter', 'decoy', 'mine', 'magnet', 'rocket', 'stealth'],
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
     DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4 },
@@ -865,14 +865,11 @@
   }
 
   // ---------------------------------------------------------------- weapons
-  // Three pick-ups that shoot (they come up in the power spots like the other powers):
+  // Two weapons (they come up in the power spots like the other powers):
   //   rocket: hold a rider in your sights for LOCK_T s to lock on, then fire. It pops up, chases them above
   //           the trails and dives in for the kill. It turns slower than a bike, so a sharp turn at the
   //           right moment makes it overshoot (it loops round and comes back until LIFE runs out). Jump,
   //           Invincible, or a trail in its way during the dive can save you.
-  //   plasma: three bolts straight ahead, very fast. A direct hit knocks a rider out at once; any trail in
-  //           the way stops the bolt (your trail is your shield). ASSIST: how far a shot may bend toward a
-  //           rider in your sights.
   //   mine  : two sticky mines thrown up and back in a real arc (gravity, your speed carries them). A mine
   //           sticks to the first thing it touches: the floor, a ramp, the fence... or a rider, and then it
   //           goes off STUCK s later. On the ground it arms after ARM s and blows up FUSE s after anyone
@@ -881,12 +878,10 @@
   const WPN = {
     rocket: { USES: 1, CD: 0.3, SPEED: 86, ACC: 70, TURN: 2.6, LIFE: 7, CRUISE: 3.4, POP: 5.5, DIVE: 26, HIT: 2.3, BLAST: 5.5, HOLE: 5,
               LOCK_T: 0.7, LOCK_R: 200, LOCK_CONE: 0.5, SEEK_CONE: 0.9, SEEK_R: 170, BOOST: 0.4 },
-    plasma: { USES: 3, CD: 0.3, SPEED: 165, LIFE: 1.3, HIT: 1.6, Y: 1.0, ASSIST: 0.1 },
     mine:   { USES: 2, CD: 0.5, BACK: 14, UP: 8, ARM: 0.7, TRIG: 5, FUSE: 0.08, STUCK: 1.5, BLAST: 8, HOLE: 6, LIFE: 30, MAX: 3, R: 0.45 },
   };
   const TRAIL_TOP = 1.6;                                  // shots lower than this hit trails
   const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-  const clampA = (a, c, m) => c + Math.max(-m, Math.min(m, angD(a, c)));
   function bikeY(w, b) { return groundY(w, b, b.x, b.z, b.h) + jumpY(b); }
   function shielded(b) { return b.fx.ghost > 0 || b.safe > 0; }
   const simPos = (w, o) => ({ x: o.x, y: bikeY(w, o), z: o.z, h: o.h, s: o.speed });
@@ -906,19 +901,8 @@
     }
     return best;
   }
-  // Plasma: the heading to fire along so the bolt meets a rider in the sights (where they will be), bent
-  // at most ASSIST from h. No rider: h.
-  function aimAssist(w, b, x, z, h, pos) {
-    pos = pos || (o => simPos(w, o));
-    const P = WPN.plasma, id = lockTarget(w, b.id, x, z, h, P.ASSIST * 1.6, 230, pos);
-    if (id < 0) return h;
-    const p = pos(w.bikes[id]), v = P.SPEED + (b.speed || 0);
-    let tx = p.x, tz = p.z;
-    for (let k = 0; k < 3; k++) { const t = Math.hypot(tx - x, tz - z) / v; tx = p.x + Math.cos(p.h) * p.s * t; tz = p.z - Math.sin(p.h) * p.s * t; }
-    return clampA(Math.atan2(-(tz - z), tx - x), h, P.ASSIST);
-  }
-  // Fire weapon `type` for bike b. o = { x, z, h, s (speed), y (ground height), tgt (rocket), ah (plasma
-  // aim heading), id (the shot's id: the server's, so every machine uses the same) }. Returns the shot.
+  // Fire weapon `type` for bike b. o = { x, z, h, s (speed), y (ground height), tgt (rocket), id (the
+  // shot's id: the server's, so every machine uses the same) }. Returns the shot.
   function fireWeapon(w, b, type, o) {
     const P = WPN[type]; if (!P) return null;
     const shots = w.shots || (w.shots = []);
@@ -928,9 +912,6 @@
     if (type === 'rocket') {
       sh.x += fx * 0.6; sh.z += fz * 0.6; sh.y = y0 + 1.7; sh.s = s * 0.7; sh.vy = P.POP * 2;
       sh.tgt = o.tgt >= 0 && w.bikes[o.tgt] && o.tgt !== b.id ? o.tgt : -1;
-    } else if (type === 'plasma') {
-      sh.h = clampA(typeof o.ah === 'number' && isFinite(o.ah) ? o.ah : h, h, P.ASSIST);
-      sh.x += fx * C.NOSE; sh.z += fz * C.NOSE; sh.y = y0 + P.Y; sh.s = P.SPEED + s;
     } else {
       sh.x -= fx * 1.4; sh.z -= fz * 1.4; sh.y = y0 + 1.4;
       sh.vx = fx * (s - P.BACK); sh.vz = fz * (s - P.BACK); sh.vy = P.UP; sh.to = -1;
@@ -1038,22 +1019,13 @@
         const vyT = Math.max(-30, Math.min(24, (wantY - s.y) * 7));
         s.vy += (vyT - s.vy) * Math.min(1, dt * 9);
         s.x += Math.cos(s.h) * s.s * dt; s.z -= Math.sin(s.h) * s.s * dt; s.y += s.vy * dt;
-      } else {
-        s.x += Math.cos(s.h) * s.s * dt; s.z -= Math.sin(s.h) * s.s * dt;
       }
       // riders along the way (the first one reached)
       let hit = -1, hf = 2;
       for (const o of w.bikes) {
         if (!o.alive || (o.id === s.own && s.age < 0.8)) continue;
-        const p = pos(o);
-        if (s.type === 'plasma') {
-          if (Math.abs(p.y + 0.8 - s.y) > 1.6) continue;
-          const r = segPt3(x0, 0, z0, s.x, 0, s.z, p.x, 0, p.z);
-          if (r.d < P.HIT && r.t < hf) { hf = r.t; hit = o.id; }
-        } else {
-          const r = segPt3(x0, y0, z0, s.x, s.y, s.z, p.x, p.y + 0.9, p.z);
-          if (r.d < P.HIT && r.t < hf) { hf = r.t; hit = o.id; }
-        }
+        const p = pos(o), r = segPt3(x0, y0, z0, s.x, s.y, s.z, p.x, p.y + 0.9, p.z);
+        if (r.d < P.HIT && r.t < hf) { hf = r.t; hit = o.id; }
       }
       const ob = shotObstacle(w, s, x0, y0, z0, s.x, s.y, s.z, true);
       if (ob && ob.f <= hf) {
@@ -1066,10 +1038,7 @@
         boom(s, x0 + (s.x - x0) * hf, y0 + (s.y - y0) * hf, z0 + (s.z - z0) * hf, 'hit', hit);
         continue;
       }
-      if (s.age >= s.life) {
-        if (s.type === 'rocket') boom(s, s.x, s.y, s.z, 'fuel', -1, !judge);
-        else { s.dead = true; ev.push({ e: 'gone', id: s.id }); }
-      }
+      if (s.age >= s.life) boom(s, s.x, s.y, s.z, 'fuel', -1, !judge);
     }
     if (shots.some(s => s.dead)) w.shots = shots.filter(s => !s.dead);
     return ev;
@@ -1121,7 +1090,7 @@
       if (judge && s.fuse <= 0) boom(s, s.x, s.y, s.z, 'mine', -1);
     }
   }
-  // An AI rider holding a weapon: when to fire it. Returns { tgt, ah } or null.
+  // An AI rider holding a weapon: when to fire it. Returns { tgt } or null.
   function aiWeapon(w, b, dt, pos) {
     const t = b.pw; if (!t || !WPN[t] || !b.alive || b.safe > 0 || b.wcd > 0) return null;
     pos = pos || (o => simPos(w, o));
@@ -1131,10 +1100,6 @@
       if (id !== b.lockOn) { b.lockOn = id; b.lockT = 0; } else if (id >= 0) b.lockT += dt;
       if (b.aiWait === undefined) b.aiWait = 0.2 + Math.random() * 0.8;
       if ((id >= 0 && b.lockT >= P.LOCK_T + b.aiWait) || b.holdT > 14) { b.aiWait = undefined; return { tgt: id }; }
-    } else if (t === 'plasma') {
-      const id = lockTarget(w, b.id, b.x, b.z, b.h, 0.14, 130, pos);
-      if (id >= 0 && Math.random() < dt * 2.2) return { tgt: id, ah: aimAssist(w, b, b.x, b.z, b.h, pos) + (Math.random() - 0.5) * 0.05 };
-      if (b.holdT > 16 && Math.random() < dt) return { tgt: -1 };
     } else {
       for (const o of w.bikes) {
         if (o === b || !o.alive) continue;
@@ -1163,5 +1128,5 @@
     return out;
   }
 
-  return { C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, aimAssist, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

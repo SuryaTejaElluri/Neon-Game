@@ -1075,7 +1075,7 @@ function connect() {
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch (err) { return; }
     if (m.t === 'room') { room = m.room; sessionStorage.setItem('nr_room', room.code); showRoom(); }
-    else if (m.t === 'left') { room = null; sessionStorage.removeItem('nr_room'); showMenu(); }
+    else if (m.t === 'left') { room = null; sessionStorage.removeItem('nr_room'); showMenu(); if (m.why) toast(m.why); }
     else if (m.t === 'error') toast(m.msg);
     else if (m.t === 'start') launchRace(m.room, m.fillAI, m.map, m.half);
   };
@@ -1255,6 +1255,7 @@ $('optSeg').addEventListener('click', e => {
 });
 
 function showMenu() { document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
+let backRefresh = 0;
 function showRoom() {
   if (lobbyOpened) room.players.forEach(prefetchGear);   // the race page will need their bikes: fetch them now
   document.documentElement.classList.add('in-room'); $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
@@ -1271,6 +1272,11 @@ function showRoom() {
   const slotOf = p => `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tagsOf(p)}</div>`;
   const emptySlot = '<div class="slot empty"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">Open seat…</span></div>';
   const hostName = (room.players.find(p => p.id === room.hostId) || {}).name || 'the host';
+  // riders still on their way back from the race: the start waits for them (the server holds it too)
+  const coming = room.back > 0 ? room.players.filter(p => p.away) : [];
+  const comingTxt = coming.length ? `Waiting for ${coming.map(p => p.name).join(', ')} to come back from the race…` : '';
+  clearTimeout(backRefresh);
+  if (coming.length) backRefresh = setTimeout(() => { if (room) { room.back = 0; showRoom(); } }, room.back + 500);
   // Only the host starts and changes settings; everyone else just waits (no READY step).
   $('start').classList.toggle('hidden', !host);
   if (room.custom) {
@@ -1282,9 +1288,10 @@ function showRoom() {
     const here = room.players.filter(p => !p.away).length, racing = room.state === 'racing';
     const ready = here >= 2;
     $('rstatus').textContent = racing ? 'A match is running in this room.'
+      : comingTxt ? comingTxt
       : host ? (ready ? `${here} riders. Start when everyone is here!` : 'Share the code: you need at least 2 riders.')
       : `Waiting for ${hostName} to start the match…`;
-    $('start').disabled = host && (!ready || racing);
+    $('start').disabled = host && (!ready || racing || !!comingTxt);
   } else {
     // Quick Play: free-for-all, empty seats get AI riders.
     let html = '';
@@ -1292,10 +1299,10 @@ function showRoom() {
     $('slots').innerHTML = html;
     $('modeBox').classList.add('hidden');
     const here = room.players.filter(p => !p.away).length;
-    $('rstatus').textContent = host
+    $('rstatus').textContent = comingTxt ? comingTxt : host
       ? (here < 2 ? 'Start now: empty seats are filled with AI riders.' : `${here} riders, empty seats get AI riders.`)
       : `Waiting for ${hostName} to start the race…`;
-    $('start').disabled = false;
+    $('start').disabled = !!comingTxt;
   }
   renderRoomMap();
 }

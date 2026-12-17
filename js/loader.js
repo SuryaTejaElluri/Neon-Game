@@ -27,7 +27,6 @@
     '<b>GHOST TRAIL</b> makes your trail invisible to everyone else for 4 seconds. It still crashes them.',
     'Get 3 kills in a row and there\'s a <b>BOUNTY</b> on you: your knockout is worth an extra kill.',
     'Keep a rider in your sights to lock on a <b>HOMING ROCKET</b>, then press E. A sharp turn can shake one off.',
-    'One <b>PLASMA CANNON</b> hit knocks a rider out, but a trail it crosses stops the bolt.',
     'A <b>STICKY MINE</b> sticks to whatever it touches, riders included, and blows up anyone who comes close.',
     'Ride through a trail with <b>INVINCIBLE</b> and you burn a hole in it.',
     'Press <b>1</b> to <b>4</b> to send an emote to everyone in the race.',
