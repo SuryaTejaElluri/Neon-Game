@@ -161,37 +161,73 @@
         }
         patches.count = n; patches.receiveShadow = true; scene.add(patches);
       }
-      // ---- edge barrier: one continuous bank of packed snow all the way round. Its inner face stands where
-      // bikes bounce (js/sim.js wallBounce); behind it the bank rolls back down into the snow outside, so there
-      // is no gap anywhere between the arena and the land around it. A faint ice-blue line glows along its
-      // foot so the edge reads at night. 4 banks + 4 lines + 4 corner mounds: a dozen draw calls in all.
-      const INNER = HALF - 0.5, BANK_W = 6.5, BLEN = HALF * 2 + BANK_W * 2;   // banks run past the corners and overlap there
-      const prof = new THREE.Shape();                                        // cross-section: x = out from the inner face, y = up
-      prof.moveTo(0, -0.05); prof.lineTo(0, 0.95);
-      prof.quadraticCurveTo(0.04, 1.85, 0.85, 2.15);
-      prof.quadraticCurveTo(1.8, 2.42, 2.9, 2.05);
-      prof.quadraticCurveTo(4.6, 1.15, BANK_W, -0.05);
-      prof.lineTo(0, -0.05);
-      const bankGeo = new THREE.ExtrudeGeometry(prof, { depth: BLEN, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -BLEN / 2);
-      const bankTex = snowTex(); bankTex.wrapS = bankTex.wrapT = THREE.RepeatWrapping; bankTex.repeat.set(0.1, 0.1);
-      const bankMat = new THREE.MeshStandardMaterial({ map: bankTex, color: 0xdde8f7, roughness: .92, metalness: 0, envMapIntensity: c.env ?? 1 });
-      const lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x7fdcff).multiplyScalar(1.2), toneMapped: false });
-      const lineGeo = new THREE.BoxGeometry(0.09, 0.12, HALF * 2 - 1);
-      for (const [ox, oz, ry] of [[1, 0, 0], [-1, 0, Math.PI], [0, 1, -Math.PI / 2], [0, -1, Math.PI / 2]]) {
-        const bank = new THREE.Mesh(bankGeo, bankMat); bank.position.set(ox * INNER, 0, oz * INNER); bank.rotation.y = ry; bank.receiveShadow = true; scene.add(bank);
-        const line = new THREE.Mesh(lineGeo, lineMat); line.position.set(ox * (INNER - 0.05), 0.32, oz * (INNER - 0.05)); line.rotation.y = ry; scene.add(line);
+      // ---- edge barrier: a ring of identical blocks, each like the reference: dark glossy body on a base,
+      // purple neon frame with a purple bracket at the left end, three glowing orange chevrons in the middle
+      // and an orange / purple tip at the right end. Bikes bounce off it (js/sim.js wallBounce).
+      // 4-5 instanced draw calls for the whole ring, so it's cheap on low graphics too.
+      const PURP = '#b44dff', ORNG = '#ff8a1c';
+      const faceTex = canvasTex(512, 128, (g, w, h) => {
+        const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#22264a'); bg.addColorStop(.5, '#14172e'); bg.addColorStop(1, '#0d0f20');
+        g.fillStyle = bg; g.fillRect(0, 0, w, h);
+        g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, 6, w, 18);                      // gloss on the top
+        const glow = (col, blur) => { g.shadowColor = col; g.shadowBlur = blur; };
+        const rr = (x, y, ww, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); };
+        // purple neon frame
+        glow(PURP, 16); g.strokeStyle = PURP; g.lineWidth = 7; rr(10, 12, w - 20, h - 24, 16); g.stroke();
+        g.strokeStyle = '#e6c2ff'; g.lineWidth = 2; rr(10, 12, w - 20, h - 24, 16); g.stroke();        // hot core of the tube
+        // purple bracket at the left end
+        g.fillStyle = PURP; g.beginPath(); g.moveTo(70, 24); g.lineTo(46, 24); g.lineTo(26, h / 2); g.lineTo(46, h - 24); g.lineTo(70, h - 24); g.lineTo(50, h / 2); g.closePath(); g.fill();
+        // three orange chevrons in the middle
+        glow(ORNG, 22); g.fillStyle = ORNG;
+        const chev = (x, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, 28); g.lineTo(x + 30, 28); g.lineTo(x + 62, h / 2); g.lineTo(x + 30, h - 28); g.lineTo(x, h - 28); g.lineTo(x + 32, h / 2); g.closePath(); g.fill(); };
+        for (const x of [168, 236, 304]) chev(x, ORNG);
+        g.fillStyle = '#ffd9a8'; g.shadowBlur = 0;                                           // bright centres
+        for (const x of [168, 236, 304]) { g.beginPath(); g.moveTo(x + 12, h / 2 - 3); g.lineTo(x + 46, h / 2 - 3); g.lineTo(x + 46, h / 2 + 3); g.lineTo(x + 12, h / 2 + 3); g.fill(); }
+        // orange / purple tip at the right end
+        glow(ORNG, 18); chev(414, ORNG);
+        glow(PURP, 16); g.fillStyle = PURP; g.fillRect(w - 44, 26, 10, h - 52);
+        g.shadowBlur = 0;
+      });
+      const BH = 1.45, BD = 1.0, INNER = HALF - 0.5;                            // block height, depth, inner face line
+      const nSeg = Math.max(8, Math.round(HALF * 2 / 4.6)), seg = (HALF * 2) / nSeg, BL = seg - 0.3;
+      const total = nSeg * 4;
+      const body = new THREE.InstancedMesh(new THREE.BoxGeometry(BL, BH, BD),
+        new THREE.MeshStandardMaterial({ color: 0x1c2038, roughness: .28, metalness: .55, envMapIntensity: 1.4 }), total);
+      const faceMat = new THREE.MeshBasicMaterial({ map: faceTex, toneMapped: false });
+      const face = new THREE.InstancedMesh(new THREE.PlaneGeometry(BL - 0.06, BH - 0.06), faceMat, total);
+      const base = new THREE.InstancedMesh(new THREE.BoxGeometry(BL + 0.12, 0.24, BD + 0.36),
+        new THREE.MeshStandardMaterial({ color: 0x101219, roughness: .5, metalness: .6 }), total);
+      const baseGlow = opt.low ? null : new THREE.InstancedMesh(new THREE.PlaneGeometry(BL - 0.4, 0.07),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(PURP).multiplyScalar(1.3), toneMapped: false }), total);
+      const qq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), pp = new THREE.Vector3(), off = new THREE.Vector3();
+      let k = 0;
+      for (let side = 0; side < 4; side++) {
+        const dir = [[0, 1], [1, 0], [0, -1], [-1, 0]][side];                  // outward direction of this side
+        qq.setFromAxisAngle(UP, Math.atan2(-dir[0], -dir[1]));                // local +z faces into the arena
+        for (let i = 0; i < nSeg; i++, k++) {
+          const along = -HALF + seg * (i + 0.5);
+          const ax = dir[1] !== 0 ? along : 0, az = dir[0] !== 0 ? along : 0;
+          const put = (mesh, dIn, y) => {                                       // dIn: metres in front of the block centre
+            if (!mesh) return;
+            off.set(0, 0, dIn).applyQuaternion(qq);
+            pp.set(dir[0] * (INNER + BD / 2) + ax + off.x, y, dir[1] * (INNER + BD / 2) + az + off.z);
+            m4.compose(pp, qq, one); mesh.setMatrixAt(k, m4);
+          };
+          put(body, 0, 0.24 + BH / 2); put(face, BD / 2 + 0.01, 0.24 + BH / 2); put(base, 0, 0.12); put(baseGlow, BD / 2 + 0.19, 0.2);
+        }
       }
-      // corner mounds where two banks meet, each crowned with a few ice crystals
-      const moundGeo = new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-      const crystalGeo = new THREE.ConeGeometry(1, 1, 6), crystalMat = new THREE.MeshStandardMaterial({ color: 0xd2f4ff, roughness: .05, metalness: .3, emissive: 0x2a90d2, emissiveIntensity: .55, flatShading: true });
+      body.receiveShadow = true;
+      for (const m of [body, face, base, baseGlow]) if (m) { m.instanceMatrix.needsUpdate = true; scene.add(m); }
+      // corner posts in the same style (dark body, purple neon bands)
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x1c2038, roughness: .28, metalness: .55 });
+      const bandMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(PURP).multiplyScalar(1.4), toneMapped: false });
       for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const cx = sx * (INNER + 2.4), cz = sz * (INNER + 2.4);
-        const mound = new THREE.Mesh(moundGeo, bankMat); mound.scale.set(5.2, 2.5, 5.2); mound.position.set(cx, -0.05, cz); scene.add(mound);
-        [[0, 0, 6, 1.1, 0], [1.5, 0.8, 4, 0.8, 0.35], [-1.2, 1.3, 3.4, 0.7, -0.3], [0.6, -1.4, 2.6, 0.55, 0.25]].forEach(([dx, dz, h, r, tilt]) => {
-          const cr = new THREE.Mesh(crystalGeo, crystalMat); cr.scale.set(r, h, r);
-          cr.position.set(cx + dx * sx, 2.2 + h / 2 - 0.3, cz + dz * sz); cr.rotation.set(tilt * sz, 0, -tilt * sx); scene.add(cr);
-        });
+        const post = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.4, 2.0), postMat);
+        post.position.set(sx * (INNER + 1.0), 1.2, sz * (INNER + 1.0));
+        for (const y of [1.1, -0.6]) { const band = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.14, 2.06), bandMat); band.position.y = y; post.add(band); }
+        scene.add(post);
       }
+      updaters.push((dt, t) => { faceMat.color.setScalar(0.9 + 0.12 * Math.sin(t * 2.2)); });   // the neon breathes gently
 
       // light towers (8)
       const poleMat = new THREE.MeshStandardMaterial({ color: c.pole, roughness: .4, metalness: .6 });

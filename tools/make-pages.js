@@ -205,7 +205,7 @@ const PAGES = [
   body: `
 <h2>Frozen Harbor</h2>
 <div class="card">
-<p>Every match takes place at <b>Frozen Harbor</b>: a square arena of fresh snow and frozen ice on a snowy night, walled in by a bank of packed snow, under green and violet northern lights, with a lighthouse, snow-covered houses and pine trees around the edge. Snow drifts down while you ride (you can turn the weather off with the Low graphics setting).</p>
+<p>Every match takes place at <b>Frozen Harbor</b>: a square arena of fresh snow and frozen ice on a snowy night, under green and violet northern lights, with a lighthouse, snow-covered houses and pine trees around the edge. Snow drifts down while you ride (you can turn the weather off with the Low graphics setting).</p>
 <p>The look is only scenery. What matters for the race is the flat ice floor, the barrier around the edge, the five ramps and the three power-up spots.</p>
 </div>
 
@@ -245,7 +245,7 @@ const PAGES = [
 
 <h2>The barrier</h2>
 <div class="card">
-<p>A bank of packed snow runs around the whole arena, with a thin ice-blue line glowing along its foot. It is not deadly: ride into it and you bounce back toward the centre, losing some speed. Right after a hard bounce your own trail is harmless for a moment, so you will not crash into the wall of light you just laid along it.</p>
+<p>A glowing barrier runs around the whole arena. It is not deadly: ride into it and you bounce back toward the centre, losing some speed. Right after a hard bounce your own trail is harmless for a moment, so you will not crash into the wall of light you just laid along it.</p>
 <p>The danger of the barrier is that it limits where you can turn. A rider who chases you along the edge can trap you between their trail and the barrier. Keep some distance from the edge unless you are using it on purpose.</p>
 </div>
 
@@ -440,7 +440,7 @@ const PAGES = [
 <div class="card">
 <p><b>A frozen arena and smoother rematches</b></p>
 <ul>
-<li>Frozen Harbor is fully snowbound: solid packed-snow ramps (big, corner and gate ramps) with ice faces and icicles, a continuous snow bank all the way round the edge, frozen ice patches on the floor, and ice portals with crystal spikes and an icy vortex.</li>
+<li>Frozen Harbor is fully snowbound: solid packed-snow ramps (big, corner and gate ramps) with ice faces and icicles, frozen ice patches on the floor, and ice portals with crystal spikes and an icy vortex.</li>
 <li>The Plasma Cannon is gone. The Homing Rocket and the Sticky Mine stay.</li>
 <li>When an online match ends, everyone goes back to the room together after 5 seconds. The host can't start the rematch until everyone is back (or 15 seconds have passed), and if the host doesn't come back, another rider becomes host.</li>
 <li>Smoother on low-end devices: distant riders skip their outline, and the weapon effects are prepared while the race loads so the first explosion doesn't stutter.</li>
