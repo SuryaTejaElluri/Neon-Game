@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 const NAV = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['about.html', 'About'], ['contact.html', 'Contact']];
 const FOOT = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['updates.html', 'Updates'], ['about.html', 'About'], ['contact.html', 'Contact'], ['privacy.html', 'Privacy Policy']];
-const GUIDE_FILES = ['power-ups.html', 'arena.html', 'game-modes.html', 'trails-and-crashes.html', 'garage.html', 'updates.html'];
+const GUIDE_FILES = ['beginners-guide.html', 'power-ups.html', 'weapons-guide.html', 'arena.html', 'game-modes.html', 'trails-and-crashes.html', 'garage.html', 'light-bike-games.html', 'updates.html'];
 
 function page({ file, title, desc, h1, lead, body, navOn = 'guides.html' }) {
   const nav = NAV.map(([h, t]) => `    <a href="${h}"${h === navOn ? ' class="on"' : ''}>${t}</a>`).join('\n');
@@ -431,6 +431,197 @@ const PAGES = [
 <p>You can play as a guest with no sign-up at all. Signing in with email or Google saves your profile (colour, bike, outfit, trail), your inventory, XP, Volts and match history, so they follow you to any computer. See the <a href="privacy.html">Privacy Policy</a> for what is stored.</p>
 ` },
 
+// ------------------------------------------------------------------ beginner
+{ file: 'beginners-guide.html', title: "Beginner's Guide: Your First 10 Matches",
+  desc: 'A step-by-step plan for new Turbo Trails riders: what to practise in your first ten matches, the mistakes almost everyone makes, and how to win your first rounds online.',
+  h1: "Beginner's Guide: Your First 10 Matches", lead: 'Everyone crashes a lot at first. This guide turns those first matches into a plan: one skill at a time, in the order that makes the biggest difference, so that by match ten you are winning rounds instead of watching them.',
+  body: `
+<h2>Before you start</h2>
+<div class="card">
+<p>Turbo Trails has one rule that decides everything: <b>never touch a light wall, and make everyone else touch yours</b>. Every bike lays a glowing trail behind it, and that trail is solid for five seconds before it fades. Ride into anyone's trail, including your own once you've moved on from it, and you're out.</p>
+<p>The controls are simple. <b>W</b> speeds you up to 187 km/h, <b>S</b> brakes down to about 86 km/h, and <b>A</b> and <b>D</b> steer. Without touching anything you cruise at 158 km/h. Your bike turns tighter when it's slower, which is the single most useful fact for a new rider: when you're in trouble, brake and turn, don't just turn.</p>
+<p>If you haven't already, read <a href="how-to-play.html">How to Play</a> first. It takes two minutes.</p>
+</div>
+
+<h2>Matches 1 and 2: learn to survive in Practice</h2>
+<div class="card">
+<p>Open <b>Practice</b> from the main menu. You get five computer riders in the biggest arena in the game, 680 metres across, so there's plenty of room. Your only goal for these two matches is to stay alive as long as you can. Ignore kills completely.</p>
+<ul>
+<li><b>Stay away from the edge.</b> The barrier isn't deadly (you bounce off it), but riders near it have nowhere to turn, so it's where most beginners get trapped.</li>
+<li><b>Watch the minimap.</b> The circle in the bottom-right corner shows every rider and their trail. Glance at it every few seconds, the way you'd check the mirrors in a car.</li>
+<li><b>Practise the brake turn.</b> Ride straight at a trail, then hold <b>S</b> and steer away at the last moment. Do it until it feels natural. It will save you dozens of times.</li>
+</ul>
+</div>
+
+<h2>Matches 3 and 4: ramps and portals</h2>
+<div class="card">
+<p>The arena's structures are escape routes, and knowing them by heart is a huge advantage.</p>
+<ul>
+<li><b>The big middle ramps.</b> Two huge snow ramps face each other in the centre. Ride straight up either one and you're thrown across the gap and over the other ramp, high above every trail below you. Ride up the slope, not into the tall sides: those are solid and bounce you off.</li>
+<li><b>The corner ramps.</b> A smaller pair sits in each corner. The hop is short, about a second, but it's exactly enough to clear one trail when someone is chasing you into a corner.</li>
+<li><b>The ice portals.</b> On the west and east fences, a ramp leads up into a portal. Jump into one and you fly out of the other side of the arena, heading back in. It's the best escape in the game when you're boxed in against a fence.</li>
+</ul>
+<p>Spend these two matches using every ramp and both portals at least twice. Notice where you land.</p>
+</div>
+
+<h2>Matches 5 and 6: power-ups</h2>
+<div class="card">
+<p>Three glowing spots down the middle of the arena hand out power-ups. Ride through one to pick it up and press <b>E</b> to use it. A spot goes dark for eight seconds after someone takes it, then comes back with a different power.</p>
+<p>New riders usually make one of two mistakes: they fire a power the moment they get it, or they hold it so long they crash with it unused. Try this instead:</p>
+<ul>
+<li><b>Jump</b> and <b>Invincible</b> are emergency exits. Keep them until a trail is about to close you in.</li>
+<li><b>Speed</b> is for attacking: ride next to a rival, fire it, get a bike-length ahead and turn across their path.</li>
+<li><b>Trail Cutter</b> erases trail right in front of you, three pulses per pick-up. Save it for when you're walled in.</li>
+</ul>
+<p>The <a href="power-ups.html">Power-Ups Guide</a> covers all seven powers and both weapons in detail.</p>
+</div>
+
+<h2>Matches 7 and 8: your first kills</h2>
+<div class="card">
+<p>Now start hunting. A kill happens when a rival crashes into your trail, so you get kills by putting your trail where they're about to ride, not by chasing them.</p>
+<ul>
+<li><b>The cut-off.</b> Ride alongside a rival, pull slightly ahead, then turn across in front of them. Your trail appears right where they're going.</li>
+<li><b>Use the edge against them.</b> A rival riding along the barrier can only turn one way. Ride parallel to them, a little inside, and they're trapped.</li>
+<li><b>Skim for speed.</b> Pass close to a rival's trail without touching it and you get a CLOSE CALL, a short burst of extra speed. Chain them for a combo.</li>
+</ul>
+</div>
+
+<h2>Matches 9 and 10: go online</h2>
+<div class="card">
+<p>Press <b>Quick Play</b>. You join a public match with other players, and computer riders fill any empty seats. Quick Play is played in rounds: the last rider standing wins the round, and the first to win five rounds wins the match.</p>
+<p>Real players behave differently from computer riders. They chase, they bait you into corners, and they save their powers. Two habits help straight away:</p>
+<ul>
+<li><b>Don't fight in the first seconds.</b> Everyone starts spread around a big circle. Spend the opening finding open space and grabbing a power-up instead of charging the nearest rider.</li>
+<li><b>When you crash, watch the kill cam.</b> It replays the moment you were caught, from a camera that shows the trail you hit and who laid it. Most crashes repeat the same mistake, and the replay makes it obvious.</li>
+</ul>
+</div>
+
+<h2>The five mistakes almost everyone makes</h2>
+<div class="card">
+<ul>
+<li><b>Riding along the barrier.</b> It feels safe and it's the most dangerous place in the arena.</li>
+<li><b>Forgetting your own trail.</b> After a long loop, your old trail is still a wall for up to five seconds.</li>
+<li><b>Turning at full speed.</b> Brake first and you turn much tighter.</li>
+<li><b>Landing blind.</b> Where you land from a ramp is decided at the lip. Look before you jump.</li>
+<li><b>Hoarding powers.</b> A power you never fire is lost when you crash.</li>
+</ul>
+<p>Once these feel natural, move on to <a href="tips.html">Tips &amp; Strategy</a> for advanced moves, and the <a href="weapons-guide.html">Weapons Guide</a> for the Homing Rocket and Sticky Mine.</p>
+</div>
+` },
+
+// ------------------------------------------------------------------ weapons
+{ file: 'weapons-guide.html', title: 'Weapons Guide: Homing Rocket and Sticky Mine Tactics',
+  desc: 'How the Homing Rocket and the Sticky Mine work in Turbo Trails, with exact numbers, the best ways to use each one, and how to survive when they are used against you.',
+  h1: 'Weapons Guide: Homing Rocket and Sticky Mine', lead: 'Most knockouts in Turbo Trails come from light trails, but two weapons can take a rider out directly. Both are powerful and both can be beaten. This guide explains exactly how they work, how to get the most from them, and how to survive them.',
+  body: `
+<h2>Where weapons come from</h2>
+<div class="card">
+<p>Weapons appear in the same three power-up spots as the other powers, down the middle line of the arena. Each time a spot comes back after being taken, it offers the next item in its cycle, and a little under half of those are weapons. You hold one item at a time, fire it with <b>E</b>, and lose it if you crash.</p>
+<p>A weapon kill counts exactly like a trail kill. It earns the same points, collects a bounty if your victim was on a streak, and takes the crown if they were wearing it. Invincible and the spawn shield after a respawn protect you from weapons just as they protect you from trails.</p>
+</div>
+
+<h2>The Homing Rocket</h2>
+<div class="card">
+<p><b>How to fire it.</b> While you hold a rocket, keep a rider roughly in front of you, within about 30 degrees either side of straight ahead and up to 200 metres away. A reticle appears over them and closes in. After 0.7 seconds it turns red and says LOCKED. Press <b>E</b> and the rocket launches. You can fire without a lock, but then the rocket only picks a target once it sees someone ahead of it.</p>
+<p><b>How it flies.</b> The rocket pops up, then flies at about 310 km/h, nearly twice cruising speed, about three metres above the ground. That's high enough to pass over every trail. In the last 26 metres it dives at its target. It flies for up to seven seconds. A small rocket cam in the corner of your screen follows it all the way and tells you whether it hit.</p>
+<p><b>Its weakness.</b> The rocket is fast, but it turns more slowly than a bike. A rider who turns hard at the right moment makes it overshoot, and it has to loop round for another try. During the dive it's low enough to hit a trail, and a trail in its path blows it up harmlessly.</p>
+</div>
+
+<h2>Using the rocket well</h2>
+<div class="card">
+<ul>
+<li><b>Fire at riders who can't turn.</b> A rider running along the barrier, squeezed between two trails, or in the air off a ramp has nowhere to dodge. Those are almost guaranteed hits.</li>
+<li><b>Fire from far away.</b> The rocket needs room to line up its dive. Fired from 100 metres or more, it arrives straight on. Fired from close range, it's still climbing as it passes the target.</li>
+<li><b>Combine it with your trail.</b> Cut across a rival's path, then fire. They must turn away from your trail, and that turn is predictable.</li>
+<li><b>Don't stare at the rocket cam.</b> It's tempting to watch it, but you're still riding. Keep your eyes on your own bike.</li>
+</ul>
+</div>
+
+<h2>Surviving a rocket</h2>
+<div class="card">
+<p>You get plenty of warning. When someone is locking on, your screen shows MISSILE LOCK. Once a rocket is on its way, the screen edges glow red, an arrow points to where it's coming from, and the distance counts down.</p>
+<ul>
+<li><b>Turn hard, late.</b> Wait until the rocket is close, about 30 to 40 metres, then brake and turn as sharply as you can. Turning early just gives it time to correct.</li>
+<li><b>Put a trail between you.</b> In its dive the rocket hits trails. Ride past a trail so it's between you and the rocket.</li>
+<li><b>Use Invincible.</b> A rocket that reaches an invincible rider explodes harmlessly. Jump won't help: the rocket follows you up.</li>
+<li><b>Take a portal.</b> A warp portal puts the whole arena between you and the rocket in an instant, and it has only seven seconds of fuel to come all the way back.</li>
+</ul>
+</div>
+
+<h2>The Sticky Mine</h2>
+<div class="card">
+<p><b>How it works.</b> One pick-up gives you two mines. Press <b>E</b> and a mine is thrown up and backwards. Your bike's speed carries it forward, so it lands about ten metres behind you. It sticks to the first thing it touches: the floor, a ramp, the barrier, or another rider.</p>
+<p><b>On the ground</b>, a mine arms after 0.7 seconds, blinking red, and stays for 30 seconds. When any rider comes within five metres, including you, it goes off a split second later. The blast knocks out every rider within eight metres and burns a hole in every trail nearby. You can have three mines out at once. Throwing a fourth makes your oldest one disappear.</p>
+<p><b>On a rider</b>, a mine goes off 1.5 seconds after it sticks. The rider sees MINE STUCK ON YOU with a countdown, and only Invincible can save them.</p>
+</div>
+
+<h2>Using mines well</h2>
+<div class="card">
+<ul>
+<li><b>Mine the chokepoints.</b> The landing zones behind the ramps, the space in front of the portal ramps and the gap between the big middle ramps are where riders go without thinking. A mine there catches people for half a minute.</li>
+<li><b>Drop one when you're chased.</b> A rider right behind you rides straight into the spot where your mine lands. If they're close enough, it sticks to them in mid-air.</li>
+<li><b>Remember your own mines.</b> They blow you up too. Keep a mental map of where you've thrown them, and use the minimap: mines show there as red dots.</li>
+<li><b>Use the blast on trails.</b> A mine burns holes in nearby trails, so one thrown in front of a wall can open an escape route.</li>
+</ul>
+</div>
+
+<h2>Surviving mines</h2>
+<div class="card">
+<ul>
+<li><b>Look for the red blink.</b> An armed mine blinks red and shows a faint red ring around it on the ground. That ring is the trigger zone.</li>
+<li><b>Check the minimap.</b> Every mine in the arena appears as a red dot.</li>
+<li><b>Fly over them.</b> A ramp jump or the Jump power carries you over a mine without setting it off.</li>
+<li><b>Keep Invincible for emergencies.</b> It's the only answer to a mine stuck to your bike.</li>
+</ul>
+<p>For the rest of the power-ups, see the <a href="power-ups.html">Power-Ups Guide</a>. For the exact crash and kill rules, see <a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a>.</p>
+</div>
+` },
+
+// ------------------------------------------------------------------ history
+{ file: 'light-bike-games.html', title: 'A Short History of Light-Bike Games',
+  desc: 'From 1970s arcade wall-builders to 3D browser games: a short history of games where players leave trails behind them, and what Turbo Trails adds to the idea.',
+  h1: 'A Short History of Light-Bike Games', lead: 'A game where every player leaves a wall behind them, and the last one moving wins, is one of the oldest ideas in video games. Here is where it came from, how it changed over fifty years, and where Turbo Trails fits in.',
+  body: `
+<h2>The idea: you are your own wall</h2>
+<div class="card">
+<p>Most action games are about avoiding the world. Trail games are different: the obstacles are made by the players themselves, every second, as they move. Nothing in the arena is fixed. Every turn you take changes the map for everyone else, and every turn they take changes it for you.</p>
+<p>That gives the genre its unusual feel. A match starts in a wide-open space and slowly fills up. Good players think less about where they are and more about where they will be, and about the space they're leaving behind. It's closer to a fast game of territory than to a race.</p>
+</div>
+
+<h2>The arcade era</h2>
+<div class="card">
+<p>The idea goes back to the very first years of arcade games. In 1976 an arcade machine called <b>Blockade</b> put two players on a grid. Each controlled a line that grew as it moved and could only turn at right angles, and the first to crash into a wall lost. A year later <b>Surround</b> brought the same idea to home consoles.</p>
+<p>Those early versions were slow and blocky, but everything that matters was already there: constant movement, trails that never stop growing, and a win that comes from trapping your opponent rather than outrunning them.</p>
+</div>
+
+<h2>The light cycle</h2>
+<div class="card">
+<p>In the early 1980s the genre got its most famous image: glowing motorcycles racing across a dark grid, leaving walls of light behind them. That picture of a light cycle, a fast bike with a ribbon of light streaming from its back wheel, is how most people still imagine these games today. It turned a simple line on a grid into a high-speed duel, and it's why the whole genre is often just called "light bikes".</p>
+</div>
+
+<h2>Curves, computers and the internet</h2>
+<div class="card">
+<p>Through the 1990s, players on home computers kept reinventing the idea. One popular twist let lines curve freely instead of turning at right angles, and left small gaps in each trail that a brave player could slip through. Free steering changed the game completely: trapping someone stopped being a matter of grid squares and became a matter of angles and timing.</p>
+<p>Around the year 2000, fans built free 3D versions that put the camera behind the bike, so you saw the walls rising up around you instead of looking down on a map. They added online play, and for the first time you could fight light-bike battles against people anywhere in the world.</p>
+<p>Later, browser games brought the idea to anyone with a web link: no install, just open a page and play against whoever else is there.</p>
+</div>
+
+<h2>What Turbo Trails adds</h2>
+<div class="card">
+<p>Turbo Trails keeps the oldest rule in the genre, that you never touch a wall and make everyone else touch yours, and builds a modern 3D arena game around it:</p>
+<ul>
+<li><b>Trails that fade.</b> Every light wall disappears after five seconds. The arena never fills up completely, so matches stay fast and nobody wins just by waiting.</li>
+<li><b>Real bikes with real handling.</b> Bikes turn tighter at low speed and wider at high speed, so braking is as important as steering.</li>
+<li><b>A bouncing barrier.</b> The arena edge throws you back instead of ending your round, so a mistake at the edge is punished by position, not by instant defeat.</li>
+<li><b>Height.</b> Snow ramps throw you into the air over every trail below, and two ice portals fling you from one side of the arena to the other. The genre has always been flat; Turbo Trails adds a third dimension to the fight.</li>
+<li><b>Powers and weapons.</b> Seven power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
+<li><b>Kill cam replays.</b> When you crash, a cinematic replay shows exactly how you were trapped, which makes it much easier to learn.</li>
+<li><b>Instant online play.</b> Quick Play matches with computer riders filling empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
+</ul>
+<p>New to the game? Start with the <a href="beginners-guide.html">Beginner's Guide</a>, or jump straight in.</p>
+</div>
+` },
+
 // ------------------------------------------------------------------ updates
 { file: 'updates.html', title: 'Update Log', navOn: '',
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
@@ -613,13 +804,23 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
   body: `
 <div class="grid">
 <div class="card"><b><a href="how-to-play.html">How to Play</a></b><br>The controls and the basics of your first race. Start here if you are new.</div>
+<div class="card"><b><a href="beginners-guide.html">Beginner's Guide</a></b><br>A plan for your first ten matches: one skill at a time, the mistakes everyone makes, and your first online wins.</div>
 <div class="card"><b><a href="tips.html">Tips &amp; Strategy</a></b><br>How good riders think: cutting off rivals, avoiding traps and choosing the right moment to strike.</div>
-<div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the seven power-ups appear, exactly what they do and when to use each one.</div>
+<div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the power-ups and weapons appear, exactly what each one does and when to use it.</div>
+<div class="card"><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div>
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of Frozen Harbor: arena sizes, the giant middle ramps, the corner ramps and the barrier.</div>
 <div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining late, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
 <div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus XP, levels, Volts and the daily Free Spin.</div>
+<div class="card"><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div>
 <div class="card"><b><a href="updates.html">Update Log</a></b><br>What is new in the game, newest first.</div>
+</div>
+
+<h2>Where to start</h2>
+<div class="card">
+<p><b>Brand new?</b> Read <a href="how-to-play.html">How to Play</a> and the <a href="beginners-guide.html">Beginner's Guide</a>, then open Practice from the main menu. Five computer riders and an extra-large arena give you room to learn steering, the ramps and the warp portals without any pressure.</p>
+<p><b>Losing close fights?</b> The <a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a> guide explains exactly how long a trail stays solid and when a crash counts as someone's kill, and the <a href="tips.html">Tips &amp; Strategy</a> guide shows how to cut a rival off and how to escape when you are boxed in.</p>
+<p><b>Playing with friends?</b> <a href="game-modes.html">Game Modes</a> covers private rooms, the Kills and Timer goals, the crown and joining a match that is already running.</p>
 </div>
 
 <h2>What is Turbo Trails?</h2>
