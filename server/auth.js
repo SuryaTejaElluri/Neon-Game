@@ -11,6 +11,9 @@
 //   GET  /api/history  -> { matches: [...newest 10], stats }
 //   GET  /api/spin     -> { signedIn, ready, nextIn (ms) }   POST /api/spin -> { prize, inventory, stats, ready, nextIn }
 //   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
+//   POST /api/shop     { kind, id, price }  -> { inventory, stats }   (price: what the page showed; the real one is in js/catalog.js)
+//   GET  /api/daily    -> { signedIn, day, now (server clock), n, done, all, stats }   today's challenges (js/daily.js)
+//   POST /api/daily    { day, counts }      -> the same + { paid, bonus }     (what a practice race added)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
 // Google ID tokens are checked here against Google's public keys (no extra packages).
 // Env: DATABASE_URL (Railway Postgres), GOOGLE_CLIENT_ID (Google Cloud OAuth client),
@@ -31,6 +34,8 @@
 const crypto = require('crypto');
 const db = require('./db');
 const Cat = require('../js/catalog.js');
+const D = require('../js/daily.js');
+const Daily = require('./daily.js');
 
 const GOOGLE_CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const COOKIE = 'nr_sess';
@@ -135,14 +140,16 @@ async function verifyGoogle(token) {
 }
 
 // ---------------------------------------------------------------- inventory + progress
-// Starter items: everything in the catalog not marked { locked: true }. Given (again) at every sign-in,
-// so new catalog items reach existing players. Locked items come from rewards later.
+// Starter items: everything in the catalog without a price. Given (again) at every sign-in, so new free items
+// reach existing players. The rest is bought in the Volts Shop or won in the Free Spin.
 const KINDS = { bike: 'bikes', rider: 'riders', cap: 'caps', jacket: 'jackets', trail: 'trails', feed: 'feeds' };
 const STARTER = Object.entries(KINDS).flatMap(([kind, list]) => Cat[list].filter(it => it.id !== 'none' && !it.locked).map(it => ({ kind, id: it.id })));
 const HISTORY_KEEP = 10;
 const level = xp => 1 + Math.floor(xp / 100);
 const statsView = s => ({ coins: s.coins, xp: s.xp, matches: s.matches, wins: s.wins, level: level(s.xp) });
-async function ownedSet(id) { return new Set((await db.inventory(id)).map(x => x.kind + ':' + x.id)); }
+// What a player owns, without items that have been taken out of the game since.
+const itemsOf = async id => (await db.inventory(id)).filter(validItem);
+async function ownedSet(id) { return new Set((await itemsOf(id)).map(x => x.kind + ':' + x.id)); }
 
 // ---------------------------------------------------------------- profiles
 function cleanProfile(p, base = {}, owned = null) {
@@ -158,12 +165,18 @@ function cleanProfile(p, base = {}, owned = null) {
 }
 async function accountView(user) {
   await db.grantItems(user.id, STARTER, 'starter');
-  const [profile, inventory, stats] = await Promise.all([db.getProfile(user.id), db.inventory(user.id), db.stats(user.id)]);
-  return { user: publicUser(user), profile: { ...(profile || {}), name: user.name }, inventory, stats: statsView(stats) };
+  const [saved, inventory, stats] = await Promise.all([db.getProfile(user.id), itemsOf(user.id), db.stats(user.id)]);
+  return { user: publicUser(user), profile: { ...cleanProfile(saved, saved || {}), name: user.name }, inventory, stats: statsView(stats) };
 }
 
 // ---------------------------------------------------------------- match results (called by the room server and /api/matches)
 const REWARD = { online: { xp: 10, winXp: 25, coins: 5, winCoins: 15 }, practice: { xp: 5, winXp: 10, coins: 1, winCoins: 4 } };
+// Practice runs in the browser, so its results can't be checked: it pays at most this many Volts a day.
+const PRACTICE_VOLTS = 50;
+async function practiceVolts(id, n) {
+  const before = (await db.dayAdd(id, D.today(), { practice: n })).practice - n;
+  return Math.max(0, Math.min(n, PRACTICE_VOLTS - before));
+}
 async function recordMatch(userId, m) {
   const r = REWARD[m.mode === 'practice' ? 'practice' : 'online'], won = m.result === 'win';
   const row = {
@@ -173,6 +186,7 @@ async function recordMatch(userId, m) {
     xp: r.xp + (won ? r.winXp : 0), coins: r.coins + (won ? r.winCoins : 0),
   };
   await ready;
+  if (m.mode === 'practice') row.coins = await practiceVolts(userId, row.coins);
   await db.addMatch(userId, row, HISTORY_KEEP);
 }
 const lastPractice = new Map();
@@ -186,6 +200,7 @@ async function startSession(req, res, user, localProfile) {
     await db.saveProfile(user.id, cleanProfile(localProfile, { name: user.name }, await ownedSet(user.id)));
   const token = crypto.randomBytes(32).toString('base64url');
   await db.createSession(sha(token), user.id, new Date(Date.now() + SESSION_DAYS * 864e5));
+  onAccount(localProfile && localProfile.uid, user.id);
   send(res, 200, await accountView(user), { 'Set-Cookie': sessionCookie(req, token, SESSION_DAYS * 86400) });
 }
 async function currentUser(req) {
@@ -207,6 +222,8 @@ async function route(req, res, url) {
   }
   if (url === '/api/logout' && m === 'POST') {
     const t = cookies(req)[COOKIE]; if (t) await db.deleteSession(sha(t));
+    const b = await readJSON(req).catch(() => null);
+    onAccount(b && b.uid, null);
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
   if (url === '/api/signup' && m === 'POST') {
@@ -285,6 +302,26 @@ async function route(req, res, url) {
       details: { bike: Cat.validBike(b.bike), rider: Cat.validRider(b.rider) } });
     return send(res, 200, { stats: statsView(await db.stats(u.id)) });
   }
+  if (url === '/api/shop' && m === 'POST') {
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { error: 'Sign in to buy things with your Volts.' });
+    const b = await readJSON(req), it = validItem(b) && Cat.item(b.kind, b.id);
+    if (!it || !it.price) return send(res, 400, { error: "That isn't for sale." });
+    if (b.price !== it.price) return send(res, 409, { error: 'The price has changed. Reload the page to see the new one.' });
+    const result = await db.buyItem(u.id, b.kind, b.id, it.price);
+    const [inventory, stats] = await Promise.all([itemsOf(u.id), db.stats(u.id)]);
+    const now = { inventory, stats: statsView(stats) };
+    if (result === 'owned') return send(res, 409, { error: 'You already own this one.', ...now });
+    if (result === 'poor') return send(res, 402, { error: `You need ${it.price - stats.coins} more Volts.`, ...now });
+    return send(res, 200, now);
+  }
+  if (url === '/api/daily' && (m === 'GET' || m === 'POST')) {
+    const u = await currentUser(req);
+    if (!u) return send(res, 200, { signedIn: false, ...Daily.guest() });
+    const b = m === 'POST' ? await readJSON(req) : null;
+    const day = b ? await Daily.fromPractice(u.id, b.day, b.counts) : await Daily.view(u.id);
+    return send(res, 200, { signedIn: true, ...day, stats: statsView(await db.stats(u.id)) });
+  }
   if (url === '/api/spin' && m === 'GET') {
     const u = await currentUser(req);
     if (!u) return send(res, 200, { signedIn: false });
@@ -296,7 +333,7 @@ async function route(req, res, url) {
     if (!(await db.claimSpin(u.id, Cat.SPIN_COOLDOWN_MS)))
       return send(res, 429, { error: 'Your free spin is not ready yet.', ...(await spinState(u.id)) });
     const prize = await rollSpin(u.id);
-    const [inventory, stats, state] = await Promise.all([db.inventory(u.id), db.stats(u.id), spinState(u.id)]);
+    const [inventory, stats, state] = await Promise.all([itemsOf(u.id), db.stats(u.id), spinState(u.id)]);
     return send(res, 200, { prize, inventory, stats: statsView(stats), ...state });
   }
   if (url.startsWith('/api/admin/')) return adminRoute(req, res, url, m);
@@ -359,9 +396,9 @@ async function adminRoute(req, res, url, m) {
   if (!user) return send(res, 404, { error: 'No such player.' });
   const detail = async () => {
     const u = await db.userById(id);
-    const [profile, inventory, stats, history, sessions, alog] = await Promise.all([db.getProfile(id), db.inventory(id), db.stats(id), db.history(id), db.sessionCount(id), db.adminLog(id, 30)]);
+    const [profile, inventory, stats, history, sessions, alog] = await Promise.all([db.getProfile(id), itemsOf(id), db.stats(id), db.history(id), db.sessionCount(id), db.adminLog(id, 30)]);
     return { user: { ...publicUser(u), email_verified: u.email_verified, created_at: u.created_at, last_login_at: u.last_login_at, banned_at: u.banned_at || null },
-             profile: profile || {}, inventory, stats: statsView(stats), history, sessions, log: alog };
+             profile: cleanProfile(profile, profile || {}), inventory, stats: statsView(stats), history, sessions, log: alog };
   };
   if (!sub && m === 'GET') return send(res, 200, await detail());
 
@@ -409,10 +446,8 @@ async function adminRoute(req, res, url, m) {
     if (revoke.length) {
       await db.revokeItems(id, revoke);
       // anything equipped that's gone falls back to the default
-      const p = (await db.getProfile(id)) || {}, owned = await ownedSet(id), fix = { bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', trail: 'classic' };
-      let changed = false;
-      for (const k of ITEM_KINDS) if (p[k] && p[k] !== 'none' && !owned.has(k + ':' + p[k])) { p[k] = fix[k]; changed = true; }
-      if (changed) await db.saveProfile(id, p);
+      const p = (await db.getProfile(id)) || {}, owned = await ownedSet(id);
+      if (Cat.fitLook(p, (kind, item) => !item || item === 'none' || owned.has(kind + ':' + item))) await db.saveProfile(id, p);
     }
     await log(id, 'items', { grant: b.all === 'grant' ? 'ALL' : grant.map(x => x.kind + ':' + x.id), revoke: b.all === 'revoke' ? 'ALL' : revoke.map(x => x.kind + ':' + x.id) });
     return send(res, 200, await detail());
@@ -444,4 +479,8 @@ module.exports.userFromCookie = async header => {
   return u && !u.banned_at ? u : null;
 };
 module.exports.recordMatch = recordMatch;
+module.exports.ownedItems = ownedSet;
+// someone signed in (userId) or out (null) in a browser that is already connected; uid: that browser's private player id
+let onAccount = () => {};
+module.exports.onAccount = fn => { onAccount = fn; };
 module.exports.setLiveStats = fn => { liveStats = fn; };

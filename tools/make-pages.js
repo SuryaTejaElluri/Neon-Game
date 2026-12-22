@@ -123,7 +123,7 @@ const PAGES = [
 <h2><span style="color:#ff4d6d">Trail Cutter</span></h2>
 <div class="card">
 <p><b>What it does:</b> fires a red pulse straight ahead that erases every trail in a strip in front of you, about 34 metres long and 9 metres wide. It works on any trail, rivals' and your own. The erased pieces are gone for good, so the gap stays open for everyone.</p>
-<p><b>Three pulses:</b> one Trail Cutter holds 3 pulses. Press <kbd>E</kbd> for each one. The power panel shows how many you have left (×3, ×2), and a pulse you have not fired is lost if you crash.</p>
+<p><b>One shot:</b> each Trail Cutter you pick up fires a single pulse, so don't waste it on open snow. If you crash before using it, it's gone.</p>
 <p><b>Best uses:</b></p>
 <ul>
 <li><b>Escape a trap.</b> Boxed in with a wall straight ahead? Fire the Cutter just before you reach it and ride through the hole.</li>
@@ -188,7 +188,7 @@ const PAGES = [
 <tr><td><b style="color:#ffd60a">Speed</b></td><td>4 seconds · up to 230 km/h · wider turns · best for attacking and racing to spots</td></tr>
 <tr><td><b style="color:#39ff88">Jump</b></td><td>About 1 second in the air · fly over trails and bikes · best as an emergency escape</td></tr>
 <tr><td><b style="color:#b77bff">Invincible</b></td><td>4 seconds · ride through trails and bikes · barrier still bounces you · best for breaking out and hunting</td></tr>
-<tr><td><b style="color:#ff4d6d">Trail Cutter</b></td><td>3 pulses · each erases trails in a strip 34 m ahead · best for escaping traps</td></tr>
+<tr><td><b style="color:#ff4d6d">Trail Cutter</b></td><td>One use · erases trails in a strip 34 m ahead · best for escaping traps</td></tr>
 <tr><td><b style="color:#36e3ff">Decoy</b></td><td>8 seconds · a copy of you rides off · its trail kills rivals (the kill is yours) · you pass through it safely</td></tr>
 <tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
 <tr><td><b style="color:#9b7bff">Ghost Trail</b></td><td>4 seconds · your trail is invisible to everyone else but still kills · best for traps</td></tr>
@@ -272,6 +272,7 @@ const PAGES = [
 <h2>Private rooms</h2>
 <div class="card">
 <p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added.</p>
+<p>Want more riders? The host can flip the big switch in the room from <b>Friends only</b> to <b>Open to everyone</b>. Quick Play riders can then drop into the empty seats until you switch it back.</p>
 <p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and can end the race early for everyone if needed.</p>
 <p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
 <div class="grid">
@@ -354,8 +355,8 @@ const PAGES = [
 
 // ------------------------------------------------------------------ garage
 { file: 'garage.html', title: 'Garage Guide: Bikes, Outfits, Trails, Kill Effects and Rewards',
-  desc: 'All about customising your Turbo Trails rider: 25 bikes, caps, jackets, 18 light-trail styles and 6 kill feed effects, plus how XP, levels, Volts and the daily Free Spin work.',
-  h1: 'Garage Guide', lead: 'Your bike, your outfit and your light trail are yours to choose. This guide covers everything in the Inventory, and how you earn new items, XP and Volts.',
+  desc: 'All about customising your Turbo Trails rider: bikes, caps, jackets, 18 light-trail styles and 6 kill feed effects, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.',
+  h1: 'Garage Guide', lead: 'Your bike, your outfit and your light trail are yours to choose. This guide covers everything you can ride and wear, and how you earn XP, Volts and new items.',
   body: `
 <h2>Looks, not power</h2>
 <div class="card">
@@ -365,23 +366,22 @@ const PAGES = [
 
 <h2>Bikes</h2>
 <div class="card">
-<p>There are <b>25 bikes</b>, from classic sport bikes to the completely silly. A few examples:</p>
+<p>Every rider starts with six sport bikes. The others are in the Volts Shop.</p>
 <ul>
-<li><b>Storm</b>, the white and teal starter bike with blade fairings, and <b>Crimson</b>, a red racer with flame decals.</li>
-<li><b>Nightfall</b>, a black stealth bike with violet lines, and <b>Phantom</b>, a smooth teardrop shell with covered wheels.</li>
-<li><b>Titan</b>, a heavy muscle bike with chrome pipes, and <b>Dragster</b>, with a giant rear slick and exposed engine.</li>
-<li>Animal bikes: <b>Raptor</b> the dinosaur, <b>Bamboo</b> the panda, <b>Finbite</b> the shark, <b>Kitsune</b> the fox and <b>Leaper</b> the frog.</li>
-<li>Fun builds: <b>Inferno</b> the fire engine, <b>Champion</b> the wrestler, <b>Arcane</b> the wizard and <b>Saucer</b> the alien.</li>
+<li>Yours from the start: <b>Storm</b>, white and teal with blade fairings; <b>Crimson</b>, a red racer with flame decals; <b>Nightfall</b>, a black stealth bike with violet lines; <b>Sakura</b>, white and pink with cherry blossoms; <b>Thunder</b>, a black superbike split open by yellow lightning; and <b>Phoenix</b>, layers of fire with a tail of golden feathers.</li>
+<li>Animal bikes: <b>Raptor</b> the dinosaur, <b>Bamboo</b> the panda, <b>Finbite</b> the shark and <b>Kitsune</b> the fox.</li>
+<li>Specials: <b>Aegis</b>, blue and gold armour with a shield fairing; <b>Scarab</b>, white and gold with a beetle nose and wings; and <b>Inferno</b>, a fire engine with a siren and a ladder.</li>
 </ul>
 </div>
 
 <h2>Your rider's outfit</h2>
 <div class="card">
-<p>Your rider is <b>Kai</b>, the lead racer with white hair and a teal visor band. Make Kai your own with a cap and a jacket:</p>
+<p>Your rider is <b>Kai</b>: white hair, an armoured suit and a helmet, with lines that glow in your colour. He leans into every turn, drops down behind the windscreen on a boost and stands up on the pegs over a jump. Make Kai your own with a jacket, and with a cap instead of the helmet:</p>
 <ul>
-<li><b>10 caps</b>, including a Snapback, a Beanie, a horned Viking helm, a gem-set Crown, a glowing Mohawk, a Top Hat, a Cowboy hat, a Propeller beanie, Cat Ears and a Pirate tricorn.</li>
-<li><b>10 jackets</b>, including a leather Bomber, a Varsity jacket, a Racer jacket with glow stripes, a Hoodie, a big orange Puffer, a Tuxedo, a Hawaiian shirt, a spiked Punk vest, a Windbreaker and Samurai armour.</li>
+<li><b>5 caps:</b> <b>Bolt</b>, black with a yellow lightning flash; <b>Drift</b>, a knitted beanie with headphones that glow in your colour; <b>Ember</b>, flames all over and worn backwards; <b>Ronin</b>, the wide straw hat of a wandering swordsman; and <b>Kitsune</b>, a white cap with a fox mask on the side.</li>
+<li><b>5 jackets:</b> <b>Volt</b>, black leather with a lightning bolt on the back; <b>Neon</b>, a tech jacket with lines that glow in your colour; <b>Oni</b>, a red hoodie with a demon mask; <b>Dragon</b>, a navy varsity jacket with a jade dragon; and <b>Sakura</b>, a white kimono jacket with cherry blossoms and a bow.</li>
 </ul>
+<p>Bolt, Drift, Volt and Neon are free for everyone. The rest are in the Volts Shop.</p>
 <p>You also pick your <b>colour</b>. It tints your bike, your name on the scoreboard and, for most styles, your light trail.</p>
 </div>
 
@@ -394,7 +394,7 @@ const PAGES = [
 <tr><td><b>Epic</b></td><td>Blaze, Lightning, Glitch, Plasma, Magma, Helix</td></tr>
 <tr><td><b>Legendary</b></td><td>Galaxy, Sakura, Aurora, Void Rift</td></tr>
 </table>
-<p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Plasma throws sparks. The common and rare styles are yours when you create an account. Epic and legendary styles are won from the daily Free Spin.</p>
+<p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Plasma throws sparks. The common and rare styles are free for everyone. Epic and legendary styles are in the Volts Shop, and you can win them from the Free Spin too.</p>
 </div>
 
 <h2>Kill feed effects</h2>
@@ -408,7 +408,7 @@ const PAGES = [
 <tr><td><b style="color:#e5a413">Gold Rush</b> (legendary)</td><td>Polished gold with a light sweep and sparkles.</td></tr>
 <tr><td><b style="color:#b77bff">Nebula</b> (legendary)</td><td>Drifting nebula clouds, twinkling stars and a passing comet.</td></tr>
 </table>
-<p>The effects are cosmetic only. All six are available to every player.</p>
+<p>The effects are cosmetic only. Standard is free for everyone, and the other five are in the Volts Shop.</p>
 </div>
 
 <h2>XP and levels</h2>
@@ -421,14 +421,44 @@ const PAGES = [
 <p>Your last ten matches are saved in your match history, so you can see how you have been doing.</p>
 </div>
 
-<h2>Volts and the Free Spin</h2>
+<h2>Volts</h2>
 <div class="card">
-<p><b>Volts</b> are the game's coins. You earn 5 Volts for each online match (20 for a win) and 1 for each practice match (5 for a win).</p>
-<p>Once every 24 hours, signed-in players get a <b>Free Spin</b> of the prize wheel. The wheel has eight segments: 25, 50, 100 or 250 Volts, an epic trail, a legendary trail, any bike, or an outfit item (a cap or jacket). If you win an item you already own, you get Volts instead, so a spin is never wasted.</p>
+<p><b>Volts</b> are the game's coins. You earn them by playing while you are signed in:</p>
+<table>
+<tr><td>Online match</td><td>5 Volts, or 20 if you win</td></tr>
+<tr><td>Practice match</td><td>1 Volt, or 5 if you win (up to 50 Volts a day)</td></tr>
+<tr><td>Daily challenges</td><td>Up to 200 Volts a day</td></tr>
+<tr><td>Free Spin</td><td>Up to 250 Volts, or an item</td></tr>
+</table>
+</div>
+
+<h2>Daily challenges</h2>
+<div class="card">
+<p>Every day brings <b>three new challenges</b>, the same three for every player: an easy one for 30 Volts, a medium one for 50 and a hard one for 80. Finish all three and you get 40 more.</p>
+<p>They are all things you do while you race: ride off ramps, fly through an ice portal, get close calls, knock riders out with your trail or a Homing Rocket, survive a full minute, win a match. Quick Play, With Friends and Practice all count, and the Volts are yours the moment you finish one.</p>
+<p>Open <b>Challenges</b> in the lobby to see today's three, how far you are, and how long until the next set. You can also check them on the pause menu and after a match.</p>
+</div>
+
+<h2>The Volts Shop</h2>
+<div class="card">
+<p>Open <b>Shop</b> in the lobby to spend your Volts. Tap anything to try it on: your rider changes right away, and trying costs nothing. When you buy something, it is yours for good and goes into your Inventory.</p>
+<table>
+<tr><td>Bikes</td><td>700 to 1,000 Volts</td></tr>
+<tr><td>Light trails</td><td>600 Volts (epic) or 1,200 (legendary)</td></tr>
+<tr><td>Caps</td><td>250 to 400 Volts</td></tr>
+<tr><td>Jackets</td><td>350 to 500 Volts</td></tr>
+<tr><td>Kill feed effects</td><td>500 Volts (epic) or 900 (legendary)</td></tr>
+</table>
+<p>Everything in the shop is for looks only. Nothing you can buy makes you faster or stronger.</p>
+</div>
+
+<h2>The Free Spin</h2>
+<div class="card">
+<p>Once every 24 hours, signed-in players get a <b>Free Spin</b> of the prize wheel. The wheel has eight segments: 25, 50, 100 or 250 Volts, an epic trail, a legendary trail, a bike from the shop, or an outfit item (a cap or jacket). If you win an item you already own, you get Volts instead, so a spin is never wasted.</p>
 </div>
 
 <h2>Accounts</h2>
-<p>You can play as a guest with no sign-up at all. Signing in with email or Google saves your profile (colour, bike, outfit, trail), your inventory, XP, Volts and match history, so they follow you to any computer. See the <a href="privacy.html">Privacy Policy</a> for what is stored.</p>
+<p>You can play as a guest with no sign-up at all. Signing in with email or Google saves your profile (colour, bike, outfit, trail), your inventory, XP, Volts, challenges and match history, so they follow you to any computer. See the <a href="privacy.html">Privacy Policy</a> for what is stored.</p>
 ` },
 
 // ------------------------------------------------------------------ beginner
@@ -471,7 +501,7 @@ const PAGES = [
 <ul>
 <li><b>Jump</b> and <b>Invincible</b> are emergency exits. Keep them until a trail is about to close you in.</li>
 <li><b>Speed</b> is for attacking: ride next to a rival, fire it, get a bike-length ahead and turn across their path.</li>
-<li><b>Trail Cutter</b> erases trail right in front of you, three pulses per pick-up. Save it for when you're walled in.</li>
+<li><b>Trail Cutter</b> erases the trail right in front of you. You get one use per pick-up, so save it for when you're walled in.</li>
 </ul>
 <p>The <a href="power-ups.html">Power-Ups Guide</a> covers all seven powers and both weapons in detail.</p>
 </div>
@@ -628,6 +658,26 @@ const PAGES = [
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 22, 2026</h2>
+<div class="card">
+<p><b>A new rider</b></p>
+<ul>
+<li>Kai has been rebuilt from scratch, with real proportions, an armoured suit and a proper racing posture. He leans into turns, tucks in on a boost, stands up over jumps and looks around while he waits in the lobby.</li>
+<li>All the old caps and jackets are gone. In their place are <b>five new caps and five new jackets</b>, and four of the ten are free. If you were wearing an old one, you now ride in your helmet and suit.</li>
+<li>Two new bikes in a new hand-painted style, free for everyone: <b>Thunder</b> and <b>Phoenix</b>.</li>
+<li>In first-person view you look out from Kai's own seat, so the view moves with him.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Volts Shop and daily challenges</b></p>
+<ul>
+<li>The new <b>Shop</b> in the lobby sells bikes, trails, caps, jackets and kill effects for Volts. Tap anything to try it on before you buy.</li>
+<li><b>Daily challenges:</b> three new ones every day, worth up to 200 Volts. Online and practice races both count.</li>
+<li>Hosts open their room to Quick Play riders with a big new switch, and the empty seats show that they are looking for riders.</li>
+<li>A Trail Cutter now fires once per pick-up instead of three times.</li>
+<li>Graphics is a simple choice now: Low or High.</li>
+<li>Fourteen older bikes have been retired to make room for new designs. If you were riding one, your bike is now the Storm.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>A living lobby</b></p>
 <ul>
@@ -823,7 +873,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of Frozen Harbor: arena sizes, the giant middle ramps, the corner ramps and the barrier.</div>
 <div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining late, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
-<div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus XP, levels, Volts and the daily Free Spin.</div>
+<div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div>
 <div class="card"><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div>
 <div class="card"><b><a href="updates.html">Update Log</a></b><br>What is new in the game, newest first.</div>
 </div>

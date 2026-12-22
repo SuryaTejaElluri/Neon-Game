@@ -31,20 +31,28 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 | `index.html` | Lobby: profile, inventory, rooms, map picker |
 | `game.html` | The race |
 | `config.js` | Game name and settings |
-| `js/` | Shared code: catalog, physics (`sim.js`), bikes, maps, ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), inventory |
+| `js/` | Shared code: catalog, physics (`sim.js`), bikes (`bike.js`), the rider's posture (`rider.js`), maps, ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), inventory, shop (`shop.js`), daily challenges (`daily.js` = the rules, `challenges.js` = the screens) |
 | `server/server.js` | Web server + multiplayer referee (WebSocket at `/ws`) |
 | `models/` | Bikes, riders, caps, jackets (`.glb.js`) and their thumbnails |
-| `blender/build_models.py` | Builds every model and thumbnail in Blender |
-| `tools/` | Map thumbnail renderer |
+| `tools/` | The workshop that builds the rider, caps, jackets and new bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |
+| `blender/build_models.py` | Builds the older bikes in Blender |
 | `assets/` | Lobby background, map pictures, concept art |
 
 ## Rebuild the models
 
+The rider, the caps, the jackets and the new bikes (Thunder, Phoenix) are drawn in code in `tools/workshop`: shapes, paint and
+prints. This builds them and their pictures in a hidden Edge or Chrome, in a few seconds, without Blender:
+
 ```
-"<path to>\blender.exe" --background --factory-startup --python blender/build_models.py
+node tools/make-models.js                          everything
+node tools/make-models.js thunder rider:kai cap:bolt jacket:oni     only these
 ```
 
-Add `-- bike:hornet cap:pirate` (etc.) to build only some items.
+The other bikes were made in Blender:
+
+```
+"<path to>\blender.exe" --background --factory-startup --python blender/build_models.py -- bike:storm
+```
 
 ## Accounts and Google sign-in
 
@@ -54,9 +62,12 @@ saved to the account and come back on any device.
 
 - Server code: `server/auth.js` (API at `/api/*`), `server/db.js` (storage), `server/schema.sql` (tables).
 - Tables: `users`, `profiles` (saved picks + level/xp/coins/wins), `sessions`, `inventory` (items each player owns),
-  `match_history` (newest 10 matches per player). The server creates/updates them on start; nothing to run by hand.
-- Inventory: every catalog item without `locked: true` (js/catalog.js) is a starter item, given at sign-in.
-  Mark an item `locked: true` to make it a reward; grant it later with a row in `inventory`.
+  `match_history` (newest 10 matches per player), `daily_progress` (today's challenges per player). The server
+  creates/updates them on start; nothing to run by hand.
+- Items: a catalog item (js/catalog.js) without a `price` belongs to everyone, guests too. Give it a `price` (Volts) and
+  it is sold in the shop and can be won on the Free Spin wheel; a row in `inventory` makes it the player's.
+- Daily challenges: three a day from the lists in `js/daily.js`, the same for everyone, new at midnight UTC. The server
+  counts online races itself and pays the Volts; the race page reports practice (which pays at most 50 Volts a day).
 - Match history: online matches are saved by the server when a match ends (guests are skipped);
   practice matches are sent by the race page. Rewards: online 10 XP (+25 for a win), practice 5 XP (+10); level = 1 + XP / 100.
 - Without `DATABASE_URL` (e.g. at home) accounts live in memory and vanish when the server stops.

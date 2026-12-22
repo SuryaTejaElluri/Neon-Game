@@ -43,7 +43,7 @@
     RADIUS: 3.4, RESPAWN: 8,
     DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4 },
     DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
-    CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5, USES: 3 },   // a strip 34 m long, 9 m wide; one pick-up fires 3 pulses
+    CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5 },      // a strip 34 m long, 9 m wide
     MAG: { R: 65, RATE: 1.7 },
     SUPER: 64, JUMP_H: 4.2,
     SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
@@ -847,14 +847,13 @@
     return -1;
   }
   // Fire the held power. Returns its type or null.
-  function givePower(b, type) { b.pw = type; b.pwUses = type === 'cutter' ? PW.CUT.USES : WPN[type] ? WPN[type].USES : 1; b.holdT = 0; b.lockOn = -1; b.lockT = 0; }
+  function givePower(b, type) { b.pw = type; b.pwUses = WPN[type] ? WPN[type].USES : 1; b.holdT = 0; b.lockOn = -1; b.lockT = 0; }
   function usePower(b, w) {
     if (!b.alive || !b.pw || b.safe > 0) return null;     // no powers during the spawn shield
-    if (b.pw === 'cutter' && b.fx.cutter > 0) return null; // one pulse at a time
     if (WPN[b.pw] && b.wcd > 0) return null;               // a weapon between shots
     const t = b.pw;
     b.pwUses = (b.pwUses || 1) - 1;
-    if (b.pwUses <= 0) b.pw = null;                        // a Trail Cutter keeps its other pulses
+    if (b.pwUses <= 0) b.pw = null;                        // sticky mines come in twos, everything else is one use
     if (WPN[t]) { b.wcd = WPN[t].CD; return t; }           // a weapon: the caller fires the shot (fireWeapon)
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down

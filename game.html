@@ -148,6 +148,15 @@ body.kcOn #viewMsg{opacity:0}
 #crownMsg .t svg{width:34px;height:34px;vertical-align:-5px;margin-right:10px}
 #crownMsg .s{font-size:15px;font-weight:700;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .crn{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-right:5px}
+/* daily challenges: the "done" card, and today's three on the menu and result screens (looks: js/challenges.js) */
+#dayMsg{position:fixed;right:16px;top:76px;z-index:12;max-width:min(400px,calc(100vw - 32px));pointer-events:none;opacity:0;transform:translateX(46px);transition:opacity .25s,transform .4s cubic-bezier(.2,1.4,.4,1)}
+#dayMsg.on{opacity:1;transform:none}
+#dayMsg .dc{box-shadow:0 5px 0 #b5e0c0,0 14px 26px rgba(0,20,60,.3)}
+body.kcOn #dayMsg{opacity:0}
+#ov:not(.clear,.hide) ~ :is(#crownMsg,#wban){opacity:0!important}      /* a menu or the results are open: no banners across them */
+.daybox{width:min(580px,calc(100vw - 32px));margin-bottom:12px;padding:12px 12px 14px;border-radius:22px;background:#fff;box-shadow:0 8px 0 var(--cEdge),0 18px 36px rgba(0,20,60,.3)}
+.daybox h3{margin:0 4px 9px;text-align:left;font:400 17px var(--candy);letter-spacing:.04em;color:var(--cMute)}
+@media (max-height:560px){.daybox{display:none}}
 
 /* kill cam: a short film. Letterbox bars, a vignette, a lower-third title, dips to black */
 #kc{position:fixed;inset:0;pointer-events:none}
@@ -216,7 +225,7 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
   <div class="win panel" role="dialog" aria-label="Settings">
     <h3>SETTINGS <button class="x" id="setX" aria-label="Close">&times;</button></h3>
     <div class="lbl">GRAPHICS <small id="gfxDesc"></small></div>
-    <div class="seg" data-key="graphics"><button data-v="low">LOW</button><button data-v="medium">MEDIUM</button><button data-v="high">HIGH</button></div>
+    <div class="seg" data-key="graphics"><button data-v="low">LOW</button><button data-v="high">HIGH</button></div>
     <div class="lbl">FRAME RATE <small>limit</small></div>
     <div class="seg" data-key="fps"><button data-v="30">30 FPS</button><button data-v="60">60 FPS</button><button data-v="0">UNLIMITED</button></div>
     <div class="seg" data-key="showFps"><button data-v="true">SHOW FPS</button><button data-v="false">HIDE FPS</button></div>
@@ -240,6 +249,7 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <div id="pullMsg">MAGNET PULL</div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
 <div id="crownMsg"><div class="t"></div><div class="s"></div></div>
+<div id="dayMsg" aria-live="polite"></div>
 <div id="lockRet" class="hidden"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 28V4h24M72 4h24v24M96 72v24H72M28 96H4V72" fill="none" stroke="currentColor" stroke-width="6"/><path d="M50 40l10 10-10 10-10-10z" fill="currentColor"/></svg><b>LOCKING</b></div>
 <div id="tEdge"></div>
 <div id="tArrow"></div>
@@ -252,6 +262,7 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <script src="config.js"></script>
 <script src="three.global.js"></script>
 <script src="js/catalog.js"></script>
+<script src="js/rider.js"></script>
 <script src="js/bike.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/trails.js"></script>
@@ -259,6 +270,8 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <script src="js/sim.js"></script>
 <script src="js/maps.js"></script>
 <script src="js/course.js"></script>
+<script src="js/daily.js"></script>
+<script src="js/challenges.js"></script>
 <script>
 (() => {
 'use strict';
@@ -351,11 +364,11 @@ function practiceRoster() {
 // Renderer / scene
 // ======================================================================
 // player settings (js/settings.js), changeable in the race from the gear button.
-//   high: shadows, sharp resolution, weather, trail effects   medium: no shadows, normal resolution
-//   low : also no weather particles / trail effects, lower resolution, no anti-aliasing
+//   high: shadows, sharp resolution, weather, trail effects
+//   low : no shadows, weather particles or trail effects, lower resolution, no anti-aliasing
 // Everything switches live except anti-aliasing, which is picked when the page loads.
 const SET = window.NRSettings, LOW = SET.get().graphics === 'low';
-const gfxMaxPR = g => Math.min(devicePixelRatio, g === 'high' ? 1.5 : g === 'medium' ? 1 : 0.85);
+const gfxMaxPR = g => Math.min(devicePixelRatio, g === 'high' ? 1.5 : 0.85);
 const renderer = new THREE.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
 let pixelRatio = gfxMaxPR(SET.get().graphics);
 renderer.setPixelRatio(pixelRatio);
@@ -388,7 +401,7 @@ function canvasTex(w, h, draw, srgb = true) {
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // ======================================================================
-// Bike + rider models (made in Blender, see blender/build_models.py; loaded by js/bike.js)
+// Bike + rider models (see tools/make-models.js; loaded by js/bike.js, the rider's movement is js/rider.js)
 // ======================================================================
 
 const glowTex = canvasTex(128, 128, (g) => {
@@ -415,6 +428,7 @@ function makeBikeModel(pair, hex) {
 }
 // Outline level of detail: far away an outline is thinner than a pixel, but it still costs a second copy of
 // the whole bike. Beyond 110 m (35 m on low graphics, where your own bike goes without too) a bike is drawn without it.
+const RIDE = {}; let inHead = false;                 // what the riders do (js/rider.js); inHead: first-person view, you look out of your own helmet
 function outlineLod(b, x, z) {
   const m = b.model; if (!m || !m.outlines || !m.outlines.length) return;
   const low = SET.get().graphics === 'low';
@@ -545,7 +559,7 @@ function burst(x, z, hex, y = 0) {
     pLife[i] = rand(.7, 1.4); pGrav[i] = 16;
   }
 }
-// ---------------- Snow spray: powder kicked up by the back tyre on snowy maps (high and medium graphics).
+// ---------------- Snow spray: powder kicked up by the back tyre on snowy maps (high graphics).
 // Its own small point cloud: soft white puffs that billow up, drift back and fade. Normal blending so it
 // reads as snow (additive glow would vanish on a white floor). A fixed pool, nothing allocated per frame.
 const SNOW_GROUND = MAP_ID === 'harbor';
@@ -572,19 +586,18 @@ const snowPts = new THREE.Points(sGeo, new THREE.ShaderMaterial({
 }));
 snowPts.frustumCulled = false; snowPts.visible = SNOW_GROUND; scene.add(snowPts);
 function snowSpray(dt) {
-  const gfx = SET.get().graphics;
-  const on = SNOW_GROUND && gfx !== 'low' && !kc.active && (state === 'play' || state === 'demo' || state === 'roundover' || state === 'countdown');
+  const on = SNOW_GROUND && SET.get().graphics !== 'low' && !kc.active && (state === 'play' || state === 'demo' || state === 'roundover' || state === 'countdown');
   snowPts.visible = SNOW_GROUND && (on || sLive > 0);
   if (!SNOW_GROUND) return;
   snowPts.material.uniforms.scale.value = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   if (on) {
-    const rate = gfx === 'high' ? 1 : 0.55, fpp = SET.get().fpp;
+    const fpp = SET.get().fpp;
     for (const b of bikes) {
       if (!b.alive || !b.model || !b.model.root.visible || b.fx.jump > 0 || (b.gy || 0) > 0.05 || b.speed < 12) continue;
       if (b === player && fpp) continue;                                     // you can't see your own back tyre
       const dx = b.rx - camPos.x, dz = b.rz - camPos.z; if (dx * dx + dz * dz > 150 * 150) continue;
       const k = Math.min(1.4, b.speed / 44);
-      b.snowAcc = (b.snowAcc || 0) + dt * 170 * k * rate;
+      b.snowAcc = (b.snowAcc || 0) + dt * 170 * k;
       const fx = Math.cos(b.rh), fz = -Math.sin(b.rh), sx = -fz, sz = fx;   // forward / right of the bike
       const lean = b.lean || 0;                                             // carving: powder sprays out to the outside of the turn
       while (b.snowAcc >= 1) {
@@ -804,7 +817,7 @@ function ghostBubble() {
 }
 function gotPower(b, k) {                        // b picked up the power at spot k
   spots[k].active = false; spots[k].timer = PW.RESPAWN; showSpot(k);
-  if (b === player) beep(1040, .18);
+  if (b === player) { beep(1040, .18); dayAdd('power'); }
 }
 function firePower() {                            // E key: use the power you're holding
   if (state !== 'play' || !player || !player.alive || !player.pw) return;
@@ -813,6 +826,7 @@ function firePower() {                            // E key: use the power you're
   const me = player, x = me.x, z = me.z, h = me.h, s = me.speed;
   const type = Sim.usePower(me, world);
   if (!type) return;
+  dayAdd('use-' + type);
   const extra = powerFired(me, type, { x, z, h, s, ds: steerHistory() });
   if (ONLINE) send({ t: 'use', ...extra });
   if (type === 'cutter') { beep(1500, .08); setTimeout(() => beep(760, .14), 50); }
@@ -939,7 +953,7 @@ function decoyVisuals(alpha, dt, time) {
     if (!show) continue;
     const x = d.x0 + (d.x - d.x0) * alpha, z = d.z0 + (d.z - d.z0) * alpha, h = lerpAngle(d.hp, d.h, alpha);
     m.root.position.set(x, 0, z); m.root.rotation.y = h;
-    e.lean += (d.steer * 0.45 - e.lean) * (1 - Math.exp(-dt * 10)); m.lean.rotation.x = e.lean;
+    e.lean += (d.steer * 0.45 - e.lean) * (1 - Math.exp(-dt * 10)); m.lean.rotation.x = e.lean; if (m.rider) NR.ride(m.rider, { lean: e.lean });
     for (const w of m.wheels) w.rotation.z -= d.speed * dt / 0.52;
     const fx = Math.cos(h), fz = -Math.sin(h), lx = x - fx * Sim.C.TAIL, lz = z - fz * Sim.C.TAIL;
     e.P.rib.update(d, lx, lz, d.odo + Math.hypot(lx - d.px[d.n - 1], lz - d.pz[d.n - 1]), 0, 0, time);
@@ -1155,6 +1169,7 @@ function fireMyWeapon() {
   const me = player, type = me.pw, x = me.x, z = me.z, h = me.h, s = me.speed, y = Sim.rampY(world, x, z) + Sim.jumpY(me);
   const tgt = type === 'rocket' && lock.k >= 0 && lock.t >= WPN.rocket.LOCK_T ? lock.k : -1;
   if (!Sim.usePower(me, world)) return;                       // between two shots
+  dayAdd('use-' + type);
   const q = ++shotSeqLocal, o = { x, z, h, s, y, tgt };
   if (ONLINE) o.id = -q;                                      // ours until the server numbers it ('shot')
   fireWeaponLocal(me, type, o);
@@ -1716,7 +1731,7 @@ function addLateBike(i, r) {
   b.net = []; b.netPts = [];
   bikes.push(b);
   NR.loadGear(THREE, r).then(pair => {
-    const vis = b.model.root.visible; scene.remove(b.model.root);
+    const vis = b.model.root.visible; NR.dropBike(b.model);
     b.gear = pair; b.model = makeBikeModel(pair, r.color); b.model.root.visible = vis;
   }).catch(() => {});
 }
@@ -1768,8 +1783,38 @@ function beginCountdown(ms) {
   state = 'countdown'; countdownEnd = performance.now() + ms; lastCount = 0;
   countEl.classList.remove('hidden');
 }
+// ---------------- Daily challenges (js/daily.js). Online races: the server counts and tells us ('daily'). Practice is
+// counted here, by the same rules, and saved after every round, the moment one is finished and when you leave.
+let dayState = null, dayTally = null, dayMin = 1, dayFirst = true, dayKo = {}, dayShown = 0;
+const dayNews = [];
+function dayUpdate(st) {
+  NRDaily.sync(st.now); dayState = st;
+  dayNews.push(...NRChallenges.reward(st));
+  if ($('dayBox')) $('dayBox').innerHTML = NRChallenges.rows(st, true);
+}
+const dayBox = () => (dayState ? `<div class="daybox"><h3>DAILY CHALLENGES</h3><div id="dayBox">${NRChallenges.rows(dayState, true)}</div></div>` : '');   // guests: nothing
+const daySave = (day, counts) => fetch('/api/daily', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day, counts }) })
+  .then(r => (r.ok ? r.json() : Promise.reject(new Error('not saved'))))
+  .then(st => { if (st.n) return st; dayTally = dayState = null; return new Promise(() => {}); });      // a guest: stop counting
+if (!ONLINE) { dayTally = NRDaily.tally(daySave, dayUpdate); addEventListener('pagehide', () => { if (dayTally) dayTally.flush(); }); }
+function dayAdd(key, n) { if (dayTally && state !== 'demo') dayTally.add(key, n); }
+function dayRide(b, jumps, warps) {                    // practice, every tick you're alive
+  if ((b.launches || 0) > jumps) { dayAdd('jump'); if (b.jumpBase === Sim.RAMPS.big.H) dayAdd('big'); }
+  if ((b.warps || 0) > warps) dayAdd('portal'); else dayAdd('dist', Math.hypot(b.x - b.px0, b.z - b.pz0));
+  if (roundTime >= dayMin * 60) { dayMin++; dayAdd('alive'); }
+}
+function dayTick(now) {                                // the "done" card: one at a time, after the kill cam
+  const el = $('dayMsg');
+  if (now < dayShown) return;
+  if (el.classList.contains('on')) { el.classList.remove('on'); dayShown = now + 300; return; }
+  if (!dayNews.length || kc.active) return;
+  el.innerHTML = NRChallenges.news(dayNews.shift());
+  el.classList.add('on'); dayShown = now + (dayNews.length ? 2200 : 4200);
+  [784, 988, 1319].forEach((f, i) => setTimeout(() => beep(f, .13), i * 90));
+}
 // ---------------- practice rounds (local AI)
 function startRound() {
+  dayMin = 1; dayFirst = true;
   Sim.startRound(world);
   setSpots(null);
   resetVisualsForRound();
@@ -1804,7 +1849,14 @@ function endRound() {
   const alive = bikes.filter(b => b.alive);
   const w = alive.length === 1 ? alive[0] : null;
   if (w) w.score++;
-  showResult(w, !!(w && w.score >= WIN));
+  const over = !!(w && w.score >= WIN);
+  if (w === player) dayAdd('round');
+  if (over) {                                          // the same rules as online (server.js)
+    dayAdd('match'); if (w === player) dayAdd('win');
+    if (bikes.length >= 4 && player.score > 0 && bikes.filter(b => b.score > player.score).length < 3) dayAdd('podium');
+  }
+  if (dayTally) dayTally.flush();
+  showResult(w, over);
 }
 // ---------------- shared
 let leaving = false;
@@ -1838,7 +1890,7 @@ function showResult(w, over) {
     releaseMouse();
     if (!ONLINE) savePractice(w === player);
     else backCountdown(5);
-    overlay((w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + (ONLINE
+    overlay((w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + dayBox() + (ONLINE
       ? `<div class="sub" id="backIn">Everyone goes back to the room in 5…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>`
       : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
   } else {
@@ -1848,7 +1900,7 @@ function showResult(w, over) {
   }
 }
 function onlineMenu() {
-  overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div><button class="btn" data-act="resume">RESUME</button>`
+  overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div>${dayBox()}<button class="btn" data-act="resume">RESUME</button>`
     + (IS_HOST ? `<button class="btn alt" data-act="stop">END RACE FOR EVERYONE</button>` : '')
     + `<button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
 }
@@ -1867,7 +1919,8 @@ function pause() {
   if (state !== 'play' && state !== 'countdown') return;
   pausedFrom = state; state = 'paused'; countEl.classList.add('hidden'); setEngine(0, false);
   releaseMouse();
-  overlay(`<h2>PAUSED</h2><button class="btn" data-act="resume">RESUME</button><button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+  if (dayTally) dayTally.flush();                       // so the list is up to date
+  overlay(`<h2>PAUSED</h2>${dayBox()}<button class="btn" data-act="resume">RESUME</button><button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
 }
 function resume() {
   if (ONLINE) { if (menuOpen) { menuOpen = false; hideOverlay(); } return; }
@@ -1905,6 +1958,10 @@ function practiceKill(victim, by, how) {
   victim.streak = 0;
   if (killer) { killer.kills = (killer.kills || 0) + 1 + bty; killer.streak = (killer.streak || 0) + 1; if (killer.streak === Sim.BOUNTY.AT || killer.streak === Sim.BOUNTY.BIG) bountyNews(killer); }
   killFeed(victim, killer, true, 1 + bty, false, bty, how);
+  if (killer) {
+    if (killer === player) for (const key of NRDaily.knockout(dayKo, how, player.streak, dayFirst, performance.now())) dayAdd(key);
+    dayFirst = false;
+  }
   if (killer === player) beep(1180, 0.12);
   if (killer && killer !== player && victim === player && Math.random() < 0.5) setTimeout(() => showEmote(killer, Math.random() < 0.5 ? 0 : 3), 500);
   if (killer === player && Math.random() < 0.35) setTimeout(() => showEmote(victim, 2), 400);
@@ -1915,12 +1972,12 @@ function tickPractice() {
   for (const b of bikes) {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
     if (b === player) recSteer(input.steer);
-    const bump0 = b.bumped || 0;
+    const bump0 = b.bumped || 0, jumps = b.launches || 0, warps = b.warps || 0;
     const hit = Sim.step(world, b, input);
     if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) holeFx(b.xres[k / 2], b.xcuts[k], b.xcuts[k + 1], b); b.xcuts = b.xres = null; }
     if (hit) { crash(b, hit.x, hit.z, hit.by); if (!demo) practiceKill(b, hit.by); continue; }
     if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the barrier / a ramp lip
-    if (b === player && !demo) nearTick();
+    if (b === player && !demo) { nearTick(); dayRide(b, jumps, warps); }
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) gotPower(b, k);
     if (b.pw && (b !== player || demo)) {                                // (not during a spawn shield: then it fires once that ends)
@@ -1963,6 +2020,7 @@ function closeCall() {
   near.combo = now - near.lastT < 3500 ? Math.min(9, near.combo + 1) : 1;
   near.lastT = now;
   me.fx.near = Sim.NEAR.DUR;
+  if (ONLINE) send({ t: 'near' }); else dayAdd('near');
   const el = $('near');
   el.querySelector('i').textContent = near.combo > 1 ? 'x' + near.combo : '';
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
@@ -2257,6 +2315,7 @@ function onNet(m) {
       if (m.p && m.p.length) b.netPts.push({ t, f: m.f, p: m.p });
       break;
     }
+    case 'daily': dayUpdate(m); break;           // your daily challenges: on arrival, when one is finished, after each round
     case 'pong': {                               // real network round trip, shown next to the FPS
       if (typeof m.c === 'number') pingMs = Math.round(performance.now() - m.c);
       break;
@@ -2308,7 +2367,7 @@ function onNet(m) {
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || b === player) break;
       // starts now on our screen too: predictRemote speeds the bike up / the jump and shield show at once
-      if (m.type === 'cutter' && m.left > 0) b.pwUses = m.left; else b.pw = null;
+      b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
         b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
@@ -2454,11 +2513,13 @@ function updateVisuals(dt, alpha, time) {
       b.squash = (b.squash || 0) * Math.exp(-dt * 8);                      // landing: the suspension soaks it up
       m.flip.position.y = m.pivY - 0.32 * b.squash * Math.cos(Math.min(1, 1 - b.squash) * 9);
       magnetVisuals(b, time);
-      if (m.rider) {
-        // tuck down when boosting, lean the body further into turns than the bike
-        b.tuck = (b.tuck || 0) + ((b.boosting ? 1 : 0) - (b.tuck || 0)) * (1 - Math.exp(-dt * 6));
-        m.rider.rotation.z = -0.16 * b.tuck;
-        m.rider.rotation.x = b.lean * 0.4;
+      if (m.rider && m.root.visible) {
+        // the rider: hangs off to the inside in turns, lies flat behind the windscreen when boosting, stands up on the
+        // pegs in the air, is pressed down by a landing, and sits up while everyone waits for the start
+        const to = (k, v, r) => (b[k] = (b[k] || 0) + (v - (b[k] || 0)) * (1 - Math.exp(-dt * r)));
+        RIDE.lean = b.lean; RIDE.stand = to('up', b.jy > 0.3 ? 1 : 0, 9); RIDE.tuck = to('tuck', b.boosting ? 1 : 0, 6) * (1 - RIDE.stand);
+        RIDE.easy = to('sit', state === 'countdown' ? 0.55 : 0, 5); RIDE.dip = b.squash; RIDE.air = Math.sin(time * 2.4 + b.id * 1.7);
+        RIDE.look = RIDE.easy * 0.5 * Math.sin(time * 0.9 + b.id * 2.3); RIDE.noHead = inHead && b === player; NR.ride(m.rider, RIDE);
       }
     }
     const fx = Math.cos(h), fz = -Math.sin(h);
@@ -2797,6 +2858,7 @@ function killCamTick(dt, now) {
     m.root.position.set(d[o + 2] + (d2[o + 2] - d[o + 2]) * f, d[o + 3] + (d2[o + 3] - d[o + 3]) * f, d[o + 4] + (d2[o + 4] - d[o + 4]) * f);
     m.root.rotation.y = lerpAngle(d[o + 5], d2[o + 5], f);
     m.lean.rotation.x = d[o + 6] + (d2[o + 6] - d[o + 6]) * f; m.flip.rotation.z = d[o + 7];
+    if (m.rider && m.root.visible) { RIDE.lean = m.lean.rotation.x; RIDE.stand = m.flip.rotation.z ? 1 : 0; RIDE.tuck = d[o + 17] > CRUISE * 1.15 ? 1 : 0; RIDE.easy = RIDE.dip = RIDE.look = RIDE.air = 0; RIDE.noHead = false; NR.ride(m.rider, RIDE); }
     const bub = d[o + 8]; m.bubble.visible = bub > 0;
     if (bub > 0) { m.bubble.material.opacity = bub === 1 ? 0.25 : 0.16; m.bubble.scale.setScalar(1); }
     if (!b.alive) for (const w of m.wheels) w.rotation.z -= d[o + 17] * spin / 0.52;   // (live bikes' wheels already turn)
@@ -2846,26 +2908,10 @@ function kcShot(t) {
   kc.fov = fov * (1 - 0.1 * smooth(0, kc.hold, kc.holdT));                       // a slow push in on the hold
 }
 
-// ---------------- First-person view (V)
-// The eye sits in the rider's head, found once per bike from the model (top of the head, a little forward),
-// in the frame of the leaning part of the bike so it follows lean, ramps and jumps.
-function eyeLocal(b) {
-  if (b.eye) return b.eye;
-  const m = b.model, src = m.rider || m.lean, v = new THREE.Vector3(), pts = [];
-  m.root.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(m.lean.matrixWorld).invert(), rel = new THREE.Matrix4();
-  let top = -1e9;
-  src.traverse(o => {
-    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
-    const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 2000));
-    rel.multiplyMatrices(inv, o.matrixWorld);
-    for (let i = 0; i < pos.count; i += step) { v.fromBufferAttribute(pos, i).applyMatrix4(rel); pts.push(v.x, v.y, v.z); if (v.y > top) top = v.y; }
-  });
-  let sx = 0, sz = 0, n = 0;
-  for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > top - 0.3) { sx += pts[i]; sz += pts[i + 2]; n++; }
-  b.eye = n ? new THREE.Vector3(sx / n - 0.06, top - 0.28, sz / n) : new THREE.Vector3(0.1, 1.5, 0);
-  return b.eye;
-}
+// ---------------- First-person view (V): you look out of the rider's own eyes, so the view moves with him
+const eyeV = new THREE.Vector3();
+// a touch behind and below his eyes, and less far to the side in a turn, so that the front of the bike stays in the picture
+const eyeLocal = b => { if (b.model.rider) { NR.eyesOf(b.model.rider, eyeV); eyeV.x -= 0.14; eyeV.y -= 0.13; eyeV.z *= 0.4; } else eyeV.set(0.1, 1.5, 0); return eyeV; };
 let viewMsgT = 0;
 function switchView() {
   const fpp = !SET.get().fpp;
@@ -2879,7 +2925,7 @@ function updateCamera(dt) {
   let rate = 6, fov = 62;
   // first person only while you are riding (the kill cam and spectating use their own cameras)
   const fp = !kc.active && SET.get().fpp && camTarget === player && player && player.alive && (state === 'play' || state === 'countdown' || state === 'paused');
-  if (player && player.model && player.model.rider) player.model.rider.visible = !fp;
+  inHead = fp;                                       // (your own head is left out; arms and hands stay in view)
   if (!fp && camera.up.y !== 1) camera.up.set(0, 1, 0);
   if (kc.active) {                                  // kill cam: its shots are smooth already, no easing
     camPos.copy(kc.camP); camLook.copy(kc.camL);
@@ -3036,7 +3082,7 @@ function updatePowerHud() {
   } else if (p.pw) {
     const st = POWER_STYLE[p.pw];
     el.className = 'panel'; ic.textContent = st.icon; ic.style.background = st.color + '55';
-    const uses = (p.pw === 'cutter' || WPN[p.pw]) && p.pwUses > 1 ? ` ×${p.pwUses}` : '';
+    const uses = WPN[p.pw] && p.pwUses > 1 ? ` ×${p.pwUses}` : '';
     const hint = p.pw !== 'rocket' ? ' · PRESS <kbd>E</kbd>' : lock.state === 2 ? ' · <b class="lk">LOCKED</b> · PRESS <kbd>E</kbd>' : lock.state === 1 ? ' · LOCKING ON…' : ' · AIM AT A RIDER';
     lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}`;
   } else { el.className = 'panel none'; ic.textContent = ''; ic.style.background = ''; lbl.textContent = 'NO POWER'; }
@@ -3246,7 +3292,7 @@ function frame(now) {
   updateParticles(dt);
   animateSpots(now / 1000);
   updateRush(dt);
-  updateTags(); updateEmotes(); updateOutBar();
+  updateTags(); updateEmotes(); updateOutBar(); dayTick(now);
   updateCamera(dt);
   lockTick(dt); threatTick(dt, now / 1000); rcamTick(dt);
   MAP.update(dt, now / 1000, camera);
@@ -3280,7 +3326,7 @@ function frame(now) {
 // Settings (gear button, top right). Saved in this browser and shared with the lobby; applied live.
 // ======================================================================
 const setWin = $('setWin');
-const GFX_DESC = { high: 'shadows, weather and trail effects', medium: 'no shadows, smoother on most PCs', low: 'fastest: no shadows, weather or effects' };
+const GFX_DESC = { high: 'shadows, weather and trail effects', low: 'fastest: no shadows, weather or effects' };
 let gfxNow = SET.get().graphics, settingsPausedGame = false;
 function applyGraphics(g) {
   if (g === gfxNow) return; gfxNow = g;

@@ -48,7 +48,10 @@ function pgStore(url) {
                               WHERE s.token_hash = $1 AND s.expires_at > now()`, [hash]),
     deleteSession: hash => pool.query('DELETE FROM sessions WHERE token_hash = $1', [hash]),
     deleteUserSessions: id => pool.query('DELETE FROM sessions WHERE user_id = $1', [id]),
-    cleanup: () => pool.query('DELETE FROM sessions WHERE expires_at < now()'),
+    cleanup: async () => {
+      await pool.query('DELETE FROM sessions WHERE expires_at < now()');
+      await pool.query('DELETE FROM daily_progress WHERE day < floor(extract(epoch FROM now()) / 86400) - 2');
+    },
     // ---- inventory
     grantItems: (id, items, source) => items.length && pool.query(
       `INSERT INTO inventory (user_id, kind, item_id, source)
@@ -86,6 +89,31 @@ function pgStore(url) {
                            AND (last_spin IS NULL OR last_spin <= now() - make_interval(secs => $2)) RETURNING 1`, [id, cooldownMs / 1000]));
     },
     resetSpin: id => pool.query('UPDATE profiles SET last_spin = NULL WHERE user_id = $1', [id]),
+    // ---- Volts Shop: 'ok' (paid and owned), 'owned' (already had it) or 'poor'. All or nothing, and one purchase
+    // at a time per player, so two clicks (or two tabs) can't pay twice or spend the same Volts twice.
+    buyItem: async (id, kind, itemId, price) => {
+      const c = await pool.connect();
+      try {
+        await c.query('BEGIN');
+        const had = (await c.query('SELECT coins FROM profiles WHERE user_id = $1 FOR UPDATE', [id])).rows[0];
+        const got = await c.query(`INSERT INTO inventory (user_id, kind, item_id, source) VALUES ($1, $2, $3, 'shop') ON CONFLICT DO NOTHING`, [id, kind, itemId]);
+        const result = !got.rowCount ? 'owned' : !had || had.coins < price ? 'poor' : 'ok';
+        if (result === 'ok') await c.query('UPDATE profiles SET coins = coins - $2, updated_at = now() WHERE user_id = $1', [id, price]);
+        await c.query(result === 'ok' ? 'COMMIT' : 'ROLLBACK');
+        return result;
+      } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+    },
+    // ---- daily challenges: counters per player and day -> { key: n }
+    dayRows: async (id, day) => Object.fromEntries((await pool.query('SELECT key, n FROM daily_progress WHERE user_id = $1 AND day = $2', [id, day])).rows.map(r => [r.key, r.n])),
+    // adds to them and returns their new values
+    dayAdd: async (id, day, add) => Object.fromEntries((await pool.query(
+      `INSERT INTO daily_progress AS d (user_id, day, key, n) SELECT $1, $2, k, v FROM unnest($3::text[], $4::int[]) AS t(k, v)
+       ON CONFLICT (user_id, day, key) DO UPDATE SET n = d.n + EXCLUDED.n RETURNING key, n`, [id, day, Object.keys(add), Object.values(add)])).rows.map(r => [r.key, r.n])),
+    // pays a reward once: the mark and the Volts are one statement. false = it was paid before
+    dayPay: async (id, day, key, volts) => !!(await one(
+      `WITH mark AS (INSERT INTO daily_progress (user_id, day, key, n) VALUES ($1, $2, $3, 1) ON CONFLICT DO NOTHING RETURNING user_id)
+       INSERT INTO profiles (user_id, coins) SELECT user_id, $4::int FROM mark
+       ON CONFLICT (user_id) DO UPDATE SET coins = profiles.coins + EXCLUDED.coins, updated_at = now() RETURNING 1`, [id, day, key, volts])),
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const like = '%' + q.replace(/[\\%_]/g, m => '\\' + m) + '%';      // search text is literal (no wildcards)
@@ -120,9 +148,10 @@ function pgStore(url) {
 }
 
 function memoryStore() {
-  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), spins = new Map(), log = [];
+  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), spins = new Map(), days = new Map(), log = [];
   let nextId = 1, nextMatch = 1;
   const copy = u => (u ? { ...u } : null);
+  const dayOf = (id, day) => { const m = days.get(id) || new Map(); days.set(id, m); const d = m.get(day) || {}; m.set(day, d); return d; };
   return {
     kind: 'memory',
     init: async () => {},
@@ -143,7 +172,10 @@ function memoryStore() {
     sessionUser: async hash => { const s = sessions.get(hash); return s && s.expires > new Date() ? copy(users.find(u => u.id === s.id)) : null; },
     deleteSession: async hash => { sessions.delete(hash); },
     deleteUserSessions: async id => { for (const [h, s] of sessions) if (s.id === id) sessions.delete(h); },
-    cleanup: async () => { for (const [h, s] of sessions) if (s.expires < new Date()) sessions.delete(h); },
+    cleanup: async () => {
+      for (const [h, s] of sessions) if (s.expires < new Date()) sessions.delete(h);
+      for (const m of days.values()) for (const d of m.keys()) if (d < Math.floor(Date.now() / 864e5) - 2) m.delete(d);
+    },
     grantItems: async (id, items, source) => {
       const list = inv.get(id) || []; inv.set(id, list);
       for (const x of items) if (!list.some(y => y.kind === x.kind && y.id === x.id)) list.push({ kind: x.kind, id: x.id, source, acquired_at: new Date() });
@@ -163,6 +195,21 @@ function memoryStore() {
     lastSpin: async id => spins.get(id) || null,
     claimSpin: async (id, cooldownMs) => { const t = spins.get(id); if (t && Date.now() - t < cooldownMs) return false; spins.set(id, new Date()); return true; },
     resetSpin: async id => { spins.delete(id); },
+    // ---- Volts Shop + daily challenges (nothing is awaited inside, so each of these happens in one go)
+    buyItem: async (id, kind, itemId, price) => {
+      const list = inv.get(id) || [], s = stats.get(id); inv.set(id, list);
+      if (list.some(x => x.kind === kind && x.id === itemId)) return 'owned';
+      if (!s || s.coins < price) return 'poor';
+      s.coins -= price; list.push({ kind, id: itemId, source: 'shop', acquired_at: new Date() });
+      return 'ok';
+    },
+    dayRows: async (id, day) => ({ ...dayOf(id, day) }),
+    dayAdd: async (id, day, add) => { const d = dayOf(id, day), out = {}; for (const k in add) out[k] = d[k] = (d[k] || 0) + add[k]; return out; },
+    dayPay: async (id, day, key, volts) => {
+      const d = dayOf(id, day); if (d[key]) return false;
+      const s = stats.get(id) || { coins: 0, xp: 0, matches: 0, wins: 0 }; stats.set(id, s);
+      d[key] = 1; s.coins += volts; return true;
+    },
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const ql = q.toLowerCase();
@@ -183,7 +230,7 @@ function memoryStore() {
     revokeItems: async (id, items) => { inv.set(id, (inv.get(id) || []).filter(x => !items.some(y => y.kind === x.kind && y.id === x.id))); },
     clearHistory: async id => { hist.delete(id); },
     deleteUser: async id => { const i = users.findIndex(u => u.id === id); if (i >= 0) users.splice(i, 1);
-      for (const m of [profiles, inv, hist, stats, spins]) m.delete(id); for (const [h, s] of sessions) if (s.id === id) sessions.delete(h); },
+      for (const m of [profiles, inv, hist, stats, spins, days]) m.delete(id); for (const [h, s] of sessions) if (s.id === id) sessions.delete(h); },
     sessionCount: async id => { let n = 0; for (const s of sessions.values()) if (s.id === id && s.expires > new Date()) n++; return n; },
     logAdmin: async (adminId, targetId, action, details) => { log.unshift({ id: log.length + 1, at: new Date(), admin_id: adminId, target_id: targetId, action, details: details || {} }); },
     adminLog: async (targetId, limit) => log.filter(l => targetId == null || l.target_id === targetId).slice(0, limit).map(l => ({

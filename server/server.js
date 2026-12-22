@@ -21,6 +21,8 @@ const zlib = require('zlib');
 const Sim = require('../js/sim.js');               // same physics the browsers run
 const Cat = require('../js/catalog.js');           // bikes + riders players can pick
 const handleApi = require('./auth.js');            // accounts: sign up / sign in / Google / saved profile
+const Daily = require('./daily.js');               // daily challenges: saves progress, pays the Volts
+const { knockout } = require('../js/daily.js');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = path.resolve(__dirname, '..');
@@ -236,6 +238,7 @@ function leaveRoom(client, explicit) {
   if (!explicit && (room.state === 'racing' || client.raceIdx !== undefined)) {
     const p = room.players.find(p => p.id === client.uid); if (p) p.away = true;
     room.touched = Date.now();
+    saveDaily(room, client.raceIdx);
     // a racer closed the race page: their bike is out for this round
     const race = room.race;
     if (race && client.raceIdx !== undefined && (race.phase === 'play' || race.phase === 'countdown')) {
@@ -261,7 +264,8 @@ function onConnect(socket, req) {
   const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', trail: 'classic', feed: 'standard', userId: null };
   clients.set(client.id, client);
   // signed-in players: the browser's session cookie comes with the WebSocket request -> their account id
-  handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } }).catch(() => {});
+  client.known = handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } });
+  client.known.catch(() => {});
   let closed = false;
   attachFrameReader(socket, text => {
     let msg; try { msg = JSON.parse(text); } catch (e) { return; }
@@ -274,6 +278,25 @@ function onConnect(socket, req) {
     leaveRoom(client, false); clients.delete(client.id);
   });
 }
+
+const LOOK = Object.keys(Cat.STANDARD);              // bike, rider, cap, jacket, trail, feed
+const freeLook = client => LOOK.every(k => client[k] === 'none' || Cat.free(k, client[k]));
+// What a rider shows to others has to be theirs (the browser only says what they picked): guests have the free
+// items, signed-in players also what they bought or won. If the account can't be looked up, the look stays.
+function checkLook(client) {
+  const asked = client.asked = {};                   // only the newest pick counts
+  if (freeLook(client)) return;
+  client.known.then(() => (client.userId ? handleApi.ownedItems(client.userId) : new Set())).then(owned => {
+    if (client.asked !== asked || !Cat.fitLook(client, (k, id) => Cat.free(k, id) || owned.has(k + ':' + id))) return;
+    const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
+    if (p) { for (const k of LOOK) p[k] = client[k]; sendRoom(room); }
+  }).catch(() => {});
+}
+// signed in or out in the lobby: the page keeps its connection, so tell it whose it is now
+handleApi.onAccount((uid, userId) => {
+  if (!cleanUid(uid)) return;
+  for (const c of socketsOf(uid)) { c.userId = userId; c.known = Promise.resolve(); if (userId) linkAccount(c); checkLook(c); }
+});
 
 function handle(client, msg) {
   const err = m => wsSend(client.socket, { t: 'error', msg: m });
@@ -293,6 +316,7 @@ function handle(client, msg) {
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
         if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
       }
+      checkLook(client);
       break;
     case 'create': {
       if (client.room) leaveRoom(client, true);
@@ -385,6 +409,7 @@ function handle(client, msg) {
       client.loading = !!msg.wait;
       if (!client.loading) race.connected.add(client.uid);
       if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
+      dailyOf(room, idx);                            // sends this rider today's challenges
       wsSend(client.socket, { t: 'race-info', roster: race.roster.map(publicRider), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS, streak: race.streak,
         left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration, spots: spotView(race),
@@ -419,7 +444,10 @@ function handle(client, msg) {
       const nx = x + Math.cos(h) * Sim.C.NOSE, nz = z - Math.sin(h) * Sim.C.NOSE;
       const T = eventTime(client, num(msg.c), num(msg.pg));           // when this really happened (server ms)
       Sim.landOnRamp(w, b, x, z);
-      if (b.fx.jump <= 0) { const rp = Sim.onRampUp(w, x, z, h); if (rp) Sim.launch(b, rp); }   // their ramp jump: trails can't stop it
+      if (b.fx.jump <= 0) {                          // their ramp jump: trails can't stop it
+        const rp = Sim.onRampUp(w, x, z, h);
+        if (rp) { Sim.launch(b, rp); count(room, i, 'jump'); if (rp === Sim.RAMPS.big) count(room, i, 'big'); }
+      }
       // Jumping / invincible / spawn shield: the rider's own PC knows the exact moment that ends and says so
       // in every update (ps). The server only checks they really had one (its own timer, plus a moment for
       // the trip here). Pages from before ps existed: the server's timing alone.
@@ -446,6 +474,11 @@ function handle(client, msg) {
       b.x = x; b.z = z; b.h = h; b.speed = num(msg.s); b.steer = num(msg.st); b.boosting = !!msg.bo;
       remember(race, i, T, nx, nz, pass || warped);
       if (!first && !warped) pickupPowers(room, i, px, pz, x, z);
+      if (first) b.upSince = T;                      // in one go since the start of the round / the respawn
+      else {
+        if (warped) count(room, i, 'portal'); else count(room, i, 'dist', Math.min(20, Math.hypot(x - px, z - pz)));
+        if (T - b.upSince >= 60000) { b.upSince += 60000; count(room, i, 'alive'); }
+      }
       const pts = Array.isArray(msg.p) && msg.p.length <= 400 ? msg.p.map(num) : [];
       const n0 = b.n;
       if (pts.length) Sim.addPoints(w, b, msg.f | 0, pts);
@@ -479,6 +512,13 @@ function handle(client, msg) {
     }
     case 'ping': {                                   // round-trip check for the in-game PING display
       wsSend(client.socket, { t: 'pong', c: msg.c });
+      break;
+    }
+    case 'near': {                                   // a close call: only the rider's own PC sees those
+      const room = rooms.get(client.room), race = room && room.race, now = Date.now();
+      if (!race || client.raceIdx === undefined || race.phase !== 'play' || !race.world.bikes[client.raceIdx].alive || now - (client.nearAt || 0) < 400) return;
+      client.nearAt = now;
+      count(room, client.raceIdx, 'near');
       break;
     }
     case 'use': {                                    // a player fires the power they're holding
@@ -528,8 +568,17 @@ function accountOf(uid) { const c = socketsOf(uid).find(c => c.userId); return c
 function linkAccount(client) {                     // cookie lookup finished after the race already started
   const race = client.room && rooms.get(client.room) && rooms.get(client.room).race;
   const r = race && race.roster.find(r => r.id === client.uid && r.kind === 'human');
-  if (r && !r.userId) r.userId = client.userId;
+  if (r && !r.userId) { r.userId = client.userId; if (client.raceIdx !== undefined) dailyOf(rooms.get(client.room), client.raceIdx); }
 }
+// ---------------- daily challenges: what a signed-in rider does in this race (js/daily.js has the challenges)
+function dailyOf(room, i) {
+  const race = room.race, r = race.roster[i];
+  if (!r || r.kind !== 'human' || !r.userId) return null;                 // AI riders and guests: nothing to count
+  if (!race.daily.has(i)) race.daily.set(i, Daily.tally(r.userId, st => { for (const c of raceSockets(room)) if (c.uid === r.id) wsSend(c.socket, { t: 'daily', ...st }); }));
+  return race.daily.get(i);
+}
+function count(room, i, key, n) { const d = dailyOf(room, i); if (d) d.add(key, n); }
+function saveDaily(room, i) { if (room.race) for (const [k, d] of room.race.daily) if (i === undefined || i === k) d.flush(); }
 function saveResults(room, extra) {
   const race = room.race, humans = race.roster.filter(r => r.kind === 'human');
   const mode = race.custom ? 'room-' + race.mode : 'quick';
@@ -571,6 +620,7 @@ function startRace(room, fillAI) {
     kills: roster.map(() => 0), respawnAt: roster.map(() => 0), spots: Sim.createPowers(world.HALF),
     crown: -1,                                                    // Kills / Timer: index of the rider wearing the crown (-1: nobody yet)
     streak: roster.map(() => 0),                                  // kills in a row without crashing (bounty: Sim.bountyOf)
+    daily: new Map(),                                             // rider index -> their challenge counter
     connected: new Set(), waitUntil: Date.now() + 15000, phaseEnd: 0,
     last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
   };
@@ -603,6 +653,7 @@ function addLateRider(room, client) {
 function endRace(room) {
   if (!room.race) return;
   clearInterval(room.race.timer);
+  saveDaily(room);
   room.race = null;
   room.state = 'lobby';
 }
@@ -671,6 +722,7 @@ function beginRound(room) {
   race.spots = Sim.createPowers(race.world.HALF);
   race.world.bikes.forEach(b => { b.passUntil = 0; });
   race.hist = race.roster.map(() => []);
+  race.firstOut = false;
   race.phase = 'countdown'; race.phaseEnd = Date.now() + 3000;
   raceSend(room, { t: 'round', round: race.round, in: 3000, scores: race.scores, kills: race.kills, dur: race.duration, spots: spotView(race), crown: race.crown });
 }
@@ -702,7 +754,12 @@ function markDead(room, i, x, z, by = -1, how) {
   const bty = kill ? Sim.bountyOf(race.streak[i] || 0) : 0;              // a bounty on the victim: extra kills
   const worth = kill ? (crowned ? CROWN_KILLS : 1) + bty : 0;          // the crown holder is worth more
   race.streak[i] = 0;
-  if (kill) { race.kills[by] += worth; race.streak[by] = (race.streak[by] || 0) + 1; updateCrown(room, by, i); }
+  if (kill) {
+    race.kills[by] += worth; race.streak[by] = (race.streak[by] || 0) + 1; updateCrown(room, by, i);
+    const k = race.world.bikes[by], first = !race.respawn && !race.firstOut;
+    race.firstOut = true;
+    for (const key of knockout(k.ko || (k.ko = {}), how, race.streak[by], first, Date.now())) count(room, by, key);
+  }
   if (race.respawn) race.respawnAt[i] = Date.now() + RESPAWN_MS;
   raceSend(room, { t: 'dead', r: race.round, i, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
                    by: kill ? by : -1, kills: race.kills, respawn: race.respawn ? RESPAWN_MS : 0, crown: race.crown, worth: kill ? worth : 0,
@@ -784,18 +841,19 @@ function pickupPowers(room, i, x0, z0, x1, z1) {
   const k = Sim.pickup(race.spots, b, x0, z0, x1, z1);
   if (k < 0) return;
   raceSend(room, { t: 'power', r: race.round, k, i, type: b.pw });
+  count(room, i, 'power');
   if (race.roster[i].kind === 'ai' && !Sim.WPN[b.pw]) usePower(room, i);   // AI riders fire powers right away (weapons: aiWeapon picks the moment)
 }
 function usePower(room, i, msg) {
   const race = room.race, b = race.world.bikes[i];
   const type = Sim.usePower(b, race.world);
   if (!type) return;
+  count(room, i, 'use-' + type);
   // The server's timer starts when 'use' arrives, the same trip later than on their PC as their updates,
   // so the two line up. A short margin for a bumpy connection; the rider's own 'ps' flag decides the end.
   if (type === 'jump' || type === 'ghost') b.passUntil = Date.now() + Sim.PW.DUR[type] * 1000 + 120;
   if (Sim.WPN[type]) { fireShot(room, i, type, msg); return; }
   const out = { t: 'used', r: race.round, i, type };
-  if (type === 'cutter') out.left = b.pw === 'cutter' ? b.pwUses : 0;   // pulses still held
   if (type === 'cutter' || type === 'decoy') {
     // where it was fired: the rider's own PC says (it is ahead of our copy by the trip here); a claim far
     // from where we have them is ignored
@@ -849,7 +907,17 @@ function finish(room, phase, extra) {
   const race = room.race;
   race.phase = phase;
   race.phaseEnd = Date.now() + (phase === 'matchover' ? 5000 : 3000);    // the results stay up 5 s, then everyone goes back together
-  if (phase === 'matchover') saveResults(room, extra);
+  if (phase === 'matchover') {
+    saveResults(room, extra);
+    const pts = race.custom ? race.kills : race.scores;
+    race.roster.forEach((r, i) => {
+      if (r.kind !== 'human' || !riderOnline(room, i)) return;            // left before the end
+      count(room, i, 'match');
+      if (extra.winner === i) count(room, i, 'win');
+      if (pts.length >= 4 && pts[i] > 0 && pts.filter(x => x > pts[i]).length < 3) count(room, i, 'podium');
+    });
+  }
+  saveDaily(room);
   raceSend(room, Object.assign({ t: phase, scores: race.scores, kills: race.kills, crown: race.crown }, extra));
 }
 function checkRoundEnd(room) {
@@ -870,7 +938,7 @@ function checkRoundEnd(room) {
   const alive = w.bikes.filter(b => b.alive);                    // free-for-all: last rider standing
   if (alive.length > 1) return;
   const win = alive.length === 1 ? alive[0].id : -1;
-  if (win >= 0) race.scores[win]++;
+  if (win >= 0) { race.scores[win]++; count(room, win, 'round'); }
   const over = win >= 0 && race.scores[win] >= race.win;
   finish(room, over ? 'matchover' : 'roundover', { winner: win });
 }

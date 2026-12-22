@@ -35,11 +35,11 @@ CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS matches INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS wins    INTEGER NOT NULL DEFAULT 0;
 
--- Items each player owns. Everything not marked "locked" in js/catalog.js is given at sign-in
--- (source 'starter'); later rewards (spins, shop) add rows with their own source.
+-- Items each player owns. Everything without a price in js/catalog.js is given at sign-in (source 'starter');
+-- the Free Spin ('spin'), the Volts Shop ('shop') and admins ('admin') add rows with their own source.
 CREATE TABLE IF NOT EXISTS inventory (
   user_id     BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind        TEXT        NOT NULL,                 -- bike | rider | cap | jacket
+  kind        TEXT        NOT NULL,                 -- bike | rider | cap | jacket | trail | feed
   item_id     TEXT        NOT NULL,
   source      TEXT        NOT NULL DEFAULT 'starter',
   acquired_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -81,3 +81,14 @@ CREATE INDEX IF NOT EXISTS users_name_lower_idx ON users (lower(name));
 
 -- Volts (the in-game coins live in profiles.coins) and the daily free spin.
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_spin TIMESTAMPTZ;
+
+-- Daily challenges (js/daily.js): one row per player, day and counter. day = UTC days since 1970.
+-- key: what was counted ('kill', 'jump' ...), 'done0' / 'done1' / 'done2' / 'bonus' = that reward was paid,
+-- 'practice' = Volts earned from practice matches that day. Old days are deleted by the server.
+CREATE TABLE IF NOT EXISTS daily_progress (
+  user_id BIGINT  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day     INTEGER NOT NULL,
+  key     TEXT    NOT NULL,
+  n       INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day, key)
+);

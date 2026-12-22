@@ -7,7 +7,7 @@
 // camera, with the portal and its ramp straight behind the bike (LAUNCH: the way up it, for the ride-off).
 //   const L = NRLobbyScene.build(THREE, scene, renderer, { catalog, color, quality })
 //   L.startRiders(n)       fetch and add the racing riders, one after another (call once the lobby is open)
-//   L.setQuality(q, max)   'low': no riders, snowfall or shadows   max: most riders to show
+//   L.setQuality(q, max)   'low': no riders, snowfall or shadows   'noshadows': high without shadows   max: most riders to show
 //   L.update(dt, t, cam)   every frame
 //   L.ribbon(id, color)    a light trail you can draw with .draw(points, time)
 //   L.spray(x, z, n)       snow thrown up from the ground
@@ -75,24 +75,27 @@
         };
       }
 
-      // ---- a light copy of a bike + rider for the background. The full models have ~85,000 triangles each; from
+      // ---- a light copy of a bike + rider for the background. The full models have ~30,000 triangles each; from
       // 30 m and more nobody can tell. Points that fall in the same `cell` (metres) become one, and everything
       // of one material becomes one mesh: under a tenth of the triangles, a handful of draw calls.
       function lite(root, cell) {
         root.updateMatrixWorld(true);
-        const by = new Map(), v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+        const by = new Map(), v = new THREE.Vector3(), w = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
         root.traverse(o => {
           if (!o.isMesh || !o.geometry.attributes.normal || o.material.isShaderMaterial) return;      // (shader material: the ink outline copy)
-          let b = by.get(o.material); if (!b) by.set(o.material, b = { ids: new Map(), pos: [], nor: [], idx: [] });
-          const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, I = o.geometry.index, to = new Int32Array(P.count);
+          const bones = o.isSkinnedMesh;                                                                // the rider: frozen in his riding pose
+          let b = by.get(o.material); if (!b) by.set(o.material, b = { ids: new Map(), pos: [], nor: [], uv: [], idx: [] });
+          const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, U = o.material.map && o.geometry.attributes.uv, I = o.geometry.index, to = new Int32Array(P.count);
           nm.getNormalMatrix(o.matrixWorld);
           for (let i = 0; i < P.count; i++) {
-            v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(N, i).applyMatrix3(nm);
+            v.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
+            if (bones) { w.copy(n).multiplyScalar(0.01).add(v); o.applyBoneTransform(i, v); o.applyBoneTransform(i, w); n.copy(w).sub(v).normalize(); }
+            v.applyMatrix4(o.matrixWorld); n.applyMatrix3(nm);
             const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);                            // which way it faces: hard edges stay hard
             const face = ax > ay && ax > az ? (n.x > 0 ? 0 : 1) : ay > az ? (n.y > 0 ? 2 : 3) : (n.z > 0 ? 4 : 5);
-            const key = (((Math.round(v.x / cell) + 512) * 1024 + Math.round(v.y / cell) + 512) * 1024 + Math.round(v.z / cell) + 512) * 6 + face;
+            const key = (((Math.round(v.x / cell) + 512) * 1024 + Math.round(v.y / cell) + 512) * 1024 + Math.round(v.z / cell) + 512) * 6 + face + (U ? (Math.floor(U.getX(i) * 12) * 12 + Math.floor(U.getY(i) * 12) + 1) * 6.5e9 : 0);   // (painted bikes: only points from the same corner of the picture)
             let id = b.ids.get(key);
-            if (id === undefined) { id = b.pos.length / 3; b.ids.set(key, id); b.pos.push(v.x, v.y, v.z); b.nor.push(0, 0, 0); }
+            if (id === undefined) { id = b.pos.length / 3; b.ids.set(key, id); b.pos.push(v.x, v.y, v.z); b.nor.push(0, 0, 0); if (U) b.uv.push(U.getX(i), U.getY(i)); }
             b.nor[id * 3] += n.x; b.nor[id * 3 + 1] += n.y; b.nor[id * 3 + 2] += n.z; to[i] = id;
           }
           const cnt = I ? I.count : P.count, at = k => to[I ? I.getX(k) : k];
@@ -103,6 +106,7 @@
           if (!b.idx.length) continue;
           const geo = new THREE.BufferGeometry();
           geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); geo.setIndex(b.idx);
+          if (b.uv.length) geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
           geo.normalizeNormals(); g.add(new THREE.Mesh(geo, mat));
         }
         return g;

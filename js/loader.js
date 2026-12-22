@@ -19,7 +19,7 @@
     'Grab <b>JUMP</b> to hop clean over a trail that is about to box you in.',
     '<b>INVINCIBLE</b> lets you ride straight through trails for 4 seconds.',
     '<b>SPEED</b> pushes you to 230 km/h. Use it to cut across a rival.',
-    '<b>TRAIL CUTTER</b> holds 3 pulses that erase the trail in front of you. Fire one when you are boxed in.',
+    '<b>TRAIL CUTTER</b> erases the trail in front of you. You get one shot, so save it for when you are boxed in.',
     'A <b>DECOY</b> rides off looking just like you, and its trail crashes rivals. You ride through it safely.',
     'The name and power badge above each rider show who they are and what power they just used.',
     'Jump off a fence ramp into a <b>WARP GATE</b> and you fly out of the ring on the opposite fence.',

@@ -80,8 +80,8 @@
 
   // ---------------------------------------------------------------- DOM
   const vEl = document.createElement('div');
-  vEl.id = 'volts'; vEl.className = 'panel'; vEl.title = 'Volts: earn them in races and from the Free Spin';
-  vEl.innerHTML = coin(22) + '<b>0</b><small>VOLTS</small><button class="plus" type="button" title="Get Volts from the Free Spin" aria-label="Get Volts"></button>';
+  vEl.id = 'volts'; vEl.className = 'panel'; vEl.title = 'Volts: earn them in races, daily challenges and the Free Spin';
+  vEl.innerHTML = coin(22) + '<b>0</b><small>VOLTS</small><button class="plus" type="button" title="Get Volts" aria-label="Get Volts"></button>';
   const setB = document.getElementById('setBtn'); setB.parentNode.insertBefore(vEl, setB);
 
   // the Free Spin tile on the left: red "!" when your spin is ready, a countdown when it is not
@@ -140,7 +140,8 @@
   // ---------------------------------------------------------------- open / spin
   const open = () => { slot.innerHTML = ''; note.textContent = ''; win.classList.remove('hidden'); paint(); };
   const close = () => { if (!spinning) win.classList.add('hidden'); };
-  tile.onclick = vEl.querySelector('.plus').onclick = () => (signedIn ? open() : window.NRAccount && NRAccount.openSignIn());
+  tile.onclick = () => (signedIn ? open() : window.NRAccount && NRAccount.openSignIn());
+  vEl.querySelector('.plus').onclick = () => (signedIn && ready ? open() : NRChallenges.open());      // whatever gives Volts right now
   win.querySelector('.xbtn').onclick = close;
   win.addEventListener('pointerdown', e => { if (e.target === win) close(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !win.classList.contains('hidden')) close(); });

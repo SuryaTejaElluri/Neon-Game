@@ -4,8 +4,9 @@
 //   const inv = NRInventory.create({ el, catalog, profile, esc, onPick, onTab, onClose })
 //   inv.open() / inv.close() / inv.isOpen()
 //   onPick(kind, id)  – player picked an item (kind: bike | rider | cap | jacket | trail | feed)
+//   onLocked(kind, id) – tapped something they don't own (the page opens it in the Volts Shop)
 //   onTab(kind)       – a tab was shown (the page frames the camera for it)
-// To add a slot: add a tab here, a list in js/catalog.js and models in blender/build_models.py.
+// To add a slot: add a tab here, a list in js/catalog.js and models in tools/workshop.
 // =====================================================================
 (function () {
   'use strict';
@@ -17,7 +18,16 @@
     { kind: 'trail',  label: 'TRAIL',  ic: '', list: C => C.trails },
     { kind: 'feed',   label: 'KILL FX', ic: '', list: C => C.feeds },
   ];
+  // a kill feed card in that effect, "you" knocking out a rival (js/killfeed.js)
+  const feedCard = (id, profile) => window.NRKillFeed ? NRKillFeed.html({ fx: id, killer: { name: 'YOU', color: profile.color || '#22d3ff' }, victim: { name: 'RIVAL', color: '#ff3b6b' } }) : '';
+  // an item's picture (also used by the shop, js/shop.js)
+  const rar = it => `<span class="rar ${it.rarity}">${it.rarity.toUpperCase()}</span>`;
+  const picture = (kind, it, profile) => it.id === 'none' ? '<div class="none">NONE</div>'
+    : kind === 'feed' ? `<div class="kfp"><div class="kfs">${feedCard(it.id, profile)}</div></div>${rar(it)}`
+    : it.swatch ? `<div class="swatch" style="background:${it.swatch}"></div>${rar(it)}`
+    : `<img src="models/thumbs/${kind}-${it.id}.png" alt="" loading="lazy">`;
   window.NRInventory = {
+    feedCard, picture,
     create(opt) {
       const { el, catalog: C, profile, esc } = opt;
       let tab = 'bike', open = false;
@@ -31,25 +41,20 @@
         <div class="inv-label panel"><div class="inv-line"></div><div class="hint">Drag to rotate</div></div>`;
       const $ = s => el.querySelector(s);
       const itemOf = (kind, id) => C[kind](id);
-      // the signed-in player's own items (js/account.js sets NR.owns); guests can use everything that isn't locked
-      // a kill feed card in that effect, "you" knocking out a rival (js/killfeed.js)
-      const feedCard = id => window.NRKillFeed ? NRKillFeed.html({ fx: id, killer: { name: 'YOU', color: profile.color || '#22d3ff' }, victim: { name: 'RIVAL', color: '#ff3b6b' } }) : '';
-      const owns = (kind, id) => id === 'none' || (window.NR && NR.owns ? NR.owns(kind, id) : !itemOf(kind, id).locked);
+      // the signed-in player's own items (js/account.js sets NR.owns); guests have the free ones
+      const owns = (kind, id) => id === 'none' || (window.NR && NR.owns ? NR.owns(kind, id) : C.free(kind, id));
 
       function render() {
         el.querySelectorAll('.inv-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
         const t = TABS.find(t => t.kind === tab), cur = profile[tab];
-        $('.inv-grid').innerHTML = t.list(C).map(it => `
-          <div class="pick${it.id === cur ? ' on' : ''}${owns(tab, it.id) ? '' : ' locked'}" data-id="${it.id}" title="${esc(it.desc)}">${owns(tab, it.id) ? '' : '<span class="lock">LOCKED</span>'}
-            ${it.id === 'none' ? '<div class="none">NONE</div>'
-              : tab === 'feed' ? `<div class="kfp"><div class="kfs">${feedCard(it.id)}</div></div><span class="rar ${it.rarity}">${it.rarity.toUpperCase()}</span>`
-              : it.swatch ? `<div class="swatch" style="background:${it.swatch}"></div><span class="rar ${it.rarity}">${it.rarity.toUpperCase()}</span>`
-              : `<img src="models/thumbs/${tab}-${it.id}.png" alt="" loading="lazy">`}
-            ${esc(it.name.toUpperCase())}</div>`).join('');
+        // yours first, then what the shop has
+        $('.inv-grid').innerHTML = t.list(C).slice().sort((a, b) => owns(tab, b.id) - owns(tab, a.id)).map(it => `
+          <div class="pick${it.id === cur ? ' on' : ''}${owns(tab, it.id) ? '' : ' locked'}" data-id="${it.id}" title="${esc(owns(tab, it.id) ? it.desc : 'In the Volts Shop')}">
+            ${picture(tab, it, profile)}${esc(it.name.toUpperCase())}${owns(tab, it.id) ? '' : `<span class="price"><i class="vc"></i>${it.price.toLocaleString('en-US')}</span>`}</div>`).join('');
         const it = itemOf(tab, cur);
         $('.inv-info b').textContent = it.name;
-        $('.inv-info span').textContent = it.desc + (it.locked && !owns(tab, it.id) ? ' Locked: win it from the Free Spin.' : '');
-        $('.inv-info span').insertAdjacentHTML('beforeend', tab === 'feed' ? `<div class="kfbig">${feedCard(cur)}</div>` : '');
+        $('.inv-info span').textContent = it.desc;
+        $('.inv-info span').insertAdjacentHTML('beforeend', tab === 'feed' ? `<div class="kfbig">${feedCard(cur, profile)}</div>` : '');
         $('.inv-line').textContent = [C.bike(profile.bike).name, C.rider(profile.rider).name,
           profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.jacket !== 'none' ? C.jacket(profile.jacket).name : '', C.trail(profile.trail).name + ' trail'].filter(Boolean).join(' · ');
       }

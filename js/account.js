@@ -161,7 +161,7 @@
       const close = () => box.classList.remove('open');
 
       // ---- state
-      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, trail: profile.trail, feed: profile.feed, map: profile.map });
+      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, trail: profile.trail, feed: profile.feed, map: profile.map, uid: profile.uid });
       // ---- inventory + level
       let owned = null;
       function setStats(st) {
@@ -189,7 +189,7 @@
           list.innerHTML = d.matches.length ? d.matches.map(m => {
             const when = new Date(m.played_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const map = C && m.map ? C.map(m.map).name : '';
-            const bike = C && m.details && m.details.bike ? C.bike(m.details.bike).name : '';
+            const bike = C && m.details && m.details.bike === C.validBike(m.details.bike) ? C.bike(m.details.bike).name : '';      // nothing for a bike that is no longer in the game
             const place = m.place ? `#${m.place} of ${m.players}` : `${m.players} riders`;
             return `<div class="row"><div class="res ${esc(m.result)}">${RES[m.result] || esc(m.result)}</div>
               <div><b>${esc(MODE[m.mode] || m.mode)}</b>${map ? ' · ' + esc(map) : ''}<div class="meta">${esc(when)}${bike ? ' · ' + esc(bike) : ''}</div></div>
@@ -271,7 +271,7 @@
       hist.querySelector('.x').onclick = () => hist.classList.remove('open');
       hist.addEventListener('mousedown', e => { if (e.target === hist) hist.classList.remove('open'); });
       addEventListener('keydown', e => { if (e.key === 'Escape') hist.classList.remove('open'); });
-      menu.querySelector('.out').onclick = () => api('POST', '/api/logout').finally(() => { signedOut(); toast('Signed out. Playing as a guest.', true); });
+      menu.querySelector('.out').onclick = () => api('POST', '/api/logout', { uid: profile.uid }).finally(() => { signedOut(); toast('Signed out. Playing as a guest.', true); });
       q('.x').onclick = close;
       box.addEventListener('mousedown', e => { if (e.target === box) close(); });
       addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) close(); });
