@@ -366,11 +366,10 @@ const PAGES = [
 
 <h2>Bikes</h2>
 <div class="card">
-<p>Every rider starts with six sport bikes. The others are in the Volts Shop.</p>
+<p>Every rider starts with six bikes. One more is in the Volts Shop.</p>
 <ul>
 <li>Yours from the start: <b>Storm</b>, white and teal with blade fairings; <b>Crimson</b>, a red racer with flame decals; <b>Nightfall</b>, a black stealth bike with violet lines; <b>Sakura</b>, white and pink with cherry blossoms; <b>Thunder</b>, a black superbike split open by yellow lightning; and <b>Phoenix</b>, layers of fire with a tail of golden feathers.</li>
-<li>Animal bikes: <b>Raptor</b> the dinosaur, <b>Bamboo</b> the panda, <b>Finbite</b> the shark and <b>Kitsune</b> the fox.</li>
-<li>Specials: <b>Aegis</b>, blue and gold armour with a shield fairing; <b>Scarab</b>, white and gold with a beetle nose and wings; and <b>Inferno</b>, a fire engine with a siren and a ladder.</li>
+<li>In the shop: <b>Aegis</b>, blue and gold armour with a shield fairing.</li>
 </ul>
 </div>
 
@@ -675,7 +674,7 @@ const PAGES = [
 <li>Hosts open their room to Quick Play riders with a big new switch, and the empty seats show that they are looking for riders.</li>
 <li>A Trail Cutter now fires once per pick-up instead of three times.</li>
 <li>Graphics is a simple choice now: Low or High.</li>
-<li>Fourteen older bikes have been retired to make room for new designs. If you were riding one, your bike is now the Storm.</li>
+<li>Twenty older bikes have been retired to make room for new designs. If you were riding one, your bike is now the Storm.</li>
 </ul>
 </div>
 <div class="card">

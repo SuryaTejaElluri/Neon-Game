@@ -16,12 +16,6 @@
     { id: 'thunder',  name: 'THUNDER',                desc: 'Black superbike split open by yellow lightning.' },
     { id: 'phoenix',  name: 'PHOENIX',                desc: 'Layers of fire with a tail of golden feathers.' },
     { id: 'aegis',    name: 'AEGIS',     price: 1000, desc: 'Blue and gold armour with a shield fairing.' },
-    { id: 'raptor',   name: 'RAPTOR',    price: 800,  desc: 'Dinosaur bike with a toothy head and a spiky tail.' },
-    { id: 'bamboo',   name: 'BAMBOO',    price: 700,  desc: 'Panda bike with round ears and a paw print.' },
-    { id: 'finbite',  name: 'FINBITE',   price: 750,  desc: 'Shark bike with a grin, gills and a tall fin.' },
-    { id: 'kitsune',  name: 'KITSUNE',   price: 900,  desc: 'Fox bike with pointed ears and a fluffy tail.' },
-    { id: 'inferno',  name: 'INFERNO',   price: 700,  desc: 'Fire engine bike with a siren and a ladder.' },
-    { id: 'scarab',   name: 'SCARAB',    price: 800,  desc: 'White and gold bike with a beetle nose and wings.' },
   ];
   // One main character; players change his look with caps and jackets (outfits).
   const riders = [
@@ -104,7 +98,7 @@
     { id: 'v50',       type: 'volts', amount: 50,  label: '50',        sub: 'VOLTS',      weight: 22, color: '#2d6bff' },
     { id: 'epic',      type: 'item',  pool: 'trail:epic',      label: 'EPIC',      sub: 'TRAIL',      weight: 12, color: '#8b3be0' },
     { id: 'v100',      type: 'volts', amount: 100, label: '100',       sub: 'VOLTS',      weight: 16, color: '#1fa9e6' },
-    { id: 'bike',      type: 'item',  pool: 'bike',            label: 'BIKE',      sub: 'ANY BIKE',   weight: 10, color: '#14936a' },
+    { id: 'bike',      type: 'item',  pool: 'bike',            label: 'BIKE',      sub: 'AEGIS',      weight: 10, color: '#14936a' },
     { id: 'v25',       type: 'volts', amount: 25,  label: '25',        sub: 'VOLTS',      weight: 20, color: '#2d6bff' },
     { id: 'legendary', type: 'item',  pool: 'trail:legendary', label: 'LEGEND',    sub: 'TRAIL',      weight: 4,  color: '#ff7a1f' },
     { id: 'outfit',    type: 'item',  pool: 'outfit',          label: 'OUTFIT',    sub: 'CAP/JACKET', weight: 12, color: '#d43b8a' },

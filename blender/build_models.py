@@ -310,148 +310,6 @@ def box(name, c, sx, sy, sz, mat):
     x, y, z = c
     return loft(name, [(x - sx / 2, y, z, sy, sz), (x + sx / 2, y, z, sy, sz)], mat, n=8, p=8, subsurf=0)
 
-# ---------------------------------------------------------------- third wave: mascot + hero bikes (toy style)
-TOY = [(-1.22, 0, 0.99, 0.10, 0.08), (-1.02, 0, 0.98, 0.34, 0.22), (-0.72, 0, 0.93, 0.42, 0.34), (-0.40, 0, 0.83, 0.42, 0.54),
-       (-0.06, 0, 0.78, 0.40, 0.58), (0.24, 0, 0.82, 0.46, 0.58), (0.50, 0, 0.88, 0.46, 0.46), (0.74, 0, 0.93, 0.40, 0.32),
-       (0.92, 0, 0.95, 0.30, 0.22), (1.02, 0, 0.95, 0.10, 0.08)]
-
-def top_z(shell, x):
-    s = sec_at(shell, x); return s[2] + s[4] / 2
-
-def half_w(shell, x):
-    return sec_at(shell, x)[3] / 2
-
-def toy_body(parts, mat, shell=TOY, stripes="Glow"):
-    parts.append(loft("Shell", shell, mat, n=24, subsurf=2))
-    if stripes:
-        side_stripes(parts, shell, mat=stripes)
-    parts.append(loft("Engine", [(-0.48, 0, 0.56, 0.10, 0.08), (-0.38, 0, 0.52, 0.28, 0.26), (0.05, 0, 0.47, 0.30, 0.28),
-                                 (0.40, 0, 0.53, 0.26, 0.24), (0.52, 0, 0.58, 0.08, 0.06)], "Dark", p=4))
-    x0, _, z0, _, _ = shell[0]
-    parts.append(loft("Taillight", [(x0 - 0.02, 0, z0, 0.02, 0.02), (x0 + 0.02, 0, z0, 0.16, 0.03), (x0 + 0.06, 0, z0, 0.02, 0.02)], "Glow", n=12, p=4))
-    cockpit(parts, screen=False)
-
-def under_panel(parts, name, shell, i0, i1, mat, drop=0.2, kw=0.82, kh=0.68):
-    """Lighter belly panel along the underside (sections i0..i1 of the shell)."""
-    parts.append(loft(name, [(x, 0, z - h * drop, w * kw, h * kh) for (x, _, z, w, h) in shell[i0:i1]], mat, n=20))
-
-def bike_raptor():
-    """RAPTOR: dinosaur bike – toothy head up front, orange back spikes, long tail."""
-    parts = []
-    toy_body(parts, "Dino")
-    under_panel(parts, "Belly", TOY, 2, -2, "Cream")
-    parts.append(blob("Head", (1.04, 0, 1.02), 0.29, 0.21, 0.19, "Dino"))
-    parts.append(blob("Mouth", (1.22, 0, 0.96), 0.12, 0.16, 0.03, "Black"))
-    teeth(parts, "ToothU", 1.04, 0.29, 0.21, 0.985, 6, 0.045, up=False)
-    teeth(parts, "ToothL", 1.04, 0.29, 0.21, 0.935, 5, 0.04, up=True)
-    for s in (-1, 1):
-        eye(parts, f"Eye{s}", (1.10, s * 0.11, 1.16), 0.065, (0.7, s * 0.6, 0.2), white="Yellow")
-    head_top = lambda x: 1.02 + 0.19 * math.sqrt(max(0.0, 1 - ((x - 1.04) / 0.29) ** 2))
-    spikes = [(x, top_z(TOY, x)) for x in (-1.10, -0.96, -0.82)] + [(x, head_top(x)) for x in (0.86, 0.98, 1.10)]
-    pts = [(-1.12, 0, 1.00), (-1.40, 0, 1.08), (-1.64, 0, 1.20), (-1.82, 0, 1.34)]
-    parts.append(tube("Tail", pts, [0.13, 0.09, 0.05, 0.006], "Dino"))
-    spikes += [(-1.38, 1.16), (-1.60, 1.24)]
-    for i, (x, z) in enumerate(spikes):
-        sz = 0.11 if abs(x) < 1.2 else 0.08
-        parts.append(limb(f"Spike{i}", (x, 0, z - 0.025), (x - 0.06, 0, z + sz), sz * 0.45, 0.004, "Puffer", n=8, subsurf=0))
-    return parts, "toy:Dark"
-
-def bike_bamboo():
-    """BAMBOO: panda bike – round white head with black ears and eye patches, black tail cowl with a paw print."""
-    parts = []
-    toy_body(parts, "Pearl")
-    cowl = [(-1.24, 0, 0.99, 0.12, 0.10), (-1.02, 0, 0.98, 0.36, 0.24), (-0.80, 0, 0.94, 0.44, 0.34), (-0.66, 0, 0.92, 0.44, 0.36)]
-    parts.append(loft("Cowl", [(x, 0, z, w * 1.03 + 0.01, h * 1.03 + 0.01) for (x, _, z, w, h) in cowl], "Black", n=24))
-    parts.append(blob("Head", (1.02, 0, 1.00), 0.24, 0.22, 0.22, "Pearl"))
-    parts.append(joint("Nose", (1.255, 0, 0.975), 0.03, "Black"))
-    for s in (-1, 1):
-        parts.append(joint(f"Ear{s}", (0.96, s * 0.15, 1.20), 0.065, "Black"))
-        parts.append(blob(f"Patch{s}", (1.215, s * 0.085, 1.04), 0.04, 0.05, 0.065, "Black", n=14, k=6))
-        parts.append(joint(f"EyeDot{s}", (1.25, s * 0.085, 1.055), 0.018, "CapWhite"))
-        y = s * (half_w(cowl, -0.92) * 1.03 + 0.012)
-        pad = cylinder_y(f"Paw{s}", 0.055, 0.02, (-0.92, y, 0.92), "Pearl", seg=16); parts.append(pad)
-        for k, (dx, dz) in enumerate(((-0.07, 0.06), (0.0, 0.085), (0.07, 0.06))):
-            parts.append(cylinder_y(f"Toe{s}{k}", 0.022, 0.02, (-0.92 + dx, y, 0.92 + dz), "Pearl", seg=12))
-    return parts, "toy:Black"
-
-def bike_finbite():
-    """FINBITE: shark bike – torpedo body, toothy grin, gills, dorsal fin and a tail fin."""
-    SH = [(-1.22, 0, 0.98, 0.10, 0.10), (-1.02, 0, 0.98, 0.34, 0.26), (-0.72, 0, 0.93, 0.42, 0.34), (-0.40, 0, 0.84, 0.42, 0.54),
-          (-0.06, 0, 0.80, 0.40, 0.56), (0.24, 0, 0.83, 0.46, 0.56), (0.52, 0, 0.88, 0.46, 0.46), (0.80, 0, 0.93, 0.40, 0.34),
-          (1.04, 0, 0.95, 0.32, 0.24), (1.22, 0, 0.94, 0.18, 0.12), (1.32, 0, 0.93, 0.04, 0.04)]
-    parts = []
-    toy_body(parts, "Shark", SH)
-    under_panel(parts, "Belly", SH, 1, -1, "Pearl", drop=0.22, kw=0.84, kh=0.6)
-    parts.append(blob("Mouth", (1.18, 0, 0.90), 0.10, 0.12, 0.025, "Black"))
-    teeth(parts, "ToothU", 1.00, 0.31, 0.15, 0.915, 6, 0.035, up=False, span=0.7)
-    teeth(parts, "ToothL", 1.00, 0.30, 0.15, 0.885, 5, 0.03, up=True, span=0.65)
-    for s in (-1, 1):
-        parts.append(joint(f"Eye{s}", (1.10, s * (half_w(SH, 1.10) - 0.01), 0.99), 0.03, "Glow"))
-        for k in range(3):
-            x = 0.62 + k * 0.08
-            parts.append(box(f"Gill{s}{k}", (x, s * half_w(SH, x), 0.90), 0.018, 0.03, 0.13, "Dark"))
-    fin = [(-0.74, 0, 1.12, 0.06, 0.04), (-0.84, 0, 1.18, 0.07, 0.16), (-0.94, 0, 1.25, 0.07, 0.30), (-1.04, 0, 1.33, 0.06, 0.46),
-           (-1.10, 0, 1.45, 0.05, 0.40), (-1.15, 0, 1.58, 0.03, 0.14)]
-    parts.append(loft("Dorsal", fin, "Shark", n=10, p=2.2))
-    parts.append(limb("TailUp", (-1.16, 0, 1.00), (-1.56, 0, 1.34), 0.10, 0.02, "Shark", n=12, flat=0.25))
-    parts.append(limb("TailDown", (-1.16, 0, 0.96), (-1.46, 0, 0.78), 0.08, 0.02, "Shark", n=12, flat=0.25))
-    return parts, "toy:Dark"
-
-def bike_kitsune():
-    """KITSUNE: fox bike – pointed ears, white muzzle and chest, huge fluffy tail."""
-    parts = []
-    toy_body(parts, "Fox")
-    under_panel(parts, "Chest", TOY, 4, -1, "Pearl")
-    parts.append(blob("Head", (1.04, 0, 1.00), 0.24, 0.19, 0.16, "Fox"))
-    parts.append(blob("Muzzle", (1.18, 0, 0.95), 0.14, 0.13, 0.08, "Pearl"))
-    parts.append(joint("Nose", (1.32, 0, 0.97), 0.03, "Black"))
-    for s in (-1, 1):
-        parts.append(limb(f"Eye{s}", (1.18, s * 0.10, 1.05), (1.20, s * 0.13, 1.075), 0.022, 0.018, "Black", n=8))
-        parts.append(limb(f"Ear{s}", (0.98, s * 0.10, 1.10), (0.93, s * 0.15, 1.34), 0.07, 0.006, "Fox", n=10, subsurf=0))
-        parts.append(limb(f"EarTip{s}", (0.945, s * 0.137, 1.28), (0.93, s * 0.15, 1.345), 0.03, 0.004, "Black", n=8, subsurf=0))
-    pts = [(-1.08, 0, 1.00), (-1.32, 0, 1.10), (-1.50, 0, 1.30), (-1.56, 0, 1.55), (-1.50, 0, 1.76)]
-    parts.append(tube("Tail", pts[:4], [0.08, 0.16, 0.20, 0.17], "Fox", n=18))
-    parts.append(tube("TailTip", [(-1.555, 0, 1.50)] + pts[3:], [0.18, 0.175, 0.03], "Pearl", n=18))
-    return parts, "toy:Dark"
-
-def bike_inferno():
-    """INFERNO: fire engine bike – siren light, ladder on the back, hose reels, gold badge."""
-    parts = []
-    toy_body(parts, "Lacquer", stripes="Yellow")
-    parts.append(cyl_z("SirenBase", (0.84, 0, 1.08), 0.065, 0.05, "Chrome"))
-    parts.append(joint("Siren", (0.84, 0, 1.13), 0.06, "Gem"))
-    parts.append(loft("Headlight", [(1.00, 0, 0.95, 0.02, 0.02), (1.04, 0, 0.95, 0.18, 0.05), (1.08, 0, 0.95, 0.02, 0.02)], "Glow", n=12, p=4))
-    a, b = Vector((-0.74, 0, 1.13)), Vector((-1.42, 0, 1.40))
-    for s in (-1, 1):
-        parts.append(limb(f"Rail{s}", tuple(a + Vector((0, s * 0.12, 0))), tuple(b + Vector((0, s * 0.12, 0))), 0.016, 0.016, "Chrome", n=8))
-        reel = cylinder_y(f"Reel{s}", 0.12, 0.06, (-0.92, s * 0.24, 0.98), "Steel", seg=24); parts.append(reel)
-        h = torus(f"Hose{s}", 0.10, 0.025, (-0.92, s * 0.275, 0.98), "Yellow", seg=28, ring=8); parts.append(h)
-        y = s * (half_w(TOY, 0.50) + 0.005)
-        parts.append(cylinder_y(f"Badge{s}", 0.08, 0.02, (0.50, y, 0.86), "Gold", seg=6))
-        parts.append(cylinder_y(f"BadgeGlow{s}", 0.035, 0.024, (0.50, y, 0.86), "Glow", seg=12))
-    for k in range(1, 6):
-        p = a + (b - a) * (k / 6)
-        parts.append(limb(f"Rung{k}", (p.x, -0.12, p.z), (p.x, 0.12, p.z), 0.012, 0.012, "Chrome", n=6, subsurf=0))
-    return parts, "toy:Dark"
-
-def bike_scarab():
-    """SCARAB: pharaoh bike – white and gold with blue stripes, a golden beetle nose and winged tail."""
-    parts = []
-    toy_body(parts, "Pearl", stripes="Gold")
-    for i in range(7):
-        x = -1.00 + i * 0.13 if i < 3 else 0.30 + (i - 3) * 0.17
-        parts.append(ring_sec(f"Stripe{i}", TOY, x, x + 0.06, 1.02, 0.004, "Navy"))
-    parts.append(blob("Beetle", (1.04, 0, 1.02), 0.22, 0.17, 0.13, "Gold"))
-    parts.append(limb("Split", (0.84, 0, 1.14), (1.24, 0, 1.07), 0.012, 0.01, "Navy", n=6))
-    parts.append(blob("BeetleHead", (1.27, 0, 0.99), 0.06, 0.09, 0.06, "Gold", n=14, k=6))
-    for s in (-1, 1):
-        for k in range(3):
-            x = 0.94 + k * 0.10
-            parts.append(limb(f"Leg{s}{k}", (x, s * 0.15, 0.96), (x + 0.04, s * 0.24, 0.87), 0.016, 0.012, "Gold", n=6))
-        chain(parts, f"Wing{s}", [(-0.80, s * 0.20, 1.08), (-1.10, s * 0.30, 1.22), (-1.38, s * 0.36, 1.34)], [0.09, 0.08, 0.03], "Gold", n=12, flat=0.25)
-        chain(parts, f"WingStripe{s}", [(-0.84, s * 0.215, 1.15), (-1.12, s * 0.31, 1.28), (-1.34, s * 0.355, 1.37)], [0.018, 0.016, 0.006], "Navy", n=6)
-    return parts, "toy:Navy"
-
 # ---------------------------------------------------------------- anime sport bikes (compact: short wheelbase, full fairing)
 SWR, SWF, SK = -0.74, 0.80, 0.9     # rear / front wheel x, wheel scale (smaller wheels -> tail sits above the rear wheel)
 SHELL = [(-1.08, 0, 1.18, 0.03, 0.03), (-1.00, 0, 1.16, 0.12, 0.08), (-0.84, 0, 1.09, 0.24, 0.16), (-0.64, 0, 1.00, 0.30, 0.18),
@@ -566,8 +424,7 @@ def bike_aegis():
             parts.append(limb(f"PlateBot{s}{i}", (x - 0.12, c[1] * 1.01, c[2] - h * 0.3), (x + 0.12, c[1] * 1.01, c[2] - h * 0.3), 0.01, 0.01, "Gold", n=6, subsurf=0))
     return parts, wheels("Gold")
 
-BIKES = {"storm": bike_storm, "crimson": bike_crimson, "nightfall": bike_nightfall, "sakura": bike_sakura, "aegis": bike_aegis,
-         "raptor": bike_raptor, "bamboo": bike_bamboo, "finbite": bike_finbite, "kitsune": bike_kitsune, "inferno": bike_inferno, "scarab": bike_scarab}
+BIKES = {"storm": bike_storm, "crimson": bike_crimson, "nightfall": bike_nightfall, "sakura": bike_sakura, "aegis": bike_aegis}
 
 def build_bike(bid, prefix=""):
     parts, spec = BIKES[bid]()
@@ -1151,8 +1008,7 @@ for bid in BIKES:
         continue
     objs = build_bike(bid)
     export(objs, os.path.join(MODELS, "bikes", bid + ".glb"), "bike:" + bid)
-    long_view = ((3.9, -4.3, 1.85), (-0.2, 0, 0.8))
-    bview = long_view if bid in ("raptor", "kitsune", "finbite", "inferno") else ((3.3, -3.6, 1.55), (0, 0, 0.62))
+    bview = ((3.3, -3.6, 1.55), (0, 0, 0.62))
     thumb(os.path.join(MODELS, "thumbs", f"bike-{bid}.png"), *bview)
     remove(objs)
 
