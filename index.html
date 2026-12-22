@@ -31,7 +31,7 @@
   --cut:12px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#7fb8ef;color:var(--text);font-family:var(--font);overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+html,body{height:100%;background:#0b1738;color:var(--text);font-family:var(--font);overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
 button,input{font-family:var(--font)}
 canvas.gl{position:fixed;inset:0;display:block;cursor:grab}
 canvas.gl:active{cursor:grabbing}
@@ -145,8 +145,6 @@ h3::before{content:"";width:14px;height:2px;background:var(--cyan)}
   .btn{padding:12px 14px;font-size:16px}
   .hero,.inv-btn{padding:16px 14px;font-size:19px}
   #toast{top:12px;max-width:92vw}
-  /* lift the picture so its floor is under the bike; floor colour fills below the image */
-  #lobbyBg .img{background-size:auto 100vh!important;background-position:center -44vh!important;background-color:#67a2fa!important}
 }
 .col#left{overflow-y:auto}
 
@@ -252,7 +250,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 #toast.show{opacity:1}
 #toast.info{background:rgba(6,16,34,.94);border-left-color:var(--cyan)}
 .hidden{display:none!important}
-#fps{position:fixed;left:50%;top:18px;transform:translateX(-50%);font:600 11px ui-monospace,monospace;opacity:.55;letter-spacing:.06em}
+#fps{position:fixed;left:22px;bottom:8px;z-index:2;font:600 11px ui-monospace,monospace;opacity:.55;letter-spacing:.06em}
 /* phones / portrait tablets (same query as above; placed last so it wins): inventory list at the bottom, biker on top */
 @media (max-width:760px), (max-width:1100px) and (orientation:portrait){
   html.inv-open,html.inv-open body{overflow:hidden}
@@ -264,9 +262,9 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 }
 
 /* =====================================================================
-   Lobby v3: arcade layout (level card on top, tiles on the left, three big buttons at the bottom)
+   Lobby v4: the living arena fills the window; player card top right, tiles on the left, one Play button
    ===================================================================== */
-:root{--hud:rgba(14,26,66,.84);--hudLine:rgba(140,185,255,.32);--title:"Segoe UI",system-ui,sans-serif}
+:root{--hud:rgba(8,18,46,.78);--hudLine:rgba(150,205,255,.3);--title:"Segoe UI",system-ui,sans-serif}
 .hud{background:var(--hud);border:2px solid var(--hudLine);border-radius:14px;box-shadow:0 6px 18px rgba(0,12,50,.35),inset 0 1px 0 rgba(255,255,255,.12)}
 .hud svg{display:block}
 #showcase{display:none!important}
@@ -318,38 +316,46 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
   font:italic 900 15px/24px var(--title);color:#fff;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4);animation:badgePop 1.8s ease-in-out infinite}
 @keyframes badgePop{0%,80%,100%{transform:scale(1)}88%{transform:scale(1.18)}}
 
-/* the three big buttons */
-#menu{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;width:min(1360px,calc(100% - 300px));z-index:3}
-.big{position:relative;height:118px;border:0;padding:0 34px 0 40px;display:flex;align-items:center;gap:18px;color:#fff;cursor:pointer;text-align:left;
-  border-radius:18px;overflow:hidden;transform:skewX(-10deg);transition:transform .12s,filter .15s}
-.big::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%);pointer-events:none}
-.big::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:rgba(0,0,0,.25);pointer-events:none}
-.big:hover{transform:translateY(-3px) skewX(-10deg);filter:brightness(1.08)}
-.big:active{transform:translateY(1px) skewX(-10deg)}
-.big:disabled{filter:grayscale(.6) brightness(.8);cursor:not-allowed;transform:skewX(-10deg)}
-.big>svg,.big>span,.big>.chev{transform:skewX(10deg)}
-.big>svg{width:66px;height:66px;flex:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));position:relative;z-index:1}
-.big span{display:flex;flex-direction:column;position:relative;z-index:1;min-width:0}
-.big b{font:italic 900 34px/1 var(--title);letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;text-shadow:0 3px 0 rgba(0,0,0,.28)}
-.big small{font:italic 700 17px var(--title);margin-top:7px;color:rgba(255,255,255,.92);text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.big .chev{position:absolute;right:46px;bottom:20px;width:26px;height:16px;z-index:1}
-.big .chev::before,.big .chev::after{content:"";position:absolute;top:2px;width:9px;height:9px;border-top:4px solid #fff;border-right:4px solid #fff;transform:rotate(45deg)}
-.big .chev::before{left:0}.big .chev::after{left:12px}
-.big:hover .chev{animation:chevNudge .6s ease-in-out infinite}
-@keyframes chevNudge{0%,100%{transform:skewX(10deg)}50%{transform:skewX(10deg) translateX(5px)}}
-.big.blue{background:linear-gradient(180deg,#3fb2ff,#1767f2 60%,#0f4fd6)}
-.big.purple{background:linear-gradient(180deg,#b06bff,#7a32f0 60%,#5f1fd6)}
-.big.orange{background:linear-gradient(180deg,#ffd23f,#ffa212 55%,#f07a0a)}
-.big.orange b,.big.orange small{text-shadow:0 2px 0 rgba(150,60,0,.45)}
+/* night over the arena: the picture darkens a little where the controls sit, so they stay easy to read */
+#shade{position:fixed;inset:0;pointer-events:none;z-index:1;transition:opacity .3s;
+  background:linear-gradient(180deg,rgba(4,10,30,.55),rgba(4,10,30,0) 17%),linear-gradient(0deg,rgba(4,10,30,.82),rgba(4,10,30,.42) 20%,rgba(4,10,30,0) 40%)}
+html.inv-open #shade{opacity:0}
 
-/* bottom-left: join with a room code */
-#joinBar{position:fixed;left:22px;bottom:22px;width:min(470px,36vw);height:52px;display:flex;align-items:center;gap:10px;padding:0 6px 0 12px;z-index:3}
-#joinBar>svg{width:30px;height:30px;flex:none}
-#joinBar .sep{width:2px;height:26px;background:rgba(255,255,255,.3);flex:none}
-#joinBar input{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:italic 700 17px var(--title);letter-spacing:.06em;text-transform:uppercase}
-#joinBar input::placeholder{text-transform:none;letter-spacing:0;color:rgba(220,232,255,.55)}
-#joinBar button{height:38px;padding:0 18px;border:0;border-radius:9px;cursor:pointer;color:#fff;font:italic 900 15px var(--title);letter-spacing:.04em;background:linear-gradient(180deg,#b06bff,#6a26e6);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4)}
+/* what do you want to play: three modes, one Play button */
+#menu{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:16px;width:min(620px,calc(100% - 340px));z-index:3}
+#modes{display:flex;gap:4px;padding:5px;border-radius:20px;background:rgba(8,18,46,.78);border:2px solid var(--hudLine)}
+#modes button{display:flex;align-items:center;gap:9px;height:44px;padding:0 18px;border:0;border-radius:14px;background:none;color:#c5daf7;cursor:pointer;font:400 18px var(--candy);letter-spacing:.03em;white-space:nowrap;transition:background .15s,color .15s}
+#modes button svg{width:20px;height:20px;flex:none;fill:currentColor}
+#modes button:hover{color:#fff;background:rgba(150,205,255,.14)}
+#modes button[aria-selected=true]{color:#0c2450;background:linear-gradient(180deg,#fff,#cfe9ff);box-shadow:0 3px 0 #7fb2dd}
+#playRow{display:flex;gap:16px;width:100%;justify-content:center}
+#play{--edge:#b65a04;position:relative;flex:0 1 440px;min-width:0;height:100px;border:0;border-radius:26px;cursor:pointer;color:#fff;text-align:center;
+  background:linear-gradient(180deg,#ffd257,#ffab1f 52%,#fb8d10);box-shadow:0 8px 0 var(--edge),0 16px 34px rgba(255,150,20,.32);transition:transform .1s,box-shadow .1s,filter .15s}
+#play::before{content:"";position:absolute;inset:5px 7px auto;height:40%;border-radius:20px 20px 40px 40px/20px 20px 14px 14px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.08));pointer-events:none}
+#play b{position:relative;display:block;font:400 46px/1 var(--candy);letter-spacing:.05em;text-shadow:0 4px 0 var(--edge);white-space:nowrap}
+#play small{position:relative;display:block;margin-top:7px;font:400 16px/1.1 var(--candy);letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 var(--edge);white-space:nowrap}
+#play:hover{transform:translateY(-3px);filter:brightness(1.05);box-shadow:0 11px 0 var(--edge),0 20px 38px rgba(255,150,20,.4)}
+#play:active{transform:translateY(6px);box-shadow:0 2px 0 var(--edge),0 6px 14px rgba(255,150,20,.3)}
+#play:disabled{transform:none;filter:grayscale(.75) brightness(.8);cursor:not-allowed}
+#play:focus-visible,#modes button:focus-visible,.tile:focus-visible,#joinBar button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#menu.friends #play{flex-basis:300px}
+#menu.friends #play b{font-size:30px}
+/* playing with friends: join with their code, right next to making a room */
+#joinBar{display:none;flex:0 1 300px;min-width:0;flex-direction:column;justify-content:center;gap:8px;height:108px;padding:10px 12px;border-radius:24px;background:rgba(8,18,46,.82);border:2px solid var(--hudLine)}
+#menu.friends #joinBar{display:flex}
+#joinBar label{font:400 15px var(--candy);letter-spacing:.03em;color:#c5daf7;text-align:center}
+#joinBar div{display:flex;gap:8px}
+#joinBar input{flex:1;min-width:0;height:44px;border:0;border-radius:13px;outline:none;background:#fff;color:var(--cInk);text-align:center;text-transform:uppercase;font:400 22px var(--candy);letter-spacing:.22em;padding-left:.22em}
+#joinBar input::placeholder{color:#a9bbd6;letter-spacing:.12em}
+#joinBar input:focus{box-shadow:0 0 0 3px #7fd0ff}
+#joinBar button{height:40px;padding:0 18px;border:0;border-radius:13px;cursor:pointer;color:#fff;font:400 18px var(--candy);letter-spacing:.05em;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 4px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transition:transform .08s,box-shadow .08s}
+#joinBar button:active{transform:translateY(4px);box-shadow:0 0 0 var(--cGreenD)}
 #joinBar button:disabled{filter:grayscale(.7);opacity:.6;cursor:not-allowed}
+
+/* leaving for a race: the controls clear the view, and the portal's light fills the window */
+#top,#side,#menu,#room,#links,#shade{transition:opacity .25s}
+html.leaving #top,html.leaving #side,html.leaving #menu,html.leaving #room,html.leaving #links,html.leaving #shade,html.leaving #fps{opacity:0;pointer-events:none}
+#warp{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 42%,#fff 0,#d9f4ff 22%,#6cc6ff 60%,#2f74f5 100%)}
 
 /* bottom-right: server status */
 #net{position:fixed;right:22px;bottom:22px;height:46px;display:flex!important;text-transform:none;letter-spacing:.01em;align-items:center;gap:10px;padding:0 16px;border-radius:10px;font:italic 800 16px var(--title);color:#45e07a;z-index:3}
@@ -359,19 +365,22 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 #net i{display:none}
 
 /* room panel on the right while you are in a room */
-#room{position:fixed;right:22px;top:92px;bottom:84px;width:360px;overflow-y:auto;z-index:3;border-radius:14px;background:rgba(10,18,48,.92);border:2px solid var(--hudLine)}
+#room{position:fixed;right:22px;top:92px;bottom:34px;width:360px;overflow-y:auto;z-index:3;border-radius:14px;background:rgba(10,18,48,.92);border:2px solid var(--hudLine)}
+/* the way out and the way on stay in sight however long the list above them is */
+#room .roomfoot{position:sticky;bottom:-16px;margin:auto -16px -16px;padding:12px 16px 20px;background:rgba(9,17,45,.97);border-top:1px solid var(--hudLine);display:flex;flex-direction:column;gap:12px}
+#room .status{color:#c5daf7}
+#room .acts{display:flex;gap:12px}
+#room .acts #start{flex:1;padding:14px 10px}
+#room .acts #leave{padding:12px 16px}#room .acts:has(#start.hidden) #leave{flex:1}
 #room .btn{clip-path:none;border-radius:10px}
 #room .btn.hero{font:italic 900 22px var(--title)}
-html.in-room #menu,html.in-room #joinBar{display:none!important}
-html.inv-open #side,html.inv-open #menu,html.inv-open #joinBar,html.inv-open #room,html.inv-open #net{display:none!important}
+html.in-room #menu{display:none!important}
+html.inv-open #side,html.inv-open #menu,html.inv-open #room,html.inv-open #net{display:none!important}
 
 /* narrower desktops */
 @media (max-width:1300px){
-  #menu{gap:16px;width:calc(100% - 200px);left:calc(50% + 70px)}
-  .big{height:100px;padding:0 24px 0 30px;gap:12px}
-  .big>svg{width:50px;height:50px}
-  .big b{font-size:25px}.big small{font-size:14px}
-  .big .chev{right:30px;bottom:14px}
+  #menu{width:min(600px,calc(100% - 290px))}
+  #play{height:90px}#joinBar{height:98px}
   .tile{width:104px;height:100px}.tile svg{width:44px;height:44px}
   #me .xpbar{width:170px}#me input{width:150px}
 }
@@ -385,65 +394,39 @@ html.inv-open #side,html.inv-open #menu,html.inv-open #joinBar,html.inv-open #ro
   #me .xpbar{width:120px}#me input{width:110px;font-size:16px}
   #volts{height:46px}#volts b{font-size:18px;min-width:40px}#volts .volt-ico{width:32px;height:32px}
   .sq{width:46px;height:46px}
-  #side{position:relative;left:auto;top:auto;transform:none;flex-direction:row;justify-content:center;margin:40vh auto 14px;width:calc(100% - 24px)}
+  #side{position:relative;left:auto;top:auto;transform:none;flex-direction:row;justify-content:center;margin:39vh auto 14px;width:calc(100% - 24px)}
   .tile{flex:1;max-width:170px;height:92px}
-  #menu{position:relative;left:auto;bottom:auto;transform:none;grid-template-columns:1fr;gap:12px;width:calc(100% - 24px);max-width:520px;margin:0 auto 14px}
-  .big{height:84px;border-radius:16px;transform:skewX(-6deg)}
-  .big:hover{transform:translateY(-2px) skewX(-6deg)}.big:active,.big:disabled{transform:skewX(-6deg)}
-  .big>svg,.big>span,.big>.chev{transform:skewX(6deg)}
-  .big b{font-size:24px}.big small{font-size:14px}.big>svg{width:46px;height:46px}
-  #joinBar{position:relative;left:auto;bottom:auto;width:calc(100% - 24px);max-width:520px;margin:0 auto 12px}
+  #menu{position:relative;left:auto;bottom:auto;transform:none;gap:14px;width:calc(100% - 24px);max-width:520px;margin:0 auto 22px}
+  #modes{width:100%}#modes button{flex:1;justify-content:center;gap:6px;height:46px;padding:0 4px;font-size:15px}#modes button svg{width:17px;height:17px}
+  #playRow{flex-direction:column}#play,#menu.friends #play{flex:none;width:100%;height:92px}
+  #joinBar{flex:none;width:100%}
+  #shade{background:linear-gradient(180deg,rgba(4,10,30,.6),rgba(4,10,30,0) 22%),linear-gradient(0deg,rgba(4,10,30,.85),rgba(4,10,30,.35) 45%,rgba(4,10,30,0) 62%)}
   #net{position:relative;right:auto;bottom:auto;width:max-content;margin:0 auto 16px}
   #room{position:relative;right:auto;top:auto;bottom:auto;width:calc(100% - 24px);max-width:520px;margin:40vh auto 14px}
   html.in-room #side{display:none}
 }
 #links{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:14px;z-index:3;font:600 12px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
 #links a{color:rgba(225,235,255,.7);text-decoration:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}#links a:hover{color:#fff;text-decoration:underline}
+#links a:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:3px}
 html.in-game #links,html.inv-open #links{display:none}
-@media (max-width:760px), (max-width:1100px) and (orientation:portrait){#links{position:relative;left:auto;bottom:auto;transform:none;justify-content:center;margin:0 auto 18px}}
+@media (max-width:760px), (max-width:1100px) and (orientation:portrait){#links{position:relative;left:auto;bottom:auto;transform:none;justify-content:center;margin:0 auto 18px}html.in-room #links{display:none}}
+/* a phone on its side: everything a size smaller, so the bike keeps the middle */
+@media (max-height:520px) and (min-width:761px), (max-height:520px) and (orientation:landscape){
+  #top{padding:8px 14px}#logo{height:44px;margin:0}
+  #side{left:14px;top:62px;transform:none;gap:8px}
+  .tile{width:84px;height:74px;gap:1px}.tile svg{width:30px;height:30px}.tile b{font-size:13px}
+  #menu{gap:8px;bottom:26px;width:min(520px,calc(100% - 230px))}
+  #modes{padding:3px;border-radius:15px}#modes button{height:32px;font-size:15px;border-radius:11px;padding:0 13px}#modes button svg{width:16px;height:16px}
+  #play,#menu.friends #play{height:56px;border-radius:18px}#play b,#menu.friends #play b{font-size:27px}#play small{display:none}
+  #joinBar{height:60px;padding:6px 8px;border-radius:18px;justify-content:center}#joinBar label{display:none}
+  #room{top:66px;bottom:26px}
+}
 
 /* ================= Candy cartoon skin: chunky, bouncy buttons with a thick bottom edge that squash
    down when pressed. (The Inventory / Free Spin tiles on the left keep their own look.) */
 :root{--candy:"Lilita One",var(--title);--cInk:#2a3a5c;--cMute:#6b7fa3;--cEdge:#a9c4e4;
   --cGreen:#3bc95d;--cGreenL:#62dd7e;--cGreenD:#23913d;--cBlue:#2f8cff;--cBlueL:#5aa8ff;--cBlueD:#1b5fc0;
   --cGold:#ffb21e;--cGoldL:#ffcf4d;--cGoldD:#d1840a;--cRed:#ff5a5f;--cRedL:#ff7f83;--cRedD:#c9343a}
-/* the three big lobby buttons */
-.big,.big:hover,.big:active,.big:disabled{transform:none}
-.big>svg,.big>span,.big>.chev{transform:none}
-.big{border-radius:24px;overflow:visible;--edge:var(--cBlueD);box-shadow:0 8px 0 var(--edge),0 14px 20px rgba(0,30,80,.22);transition:transform .1s,box-shadow .1s,filter .15s}
-.big::before{inset:4px 6px auto 6px;height:44%;border-radius:20px 20px 40px 40px/20px 20px 16px 16px;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06))}
-.big::after{display:none}
-.big:hover{transform:translateY(-3px);box-shadow:0 11px 0 var(--edge),0 18px 24px rgba(0,30,80,.22);filter:brightness(1.05)}
-.big:active{transform:translateY(6px);box-shadow:0 2px 0 var(--edge),0 4px 8px rgba(0,30,80,.2)}
-.big:disabled{transform:none;box-shadow:0 8px 0 var(--edge)}
-#menu .big b{font-family:var(--candy);font-style:normal;font-weight:400;letter-spacing:.02em;text-shadow:0 3px 0 var(--edge)}
-#menu .big small{font-family:var(--candy);font-style:normal;font-weight:400;letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 var(--edge)}
-#quick{--edge:var(--cGreenD);background:linear-gradient(180deg,var(--cGreenL),var(--cGreen) 55%,#30b552)}
-#create{--edge:var(--cBlueD);background:linear-gradient(180deg,var(--cBlueL),var(--cBlue) 55%,#2479e8)}
-#practice{--edge:var(--cGoldD);background:linear-gradient(180deg,var(--cGoldL),var(--cGold) 55%,#f5a00f)}
-#quick svg path{stroke:var(--cGreenD)}
-#create svg g{fill:#fff;stroke:var(--cBlueD)}
-#practice svg circle:last-child{fill:var(--cGoldD)}
-.big .chev::before,.big .chev::after{box-shadow:2px -2px 0 rgba(0,0,0,.15)}
-.big:hover .chev{animation:candyNudge .6s ease-in-out infinite}
-@keyframes candyNudge{0%,100%{transform:none}50%{transform:translateX(5px)}}
-/* the rounder lettering is a bit wider: titles shrink with the screen so CREATE ROOM always fits its button */
-#menu .big b{font-size:clamp(22px,calc(5vw - 43px),34px)}
-#menu .big small{font-size:clamp(13px,calc(2.4vw - 16px),17px)}
-@media (max-width:1300px){#menu .big b{font-size:clamp(15px,calc(5vw - 31px),25px)}#menu .big small{font-size:clamp(11px,calc(2vw - 12px),14px)}}
-@media (max-width:760px), (max-width:1100px) and (orientation:portrait){#menu .big b{font-size:24px}#menu .big small{font-size:14px}}
-
-/* room code bar */
-#joinBar{background:#fff;border:0;border-radius:18px;box-shadow:0 6px 0 var(--cEdge),0 12px 18px rgba(0,30,80,.2)}
-#joinBar>svg>rect,#joinBar>svg>path{fill:var(--cBlue)}
-#joinBar>svg>g{fill:#fff}
-#joinBar .sep{background:#d5e2f2}
-#joinBar input{color:var(--cInk);font-family:var(--candy);font-style:normal;font-weight:400;letter-spacing:.1em}
-#joinBar input::placeholder{color:#8ea3c4;font-family:var(--candy);letter-spacing:.02em}
-#joinBar button{height:36px;border-radius:12px;font:400 17px var(--candy);letter-spacing:.05em;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));
-  box-shadow:0 4px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
-#joinBar button:active{transform:translateY(2px);box-shadow:0 0 0 var(--cGreenD)}
-
 /* settings gear and the SIGN IN button in the top bar */
 #setBtn{border:0;border-radius:14px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));box-shadow:0 5px 0 var(--cBlueD),0 9px 14px rgba(0,30,80,.25);transition:transform .1s,box-shadow .1s}
 #setBtn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--cBlueD),0 12px 16px rgba(0,30,80,.25)}
@@ -600,7 +583,8 @@ html.in-room #intro,html.inv-open #intro{display:none}
 </style>
 </head>
 <body>
-<script>NRLoader.mount('Loading the garage')</script>
+<script>NRLoader.mount('Waking up the arena')</script>
+<div id="shade"></div><div id="warp"></div>
 <div id="top">
   <img id="logo" src="assets/logo/logo.svg" alt="" draggable="false">
   <div class="spacer"></div>
@@ -609,7 +593,6 @@ html.in-room #intro,html.inv-open #intro{display:none}
     <div class="pinfo"><input id="name" maxlength="16" spellcheck="false" title="Click to change your name"><div class="xpbar"><i id="xpFill"></i><span id="xpTxt">0 / 100 XP</span></div></div>
     <div class="av">R</div>
   </div>
-  <div class="spacer"></div>
   <button id="setBtn" class="hud sq" title="Settings" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20.5 3h7l1.2 5.6a16 16 0 0 1 4.3 2.5l5.4-1.9 3.5 6-4.3 3.8a16 16 0 0 1 0 5l4.3 3.8-3.5 6-5.4-1.9a16 16 0 0 1-4.3 2.5L27.5 45h-7l-1.2-5.6a16 16 0 0 1-4.3-2.5l-5.4 1.9-3.5-6 4.3-3.8a16 16 0 0 1 0-5L6.1 15.2l3.5-6 5.4 1.9a16 16 0 0 1 4.3-2.5z" fill="#fff"/><circle cx="24" cy="24" r="6.5" fill="#1a2a5c"/></svg></button>
 </div>
 
@@ -619,13 +602,18 @@ html.in-room #intro,html.inv-open #intro{display:none}
   <button class="tile" id="spinTile" type="button"><span class="badge hidden" id="spinBadge">!</span><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#2a1a4a" stroke="#ffd34d" stroke-width="4"/><g stroke="#2a1a4a" stroke-width="1.5"><path d="M32 32V6a26 26 0 0 1 18.4 7.6z" fill="#ff4fa3"/><path d="M32 32l18.4-18.4A26 26 0 0 1 58 32z" fill="#ffd34d"/><path d="M32 32h26a26 26 0 0 1-7.6 18.4z" fill="#3fd6ff"/><path d="M32 32l18.4 18.4A26 26 0 0 1 32 58z" fill="#8a5cff"/><path d="M32 32v26a26 26 0 0 1-18.4-7.6z" fill="#ff4fa3"/><path d="M32 32L13.6 50.4A26 26 0 0 1 6 32z" fill="#ffd34d"/><path d="M32 32H6a26 26 0 0 1 7.6-18.4z" fill="#3fd6ff"/><path d="M32 32L13.6 13.6A26 26 0 0 1 32 6z" fill="#8a5cff"/></g><circle cx="32" cy="32" r="7" fill="#ffd34d" stroke="#7a3d00" stroke-width="2.5"/></svg><b>Free Spin</b><small id="spinWhen"></small></button>
 </div>
 
-<!-- Main menu: the three big buttons -->
+<!-- Main menu: pick a mode, press Play -->
 <div id="menu">
-  <button class="big blue" id="quick" data-net type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M38 2L10 36h18l-6 26 32-38H34z" fill="#fff" stroke="#0b3a9c" stroke-width="3" stroke-linejoin="round"/></svg><span><b>Quick Play</b><small>Jump into a race</small></span><i class="chev"></i></button>
-  <button class="big purple" id="create" data-net type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#f1e6ff" stroke="#4a1a9c" stroke-width="2.5"><circle cx="15" cy="22" r="7"/><path d="M3 50c0-9 5.5-15 12-15s12 6 12 15z"/><circle cx="49" cy="22" r="7"/><path d="M37 50c0-9 5.5-15 12-15s12 6 12 15z"/><circle cx="32" cy="18" r="9"/><path d="M16 54c0-12 7-19 16-19s16 7 16 19z"/></g></svg><span><b>Create Room</b><small>Play with your friends</small></span><i class="chev"></i></button>
-  <button class="big orange" id="practice" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#fff6dc" stroke-width="5"><circle cx="32" cy="32" r="20"/><path d="M32 4v14M32 46v14M4 32h14M46 32h14" stroke-linecap="round"/></g><circle cx="32" cy="32" r="9" fill="#fff6dc"/><circle cx="32" cy="32" r="4" fill="#e8700a"/></svg><span><b>Practice</b><small>Sharpen your skills</small></span><i class="chev"></i></button>
+  <div id="modes" role="tablist" aria-label="What to play">
+    <button type="button" role="tab" data-mode="quick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 1L3 13.8h7L7.8 23 21 9.6h-7.6z"/></svg>Quick Play</button>
+    <button type="button" role="tab" data-mode="friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7.5" r="4.2"/><path d="M0 21c0-4.8 3.4-7.6 8-7.6s8 2.8 8 7.6z"/><circle cx="17.4" cy="8.6" r="3.3"/><path d="M17.8 21H24c0-4.2-2.6-6.6-6.6-6.6-1 0-1.9.2-2.7.5 1.9 1.4 3.1 3.500 3.100 6.100z"/></svg>With Friends</button>
+    <button type="button" role="tab" data-mode="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.600 0h2.800v3.200a9 9 0 0 1 7.400 7.400H24v2.800h-3.200a9 9 0 0 1-7.400 7.400V24h-2.800v-3.200a9 9 0 0 1-7.400-7.400H0v-2.800h3.200a9 9 0 0 1 7.400-7.400zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 3.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z"/></svg>Practice</button>
+  </div>
+  <div id="playRow">
+    <button id="play" type="button"><b></b><small></small></button>
+    <div id="joinBar"><label for="code">Got a friend's code?</label><div><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false"><button id="join" data-net type="button">JOIN</button></div></div>
+  </div>
 </div>
-<div id="joinBar" class="hud"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="28" rx="8" fill="#fff"/><path d="M14 36l-2 8 10-8" fill="#fff"/><g fill="#1a2a5c"><rect x="11" y="18" width="5" height="8" rx="1.5"/><rect x="18" y="18" width="5" height="8" rx="1.5"/><rect x="25" y="18" width="5" height="8" rx="1.5"/><rect x="32" y="18" width="5" height="8" rx="1.5"/></g></svg><span class="sep"></span><input id="code" maxlength="4" placeholder="Enter a room code" autocomplete="off" spellcheck="false"><button id="join" data-net type="button">JOIN</button></div>
 <div id="net" class="hud"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="15" width="4" height="6" rx="1"/><rect x="10" y="10" width="4" height="11" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></svg><span>Connecting...</span></div>
 
 <!-- Room (shown after create / join / quick play) -->
@@ -655,7 +643,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 
 <h2>Ways to play</h2>
 <p><b>Quick Play</b> drops you into a public match with other players, with computer riders filling any empty seats. It's played in rounds: the last rider standing wins the round, and the first to five rounds wins the match.</p>
-<p><b>Create Room</b> gives you a four-letter code to share with friends. Rooms play <b>Kills</b> (first to a kill target wins) or <b>Timer</b> (the most kills when the clock runs out wins), and riders come back a moment after they crash. The leader wears a crown that's worth extra kills to whoever takes it, and a rider on a streak of three kills or more gets a bounty on their head.</p>
+<p><b>With Friends</b> lets you create a room and gives you a four-letter code to share, or join a friend's room with theirs. Rooms play <b>Kills</b> (first to a kill target wins) or <b>Timer</b> (the most kills when the clock runs out wins), and riders come back a moment after they crash. The leader wears a crown that's worth extra kills to whoever takes it, and a rider on a streak of three kills or more gets a bounty on their head.</p>
 <p><b>Practice</b> puts you against five computer riders in an extra-large arena, so you can learn the ramps, portals and powers at your own pace.</p>
 
 <h2>Make it yours</h2>
@@ -682,9 +670,10 @@ html.in-room #intro,html.inv-open #intro{display:none}
     <div class="mdesc" id="modeDesc"></div>
   </div>
   <div class="slots" id="slots"></div>
-  <div class="status" id="rstatus"></div>
-  <button class="btn primary hero hidden" id="start">Start Race</button>
-  <button class="btn red" id="leave">Leave Room</button>
+  <div class="roomfoot">
+    <div class="status" id="rstatus"></div>
+    <div class="acts"><button class="btn red" id="leave">Leave</button><button class="btn primary hero hidden" id="start">Start Race</button></div>
+  </div>
 </div>
 
 <!-- Inventory screen (built by js/inventory.js) -->
@@ -747,7 +736,10 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <script src="js/bike.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/trails.js"></script>
-<script src="js/lobby-bg.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/course.js"></script>
+<script src="js/lobby-scene.js"></script>
 <script src="js/killfeed.js"></script>
 <script src="js/inventory.js"></script>
 <script src="js/account.js"></script>
@@ -778,11 +770,16 @@ function showGearNames() {
 showGearNames();
 
 // =====================================================================
-// 3D showcase: just the player's bike + rider on a podium (light scene)
+// The 3D lobby: your bike parked in the living arena (js/lobby-scene.js), an ice portal behind it and
+// computer riders racing in the distance. Starting a race rides your bike up the ramp and into the portal.
 // =====================================================================
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 const SET = window.NRSettings;
-const lobbyPR = () => { const g = SET.get().graphics; return g === 'high' ? Math.min(devicePixelRatio, 1.5) : g === 'medium' ? Math.min(devicePixelRatio, 1) : 0.85; };
+const PHONE_MQ = '(max-width:760px), (max-width:1100px) and (orientation:portrait)';   // keep in sync with the CSS
+const isPhone = () => matchMedia(PHONE_MQ).matches;
+const renderer = new THREE.WebGLRenderer({ antialias: SET.get().graphics !== 'low', powerPreference: 'high-performance' });
+let lobbyOpened = false;                             // the loading screen is gone
+let slowStep = 0;                                    // how far the picture was simplified because this device can't keep up (see loop)
+const lobbyPR = () => { const g = SET.get().graphics, pr = g === 'high' ? Math.min(devicePixelRatio, 1.5) : g === 'medium' ? Math.min(devicePixelRatio, 1) : 0.85; return Math.max(0.6, pr * [1, 0.8, 0.7, 0.6][slowStep]); };
 renderer.setPixelRatio(lobbyPR());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -790,236 +787,203 @@ renderer.domElement.className = 'gl';
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 4000);
-
-// Background: painted image behind the canvas + lights for the bike (js/lobby-bg.js)
-const BG = NRLobbyBG.build(THREE, scene, renderer, { GAME_NAME });
-const rim = new THREE.DirectionalLight(0x9fd0ff, 1.2); rim.position.set(-5, 3, -4); scene.add(rim);   // edge light on the bike
+const ARENA = NRLobbyScene.build(THREE, scene, renderer, { catalog: CAT, color: profile.color, quality: SET.get().graphics });
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// podium: black anime stage (cel-shaded tiers, ink outlines, neon rims, manga speed lines) under stage lights
-const podium = new THREE.Group(); scene.add(podium);
-const accent = new THREE.Color(profile.color);
-const toonRamp = new THREE.DataTexture(new Uint8Array([60, 140, 255]), 3, 1, THREE.RedFormat);
-toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter; toonRamp.needsUpdate = true;
-const stageMat = c => new THREE.MeshToonMaterial({ color: c, gradientMap: toonRamp });
-const inkMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
-function tier(r1, r2, h, y, color) {               // a toon cylinder with a back-face ink outline
-  const geo = new THREE.CylinderGeometry(r1, r2, h, 72);
-  const m = new THREE.Mesh(geo, stageMat(color)); m.position.y = y; podium.add(m);
-  const ink = new THREE.Mesh(geo, inkMat); ink.scale.set(1.012, 1.08, 1.012); m.add(ink);
-  return m;
-}
-tier(2.95, 3.05, 0.16, -0.08, 0x0c0c12);           // wide bottom step, rests on the floor
-tier(2.55, 2.62, 0.12, 0.06, 0x16161f);            // top stage
-const neon = new THREE.MeshBasicMaterial({ color: accent.clone().multiplyScalar(1.6), toneMapped: false });
-const ringMat = neon;
-for (const [r, y, t] of [[2.6, 0.12, 0.035], [3.0, 0.0, 0.03], [2.2, 0.122, 0.012]]) {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 128), neon);
-  ring.rotation.x = Math.PI / 2; ring.position.y = y; podium.add(ring);
-}
-// manga speed lines + halftone ring on the stage top
-const deckTex = canvasTex(1024, 1024, (g, w) => {
-  const c = w / 2;
-  g.fillStyle = '#121219'; g.fillRect(0, 0, w, w);
-  g.strokeStyle = 'rgba(255,255,255,.10)';
-  for (let i = 0; i < 90; i++) {
-    const a = i / 90 * Math.PI * 2 + (i % 3) * 0.01, r0 = 150 + (i * 37) % 120;
-    g.lineWidth = 1 + (i % 4);
-    g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * 500, c + Math.sin(a) * 500); g.stroke();
-  }
-  g.fillStyle = 'rgba(255,255,255,.16)';
-  for (let r = 400; r < 500; r += 16) for (let k = 0; k < r / 4; k++) {
-    const a = k / (r / 4) * Math.PI * 2;
-    g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, (r - 395) / 26, 0, Math.PI * 2); g.fill();
-  }
-  g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(c, c, 300, 0, Math.PI * 2); g.stroke();
-});
-const deck = new THREE.Mesh(new THREE.CircleGeometry(2.55, 96), new THREE.MeshToonMaterial({ map: deckTex, gradientMap: toonRamp }));
-deck.rotation.x = -Math.PI / 2; deck.position.y = 0.121; podium.add(deck);
-const shadowTex = canvasTex(128, 128, g => {
+// lights for the bike only: a warm key light from the camera side, and your colour catching its far edge
+const KEY = 30;                                      // key light strength
+const key = new THREE.SpotLight(0xffeedd, KEY, 20, 0.62, 1, 1.2); key.position.set(3.2, 6, 6.5); key.target.position.set(0, 0.8, 0); scene.add(key, key.target);
+const rim = new THREE.SpotLight(profile.color, 60, 14, 0.5, 0.9, 1.2); rim.position.set(-4.5, 4, -4.5); rim.target.position.set(0, 0.8, 0); scene.add(rim, rim.target);
+const softTex = canvasTex(128, 128, g => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
-const blob = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-blob.rotation.x = -Math.PI / 2; blob.position.y = 0.125; podium.add(blob);
-// contact shadow on the floor around the stage (does not spin with it) so it sits on the ground
-const groundShadow = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 8.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.95, depthWrite: false }));
-groundShadow.rotation.x = -Math.PI / 2; groundShadow.position.y = -0.155; scene.add(groundShadow);
-
-// ---- stage lighting: a white key spot from above + two coloured beams, visible light cones, a light pool on the deck
-const lights = new THREE.Group(); scene.add(lights);
-const key = new THREE.SpotLight(0xffffff, 60, 14, 0.5, 0.6, 1.2); key.position.set(0.6, 7, 2.2); key.target.position.set(0, 0.8, 0);
-lights.add(key, key.target);
-const beamTex = canvasTex(64, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,.05)');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  const side = g.createLinearGradient(0, 0, w, 0); side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(0.5, 'rgba(0,0,0,0)'); side.addColorStop(1, 'rgba(0,0,0,1)');
-  g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, w, h);
-});
-function beam(color, from, to, r, opacity) {
-  const len = from.distanceTo(to);
-  const geo = new THREE.CylinderGeometry(0.12, r, len, 40, 1, true); geo.translate(0, -len / 2, 0);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: beamTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-  m.position.copy(from); m.lookAt(to); m.rotateX(Math.PI / 2);   // cylinder axis (local -Y after translate) -> towards the target
-  lights.add(m); return m;
-}
-const beams = [
-  beam(0xffffff, new THREE.Vector3(0.6, 7, 2.2), new THREE.Vector3(0, 0, 0), 2.3, 0.55),
-  beam(accent.getHex(), new THREE.Vector3(-4.5, 6, -2.5), new THREE.Vector3(-0.4, 0, 0.2), 1.5, 0.45),
-  beam(0xff3bd4, new THREE.Vector3(4.5, 6, -2.5), new THREE.Vector3(0.4, 0, 0.2), 1.5, 0.4),
-];
-for (const [c, x] of [[accent.getHex(), -4.5], [0xff3bd4, 4.5]]) {
-  const s = new THREE.SpotLight(c, 25, 12, 0.35, 0.7, 1.2); s.position.set(x, 6, -2.5); s.target.position.set(0, 0.9, 0); lights.add(s, s.target);
-}
-const poolTex = canvasTex(256, 256, g => {
-  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-});
-const pool = new THREE.Mesh(new THREE.CircleGeometry(2.4, 64), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-pool.rotation.x = -Math.PI / 2; pool.position.y = 0.13; scene.add(pool);
-
-// ---- trail preview: your light trail curls back from the bike and around the stage (js/trails.js look)
-const trailPrev = (() => {
-  const N = 90, pos = new Float32Array(N * 6), dist = new Float32Array(N * 2), side = new Float32Array(N * 2), idx = [];
-  const H = 0.62, SCALE = 2.3;                       // stage is small: stretch distances so patterns read like on the track
-  let d = 0, px = 0, pz = 0;
-  for (let i = 0; i < N; i++) {
-    const t = i / (N - 1), ang = Math.PI + t * Math.PI * 1.75;        // starts behind the bike (local -x)
-    const r = 0.95 + 1.35 * Math.min(1, t / 0.35) ** 0.8;               // widens out to the stage edge
-    const x = Math.cos(ang) * r, z = -Math.sin(ang) * r;
-    if (i) d += Math.hypot(x - px, z - pz) * SCALE; px = x; pz = z;
-    pos.set([x, 0.125, z, x, 0.125 + H, z], i * 6);
-    // dist grows towards the bike (head), like a real trail
-    dist[i * 2] = dist[i * 2 + 1] = -d; side[i * 2 + 1] = 1;
-    if (i < N - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  }
-  for (let i = 0; i < N * 2; i++) dist[i] += d;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('dist', new THREE.BufferAttribute(dist, 1));
-  geo.setAttribute('side', new THREE.BufferAttribute(side, 1));
-  geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); mesh.frustumCulled = false; mesh.renderOrder = 2;
-  podium.add(mesh);
-  return { mesh, len: d };
-})();
-function showTrail() {
-  trailPrev.mesh.material.dispose();
-  trailPrev.mesh.material = NRTrails.material(THREE, profile.trail, profile.color);
-  // fade out the far end only (tail), keep the bike end bright
-  trailPrev.mesh.material.uniforms.tail.value = -6; trailPrev.mesh.material.uniforms.head.value = trailPrev.len + 2.5;
-}
-showTrail();
+const flat = (w, h, mat, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), mat); m.position.y = y; return m; };
+const pool = flat(9, 9, new THREE.MeshBasicMaterial({ map: softTex, color: profile.color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }), 0.03);   // your colour glowing on the snow
+scene.add(pool);
 
 // the player's bike + rider (model files load on demand; switching is instant once loaded)
-let bike = { root: new THREE.Group(), wheels: [] }, showToken = 0, bikeShown = Promise.resolve();
-podium.add(bike.root);
+const PARKED = -0.6;                                 // which way it stands: three-quarters toward you
+const stage = new THREE.Group(); stage.rotation.y = PARKED; scene.add(stage);
+stage.add(flat(3.4, 1.3, new THREE.MeshBasicMaterial({ map: softTex, color: 0x081430, transparent: true, opacity: 0.62, depthWrite: false }), 0.04));   // the dark patch under it
+let bike = { root: new THREE.Group(), lean: new THREE.Group(), wheels: [] }, showToken = 0, bikeShown = Promise.resolve();
+stage.add(bike.root);
 function showBike() {
   const token = ++showToken;
   return bikeShown = NR.loadGear(THREE, profile).then(pair => {
     if (token !== showToken) return;                 // a newer pick arrived meanwhile
-    podium.remove(bike.root);
+    stage.remove(bike.root);
     bike = NR.makeBike(THREE, pair, profile.color);
     bike.root.scale.setScalar(0.001); bike.pop = 0;  // little "pop in" animation
-    podium.add(bike.root);
+    stage.add(bike.root); rim.color.set(profile.color); pool.material.color.set(profile.color);
   }).catch(err => toast('Could not load model: ' + err.message));
 }
 showBike();
 
-// camera framing: bike centred between the two side panels
-// low eye height so the pad's perspective matches the flat floor in the picture
-const camBase = new THREE.Vector3(), camAim = new THREE.Vector3(0, 0.95, 0);
-const PHONE_MQ = '(max-width:760px), (max-width:1100px) and (orientation:portrait)';   // keep in sync with the CSS
-// The view eases between framings: lobby (bike centred), inventory (bike on the right half; close-up for cap / jacket)
+// your light trail, as if you had just ridden in: it sweeps away behind the bike into the arena
+const trail = ARENA.ribbon(profile.trail, profile.color, null, 1.0), trailPts = [];
+{
+  const N = 72, L = 36; let x = -Math.cos(PARKED) * 1.2, z = Math.sin(PARKED) * 1.2, h = PARKED + Math.PI;
+  for (let i = 0; i < N; i++) { trailPts.push([x, 0, z, L * (1 - i / (N - 1))]); x += Math.cos(h) * L / (N - 1); z -= Math.sin(h) * L / (N - 1); h -= 1.15 * Math.exp(-i / 14) / 14; }          // bends away from you soon, then runs straight back
+  trailPts.reverse();                                // oldest (furthest) point first, like a real trail
+}
+function drawTrail(time) {
+  trail.begin(); for (const p of trailPts) trail.put(...p);
+  const head = trailPts[trailPts.length - 1][3];
+  trail.end(0, head + 2.5, time);
+}
+function showTrail() { trail.look(profile.trail, profile.color); }
+
+// The view eases between framings: lobby (bike centred), room (left of the room panel), inventory (right half; close-up for cap / jacket)
 //   ox / oy: screen shift as a fraction of the window (setViewOffset, same perspective), dist: camera distance, aim: look-at height
-const view = { ox: 0, oy: 0, dist: 7.6, aim: 0.95, eye: 1.3 }, viewGoal = { ...view };
+const view = { ox: 0, oy: 0, dist: 7, aim: 0.95, eye: 1.25 }, viewGoal = { ...view };
 let viewSnap = true;
 function frame() {
   camera.aspect = innerWidth / innerHeight;
-  const phone = matchMedia(PHONE_MQ).matches, aspect = camera.aspect;
-  const fitWidth = 3.3 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);   // distance to fit ~6.6 units across
+  const phone = isPhone(), aspect = camera.aspect;
+  const fitWidth = 2.6 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);   // distance to fit ~5 units across
   const close = inv && inv.isOpen() && (inv.tab() === 'cap' || inv.tab() === 'jacket' || inv.tab() === 'rider');
   let g;
   if (inv && inv.isOpen()) {
-    if (phone) g = close ? { ox: 0, oy: 0.2, dist: Math.max(4, fitWidth * 0.5), aim: 1.4, eye: 1.7 } : { ox: 0, oy: 0.2, dist: Math.max(8, fitWidth * 0.9), aim: 0.9, eye: 1.4 };
-    else g = !close ? { ox: -0.17, oy: -0.06, dist: 7.4, aim: 0.85, eye: 1.3 }
+    if (phone) g = close ? { ox: 0, oy: 0.2, dist: Math.max(4, fitWidth * 0.6), aim: 1.4, eye: 1.7 } : { ox: 0, oy: 0.2, dist: Math.max(7, fitWidth), aim: 0.9, eye: 1.4 };
+    else g = !close ? { ox: -0.17, oy: -0.02, dist: inv.tab() === 'trail' ? 8.5 : 6.4, aim: 0.85, eye: 1.3 }
       : { cap: { ox: -0.17, oy: 0.1, dist: 2.6, aim: 1.62, eye: 1.9 }, jacket: { ox: -0.17, oy: 0.08, dist: 3.4, aim: 1.4, eye: 1.75 }, rider: { ox: -0.17, oy: 0.02, dist: 4.6, aim: 1.2, eye: 1.6 } }[inv.tab()];
   } else {
-    // lobby: pad lands on the picture's floor below the barrier; phones lift it into the gap above the panels
-    g = phone ? { ox: 0, oy: 0.17, dist: Math.max(9.5, fitWidth), aim: 0.95, eye: 1.3 } : { ox: 0, oy: 0, dist: aspect < 1.4 ? 9.5 : 7.6, aim: 0.95, eye: 1.3 };
-    // desktop: shift the view so the stage's front edge sits low on screen, on the floor (never hanging in the sky)
-    if (!phone) { g.dist = aspect < 1.4 ? 10.5 : 8.8; g.oy = padScreenY(g) - 0.7; }   // stage sits above the big buttons
+    g = { ox: 0, oy: 0, dist: phone ? Math.max(7, fitWidth) : aspect < 1.4 ? 8 : 6.8, aim: 0.95, eye: phone ? 1.5 : 1.15 };
+    // the bike's wheels stand just above the Play button (phones: in the gap above the panels); the portal fills the sky over it
+    g.oy = wheelsY(g) - (phone ? 0.49 : innerHeight < 520 ? 0.62 : 0.66);
+    if (room && !phone) g.ox = 0.1;
   }
   Object.assign(viewGoal, g);
   if (viewSnap) { Object.assign(view, g); viewSnap = false; }
   applyView();
 }
 const _probe = new THREE.PerspectiveCamera(), _pt = new THREE.Vector3();
-function padScreenY(v) {             // screen height fraction (0 top .. 1 bottom) of the stage's front bottom edge, with no view shift
+function wheelsY(v) {                // screen height fraction (0 top .. 1 bottom) of the ground just in front of the wheels, with no view shift
   _probe.fov = camera.fov; _probe.aspect = camera.aspect; _probe.near = camera.near; _probe.far = camera.far; _probe.updateProjectionMatrix();
   _probe.position.set(0, v.eye, v.dist); _probe.lookAt(0, v.aim, 0); _probe.updateMatrixWorld();
-  _pt.set(0, -0.16, 3.05).project(_probe);
+  _pt.set(0, 0, 0.7).project(_probe);
   return (1 - _pt.y) / 2;
 }
 function applyView() {
   camera.setViewOffset(innerWidth, innerHeight, Math.round(innerWidth * view.ox), Math.round(innerHeight * view.oy), innerWidth, innerHeight);
   camera.updateProjectionMatrix();
-  camBase.set(0, view.eye, view.dist); camAim.set(0, view.aim, 0);
 }
-function easeView(dt) {
-  let moving = false; const k = 1 - Math.exp(-dt * 6);
+function easeView(dt, rate = 6) {
+  let moving = false; const k = 1 - Math.exp(-dt * rate);
   for (const key in viewGoal) { const d = viewGoal[key] - view[key]; if (Math.abs(d) > 1e-4) { view[key] += d * k; moving = true; } }
   if (moving) applyView();
 }
-let inv = null;    // inventory screen, created below
+let inv = null, room = null;                         // inventory screen (created below), the room you're in
 // gentle parallax: the view drifts a little with the mouse
 let px = 0, py = 0, tpx = 0, tpy = 0;
 addEventListener('pointermove', e => { tpx = e.clientX / innerWidth - 0.5; tpy = e.clientY / innerHeight - 0.5; });
 frame();
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); frame(); });
 
-// drag to rotate, slow auto-spin otherwise
-let yaw = -0.6, vel = 0, dragging = false, lastX = 0, lastDrag = 0;
-renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; renderer.domElement.setPointerCapture(e.pointerId); });
-addEventListener('pointerup', () => { dragging = false; lastDrag = performance.now(); });
-addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; yaw += dx * 0.008; vel = dx * 0.008; });
+// drag to look around the bike; in the lobby the camera swings back to the portal after a moment
+let yaw = 0, vel = 0, dragging = false, lastX = 0, lastDrag = -1e9;
+renderer.domElement.addEventListener('pointerdown', e => { if (launch) return; dragging = true; lastX = e.clientX; renderer.domElement.setPointerCapture(e.pointerId); });
+const dragEnd = () => { if (dragging) { dragging = false; lastDrag = performance.now(); } };
+addEventListener('pointerup', dragEnd); addEventListener('pointercancel', dragEnd);
+addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; yaw -= dx * 0.008; vel = -dx * 0.008; });
 
-let last = performance.now(), frames = 0, fpsT = last;
+// ---------------- The ride-off: the bike spins round, races up the ramp and into the portal
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
+const ease01 = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+let launch = null, fpsNow = 60;
+function rideOff() {                                  // -> Promise: through the portal (at once when an animation would only be in the way)
+  if (launch) return launch.done;
+  if (CALM.matches || document.hidden || fpsNow < 20 || scrollY > innerHeight * 0.5) return Promise.resolve();
+  if (inv && inv.isOpen()) inv.close();
+  let end; const done = new Promise(res => { end = res; });
+  launch = { t: 0, done, end, from: camera.position.clone(), look: new THREE.Vector3(0, view.aim, 0), z: 0, yaw0: yaw };
+  Object.assign(viewGoal, { ox: 0, oy: 0 });
+  setTimeout(end, 1800);                              // whatever happens, the race opens
+  return done;
+}
+const _to = new THREE.Vector3(), _at = new THREE.Vector3();
+function rideStep(dt, time) {
+  const R = NRLobbyScene.LAUNCH, l = launch; l.t += dt;
+  const turn = ease01(l.t / 0.38), u = Math.max(0, Math.min(1, (l.t - 0.2) / 1.0)), z0 = l.z;
+  l.z = R.ring * Math.pow(u, 1.9);
+  const up = R.foot - l.z, slope = R.h / (R.foot - R.lip), off = R.lip - l.z;      // metres up the ramp / past its lip
+  const y = up <= 0 ? 0 : off <= 0 ? up * slope : R.h + off * 0.45 - off * off * 0.012;
+  const pitch = up <= 0 ? 0 : Math.atan(off <= 0 ? slope : 0.45 - off * 0.024);
+  stage.position.set(0, y, l.z);
+  stage.rotation.y = PARKED + Math.atan2(Math.sin(Math.PI / 2 - PARKED), Math.cos(Math.PI / 2 - PARKED)) * turn;
+  bike.root.rotation.z = pitch; bike.lean.rotation.x = -0.35 * Math.sin(Math.PI * Math.min(1, l.t / 0.38));
+  for (const w of bike.wheels) w.rotation.z -= (z0 - l.z + dt * 14) / 0.52;
+  key.intensity = KEY * (1 - 0.6 * turn);
+  if (up <= 0) ARENA.spray(l.t < 0.4 ? Math.cos(stage.rotation.y) * -0.7 : 0, l.z + 0.8, 3);
+  const last = trailPts[trailPts.length - 1], dist = Math.hypot(l.z + 1.3 - last[2], y - last[1]);
+  if (u > 0 && dist > 0.6 && l.z + 1.3 < last[2] - 0.3) trailPts.push([0, y, l.z + 1.3, last[3] + dist]);
+  // the camera drops in behind the bike and is pulled along
+  const k = ease01(l.t / 0.6);
+  _to.set(1.5 * (1 - u), y + 2.1, l.z + 6.2 + 3 * u);         // a little to the side, so your trail shows
+  camera.position.lerpVectors(l.from, _to, k);
+  _at.set(0, y + 1.3, l.z - 8); camera.lookAt(l.look.clone().lerp(_at, k));
+  camera.fov = 46 + 30 * u * u; camera.updateProjectionMatrix();
+  $('warp').style.opacity = ease01((l.t - 0.92) / 0.26);
+  if (l.t >= 1.24) l.end();
+}
+
+let last = performance.now(), frames = 0, fpsT = last, slowSecs = 0;
 const fpsGate = SET.limiter();
+// the article below the lobby covers the whole window: nothing of the 3D shows, so don't draw it
+const covered = () => { if (scrollY < 200) return false; const r = $('intro').getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; };
 function loop(now) {
   if (!fpsGate(now)) { requestAnimationFrame(loop); return; }
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!dragging) {
-    vel *= Math.exp(-dt * 3);
-    yaw += vel + (now - lastDrag > 2500 ? dt * 0.35 : 0);
-  }
-  podium.rotation.y = yaw;
+  const dt = Math.min(0.05, (now - last) / 1000), time = now / 1000; last = now;
+  if (covered()) { frames = 0; fpsT = now; requestAnimationFrame(loop); return; }
   if (bike.pop !== undefined && bike.pop < 1) {
     bike.pop = Math.min(1, bike.pop + dt * 4);
     const k = 1 - Math.pow(1 - bike.pop, 3);
     bike.root.scale.setScalar(0.85 + 0.15 * k + Math.sin(bike.pop * Math.PI) * 0.06);
   }
-  for (const w of bike.wheels) w.rotation.z -= dt * 1.5;
-  easeView(dt);
-  px += (tpx - px) * (1 - Math.exp(-dt * 3)); py += (tpy - py) * (1 - Math.exp(-dt * 3));
-  camera.position.set(camBase.x - px * 0.9, camBase.y + py * 0.35, camBase.z); camera.lookAt(camAim);
-  BG.update(dt, now / 1000);
-  trailPrev.mesh.material.uniforms.time.value = now / 1000;
+  easeView(dt, launch ? 12 : 6);
+  if (launch) rideStep(dt, time);
+  else {
+    if (!dragging) {
+      vel *= Math.exp(-dt * 3); yaw += vel;
+      if (!(inv && inv.isOpen()) && now - lastDrag > 3500) yaw += Math.atan2(Math.sin(-yaw), Math.cos(-yaw)) * (1 - Math.exp(-dt * 1.6));
+    }
+    px += (tpx - px) * (1 - Math.exp(-dt * 3)); py += (tpy - py) * (1 - Math.exp(-dt * 3));
+    const a = yaw - px * 0.12 + (CALM.matches ? 0 : Math.sin(time * 0.22) * 0.05);
+    camera.position.set(Math.sin(a) * view.dist, Math.max(0.35, view.eye + py * 0.35), Math.cos(a) * view.dist); camera.lookAt(0, view.aim, 0);
+  }
+  drawTrail(time);
+  ARENA.update(dt, time, camera);
   renderer.render(scene, camera);
   frames++;
-  if (now - fpsT > 1000) { $('fps').textContent = Math.round(frames * 1000 / (now - fpsT)) + ' FPS'; frames = 0; fpsT = now; }
+  if (now - fpsT > 1000) {
+    fpsNow = Math.round(frames * 1000 / (now - fpsT)); $('fps').textContent = fpsNow + ' FPS'; frames = 0; fpsT = now;
+    // too slow for this device (under 10 means the tab is in the background, not a slow device): simplify a step
+    slowSecs = lobbyOpened && !launch && fpsNow > 10 && fpsNow < (SET.get().fps || 60) * 0.75 ? slowSecs + 1 : 0;
+    if (slowSecs >= 3 && slowStep < 3) { slowStep++; slowSecs = 0; paintQuality(); }
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+if (/[?&]debug/.test(location.search)) window.__lobby = { ARENA, scene, renderer, camera, stage, get slowStep() { return slowStep; }, get launch() { return launch; } };   // testing only
+// how much is going on in the background: the graphics setting, less on phones and on devices that struggle
+const riderCount = () => (SET.get().graphics === 'low' ? 0 : [SET.get().graphics === 'high' && !isPhone() ? 5 : 3, 3, 2, 0][slowStep]);
+let ridersJob = Promise.resolve();
+function paintQuality() {
+  const g = SET.get().graphics;
+  renderer.setPixelRatio(lobbyPR()); renderer.setSize(innerWidth, innerHeight);
+  ARENA.setQuality(g === 'high' && slowStep >= 2 ? 'medium' : g, riderCount());
+  if (lobbyOpened) ridersJob = ridersJob.then(() => ARENA.startRiders(riderCount()));
+}
 
 // ---------------- Settings (gear button, top bar). Changes apply at once, nothing reloads.
+let gfxWas = SET.get().graphics;
 function applySettings(st) {
-  BG.setLow(st.graphics === 'low');                       // low: no snow / sky effects in the lobby
-  renderer.setPixelRatio(lobbyPR()); renderer.setSize(innerWidth, innerHeight);
+  if (st.graphics !== gfxWas) { gfxWas = st.graphics; slowStep = 0; }   // picked by hand: try it at full quality first
+  paintQuality();
   $('fps').style.visibility = st.showFps ? '' : 'hidden';
   $('setWin').querySelectorAll('.seg[data-key]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(st[seg.dataset.key]))));
   $('gfxDesc').textContent = { low: 'fastest: no shadows, weather or effects', medium: 'no shadows, smoother on most PCs', high: 'shadows, weather and trail effects' }[st.graphics] || '';
@@ -1113,8 +1077,30 @@ function toast(msg, info) {
 // =====================================================================
 // Room server connection
 // =====================================================================
-let ws = null, online = false, room = null, myId = null;   // myId: our id in room messages (from 'welcome'; our real uid stays private)
+let ws = null, online = false, myId = null;   // myId: our id in room messages (from 'welcome'; our real uid stays private)
 const WS_URL = location.protocol.startsWith('http') ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` : 'ws://localhost:8080/ws';
+
+// One Play button; the mode next to it says what it does. The last mode you used is remembered.
+const MODES = {
+  quick:    { label: 'PLAY',        sub: 'Up to 6 riders, first to win 5 rounds', net: true,  go: () => send({ t: 'quick', map: profile.map }) },
+  friends:  { label: 'CREATE ROOM', sub: 'Get a code to share',                   net: true,  go: () => openMapWin('create') },
+  practice: { label: 'PLAY',        sub: 'You against five computer riders',      net: false, go: () => (CAT.maps.length > 1 ? openMapWin('practice') : startPractice(profile.map)) },
+};
+let playMode = localStorage.getItem('nr_mode'); if (!MODES[playMode]) playMode = 'quick';
+function paintMode() {
+  const m = MODES[playMode], off = m.net && !online;
+  document.querySelectorAll('#modes button').forEach(b => { const on = b.dataset.mode === playMode; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  $('menu').classList.toggle('friends', playMode === 'friends');
+  $('play').querySelector('b').textContent = m.label; $('play').querySelector('small').textContent = off ? 'Connecting to the server…' : m.sub;
+  $('play').disabled = off;
+}
+function setMode(id, focus) { playMode = id; localStorage.setItem('nr_mode', id); paintMode(); if (focus) document.querySelector(`#modes [data-mode=${id}]`).focus(); }
+$('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
+$('modes').addEventListener('keydown', e => {
+  const ids = Object.keys(MODES), step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+  e.preventDefault(); setMode(ids[(ids.indexOf(playMode) + step + ids.length) % ids.length], true);
+});
+$('play').onclick = () => MODES[playMode].go();
 
 function setOnline(on) {
   online = on;
@@ -1123,6 +1109,7 @@ function setOnline(on) {
   $('net').querySelector('span').textContent = on ? 'Online' : 'Offline, reconnecting...';
   $('net').title = on ? '' : 'Room server not running. Start it with: node server/server.js';
   document.querySelectorAll('[data-net]').forEach(b => b.disabled = !on);
+  paintMode();
 }
 function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function connect() {
@@ -1151,11 +1138,11 @@ setOnline(false);
 connect();
 
 // =====================================================================
-// Loading screen (js/loader.js): stays up until the lobby is complete (your bike on the podium, saved
-// login checked, connected, background in), so it opens in one piece instead of popping in bit by bit.
+// Loading screen (js/loader.js): stays up until the lobby is complete (your bike in the arena, saved
+// login checked, connected, arena ready), so it opens in one piece instead of popping in bit by bit.
 // Never longer than 8 s, whatever is slow.
 // =====================================================================
-const loadSteps = { bike: 'Getting your bike ready', net: 'Connecting to the server', bg: 'Loading the garage' };
+const loadSteps = { bike: 'Getting your bike ready', net: 'Connecting to the server', bg: 'Waking up the arena' };
 const loadDone = new Set();
 function lobbyStep(k) {
   if (loadDone.has(k) || !(k in loadSteps)) return;
@@ -1164,20 +1151,20 @@ function lobbyStep(k) {
   NRLoader.set(0.3 + 0.7 * loadDone.size / 3, left.length ? loadSteps[left[0]] : 'Ready');
   if (!left.length) lobbyOpen();
 }
-let lobbyOpened = false;
 function lobbyOpen() {
   if (lobbyOpened) return; lobbyOpened = true;
   NRLoader.done('Ready').then(() => {
     // now, while you look around: fetch what a race page needs, so it opens from the browser's cache
-    prefetch('js/sim.js'); prefetch('js/maps.js'); prefetch('assets/sfx/engine.wav');
-    setTimeout(warmBikes, 600);
+    prefetch('assets/sfx/engine.wav');
+    // the riders in the background come first, then every bike for the inventory
+    ridersJob = ridersJob.then(() => ARENA.startRiders(riderCount())); ridersJob.then(() => setTimeout(warmBikes, 600));
     if (room) room.players.forEach(prefetchGear);
   });
 }
 NRLoader.set(0.3, loadSteps.bike);
-{
-  const img = new Image(), fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-  new Promise(res => { img.onload = img.onerror = res; img.src = 'assets/lobby-bg.jpg'; }).then(() => fonts).then(() => lobbyStep('bg'));
+{ // the arena is drawn once behind the loading screen, so nothing stutters into view when that opens
+  const fonts = document.fonts ? document.fonts.ready : Promise.resolve(), ready = renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve();
+  Promise.all([fonts, ready]).then(() => lobbyStep('bg'));
 }
 setTimeout(() => lobbyStep('net'), 4000);                 // server down: the lobby says Offline, no need to wait for it
 setTimeout(lobbyOpen, 8000);
@@ -1195,25 +1182,31 @@ function prefetchGear(p) {
 // =====================================================================
 // Menu / room UI
 // =====================================================================
-$('quick').onclick = () => send({ t: 'quick', map: profile.map });
-$('create').onclick = () => openMapWin('create');
 $('join').onclick = () => {
   const code = $('code').value.trim().toUpperCase();
   if (code.length !== 4) return toast('Room codes have 4 letters.');
   send({ t: 'join', code });
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
-$('practice').onclick = () => openMapWin('practice');
 function startPractice(map) {
   sessionStorage.removeItem('nr_match'); sessionStorage.removeItem('nr_room');
   if (room) send({ t: 'leave' });
   openRacePage('game.html?map=' + CAT.resolveMap(map));
 }
-// The race page opens behind the same loading screen it starts with, so the change of page doesn't show.
+// Your bike rides off through the portal, then the race page opens behind the same loading screen it starts
+// with, so the change of page doesn't show.
+let leaving = false;
 function openRacePage(url) {
-  NRLoader.show('Starting the race');
-  requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));   // one frame, so the screen is painted first
+  if (leaving) return; leaving = true;
+  document.documentElement.classList.add('leaving');
+  rideOff().then(() => {
+    NRLoader.show('Starting the race');
+    const go = () => { location.href = url; };
+    requestAnimationFrame(() => setTimeout(go, 0));   // one frame, so the screen is painted first
+    setTimeout(go, 250);                              // (a tab in the background draws no frames)
+  });
 }
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back with the browser's Back button: a fresh lobby
 
 // ---------------- Map window: pick a map (pictures in assets/maps/) for Create Room, Practice, or (host) the room map
 profile.map = CAT.validMap(profile.map);                 // only the frozen map for now (an old saved 'stadium' or 'random' becomes it)
@@ -1283,7 +1276,8 @@ function renderRoomMap() {
   $('changeMap').classList.toggle('hidden', !host);
 }
 $('leave').onclick = () => send({ t: 'leave' });
-$('start').onclick = () => openMapWin('start');      // host confirms the match settings and map, then the race starts
+// custom room: the host confirms the match settings, then the race starts. Quick Play has nothing to choose while there is one map.
+$('start').onclick = () => (room && !room.custom && CAT.maps.length < 2 ? send({ t: 'start' }) : openMapWin('start'));
 $('public').onchange = () => send({ t: 'public', isPublic: $('public').checked });
 $('copy').onclick = () => {
   if (!room) return;
@@ -1316,9 +1310,10 @@ $('optSeg').addEventListener('click', e => {
   send(room.mode === 'timer' ? { t: 'settings', minutes: v } : { t: 'settings', target: v });
 });
 
-function showMenu() { document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
+function showMenu() { frame(); document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
 let backRefresh = 0;
 function showRoom() {
+  frame();
   if (lobbyOpened) room.players.forEach(prefetchGear);   // the race page will need their bikes: fetch them now
   document.documentElement.classList.add('in-room'); $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
   const me = room.players.find(p => p.id === myId);

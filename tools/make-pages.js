@@ -264,14 +264,14 @@ const PAGES = [
   body: `
 <h2>Quick Play</h2>
 <div class="card">
-<p>Press <b>Quick Play</b> in the lobby and you are placed in an open public room. When the race starts, any empty seats are filled with computer-controlled riders, so there are always six bikes in the arena.</p>
+<p>Choose <b>Quick Play</b> in the lobby, press <b>Play</b>, and you are placed in an open public room. When the race starts, any empty seats are filled with computer-controlled riders, so there are always six bikes in the arena.</p>
 <p><b>How a match is won:</b> Quick Play is played in <b>rounds</b>. Everyone starts together after a 3-2-1 countdown. When you crash, you are out for the rest of that round and watch the others. The last rider still riding wins the round. The first rider to win <b>5 rounds</b> wins the match.</p>
 <p>Because one crash ends your round, Quick Play rewards careful riding: staying alive matters more than chasing kills.</p>
 </div>
 
 <h2>Private rooms</h2>
 <div class="card">
-<p>Press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends, and they type it into the lobby to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added.</p>
+<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added.</p>
 <p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and can end the race early for everyone if needed.</p>
 <p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
 <div class="grid">
@@ -445,7 +445,7 @@ const PAGES = [
 
 <h2>Matches 1 and 2: learn to survive in Practice</h2>
 <div class="card">
-<p>Open <b>Practice</b> from the main menu. You get five computer riders in the biggest arena in the game, 680 metres across, so there's plenty of room. Your only goal for these two matches is to stay alive as long as you can. Ignore kills completely.</p>
+<p>Choose <b>Practice</b> in the lobby and press <b>Play</b>. You get five computer riders in the biggest arena in the game, 680 metres across, so there's plenty of room. Your only goal for these two matches is to stay alive as long as you can. Ignore kills completely.</p>
 <ul>
 <li><b>Stay away from the edge.</b> The barrier isn't deadly (you bounce off it), but riders near it have nowhere to turn, so it's where most beginners get trapped.</li>
 <li><b>Watch the minimap.</b> The circle in the bottom-right corner shows every rider and their trail. Glance at it every few seconds, the way you'd check the mirrors in a car.</li>
@@ -488,7 +488,7 @@ const PAGES = [
 
 <h2>Matches 9 and 10: go online</h2>
 <div class="card">
-<p>Press <b>Quick Play</b>. You join a public match with other players, and computer riders fill any empty seats. Quick Play is played in rounds: the last rider standing wins the round, and the first to win five rounds wins the match.</p>
+<p>Choose <b>Quick Play</b> and press <b>Play</b>. You join a public match with other players, and computer riders fill any empty seats. Quick Play is played in rounds: the last rider standing wins the round, and the first to win five rounds wins the match.</p>
 <p>Real players behave differently from computer riders. They chase, they bait you into corners, and they save their powers. Two habits help straight away:</p>
 <ul>
 <li><b>Don't fight in the first seconds.</b> Everyone starts spread around a big circle. Spend the opening finding open space and grabbing a power-up instead of charging the nearest rider.</li>
@@ -627,6 +627,18 @@ const PAGES = [
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 22, 2026</h2>
+<div class="card">
+<p><b>A living lobby</b></p>
+<ul>
+<li>The lobby is now the real arena: your bike stands on the snow in front of an ice portal, under the northern lights, while computer riders race and jump the ramps behind it.</li>
+<li>Press Play and your bike spins round, climbs the ramp and rides into the portal as the race loads.</li>
+<li>One big Play button. Choose Quick Play, With Friends or Practice above it, and the game remembers your last choice.</li>
+<li>Your name, level and Volts sit together in the top corner, and joining with a friend's code is now part of With Friends.</li>
+<li>Low graphics leaves out the background riders and the snowfall, and the lobby simplifies itself on devices that struggle.</li>
+</ul>
+</div>
+
 <h2>December 18, 2026</h2>
 <div class="card">
 <p><b>A frozen arena and smoother rematches</b></p>

@@ -31,7 +31,7 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 | `index.html` | Lobby: profile, inventory, rooms, map picker |
 | `game.html` | The race |
 | `config.js` | Game name and settings |
-| `js/` | Shared code: catalog, physics (`sim.js`), bikes, maps, inventory |
+| `js/` | Shared code: catalog, physics (`sim.js`), bikes, maps, ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), inventory |
 | `server/server.js` | Web server + multiplayer referee (WebSocket at `/ws`) |
 | `models/` | Bikes, riders, caps, jackets (`.glb.js`) and their thumbnails |
 | `blender/build_models.py` | Builds every model and thumbnail in Blender |
