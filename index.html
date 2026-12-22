@@ -659,7 +659,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <p><b>Practice</b> puts you against five computer riders in an extra-large arena, so you can learn the ramps, portals and powers at your own pace.</p>
 
 <h2>Make it yours</h2>
-<p>Your profile keeps your name, colour, bike and rider between visits. In the Inventory you can pick from different bikes and riders, caps and jackets, eighteen light-trail styles from Classic Neon to Void Rift, and kill-feed effects that make your knockouts stand out. Sign in to keep your progress and match history, and spin the Free Spin wheel for new items.</p>
+<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick from 25 bikes, dress your rider in caps and jackets, and choose from eighteen light-trail styles, from Classic Neon to Void Rift, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and match history, and spin the Free Spin wheel for new items.</p>
 
 <h2>Controls</h2>
 <p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, and <b>1</b> to <b>4</b> to send an emote. Drag the mouse to look around and use the wheel to zoom.</p>
@@ -1113,7 +1113,7 @@ function toast(msg, info) {
 // =====================================================================
 // Room server connection
 // =====================================================================
-let ws = null, online = false, room = null;
+let ws = null, online = false, room = null, myId = null;   // myId: our id in room messages (from 'welcome'; our real uid stays private)
 const WS_URL = location.protocol.startsWith('http') ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws` : 'ws://localhost:8080/ws';
 
 function setOnline(on) {
@@ -1135,7 +1135,8 @@ function connect() {
   };
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-    if (m.t === 'room') { room = m.room; sessionStorage.setItem('nr_room', room.code); showRoom(); }
+    if (m.t === 'welcome') myId = m.id;
+    else if (m.t === 'room') { room = m.room; sessionStorage.setItem('nr_room', room.code); showRoom(); }
     else if (m.t === 'left') { room = null; sessionStorage.removeItem('nr_room'); showMenu(); if (m.why) toast(m.why); }
     else if (m.t === 'error') toast(m.msg);
     else if (m.t === 'start') launchRace(m.room, m.fillAI, m.map, m.half);
@@ -1265,18 +1266,18 @@ $('mapOk').onclick = () => {
   if (mode === 'create') { profile.match = { ...ms }; NR.saveProfile(profile); }
   closeMapWin();
   if (mode === 'create') send({ t: 'create', isPublic: false, map, mode: ms.mode, target: ms.target, minutes: ms.minutes });
-  else if (mode === 'start' && room && room.hostId === profile.uid) {
+  else if (mode === 'start' && room && room.hostId === myId) {
     // the server handles these in order: settings, map, then start
     if (room.custom) send({ t: 'settings', mode: ms.mode, target: ms.target, minutes: ms.minutes });
     send({ t: 'map', map }); send({ t: 'start' });
   }
   else if (mode === 'practice') startPractice(map);
-  else if (mode === 'room' && room && room.hostId === profile.uid) send({ t: 'map', map });
+  else if (mode === 'room' && room && room.hostId === myId) send({ t: 'map', map });
 };
 $('changeMap').onclick = () => openMapWin('room');
 function renderRoomMap() {
   if (!room) return;
-  const id = room.map || 'harbor', host = room.hostId === profile.uid;
+  const id = room.map || 'harbor', host = room.hostId === myId;
   $('roomMapImg').outerHTML = mapThumb(id).replace('class="thumb', 'id="roomMapImg" class="thumb');
   $('roomMapName').textContent = mapName(id).toUpperCase();
   $('changeMap').classList.toggle('hidden', !host);
@@ -1320,13 +1321,13 @@ let backRefresh = 0;
 function showRoom() {
   if (lobbyOpened) room.players.forEach(prefetchGear);   // the race page will need their bikes: fetch them now
   document.documentElement.classList.add('in-room'); $('menu').classList.add('hidden'); $('room').classList.remove('hidden');
-  const me = room.players.find(p => p.id === profile.uid);
-  const host = room.hostId === profile.uid;
+  const me = room.players.find(p => p.id === myId);
+  const host = room.hostId === myId;
   $('rcode').textContent = room.code;
   $('public').checked = room.isPublic;
   $('hostopts').classList.toggle('hidden', !host);
   const tagsOf = p => [
-    p.id === profile.uid ? '<span class="tag you">YOU</span>' : '',
+    p.id === myId ? '<span class="tag you">YOU</span>' : '',
     p.id === room.hostId ? '<span class="tag host">HOST</span>' : '',
     p.away ? '<span class="tag away">IN RACE</span>' : '',
   ].join('');
@@ -1370,7 +1371,7 @@ function showRoom() {
 
 // Everyone in the room gets this at the same moment; the lobby page closes and the race page loads.
 function launchRace(r, fillAI, map, half) {
-  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: profile.uid, players: r.players, fillAI, map, half }));
+  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: myId, players: r.players, fillAI, map, half }));
   sessionStorage.setItem('nr_room', r.code);
   openRacePage('game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'harbor'));
 }

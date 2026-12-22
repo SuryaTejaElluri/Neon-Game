@@ -33,7 +33,13 @@ const MIME = {
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
   '.glb': 'model/gltf-binary', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
 };
+// A broken address (a stray %, a %00 ...) makes the calls below throw: answer "bad request". Uncaught, it
+// would stop the whole server and every race on it.
 const server = http.createServer((req, res) => {
+  try { onRequest(req, res); }
+  catch (e) { if (!res.headersSent) res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Bad request'); }
+});
+function onRequest(req, res) {
   let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   if (urlPath.startsWith('/api/')) return handleApi(req, res, urlPath);
   if (urlPath === '/') urlPath = '/index.html';
@@ -43,7 +49,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(403); return res.end('Forbidden');
   }
   serveFile(req, res, file);
-});
+}
 // Every file gets a version tag (ETag, from its contents). The browser keeps its copy and asks "still this
 // version?" each time (no-cache): an unchanged file costs a tiny "304 not modified" instead of the whole
 // file, so the lobby and the race page open from the browser's cache (a tag only changes when the file
@@ -180,11 +186,16 @@ function makeCode() {
 const cleanMap = m => (m === 'random' ? 'random' : Cat.validMap(m));
 const cleanName = n => String(n || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Rider';
 
+// A player's uid is what proves who they are when they reconnect (and who the host is), so only their own
+// browser may know it. Everyone else, and every message, gets this public id made from it instead.
+const ID_KEY = crypto.randomBytes(32);
+const publicId = uid => crypto.createHmac('sha256', ID_KEY).update(String(uid)).digest('hex').slice(0, 16);
+const publicRider = ({ userId, id, ...r }) => ({ id: r.kind === 'ai' ? id : publicId(id), ...r });   // a roster entry as the race pages see it
 function roomView(room) {
-  return { code: room.code, hostId: room.hostId, isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
+  return { code: room.code, hostId: publicId(room.hostId), isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
            mode: room.custom ? room.mode || 'score' : 'rounds', target: room.target || 10, minutes: room.minutes || 5,
            map: room.map || 'harbor',
-           players: room.players.map(p => ({ id: p.id, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, away: !!p.away })),
+           players: room.players.map(p => ({ id: publicId(p.id), name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, away: !!p.away })),
            back: room.backUntil && !room.race ? Math.max(0, room.backUntil - Date.now()) : 0 };
 }
 function newCustomRoom(client, msg) {
@@ -254,8 +265,10 @@ function onConnect(socket, req) {
   let closed = false;
   attachFrameReader(socket, text => {
     let msg; try { msg = JSON.parse(text); } catch (e) { return; }
+    if (!msg || typeof msg !== 'object') return;      // valid JSON, but not a message (null, a number ...)
     if (msg.t !== 'hello' && !client.uid) return;     // must say hello first
-    handle(client, msg);
+    // one player's message can never take the server down for everyone else
+    try { handle(client, msg); } catch (e) { console.error('Message error', String(msg.t).slice(0, 20), e); }
   }, () => {
     if (closed) return; closed = true;
     leaveRoom(client, false); clients.delete(client.id);
@@ -275,7 +288,7 @@ function handle(client, msg) {
       if (msg.jacket !== undefined) client.jacket = Cat.validJacket(msg.jacket);
       if (msg.trail !== undefined) client.trail = Cat.validTrail(msg.trail);
       if (msg.feed !== undefined) client.feed = Cat.validFeed(msg.feed);
-      wsSend(client.socket, { t: 'welcome', id: client.uid });
+      wsSend(client.socket, { t: 'welcome', id: publicId(client.uid) });   // how this player appears in room messages
       if (client.room) {                              // name changed while in a room
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
         if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
@@ -372,7 +385,7 @@ function handle(client, msg) {
       client.loading = !!msg.wait;
       if (!client.loading) race.connected.add(client.uid);
       if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
-      wsSend(client.socket, { t: 'race-info', roster: race.roster.map(({ userId, ...r }) => r), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
+      wsSend(client.socket, { t: 'race-info', roster: race.roster.map(publicRider), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round,
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS, streak: race.streak,
         left: race.endsAt ? Math.max(0, race.endsAt - Date.now()) : null, dur: race.duration, spots: spotView(race),
         // where everyone is right now (and their live trail), so a rider coming in mid-match sees the arena as it is
@@ -561,7 +574,8 @@ function startRace(room, fillAI) {
     connected: new Set(), waitUntil: Date.now() + 15000, phaseEnd: 0,
     last: process.hrtime.bigint(), acc: 0, ticks: 0, sent: roster.map(() => 0), lastHuman: Date.now(),
   };
-  room.race.timer = setInterval(() => raceTick(room), 5);
+  // an error in one race ends that race only (everyone in it goes back to the room)
+  room.race.timer = setInterval(() => { try { raceTick(room); } catch (e) { console.error('Race error in room', room.code, e); backToRoom(room); } }, 5);
 }
 function riderOf(p) {
   return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color };
@@ -583,8 +597,7 @@ function addLateRider(room, client) {
   const b = Sim.newBike(i, r); b.alive = false; race.world.bikes.push(b);
   race.scores.push(0); race.kills.push(0); race.respawnAt.push(0); race.sent.push(0); race.streak.push(0);
   if (race.hist) race.hist.push([]);
-  const { userId, ...pub } = r;
-  raceSend(room, { t: 'joined', i, r: pub, kills: race.kills, scores: race.scores });
+  raceSend(room, { t: 'joined', i, r: publicRider(r), kills: race.kills, scores: race.scores });
   return i;
 }
 function endRace(room) {
