@@ -278,13 +278,24 @@ const PAGES = [
 <div class="card">
 <p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added.</p>
 <p>Want more riders? The host can flip the big switch in the room from <b>Friends only</b> to <b>Open to everyone</b>. Quick Play riders can then drop into the empty seats until you switch it back.</p>
-<p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and can end the race early for everyone if needed.</p>
+<p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and is in charge during the race too (see below).</p>
 <p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
 <div class="grid">
 <div class="card"><b>Kills</b><br>The first rider to reach the kill target wins. The host chooses 5, 10, 15 or 20 kills.</div>
 <div class="card"><b>Timer</b><br>Ride for a set time: 3, 5 or 10 minutes. The rider with the most kills when the clock reaches zero wins.</div>
 </div>
 <p><b>Joining late:</b> a friend who arrives after the race has started can still join a Kills or Timer match with the room code, as long as there is a free seat. They see the arena exactly as it is and ride in a moment later.</p>
+</div>
+
+<h2>The host is in charge</h2>
+<div class="card">
+<p>In private rooms and in Quick Play, one rider is the host: whoever opened the room. During a race the host can press <b>Esc</b> (or <b>P</b>) to <b>pause it for everyone</b>. Bikes, trails, rockets, mines, respawns and the match clock all freeze, and every rider sees who paused. When the host resumes, a 3-2-1 countdown runs on every screen and the race goes on exactly where it was.</p>
+<ul>
+<li><b>Restart match:</b> everyone starts again from zero.</li>
+<li><b>End race:</b> everyone goes back to the room.</li>
+<li><b>Remove a rider:</b> they go back to the menu and can't come back into that room. This also works in the room list before the race.</li>
+</ul>
+<p>A pause doesn't last forever: after 10 minutes in a private room, or 2 minutes in Quick Play, the race goes on by itself. It also goes on if the host closes the game. For everyone else, <b>Esc</b> opens a menu while the race keeps going.</p>
 </div>
 
 <h2>The Crown</h2>
@@ -669,6 +680,14 @@ const PAGES = [
 <li>Every side has its own landmark, so you always know where you are: the great temple, two paths of red gates, and a giant old cherry tree.</li>
 <li>The ramps are temple stone, the portals are red and gold and stand under great gates, and petals whirl up behind your wheels. Everything is in the same place as before, so both maps play the same.</li>
 <li>Pick your map before Practice or in your own room, and the lobby turns into it. Quick Play surprises you with a random map every match.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>The host is in charge</b></p>
+<ul>
+<li>The host of an online race can pause it for everyone with Esc. Everything freezes, and a 3-2-1 countdown brings all riders back at the same moment.</li>
+<li>From the pause menu the host can also restart the match, end it, or remove a rider. Riders can be removed in the room before the race, too.</li>
+<li>Fixed: when a rider left a Quick Play match, their empty bike kept coming back in the next rounds. Now it stays out.</li>
 </ul>
 </div>
 <h2>December 22, 2026</h2>

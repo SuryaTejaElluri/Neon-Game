@@ -155,8 +155,19 @@ body.kcOn #viewMsg{opacity:0}
 body.kcOn #dayMsg{opacity:0}
 #ov:not(.clear,.hide) ~ :is(#crownMsg,#wban){opacity:0!important}      /* a menu or the results are open: no banners across them */
 .daybox{width:min(580px,calc(100vw - 32px));margin-bottom:12px;padding:12px 12px 14px;border-radius:22px;background:#fff;box-shadow:0 8px 0 var(--cEdge),0 18px 36px rgba(0,20,60,.3)}
+body.paused canvas.gl{filter:saturate(.5) brightness(.8)}
+body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidden}
+#ov .duo{display:flex;gap:14px}#ov .duo .btn{min-width:0;width:calc((min(580px,100vw - 32px) - 14px)/2);padding-inline:10px}
+#pauseLeft{margin-top:6px;font-size:.85em;opacity:.85;min-height:1.2em}
+.daybox.riders{width:min(420px,calc(100vw - 32px));padding-bottom:8px}
+.riders .rd{display:flex;align-items:center;gap:10px;padding:7px 4px;border-top:2px solid #eef3fa;font:400 17px var(--candy);color:var(--cInk);text-align:left}
+.riders .rd i{width:14px;height:14px;border-radius:50%;flex:none}.riders .rd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.riders .rd button{border:0;border-radius:10px;padding:7px 12px 6px;font:400 13px var(--candy);letter-spacing:.04em;color:#5b6f93;background:#e8f1fb;cursor:pointer}
+.riders .rd button:hover{background:#ffd9dc;color:#b3202e}.riders .rd button.sure{background:#e5383f;color:#fff}
 .daybox h3{margin:0 4px 9px;text-align:left;font:400 17px var(--candy);letter-spacing:.04em;color:var(--cMute)}
-@media (max-height:560px){.daybox{display:none}}
+@media (max-height:560px){.daybox:not(.riders){display:none}}
+#ov .boxes{display:flex;flex-wrap:wrap;gap:0 14px;justify-content:center;align-items:flex-start;max-height:46vh;overflow:auto;padding:0 6px 8px}
+@media (min-width:1020px){#ov .boxes .daybox:not(.riders){width:540px}#ov .boxes .riders{width:330px}}
 
 /* kill cam: a short film. Letterbox bars, a vignette, a lower-third title, dips to black */
 #kc{position:fixed;inset:0;pointer-events:none}
@@ -213,7 +224,7 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <div id="board" class="panel hidden"></div>
 <div id="timer" class="panel hidden">00:00</div>
 <div id="alive" class="hidden"></div>
-<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power / fire<br><kbd>V</kbd>Camera view<br><kbd>1</kbd>-<kbd>4</kbd>Emotes<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom</div>
+<div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power / fire<br><kbd>V</kbd>Camera view<br><kbd>1</kbd>-<kbd>4</kbd>Emotes<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom<br><kbd>Esc</kbd><span id="helpEsc">Pause</span></div>
 <div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost" style="display:none"><i></i></div></div>
 <canvas id="mini" width="190" height="190" class="hidden"></canvas>
 <canvas id="rush"></canvas>
@@ -319,6 +330,11 @@ const ONLINE = !!ROOM;
 // arena half-size: online = by rider count (the server uses the same rule); practice = an extra-big arena
 const PRACTICE_HALF = 340;
 const HALF = ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : 6) : PRACTICE_HALF;
+// ---------------- The race clock. The host of an online race can pause it for everyone: then this clock stands still, and
+// with it everything timed by it: riders, trails, shots, respawns, the match clock, the kill cam. Buttons, emotes and the
+// connection run on. The server's clock stands still for just as long, so afterwards it all goes on where it was.
+let frozenAt = 0, lostMs = 0;        // since when it stands (0: it runs); how long it has stood so far
+const raceClock = (t = performance.now()) => (frozenAt || t) - lostMs;
 // Remote riders are drawn a little in the past so their motion is smooth. Snapshots carry the server's
 // clock, so a packet that arrives late or in a bunch still lands at the right moment on the timeline.
 // The delay grows with the connection's jitter (bumpy wifi / mobile data) and shrinks when it is steady.
@@ -332,7 +348,7 @@ let interpDelay = 90;                // ms, follows netWant() in updateVisuals, 
 function newClock() { return { off: null, win: [], jit: 0, n: 0, last: -1e9 }; }
 const serverClock = newClock();
 function mapClock(clk, ms) {
-  const now = performance.now();
+  const now = raceClock();
   if (typeof ms !== 'number' || !isFinite(ms)) return now;
   const sample = now - ms;
   clk.win.push(sample); if (clk.win.length > 90) clk.win.shift();      // ~3 s of packets
@@ -596,7 +612,7 @@ function snowSpray(dt) {
   const on = !!SPRAY && SET.get().graphics !== 'low' && !kc.active && (state === 'play' || state === 'demo' || state === 'roundover' || state === 'countdown');
   snowPts.visible = !!SPRAY && (on || sLive > 0);
   if (!SPRAY) return;
-  snowPts.material.uniforms.time.value = performance.now() / 1000 % 1000;
+  snowPts.material.uniforms.time.value = raceClock() / 1000 % 1000;
   snowPts.material.uniforms.scale.value = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   if (on) {
     const fpp = SET.get().fpp;
@@ -719,7 +735,7 @@ function crownNews(m, prev) {                         // the crown changed hands
   if (crownIdx === prev || crownIdx < 0) return;
   const h = bikes[crownIdx], took = m && m.by === crownIdx && m.i === prev;
   if (!h) return;
-  if (prev >= 0 && bikes[prev] === player && took && SET.get().killCam) { kc.crownLostAt = performance.now(); return; }   // the kill cam title says it
+  if (prev >= 0 && bikes[prev] === player && took && SET.get().killCam) { kc.crownLostAt = raceClock(); return; }   // the kill cam title says it
   let t, s;
   if (h === player) { t = 'YOU HAVE THE CROWN'; s = `Everyone is hunting you: you are worth ${CROWN_KILLS} kills`; }
   else { t = `<span style="color:${h.color}">${esc(h.name).toUpperCase()}</span> ${took ? (bikes[prev] === player ? 'TOOK YOUR' : 'TOOK THE') : 'HAS THE'} CROWN`; s = `Knock them out for ${CROWN_KILLS} kills`; }
@@ -829,7 +845,7 @@ function gotPower(b, k) {                        // b picked up the power at spo
   if (b === player) { beep(1040, .18); dayAdd('power'); }
 }
 function firePower() {                            // E key: use the power you're holding
-  if (state !== 'play' || !player || !player.alive || !player.pw) return;
+  if (frozenAt || state !== 'play' || !player || !player.alive || !player.pw) return;
   if (player.safe > 0) { beep(220, .12); return; }          // spawn shield: powers wait until it ends
   if (WPN[player.pw]) { fireMyWeapon(); return; }
   const me = player, x = me.x, z = me.z, h = me.h, s = me.speed;
@@ -846,7 +862,7 @@ function firePower() {                            // E key: use the power you're
 // What a fired power does beyond its timer (on every screen). o: where it was fired { x, z, h, s, ds }.
 // Returns what the server needs to pass on.
 // a rider's tag shows the power they just used, for as long as it lasts (at least ~2 s, so quick ones register)
-function notePower(b, type) { if (!b || !POWER_STYLE[type]) return; b.pwShow = type; b.pwShowAt = performance.now(); b.pwShowLen = Math.max(2000, (PW.DUR[type] || 0) * 1000); }
+function notePower(b, type) { if (!b || !POWER_STYLE[type]) return; b.pwShow = type; b.pwShowAt = raceClock(); b.pwShowLen = Math.max(2000, (PW.DUR[type] || 0) * 1000); }
 function powerFired(b, type, o) {
   notePower(b, type);
   if (type === 'cutter') { doCut(b, o.x, o.z, o.h); return { x: r3(o.x), z: r3(o.z), h: r3(o.h) }; }
@@ -1365,11 +1381,11 @@ function rcamImpact(id, why, kills, e) {
     m.textContent = hit ? 'TARGET DOWN' : why === 'latch' ? 'IMPACT' : why === 'trail' ? 'BLOCKED BY A TRAIL' : why === 'fuel' ? 'OUT OF FUEL' : 'MISSED';
     el.classList.toggle('hit', hit || why === 'latch'); el.classList.toggle('miss', !hit && why !== 'latch');
   }
-  if (!rcam.until) { rcam.until = performance.now() + 1200; rcam.boom = { x: e.x, y: e.y, z: e.z }; }
+  if (!rcam.until) { rcam.until = raceClock() + 1200; rcam.boom = { x: e.x, y: e.y, z: e.z }; }
 }
 function rcamTick(dt) {
   if (!rcam.on) return;
-  if (rcam.until && performance.now() > rcam.until) { rcamStop(); return; }
+  if (rcam.until && raceClock() > rcam.until) { rcamStop(); return; }
   const s = findShot(rcam.id), v = s && shotVis.get(s.id);
   if (s && v) {
     const dx = Math.cos(s.h), dz = -Math.sin(s.h);
@@ -1494,7 +1510,7 @@ function showEmote(b, k) {
 }
 const emoV = new THREE.Vector3(), tagV = new THREE.Vector3();
 function updateTags() {
-  const now = performance.now(), fpp = SET.get().fpp, playing = state === 'play' || state === 'countdown' || state === 'roundover' || state === 'spectate';
+  const now = raceClock(), fpp = SET.get().fpp, playing = state === 'play' || state === 'countdown' || state === 'roundover' || state === 'spectate';
   for (const b of bikes) {
     if (!b.model) continue;
     let el = b.tagEl;
@@ -1748,7 +1764,7 @@ function addLateBike(i, r) {
 // Our own bike comes in with the server's respawn a moment later.
 function joinRunning(info) {
   Sim.clearGrid(world);
-  const now = performance.now();
+  const now = raceClock();
   info.forEach((s, i) => {
     const b = bikes[i]; if (!b) return;
     b.ribbon.reset(); b.net.length = 0; b.netPts.length = 0;
@@ -1768,10 +1784,10 @@ function joinRunning(info) {
   NRLoader.done('Ready');
 }
 // "<name> joined" in the kill feed
-function joinNote(b) {
-  if (!b) return;
+function joinNote(b) { if (b) news(`<span style="color:${b.color}">${esc(b.name)}</span> joined`); }
+function news(html) {
   const el = document.createElement('div');
-  el.innerHTML = `<span style="color:${b.color}">${esc(b.name)}</span> joined`;
+  el.innerHTML = html;
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
   setTimeout(() => el.remove(), 5000);
@@ -1789,7 +1805,7 @@ function resetVisualsForRound() {
 function beginCountdown(ms) {
   hideOverlay(); menuOpen = false;
   NRLoader.done('Ready');
-  state = 'countdown'; countdownEnd = performance.now() + ms; lastCount = 0;
+  state = 'countdown'; countdownEnd = raceClock() + ms; lastCount = 0;
   countEl.classList.remove('hidden');
 }
 // ---------------- Daily challenges (js/daily.js). Online races: the server counts and tells us ('daily'). Practice is
@@ -1910,18 +1926,74 @@ function showResult(w, over) {
 }
 function onlineMenu() {
   overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div>${dayBox()}<button class="btn" data-act="resume">RESUME</button>`
-    + (IS_HOST ? `<button class="btn alt" data-act="stop">END RACE FOR EVERYONE</button>` : '')
+    + (IS_HOST ? `<button class="btn alt" data-act="pause-all">PAUSE FOR EVERYONE</button>` : '')
     + `<button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
 }
+// ---------------- The host is in charge: Esc (or P) stops an online race for everyone in it. The server stops its clock and
+// tells every page ('pause'); here the race clock stands still. Going on starts with 3, 2, 1 on every screen.
+let pausedBy = null, pauseEnd = 0, thawAt = 0, underPause = null;      // who; when it goes on by itself; when 3-2-1 is over; the message that was up before
+function freeze(m) {
+  if (!frozenAt) { frozenAt = performance.now(); underPause = menuOpen || ov.className === 'hide' ? null : [ov.innerHTML, ov.className]; beep(520, .1); setTimeout(() => beep(350, .16), 90); }
+  thawAt = 0; pausedBy = bikes[m.by] || null; pauseEnd = performance.now() + m.left;
+  document.body.classList.add('paused'); countEl.classList.add('hidden'); setEngine(0, false); NRLoader.hide();
+  menuOpen = IS_HOST; if (IS_HOST) releaseMouse();
+  menuNow();
+}
+function thaw(ms) {                                  // it goes on in this many ms
+  if (!frozenAt) return;
+  menuOpen = false; hideOverlay();
+  if (ms <= 0) return thawNow();
+  thawAt = performance.now() + ms; lastCount = 0; countEl.classList.remove('hidden');
+}
+function thawNow(t = performance.now()) {
+  if (!frozenAt) return;
+  lostMs += t - frozenAt; frozenAt = thawAt = 0; pausedBy = null;
+  document.body.classList.remove('paused');
+  countEl.classList.toggle('hidden', state !== 'countdown'); lastCount = 0;                       // (stopped before the start: that count goes on)
+  if (menuOpen || ov.className !== 'hide') { menuOpen = false; hideOverlay(); }
+  if (underPause) { ov.innerHTML = underPause[0]; ov.className = underPause[1]; underPause = null; }
+}
+function pauseTick(real) {                           // every frame
+  if (!frozenAt) return;
+  if (thawAt) {
+    const n = Math.ceil((thawAt - real) / 1000);
+    if (n <= 0) { thawNow(real); beep(880, .25); } else if (n !== lastCount) { lastCount = n; countEl.textContent = n; beep(440, .15); }
+    return;
+  }
+  const el = $('pauseLeft'), s = Math.max(0, Math.ceil((pauseEnd - real) / 1000));                  // it doesn't stand for ever: say so near the end
+  if (el) { const t = s > 120 ? '' : `It goes on by itself in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (el.textContent !== t) el.textContent = t; }
+}
+function hostMenu() {
+  const others = bikes.filter(b => b !== player && b.kind === 'human' && !b.gone);
+  overlay(`<h2>PAUSED</h2><div class="sub">The race stands still for everyone.<div id="pauseLeft"></div></div>`
+    + '<div class="boxes">' + (others.length ? `<div class="daybox riders"><h3>RIDERS</h3>${others.map(b => `<div class="rd"><i style="background:${b.color}"></i><span>${esc(b.name)}</span><button data-act="kick" data-i="${b.id}">REMOVE</button></div>`).join('')}</div>` : '') + dayBox() + '</div>'
+    + `<button class="btn" data-act="resume">RESUME RACE</button><div class="duo"><button class="btn alt" data-act="restart">RESTART MATCH</button><button class="btn alt" data-act="stop">END RACE</button></div>`
+    + `<button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+}
+function pausedNote() {
+  overlay(`<h2>PAUSED</h2><div class="sub">${pausedBy ? `<b style="color:${pausedBy.color}">${esc(pausedBy.name)}</b>` : 'The host'} paused the race for everyone.<div id="pauseLeft"></div></div>${dayBox()}`
+    + `<button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
+}
+function menuNow() { if (!frozenAt) onlineMenu(); else if (IS_HOST) hostMenu(); else pausedNote(); }
+function sureAbout(b, act) {                         // the first press asks, the second one does it
+  if (b.dataset.sure) { send(act); b.disabled = true; return; }
+  b.dataset.sure = 1; const was = b.textContent; b.textContent = 'SURE?'; b.classList.add('sure');
+  setTimeout(() => { delete b.dataset.sure; b.textContent = was; b.classList.remove('sure'); }, 2600);
+}
+const hostHelp = () => { $('helpEsc').textContent = !ONLINE ? 'Pause' : IS_HOST ? 'Pause for everyone' : 'Menu'; };
 // in-game confirm (no browser pop-up): the host must press a second, red button to end the race
 function confirmStop() {
   overlay(`<h2>END RACE?</h2><div class="sub">This ends the race for everyone and sends all riders back to the room.</div>`
     + `<button class="btn red" data-act="stop-yes">YES, END RACE</button><button class="btn alt" data-act="stop-no">CANCEL</button>`);
 }
-function pause() {
-  if (ONLINE) {                       // the race keeps going for everyone else: just open the menu
-    if (menuOpen || state === 'matchover' || state === 'connecting') return;
-    menuOpen = true; releaseMouse();
+function pause(key) {                   // key: you pressed Esc or P (not just looked away from the window)
+  if (ONLINE) {
+    if (state === 'matchover' || state === 'connecting' || state === 'waiting') return;
+    const live = sock && sock.readyState === 1 && !netDown;
+    if (frozenAt) { if (key && thawAt && IS_HOST && live) send({ t: 'pause', on: 1 }); return; }      // during 3, 2, 1: the host stops it again
+    if (menuOpen) return;
+    if (key && IS_HOST && live) { releaseMouse(); send({ t: 'pause', on: 1 }); return; }               // for everyone: the menu opens when the server says so
+    menuOpen = true; releaseMouse();                    // the race keeps going for everyone else: just the menu
     onlineMenu();
     return;
   }
@@ -1932,7 +2004,11 @@ function pause() {
   overlay(`<h2>PAUSED</h2>${dayBox()}<button class="btn" data-act="resume">RESUME</button><button class="btn alt" data-act="menu">QUIT TO LOBBY</button>`);
 }
 function resume() {
-  if (ONLINE) { if (menuOpen) { menuOpen = false; hideOverlay(); } return; }
+  if (ONLINE) {
+    if (frozenAt) { if (IS_HOST && !thawAt) send({ t: 'pause', on: 0 }); return; }
+    if (menuOpen) { menuOpen = false; hideOverlay(); }
+    return;
+  }
   if (state !== 'paused') return;
   hideOverlay(); state = 'countdown'; countdownEnd = performance.now() + (pausedFrom === 'play' ? 1500 : 3000);
   lastCount = 0; countEl.classList.remove('hidden');
@@ -2018,14 +2094,14 @@ function tickPractice() {
 // It only counts once you have survived it for a moment (skimming a wall and then hitting it is no close call).
 const near = { pend: -1, pendT: 0, combo: 0, lastT: -1e9 };
 function nearTick() {
-  const me = player, now = performance.now();
+  const me = player, now = raceClock();
   if (!me || !me.alive || (state !== 'play')) { near.pend = -1; return; }
   const who = Sim.nearMiss(world, me);
   if (who >= 0 && near.pend < 0) { near.pend = who; near.pendT = now; }
   if (near.pend >= 0 && now - near.pendT >= 180) { near.pend = -1; closeCall(); }
 }
 function closeCall() {
-  const me = player, now = performance.now();
+  const me = player, now = raceClock();
   near.combo = now - near.lastT < 3500 ? Math.min(9, near.combo + 1) : 1;
   near.lastT = now;
   me.fx.near = Sim.NEAR.DUR;
@@ -2109,7 +2185,7 @@ function sampleRemote(b, rt) {
 function remoteLead(b, rt) {                         // ms to carry b forward
   const mine = pingMs || 80, theirs = b.kind === 'ai' ? 0 : (b.peerPing || mine);   // AI riders come straight from the server
   const want = interpDelay + (mine + theirs) / 2;
-  b.leadMs = b.leadMs === undefined ? want : b.leadMs + (want - b.leadMs) * 0.05;     // ping readings jump: ease into them
+  b.leadMs = b.leadMs === undefined ? want : frozenAt ? b.leadMs : b.leadMs + (want - b.leadMs) * 0.05;     // ping readings jump: ease into them
   const newest = b.net.length ? b.net[b.net.length - 1].t : rt;
   return Math.max(0, Math.min(b.leadMs, 350, newest - rt + 250));                     // never guess more than 0.25 s past the data
 }
@@ -2260,10 +2336,10 @@ function onNet(m) {
       WIN = m.win || WIN; round = m.round; setScores(m.scores); IS_HOST = !!m.host;
       MODE = m.mode || 'rounds'; setKills(m);
       CROWN_KILLS = m.crownKills || CROWN_KILLS; crownIdx = m.crown === undefined ? -1 : m.crown;
-      if (MODE === 'timer' && m.left != null) matchEnd = performance.now() + m.left;
+      if (MODE === 'timer' && m.left != null) matchEnd = raceClock() + m.left;
       setSpots(m.spots);
       if (m.streak) bikes.forEach((b, i) => { b.streak = m.streak[i] || 0; });
-      setHud(true);
+      setHud(true); hostHelp();
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); NRLoader.set(0.97, 'Waiting for the other riders'); }
       else if (m.phase === 'matchover') {       // came back just as the match ended
         state = 'matchover'; releaseMouse(); NRLoader.done('Ready');
@@ -2279,19 +2355,42 @@ function onNet(m) {
         overlay('<h2>JOINING…</h2><div class="sub">You will ride from the next round.</div>', true);
         NRLoader.done('Ready');
       }
+      if (m.pause) { freeze(m.pause); if (m.pause.in) thaw(m.pause.in); } else if (frozenAt) thawNow();      // the host has paused it right now
       break;
     }
+    case 'pause':                                // the host stopped the race for everyone, or lets it go on
+      if (m.on) freeze(m); else thaw(m.in - (m.at ? performance.now() - m.at : 0));
+      break;
+    case 'again':                                // the host starts the match from nil ('round' follows)
+      for (const b of bikes) b.streak = 0;
+      news('The host restarted the match');
+      break;
+    case 'host': IS_HOST = !!m.on; hostHelp(); if (menuOpen) menuNow(); break;      // the host left: it's you now (or not)
+    case 'gone-rider': {                         // the host took someone out
+      const b = bikes[m.i]; if (!b) break;
+      b.gone = true; news(`<span style="color:${b.color}">${esc(b.name)}</span> was removed by the host`);
+      if (menuOpen) menuNow();
+      break;
+    }
+    case 'left':                                 // that someone is you
+      killCamStop(); thawNow(); sessionStorage.removeItem('nr_room');
+      state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
+      respawnAt = 0; $('respawn').classList.add('hidden');
+      overlay(`<h2>YOU'RE OUT</h2><div class="sub">${esc(m.why || 'You left the room.')}</div><button class="btn" data-act="menu">BACK TO LOBBY</button>`);
+      break;
     case 'loadwait':                              // ready, the round waits for these riders' pages
       if (NRLoader.active()) NRLoader.set(0.97, 'Waiting for ' + m.names.join(', '));
       break;
     case 'round': {
+      thawNow();
       round = m.round; setScores(m.scores); setKills(m); setCrown(m);
-      if (MODE === 'timer') matchEnd = performance.now() + m.in + (m.dur || 0);
+      if (MODE === 'timer') matchEnd = raceClock() + m.in + (m.dur || 0);
       respawnAt = 0; $('respawn').classList.add('hidden');
       Sim.startRound(world);
       setSpots(m.spots);
       resetVisualsForRound();
-      const t = performance.now();
+      for (const i of m.out || []) if (bikes[i]) { bikes[i].alive = false; bikes[i].model.root.visible = false; }      // riders who left sit it out
+      const t = raceClock();
       for (const b of bikes) b.net.push({ t, x: b.x, z: b.z, h: b.h, s: b.speed, st: 0, bo: 0 });
       camTarget = player; lastSent = 1; stTick = 0; serverPlaying = false;
       beginCountdown(Math.max(0, m.in - (m.at ? performance.now() - m.at : 0)));   // it may have waited while we loaded
@@ -2337,7 +2436,7 @@ function onNet(m) {
       setKills(m);
       killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth, m.crowned, m.bty, m.w);
       setCrown(m); setStreaks(m);
-      if (b === player && m.respawn) respawnAt = performance.now() + m.respawn;
+      if (b === player && m.respawn) respawnAt = raceClock() + m.respawn;
       if (!b.alive) break;
       if (b !== player) {                       // finish its trail right away
         for (const q of b.netPts) Sim.addPoints(world, b, q.f, q.p);
@@ -2357,7 +2456,7 @@ function onNet(m) {
         killCamStop();
         respawnAt = 0; $('respawn').classList.add('hidden');
         lastSent = m.g + 1; camTarget = player; look.yaw = 0; look.pitch = 0;
-      } else b.net.push({ t: performance.now() - interpDelay, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
+      } else b.net.push({ t: raceClock() - interpDelay, x: m.x, z: m.z, h: m.h, s: Sim.C.CRUISE, st: 0, bo: 0 });
       renderBoard(true);
       break;
     }
@@ -2421,7 +2520,7 @@ function onNet(m) {
       clearInterval(backTimer); goToLobby();
       break;
     case 'stopped':                             // the host ended the race: everyone goes back to the room
-      killCamStop();
+      killCamStop(); thawNow();
       state = 'matchover'; menuOpen = false; releaseMouse(); setEngine(0, false); countEl.classList.add('hidden');
       respawnAt = 0; $('respawn').classList.add('hidden');
       overlay('<h2>RACE ENDED</h2><div class="sub">The host ended the race.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
@@ -2447,7 +2546,7 @@ function updateVisuals(dt, alpha, time) {
     const d = netWant() - interpDelay, ms = dt * 1000;
     interpDelay += Math.max(-0.04 * ms, Math.min(0.12 * ms, d));
   }
-  const rt = performance.now() - interpDelay;
+  const rt = raceClock() - interpDelay;
   for (const b of bikes) {
     let x, z, h;
     if (ONLINE && b !== player) {             // remote rider: smooth playback of network data
@@ -2599,7 +2698,7 @@ function updateRush(dt) {
   const g = rushCtx;
   g.clearRect(0, 0, W, H);
   if (rush.gk > 0.02) {
-    const t = performance.now() / 1000, ending = gon && b.fx.ghost < 1;
+    const t = raceClock() / 1000, ending = gon && b.fx.ghost < 1;
     const pulse = 0.75 + 0.25 * Math.sin(t * (ending ? 22 : 5));         // blinks fast in the last second
     const gv = g.createRadialGradient(cx, cy, R * 0.5, cx, cy, R * 1.02);
     gv.addColorStop(0, 'rgba(183,123,255,0)'); gv.addColorStop(0.75, `rgba(183,123,255,${0.26 * rush.gk * pulse})`);
@@ -2690,7 +2789,7 @@ function kcPoseAt(i, t, out = {}) {
 // You crashed: the screen dips to black and the replay starts a moment later
 function killCamQueue(by, how, x, z, y) {
   if (!SET.get().killCam || kc.active || kc.pending || kcCount < 30) return;
-  const now = performance.now();
+  const now = raceClock();
   if (now - kcFrame(0).t < 800) return;              // not enough history (crashed right after spawning)
   const respawns = respawnMode();
   // respawn modes must be over before you ride again (2.5 s after the crash)
@@ -2784,7 +2883,7 @@ function killCamStart() {
   else if (k) { pre = 'ELIMINATED BY'; main = name(k, esc(k.name).toUpperCase()); }
   else if (kc.self) { pre = 'CAUGHT IN'; main = name(kc.victim, 'YOUR OWN TRAIL'); }
   else { pre = 'REPLAY'; main = 'WIPEOUT'; }
-  if (k && performance.now() - kc.crownLostAt < 3000) post = `${CROWN_SVG}TOOK YOUR CROWN · +${CROWN_KILLS}`;
+  if (k && raceClock() - kc.crownLostAt < 3000) post = `${CROWN_SVG}TOOK YOUR CROWN · +${CROWN_KILLS}`;
   el.querySelector('.pre').textContent = pre; el.querySelector('.name').innerHTML = main;
   el.querySelector('.rule').style.background = k ? k.color : kc.victim.color;
   el.querySelector('.post').innerHTML = post;
@@ -2850,7 +2949,7 @@ function killCamTick(dt, now) {
       kc.r = Math.min(kc.win, kc.r + dt * rate);
     } else kc.holdT += dt;
   }
-  const wall = performance.now();
+  const wall = raceClock();
   if (kc.holdT >= kc.hold + 0.2 || wall >= kc.deadline) { killCamStop(); return; }
   // fade: in from black at the start, out to black at the very end
   const fadeIn = 1 - smooth(0, 0.3, kc.r + kc.holdT), fadeOut = Math.max(smooth(kc.hold - 0.05, kc.hold + 0.2, kc.holdT), smooth(kc.deadline - 260, kc.deadline, wall));
@@ -3059,13 +3158,13 @@ function renderBoard(force) {
 let lastSec = -1, miniFrame = 0, lastSpd = -1, lastBoost = -1;
 function updateHud() {
   // timer mode: match clock counting down; otherwise: time in this round
-  const s = MODE === 'timer' && matchEnd ? Math.max(0, Math.ceil((matchEnd - performance.now()) / 1000)) : Math.floor(roundTime);
+  const s = MODE === 'timer' && matchEnd ? Math.max(0, Math.ceil((matchEnd - raceClock()) / 1000)) : Math.floor(roundTime);
   if (s !== lastSec) {
     lastSec = s; timerEl.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     timerEl.style.color = MODE === 'timer' && s <= 10 ? '#ff5a6e' : '';
   }
   if (respawnAt) {                               // "RESPAWN IN 2" while you're out (timer mode)
-    const r = Math.max(0, Math.ceil((respawnAt - performance.now()) / 1000));
+    const r = Math.max(0, Math.ceil((respawnAt - raceClock()) / 1000));
     const el = $('respawn'); el.classList.remove('hidden'); el.textContent = r > 0 ? `RESPAWN IN ${r}` : 'RESPAWNING…';
   }
   const b = camTarget;
@@ -3186,7 +3285,10 @@ ov.addEventListener('click', e => {
   else if (a.dataset.act === 'resume') resume();
   else if (a.dataset.act === 'stop') confirmStop();
   else if (a.dataset.act === 'stop-yes') send({ t: 'stop' });
-  else if (a.dataset.act === 'stop-no') onlineMenu();
+  else if (a.dataset.act === 'stop-no') menuNow();
+  else if (a.dataset.act === 'pause-all') { menuOpen = false; pause(true); }
+  else if (a.dataset.act === 'restart') sureAbout(a, { t: 'restart' });
+  else if (a.dataset.act === 'kick') sureAbout(a, { t: 'kick', i: +a.dataset.i });
 });
 
 // ======================================================================
@@ -3202,7 +3304,7 @@ addEventListener('keydown', e => {
   if (/^Digit[1-4]$/.test(e.code) && !settingsOpen()) { sendEmote(+e.code[5] - 1); return; }
   if (e.code === 'Escape' && settingsOpen()) { closeSettings(); return; }
   if (e.code === 'Space' && kc.active) { killCamStop(); return; }
-  if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(true); return; }
   if (ONLINE) return;
   if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
   if (state === 'matchover' && e.code === 'Enter') newMatch();
@@ -3241,9 +3343,10 @@ canvasEl.addEventListener('wheel', e => {
   look.zoom = Math.max(0.6, Math.min(2.2, look.zoom * (e.deltaY > 0 ? 1.1 : 1 / 1.1)));
 }, { passive: false });
 document.addEventListener('pointerlockchange', () => {
-  if (!locked() && state === 'play') pause();      // Esc while captured releases the mouse → pause
+  if (!locked() && state === 'play') pause(document.hasFocus() && performance.now() - letGo > 200);      // Esc while captured releases the mouse → pause
 });
-function releaseMouse() { if (locked()) document.exitPointerLock(); look.dragging = false; }
+let letGo = -1e9;                       // when we let go of the mouse ourselves (that is no press of Esc)
+function releaseMouse() { if (locked()) { letGo = performance.now(); document.exitPointerLock(); } look.dragging = false; }
 
 const AUTO_PAUSE = !location.search.includes('nopause');   // ?nopause is for testing only
 addEventListener('blur', () => { for (const k in held) held[k] = false; if (AUTO_PAUSE) pause(); });
@@ -3259,12 +3362,14 @@ addEventListener('resize', () => {
 let last = performance.now(), acc = 0, frames = 0, fpsT = last, workSum = 0, lowFpsStreak = 0, highFpsStreak = 0;
 let MAX_PR = gfxMaxPR(SET.get().graphics);
 const fpsGate = SET.limiter();
-function frame(now) {
-  if (!fpsGate(now)) { requestAnimationFrame(frame); return; }
-  if (NRLoader.active()) { last = now; requestAnimationFrame(frame); return; }   // loading screen up: nothing to draw yet
+function frame(real) {
+  if (!fpsGate(real)) { requestAnimationFrame(frame); return; }
+  if (NRLoader.active()) { last = real; requestAnimationFrame(frame); return; }   // loading screen up: nothing to draw yet
   const t0 = performance.now();
-  let dt = (now - last) / 1000; last = now;
+  let dt = (real - last) / 1000; last = real;
   if (dt > 0.1) dt = 0.1;
+  pauseTick(real);
+  const now = raceClock(real), look0 = dt; if (frozenAt) dt = 0;      // paused by the host: nothing moves (you can still look around)
   dt *= timeScale(now);                                  // practice: a moment of slow motion after your weapon kill
 
   if (state === 'countdown') {
@@ -3275,7 +3380,7 @@ function frame(now) {
     }
     else { const n = Math.ceil(rem / 1000); if (n !== lastCount) { lastCount = n; countEl.textContent = n; beep(440, .15); } }
   }
-  const running = (state === 'play' || state === 'demo') && !netDown;     // reconnecting: your bike waits
+  const running = (state === 'play' || state === 'demo') && !netDown && !frozenAt;     // reconnecting: your bike waits
   if (running) {
     acc += dt;
     const out = !ONLINE && state === 'play' && !player.alive && !kc.active && !kc.pending;
@@ -3296,24 +3401,24 @@ function frame(now) {
   animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
   shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
-  if (state === 'play' && !kc.active && !kc.pending) kcRecord(now);
+  if (state === 'play' && !frozenAt && !kc.active && !kc.pending) kcRecord(now);
   killCamTick(dt, now);
   updateParticles(dt);
   animateSpots(now / 1000);
   updateRush(dt);
   updateTags(); updateEmotes(); updateOutBar(); dayTick(now);
-  updateCamera(dt);
+  updateCamera(look0);
   lockTick(dt); threatTick(dt, now / 1000); rcamTick(dt);
   MAP.update(dt, now / 1000, camera);
   renderer.render(scene, camera);
   rcamRender();
   if (camTarget && state !== 'demo' && state !== 'connecting' && state !== 'waiting' && state !== 'spectate') updateHud();
-  if (camTarget) setEngine(camTarget.speed, state === 'play' && player.alive && !menuOpen ? true
+  if (camTarget) setEngine(camTarget.speed, frozenAt ? false : state === 'play' && player.alive && !menuOpen ? true
                                          : (state === 'countdown' || state === 'starting') && player && player.alive ? 'idle' : false);
 
   frames++; workSum += performance.now() - t0;
-  if (now - fpsT >= 1000) {
-    const fps = Math.round(frames * 1000 / (now - fpsT)), work = workSum / frames;
+  if (real - fpsT >= 1000) {
+    const fps = Math.round(frames * 1000 / (real - fpsT)), work = workSum / frames;
     fpsEl.textContent = `${fps} FPS · ${work.toFixed(1)} ms` + (ONLINE && pingMs ? ` · PING ${pingMs} ms` : '');
     window.__perf = { fps, msPerFrame: +work.toFixed(2), pixelRatio };
     // Dynamic resolution: if the GPU can't keep up, render slightly fewer pixels.
@@ -3326,7 +3431,7 @@ function frame(now) {
       lowFpsStreak = 0;
       if (++highFpsStreak >= 5 && pixelRatio < MAX_PR) { pixelRatio = Math.min(MAX_PR, pixelRatio + 0.1); renderer.setPixelRatio(pixelRatio); highFpsStreak = 0; }
     } else { lowFpsStreak = 0; highFpsStreak = 0; }
-    frames = 0; workSum = 0; fpsT = now;
+    frames = 0; workSum = 0; fpsT = real;
   }
   requestAnimationFrame(frame);
 }

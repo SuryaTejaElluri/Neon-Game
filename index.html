@@ -227,6 +227,8 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .slot .dot{width:10px;height:10px;border-radius:2px}
 .slot .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot.empty{opacity:.45;font-weight:400}
+.slot .kick{border:0;border-radius:8px;min-width:26px;height:24px;margin:-3px -2px -3px 0;padding:0 7px;font:700 12px/1 var(--font);color:#aebfe0;background:rgba(255,255,255,.08);cursor:pointer}
+.slot .kick:hover{color:#fff;background:#b3303c}.slot .kick.sure{color:#fff;background:#e5383f}
 .tag{font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--mute)}
 .tag.host{color:var(--amber)}.tag.ok{color:var(--green)}.tag.you{color:var(--cyan)}.tag.away{color:#ff9a4a}
 .status{font-size:13px;color:var(--mute);min-height:18px;line-height:1.4}
@@ -745,7 +747,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in caps and jackets, and choose from eighteen light-trail styles, from Classic Neon to Void Rift, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
-<p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, and <b>1</b> to <b>4</b> to send an emote. Drag the mouse to look around and use the wheel to zoom.</p>
+<p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
 
 <h2>Learn more</h2>
 <p class="in-links"><a href="beginners-guide.html">Beginner's Guide</a> <a href="how-to-play.html">How to Play</a> <a href="tips.html">Tips &amp; Strategy</a> <a href="power-ups.html">Power-Ups Guide</a> <a href="weapons-guide.html">Weapons Guide</a> <a href="arena.html">Arena Guide</a> <a href="game-modes.html">Game Modes</a> <a href="trails-and-crashes.html">Trails &amp; Crashes</a> <a href="garage.html">Garage Guide</a> <a href="light-bike-games.html">History of Light-Bike Games</a> <a href="updates.html">Update Log</a></p>
@@ -1483,6 +1485,12 @@ $('optSeg').addEventListener('click', e => {
 });
 
 function showMenu() { frame(); document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); else showMap(); }
+// the host can take a rider out of the room: the first press asks, the second one does it
+$('slots').addEventListener('click', e => {
+  const b = e.target.closest('.kick'); if (!b) return;
+  if (b.classList.contains('sure')) return send({ t: 'kick', id: b.dataset.id });
+  b.classList.add('sure'); b.textContent = 'REMOVE?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '✕'; } }, 2600);
+});
 let backRefresh = 0;
 function showRoom() {
   frame();
@@ -1499,7 +1507,7 @@ function showRoom() {
     p.id === room.hostId ? '<span class="tag host">HOST</span>' : '',
     p.away ? '<span class="tag away">IN RACE</span>' : '',
   ].join('');
-  const slotOf = p => `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tagsOf(p)}</div>`;
+  const slotOf = p => `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tagsOf(p)}${host && p.id !== myId ? `<button class="kick" data-id="${esc(p.id)}" title="Remove from the room" aria-label="Remove ${esc(p.name)} from the room">✕</button>` : ''}</div>`;
   const seek = room.isPublic && room.state === 'lobby';                    // open to Quick Play: the empty seats are looking for riders
   const emptySlot = i => `<div class="slot empty${seek ? ' seek' : ''}" style="--i:${i}"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">${seek ? 'Looking for a rider…' : 'Open seat…'}</span></div>`;
   const hostName = (room.players.find(p => p.id === room.hostId) || {}).name || 'the host';
