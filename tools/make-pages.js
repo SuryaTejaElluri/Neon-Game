@@ -123,7 +123,7 @@ const PAGES = [
 <h2><span style="color:#ff4d6d">Trail Cutter</span></h2>
 <div class="card">
 <p><b>What it does:</b> fires a red pulse straight ahead that erases every trail in a strip in front of you, about 34 metres long and 9 metres wide. It works on any trail, rivals' and your own. The erased pieces are gone for good, so the gap stays open for everyone.</p>
-<p><b>One shot:</b> each Trail Cutter you pick up fires a single pulse, so don't waste it on open snow. If you crash before using it, it's gone.</p>
+<p><b>One shot:</b> each Trail Cutter you pick up fires a single pulse, so don't waste it on open ground. If you crash before using it, it's gone.</p>
 <p><b>Best uses:</b></p>
 <ul>
 <li><b>Escape a trap.</b> Boxed in with a wall straight ahead? Fire the Cutter just before you reach it and ride through the hole.</li>
@@ -199,14 +199,19 @@ const PAGES = [
 ` },
 
 // ------------------------------------------------------------------ arena
-{ file: 'arena.html', title: 'Arena Guide: Frozen Harbor, Ramps, Warp Gates and Pillars',
-  desc: 'A tour of the Turbo Trails arena: how big it is, the giant middle ramps, the corner ramps, the warp gates, the bouncing barrier and the best routes for every stage of a round.',
-  h1: 'Arena Guide', lead: 'Knowing the arena is half the battle. This guide walks through the Frozen Harbor arena: its size, its ramps, its barrier and how riders use each part of it.',
+{ file: 'arena.html', title: 'Arena Guide: Maps, Ramps, Warp Gates and the Barrier',
+  desc: 'A tour of the Turbo Trails arena: the two maps, how big it is, the giant middle ramps, the corner ramps, the warp gates, the bouncing barrier and the best routes for every stage of a round.',
+  h1: 'Arena Guide', lead: 'Knowing the arena is half the battle. This guide walks through the two maps, the size of the arena, its ramps, its barrier and how riders use each part of it.',
   body: `
-<h2>Frozen Harbor</h2>
+<h2>The two maps</h2>
 <div class="card">
-<p>Every match takes place at <b>Frozen Harbor</b>: a square arena of fresh snow and frozen ice on a snowy night, under green and violet northern lights, with a lighthouse, snow-covered houses and pine trees around the edge. Snow drifts down while you ride (you can turn the weather off with the Low graphics setting).</p>
-<p>The look is only scenery. What matters for the race is the flat ice floor, the barrier around the edge, the five ramps and the three power-up spots.</p>
+<p>There are two maps. They look nothing alike, but they play exactly the same: the same square arena, the same ramps and portals in the same places, the same three power-up spots. Whatever you learn on one works on the other.</p>
+<ul>
+<li><b>Frozen Harbor:</b> fresh snow and frozen ice under green and violet northern lights, with a lighthouse, snow-covered houses and pine trees around the edge. Your back tyre throws up powder as you ride.</li>
+<li><b>Sakura Night:</b> the stone court of an old temple under a giant moon. Paper lanterns drift up into the sky, cherry petals whirl up behind your wheels, and each portal stands under a great red gate.</li>
+</ul>
+<p>Every side of Sakura Night has a landmark of its own, so a glance at the horizon tells you which way you're heading. The great temple and the moon are in the north. A path of red gates climbs the hill behind each portal in the west and the east. In the south stands a giant old cherry tree hung with lanterns.</p>
+<p><b>Choosing a map:</b> in Practice and With Friends you pick it before you start, and the lobby turns into the map you're looking at. The host of a room can switch with the <b>Change</b> button. Quick Play rolls a new map at random for every match. Low graphics leaves out the snowfall and most of the falling petals.</p>
 </div>
 
 <h2>How big is it?</h2>
@@ -223,8 +228,8 @@ const PAGES = [
 
 <h2>The big middle ramps</h2>
 <div class="card">
-<p>The centre of the arena is the landmark everyone remembers: two huge ramps of packed snow facing each other across a 30-metre gap. Their high lips stand 9 metres tall, with a glowing ice edge and icicles hanging under it, so you can see exactly where the jump is.</p>
-<p>Ride straight up either ramp and the lip kicks you up to at least 137 km/h, then launches you across the gap and over the other ramp. The flight is short and sharp: about a second and a half, peaking around 13 metres above the ice, with a quick backflip on the way. While you are that high, trails and bikes below cannot touch you, which makes the middle ramps the biggest escape route in the arena. Land clean and you get a short burst of speed.</p>
+<p>The centre of the arena is the landmark everyone remembers: two huge ramps facing each other across a 30-metre gap, packed snow at Frozen Harbor and temple stone on Sakura Night. Their high lips stand 9 metres tall with a glowing edge, so you can see exactly where the jump is.</p>
+<p>Ride straight up either ramp and the lip kicks you up to at least 137 km/h, then launches you across the gap and over the other ramp. The flight is short and sharp: about a second and a half, peaking around 13 metres above the ground, with a quick backflip on the way. While you are that high, trails and bikes below cannot touch you, which makes the middle ramps the biggest escape route in the arena. Land clean and you get a short burst of speed.</p>
 <ul>
 <li><b>Go up the slope, not the side.</b> The tall sides and the high front faces of the ramps are solid. Ride into them and you bounce off.</li>
 <li><b>Look before you leap.</b> Where you land is decided the moment you leave the lip. A jump into a crowded area can drop you straight into trouble.</li>
@@ -239,7 +244,7 @@ const PAGES = [
 
 <h2>Warp gates</h2>
 <div class="card">
-<p>Two ice portals face each other across the arena, one against the middle of the west fence and one against the east fence: rings of frozen ice blocks bristling with crystals, each with a swirling icy-blue vortex inside. Each portal stands on a solid platform of packed ice, and a snow ramp runs up to it from the arena. The platform is closed on every side, so you bounce off it like the barrier, and the only way into a ring is the jump off its ramp. Fly through and you come out of the ring on the opposite fence, still in the air, heading back into the arena, and land about 50 metres in.</p>
+<p>Two portals face each other across the arena, one against the middle of the west fence and one against the east fence: big rings with a swirling vortex inside, icy blue between crystals at Frozen Harbor, deep pink between red and gold on Sakura Night. Each portal stands on a solid platform, and a ramp runs up to it from the arena. The platform is closed on every side, so you bounce off it like the barrier, and the only way into a ring is the jump off its ramp. Fly through and you come out of the ring on the opposite fence, still in the air, heading back into the arena, and land about 50 metres in.</p>
 <p>The ramp lines you up with the ring as you take off, so any jump from it goes through. Your trail breaks at the gate: the trail you left before the ring stays where it was, and a new one starts at the far ring. Nobody can crash on the jump in between. Gates are a great escape when you are boxed in against the fence, and a sneaky way to appear behind a rival.</p>
 </div>
 
@@ -434,7 +439,7 @@ const PAGES = [
 <h2>Daily challenges</h2>
 <div class="card">
 <p>Every day brings <b>three new challenges</b>, the same three for every player: an easy one for 30 Volts, a medium one for 50 and a hard one for 80. Finish all three and you get 40 more.</p>
-<p>They are all things you do while you race: ride off ramps, fly through an ice portal, get close calls, knock riders out with your trail or a Homing Rocket, survive a full minute, win a match. Quick Play, With Friends and Practice all count, and the Volts are yours the moment you finish one.</p>
+<p>They are all things you do while you race: ride off ramps, fly through a portal, get close calls, knock riders out with your trail or a Homing Rocket, survive a full minute, win a match. Quick Play, With Friends and Practice all count, and the Volts are yours the moment you finish one.</p>
 <p>Open <b>Challenges</b> in the lobby to see today's three, how far you are, and how long until the next set. You can also check them on the pause menu and after a match.</p>
 </div>
 
@@ -486,9 +491,9 @@ const PAGES = [
 <div class="card">
 <p>The arena's structures are escape routes, and knowing them by heart is a huge advantage.</p>
 <ul>
-<li><b>The big middle ramps.</b> Two huge snow ramps face each other in the centre. Ride straight up either one and you're thrown across the gap and over the other ramp, high above every trail below you. Ride up the slope, not into the tall sides: those are solid and bounce you off.</li>
+<li><b>The big middle ramps.</b> Two huge ramps face each other in the centre. Ride straight up either one and you're thrown across the gap and over the other ramp, high above every trail below you. Ride up the slope, not into the tall sides: those are solid and bounce you off.</li>
 <li><b>The corner ramps.</b> A smaller pair sits in each corner. The hop is short, about a second, but it's exactly enough to clear one trail when someone is chasing you into a corner.</li>
-<li><b>The ice portals.</b> On the west and east fences, a ramp leads up into a portal. Jump into one and you fly out of the other side of the arena, heading back in. It's the best escape in the game when you're boxed in against a fence.</li>
+<li><b>The portals.</b> On the west and east fences, a ramp leads up into a portal. Jump into one and you fly out of the other side of the arena, heading back in. It's the best escape in the game when you're boxed in against a fence.</li>
 </ul>
 <p>Spend these two matches using every ramp and both portals at least twice. Notice where you land.</p>
 </div>
@@ -642,7 +647,7 @@ const PAGES = [
 <li><b>Trails that fade.</b> Every light wall disappears after five seconds. The arena never fills up completely, so matches stay fast and nobody wins just by waiting.</li>
 <li><b>Real bikes with real handling.</b> Bikes turn tighter at low speed and wider at high speed, so braking is as important as steering.</li>
 <li><b>A bouncing barrier.</b> The arena edge throws you back instead of ending your round, so a mistake at the edge is punished by position, not by instant defeat.</li>
-<li><b>Height.</b> Snow ramps throw you into the air over every trail below, and two ice portals fling you from one side of the arena to the other. The genre has always been flat; Turbo Trails adds a third dimension to the fight.</li>
+<li><b>Height.</b> Ramps throw you into the air over every trail below, and two portals fling you from one side of the arena to the other. The genre has always been flat; Turbo Trails adds a third dimension to the fight.</li>
 <li><b>Powers and weapons.</b> Seven power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
 <li><b>Kill cam replays.</b> When you crash, a cinematic replay shows exactly how you were trapped, which makes it much easier to learn.</li>
 <li><b>Instant online play.</b> Quick Play matches with computer riders filling empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
@@ -656,6 +661,16 @@ const PAGES = [
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 24, 2026</h2>
+<div class="card">
+<p><b>A new map: Sakura Night</b></p>
+<ul>
+<li>Frozen Harbor has company: race in the stone court of an old temple, under a giant moon, among cherry trees, pagodas and hundreds of paper lanterns rising into the sky.</li>
+<li>Every side has its own landmark, so you always know where you are: the great temple, two paths of red gates, and a giant old cherry tree.</li>
+<li>The ramps are temple stone, the portals are red and gold and stand under great gates, and petals whirl up behind your wheels. Everything is in the same place as before, so both maps play the same.</li>
+<li>Pick your map before Practice or in your own room, and the lobby turns into it. Quick Play surprises you with a random map every match.</li>
+</ul>
+</div>
 <h2>December 22, 2026</h2>
 <div class="card">
 <p><b>A new rider</b></p>
@@ -869,7 +884,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card"><b><a href="tips.html">Tips &amp; Strategy</a></b><br>How good riders think: cutting off rivals, avoiding traps and choosing the right moment to strike.</div>
 <div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the power-ups and weapons appear, exactly what each one does and when to use it.</div>
 <div class="card"><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div>
-<div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of Frozen Harbor: arena sizes, the giant middle ramps, the corner ramps and the barrier.</div>
+<div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of both maps: arena sizes, the giant middle ramps, the corner ramps, the portals and the barrier.</div>
 <div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining late, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
 <div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div>
@@ -886,7 +901,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 
 <h2>What is Turbo Trails?</h2>
 <div class="card">
-<p>Turbo Trails is a free 3D light-bike battle game that runs in your web browser, with nothing to download or install. Up to six riders race around an icy arena, and every bike leaves a glowing wall of light behind it. Ride into any wall and you crash. The goal is to stay alive longer than everyone else, and to steer your rivals into your trail.</p>
+<p>Turbo Trails is a free 3D light-bike battle game that runs in your web browser, with nothing to download or install. Up to six riders race around a big neon-lit arena, and every bike leaves a glowing wall of light behind it. Ride into any wall and you crash. The goal is to stay alive longer than everyone else, and to steer your rivals into your trail.</p>
 <p>Matches are short and fast. You can play a quick public match against other players and computer riders, create a private room for friends with a four-letter code, or practise offline against five AI riders. Power-ups, giant ramps and a bouncing barrier keep every round different.</p>
 </div>
 <p><a class="play" href="/">Play Turbo Trails now</a></p>

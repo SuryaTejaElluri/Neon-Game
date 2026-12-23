@@ -1,21 +1,25 @@
 // =====================================================================
 // Turbo Trails map themes. Only the chosen theme is built, so a race never
 // pays for scenery it does not show.
-//   NRMaps.build(THREE, scene, renderer, { map, HALF, GAME_NAME })
+//   NRMaps.build(THREE, scene, renderer, { map, HALF, GAME_NAME, low })
 //   -> { sky, sun, sunDir, update(dt, timeSec, camera) }
 // Performance rules used everywhere here:
 //   - repeated things (trees, cacti, rocks, houses, mesas) are InstancedMesh = 1 draw call each
 //   - scenery never casts shadows; only bikes do (one shadow map that follows the camera)
 //   - snow / sand drift / sky animation run on the GPU (shader uniforms), no per-frame CPU loops
 // The arena itself (size, walls, rules) is identical on every map: only the look changes.
+// Frozen Harbor is in this file. Every other map has a file of its own (js/map-sakura.js), drawn with js/map-kit.js:
+//   NRMaps.themes[id] = c => {...}   its sky, ground and scenery; returns what c.setupSkyAndLights gave it
+//   NRMaps.looks[id] = {...}         how its ramps, portals (js/course.js) and the dust behind the wheels look
+// To add one: write that file, load it in index.html and game.html, list it in js/catalog.js, add assets/maps/<id>.jpg.
 // =====================================================================
 (function () {
   'use strict';
-  const NRMaps = (window.NRMaps = {});
+  const NRMaps = (window.NRMaps = { themes: {}, looks: { harbor: { dust: '#eaf4ff', spray: 'snow' } } });
 
   NRMaps.build = function (THREE, scene, renderer, opt) {
     const HALF = opt.HALF, GAME_NAME = opt.GAME_NAME || '';
-    const theme = THEMES[opt.map] ? opt.map : 'harbor';
+    const theme = THEMES[opt.map] || NRMaps.themes[opt.map] ? opt.map : 'harbor';
     const rand = (a, b) => a + Math.random() * (b - a);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
     const UP = new THREE.Vector3(0, 1, 0);
@@ -88,7 +92,7 @@
     function arena(c) {
       // floor tiles
       const TILE = 6;
-      const floorTex = c.snow ? snowTex() : canvasTex(1024, 1024, (g, w, h) => {
+      const floorTex = c.floorTex ? c.floorTex : c.snow ? snowTex() : canvasTex(1024, 1024, (g, w, h) => {
         const n = 4, sz = w / n;
         for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
           const v = Math.round(rand(-10, 10));
@@ -116,13 +120,14 @@
         g.beginPath(); g.moveTo(sz * 2, 0); g.lineTo(sz * 2, h); g.stroke();
       });
       floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-      const texM = c.snow ? 10 : TILE * 4;                       // metres one copy of the texture covers
+      const texM = c.texM || (c.snow ? 10 : TILE * 4);                       // metres one copy of the texture covers
       floorTex.repeat.set((HALF * 2) / texM, (HALF * 2) / texM);
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, HALF * 2),
-        new THREE.MeshStandardMaterial({ map: floorTex, roughness: c.rough, metalness: c.metal, envMapIntensity: c.env ?? 1.1 }));
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: c.rough, metalness: c.metal, envMapIntensity: c.env ?? 1.1, ...(c.floorGlow ? { emissive: 0xffffff, emissiveMap: c.floorGlow, emissiveIntensity: c.glowK ?? 1 } : {}) }));
+      if (c.floorGlow) { c.floorGlow.wrapS = c.floorGlow.wrapT = THREE.RepeatWrapping; c.floorGlow.repeat.copy(floorTex.repeat); if (c.pulse) updaters.push((dt, t) => { floor.material.emissiveIntensity = (c.glowK ?? 1) * (1 + 0.16 * Math.sin(t * 1.3)); }); }
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
-      if (!c.snow) {                                          // centre ring (not on snow: the big ramps sit there)
+      if (!c.snow && c.ring !== false) {                      // centre ring (not on snow: the big ramps sit there)
         const ring = new THREE.Mesh(new THREE.RingGeometry(14, 15.2, 96), new THREE.MeshBasicMaterial({ color: c.accent, transparent: true, opacity: .55 }));
         ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
       }
@@ -236,7 +241,7 @@
         for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { g.fillStyle = c.lamp || '#fffbe8'; g.fillRect(8 + i * 30, 8 + j * 28, 22, 20); }
       });
       const lampMat = new THREE.MeshBasicMaterial({ map: lampTex, toneMapped: false });
-      const spots = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
+      const spots = c.towers === false ? [] : [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
       const glowTex = c.night ? canvasTex(128, 128, g => {
         const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
         gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -265,10 +270,11 @@
       const gate = new THREE.Group();
       for (const x of [-14, 14]) { const pp = new THREE.Mesh(new THREE.BoxGeometry(3, 12, 3), gateMat); pp.position.set(x, 6, 0); gate.add(pp); }
       const beam = new THREE.Mesh(new THREE.BoxGeometry(32, 3.2, 3.2), gateMat); beam.position.y = 12.5; gate.add(beam);
-      gate.position.set(0, 0, -HALF - 6); scene.add(gate);
+      gate.position.set(0, 0, -HALF - 6); if (c.gate !== null) scene.add(gate);
       // ground + apron
       const outTex = c.snow ? snowTex() : null;
       if (outTex) { outTex.wrapS = outTex.wrapT = THREE.RepeatWrapping; outTex.repeat.set(600, 600); }
+      if (c.land === false) return;
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: c.ground, map: outTex }));
       ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; scene.add(ground);
       let apronTex = null;
@@ -289,8 +295,8 @@
       const g = new THREE.Mesh(new THREE.CircleGeometry(49, 32), new THREE.MeshBasicMaterial({ color: c.envGround }));
       g.rotation.x = -Math.PI / 2; g.position.y = -2; envScene.add(g);
       const pmrem = new THREE.PMREMGenerator(renderer);
-      scene.environment = pmrem.fromScene(envScene, 0.02, 0.1, 200).texture;
-      pmrem.dispose();
+      const env = pmrem.fromScene(envScene, 0.02, 0.1, 200); scene.environment = env.texture; scene.userData.env = env;      // (kept, so that the lobby can throw it away when it changes the map)
+      pmrem.dispose(); for (const o of envScene.children) { o.geometry.dispose(); o.material.dispose(); }
       scene.fog = new THREE.Fog(c.fog[0], c.fog[1], c.fog[2]);
       renderer.toneMappingExposure = c.exposure ?? 1.05;
       scene.add(new THREE.HemisphereLight(c.hemi[0], c.hemi[1], c.hemi[2]));
@@ -373,6 +379,14 @@
         fragmentShader: `uniform vec3 color; uniform float opacity;
           void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(color, opacity * (1.0 - d * 2.0)); }`,
       });
+      if (o.petal) {                                          // tumbling petals: a turning leaf shape, pale to deep
+        mat.uniforms.color2 = { value: new THREE.Color(o.petal) };
+        mat.vertexShader = mat.vertexShader.replace('void main(){', 'varying vec3 vR; void main(){ float s1 = fract(position.x * 7.31), s2 = fract(position.z * 3.77); vR = vec3(s1 * 6.3 + time * (0.8 + s2 * 2.2), s2, s1);');
+        mat.fragmentShader = `uniform vec3 color, color2; uniform float opacity; varying vec3 vR;
+          void main(){ vec2 p = gl_PointCoord - 0.5; float a = sin(vR.x * 0.6) * 2.6 + vR.y * 6.3, c = cos(a), s = sin(a); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+            p.x *= 1.25 + 1.9 * abs(sin(vR.x)); p.y *= 1.05; float r = length(p) + 0.10 * p.y; if (r > 0.5) discard;
+            gl_FragColor = vec4(mix(color, color2, smoothstep(0.1, 0.55, r) * 0.7 + vR.z * 0.3), opacity * smoothstep(0.5, 0.44, r)); }`;
+      }
       const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.visible = !opt.low; scene.add(pts); weather.push(pts);
       updaters.push((dt, t, cam) => {
         mat.uniforms.time.value = t;
@@ -381,7 +395,7 @@
     }
 
     // ================================================================ themes
-    const built = harbor();
+    const built = theme === 'harbor' ? harbor() : NRMaps.themes[theme]({ THREE, scene, renderer, HALF, D: Math.max(0, HALF - 200), low: !!opt.low, rand, canvasTex, setupSkyAndLights, arena, hills, pines, clouds, driftParticles, updaters, weather, outside, m4, q, p, s, col, UP });
     function update(dt, t, cam) { for (const u of updaters) u(dt, t, cam); }
     function setWeather(on) { for (const p of weather) p.visible = on; }
     return Object.assign(built, { update, theme, setWeather });

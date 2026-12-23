@@ -35,7 +35,7 @@
   const TEXT = {
     jump: n => `Ride off ${n} ramps`,
     big: n => `Jump the giant middle ramp ${times(n)}`,
-    portal: n => `Fly through an ice portal ${times(n)}`,
+    portal: n => `Fly through a portal ${times(n)}`,
     dist: n => `Ride ${n / 1000} km`,
     near: n => `Get ${n} close calls`,
     alive: n => `Survive a full minute ${times(n)}`,

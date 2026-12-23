@@ -1,16 +1,17 @@
 // =====================================================================
-// The living arena behind the lobby. Everything is the real game: the Frozen Harbor map (js/maps.js), the
-// ramps and an ice portal (js/course.js), and computer riders racing with the race's own physics
+// The living arena behind the lobby. Everything is the real game: the map you picked (js/maps.js), its
+// ramps and a portal (js/course.js), and computer riders racing with the race's own physics
 // (js/sim.js), laying trails, jumping the ramps and crashing.
 //
 // Your bike stands at the origin of the scene; the arena is shifted so most of it lies in front of the
 // camera, with the portal and its ramp straight behind the bike (LAUNCH: the way up it, for the ride-off).
-//   const L = NRLobbyScene.build(THREE, scene, renderer, { catalog, color, quality })
+//   const L = NRLobbyScene.build(THREE, scene, renderer, { catalog, color, quality, map })
+//   L.setMap(id)           another map around the same bike and riders (takes a moment: cover the picture meanwhile)
 //   L.startRiders(n)       fetch and add the racing riders, one after another (call once the lobby is open)
 //   L.setQuality(q, max)   'low': no riders, snowfall or shadows   'noshadows': high without shadows   max: most riders to show
 //   L.update(dt, t, cam)   every frame
 //   L.ribbon(id, color)    a light trail you can draw with .draw(points, time)
-//   L.spray(x, z, n)       snow thrown up from the ground
+//   L.spray(x, z, n)       snow (or petals) thrown up from the ground
 // =====================================================================
 (function () {
   'use strict';
@@ -25,8 +26,6 @@
       let low = opt.quality === 'low', maxRiders = 5;
 
       const arena = new THREE.Group(); arena.position.z = -OFF; scene.add(arena);   // arena coordinates inside, lobby coordinates outside
-      const MAP = NRMaps.build(THREE, arena, renderer, { map: 'harbor', HALF, GAME_NAME: '', low });
-      scene.environment = arena.environment; scene.fog = arena.fog;                 // (the map sets these on what it is given)
       const glowTex = (() => {
         const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
         gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -38,18 +37,36 @@
       const ramps = [{ x: 46, z: -24, a: 0.08, k: 'big' }, { x: -48, z: 4, a: 0.45, k: 'small' }, { x: -58, z: -62, a: -0.5, k: 'small' }];
       const gate = { x: 0, z: gz, y: S.GATE_Y, nx: 0, nz: 1, pair: 0 };
       const plinth = { x: 0, z: gz + 3, a: Math.PI / 2, hl: 7, hw: S.GATE_R + 1.6, h: Sim.RAMPS.gate.H, gate };
-      const COURSE = NRCourse.build(THREE, arena, {
-        blocks: [], pillars: [], pads: [], gates: [gate], boxes: [plinth],
-        ramps: [...ramps, { x: 0, z: gz + S.GATE_LIP + Sim.RAMPS.gate.LEN / 2, a: up, k: 'gate' }],
-      }, { low, glowTex });
+      let land = null, MAP, COURSE, look = {}, mapId = null;                          // land: everything that belongs to the map
+      function setMap(id) {
+        if (land) {                                                                 // throw the old one away for good
+          land.traverse(o => {
+            if (o.geometry) o.geometry.dispose();
+            for (const m of [].concat(o.material || [])) {
+              for (const v of [...Object.values(m), ...Object.values(m.uniforms || {}).map(u => u.value)]) if (v && v.isTexture && v !== glowTex) v.dispose();
+              m.dispose();
+            }
+            if (o.isInstancedMesh || o.isLight) o.dispose();
+          });
+          land.userData.env.dispose(); land.removeFromParent();
+        }
+        land = new THREE.Group(); arena.add(land); mapId = id; look = NRMaps.looks[id] || {};
+        MAP = NRMaps.build(THREE, land, renderer, { map: id, HALF, GAME_NAME: '', low });
+        scene.environment = land.environment; scene.fog = land.fog;                 // (the map sets these on what it is given)
+        COURSE = NRCourse.build(THREE, land, {
+          blocks: [], pillars: [], pads: [], gates: [gate], boxes: [plinth],
+          ramps: [...ramps, { x: 0, z: gz + S.GATE_LIP + Sim.RAMPS.gate.LEN / 2, a: up, k: 'gate' }],
+        }, { low, glowTex, map: id });
+        // the light comes from behind the portal; its shadows fall toward the camera
+        MAP.sun.target.position.set(0, 0, OFF); MAP.sun.position.copy(MAP.sun.target.position).addScaledVector(MAP.sunDir, 120);
+      }
+      setMap(opt.map || 'harbor');
 
       // ---- the riders' world: same ramps, and one invisible box they steer round (your bike, the portal, the camera)
       const world = Sim.createWorld(HALF), keep = { x: 0, z: OFF - 20, a: 0, hl: 12, hw: 39, h: 99 };
       world.layout = { blocks: [], pillars: [], pads: [], gates: [], ramps, boxes: [keep], solids: [keep] };
       const riders = [];
 
-      // moonlight comes from behind the portal; its shadows fall toward the camera
-      MAP.sun.target.position.set(0, 0, OFF); MAP.sun.position.copy(MAP.sun.target.position).addScaledVector(MAP.sunDir, 120);
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       // ---- light trails: rebuilt from their points each frame (a few hundred points: nothing for a PC)
@@ -168,7 +185,7 @@
           const b = r.b; if (!r.on) continue;
           if (!b.alive) { if ((r.out += T) > 2.2) comeIn(r); continue; }
           const hit = Sim.step(world, b, Sim.aiInput(world, b, null)); b.xcuts = b.xres = null;
-          if (hit) { b.alive = false; r.root.visible = false; r.out = 0; burst(hit.x, 0.8 + r.gy, hit.z, r.color, 26, 9, 8); burst(hit.x, 0.4, hit.z, '#dfeeff', 16, 6, 5); }
+          if (hit) { b.alive = false; r.root.visible = false; r.out = 0; burst(hit.x, 0.8 + r.gy, hit.z, r.color, 26, 9, 8); burst(hit.x, 0.4, hit.z, look.dust || '#dfeeff', 16, 6, 5); }
         }
         if (++ticks % 600 === 0) Sim.compact(world);
       }
@@ -191,9 +208,10 @@
         }
       }
 
+      let quality = opt.quality;
+      const dress = () => { MAP.setWeather(!low); MAP.sun.castShadow = quality === 'high'; };      // what the setting switches on the map itself
       function setQuality(q, max = 5) {
-        low = q === 'low'; maxRiders = max;
-        MAP.setWeather(!low); MAP.sun.castShadow = q === 'high'; cloud.visible = !low;
+        quality = q; low = q === 'low'; maxRiders = max; dress(); cloud.visible = !low;
         for (const r of riders) if (!low && !r.b.alive) r.out = 9;      // back from low graphics: straight in
         show();
       }
@@ -201,9 +219,10 @@
 
       const local = { position: new THREE.Vector3() };      // the camera in arena coordinates (the snowfall follows it)
       return {
-        startRiders, setQuality, ribbon, sun: MAP.sun,
+        startRiders, setQuality, ribbon,
+        get map() { return mapId; }, get sun() { return MAP.sun; }, setMap(id) { setMap(id); dress(); },
         get riders() { return riders.map(r => ({ alive: r.b.alive, x: r.b.x, z: r.b.z, tris: r.flip.children[0].children.reduce((n, m) => n + m.geometry.index.count / 3, 0) })); },
-        spray(x, z, n = 3, hex = '#7f93b8') { burst(x, 0.1, z + OFF, hex, n, 4.5, 3); },
+        spray(x, z, n = 3, hex = look.spray === 'petals' ? '#c86a98' : '#7f93b8') { burst(x, 0.1, z + OFF, hex, n, 4.5, 3); },
         update(dt, time, camera) {
           if (!low && riders.length) {
             acc = Math.min(acc + dt, T * 4);

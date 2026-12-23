@@ -25,6 +25,7 @@
   // Map themes (built in js/maps.js). Same arena size and rules on every map: only the look changes.
   const maps = [
     { id: 'harbor',  name: 'Frozen Harbor', desc: 'Snowy night, ice floor, aurora and a lighthouse.' },
+    { id: 'sakura',  name: 'Sakura Night',  desc: 'Temple court under a giant moon: cherry trees, sky lanterns and falling petals.' },
   ];
   // Caps (worn instead of the helmet) and jackets (over the suit). 'none' = nothing. Models: models/caps/<id>.glb.js
   const caps = [

@@ -31,7 +31,7 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 | `index.html` | Lobby: profile, inventory, rooms, map picker |
 | `game.html` | The race |
 | `config.js` | Game name and settings |
-| `js/` | Shared code: catalog, physics (`sim.js`), bikes (`bike.js`), the rider's posture (`rider.js`), maps, ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), inventory, shop (`shop.js`), daily challenges (`daily.js` = the rules, `challenges.js` = the screens) |
+| `js/` | Shared code: catalog, physics (`sim.js`), bikes (`bike.js`), the rider's posture (`rider.js`), maps (`maps.js`; each further map has its own file, `map-sakura.js`, drawn with `map-kit.js`), ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), inventory, shop (`shop.js`), daily challenges (`daily.js` = the rules, `challenges.js` = the screens) |
 | `server/server.js` | Web server + multiplayer referee (WebSocket at `/ws`) |
 | `models/` | Bikes, riders, caps, jackets (`.glb.js`) and their thumbnails |
 | `tools/` | The workshop that builds the rider, caps, jackets and new bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |

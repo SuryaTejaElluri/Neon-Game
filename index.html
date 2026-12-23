@@ -182,9 +182,10 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .roommap b{font-size:15px;letter-spacing:.08em;font-weight:700}
 .thumb{position:relative;aspect-ratio:16/9;border-radius:2px;overflow:hidden;background:#1b2742}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb.random{background:linear-gradient(135deg,#3c8fe6,#7cc35a 30%,#e0744c 55%,#1d3d72 80%);display:grid;place-items:center}
-.thumb.random::before{content:'RANDOM';font-size:15px;font-weight:700;letter-spacing:.24em;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-.roommap .thumb.random::before{font-size:10px;letter-spacing:.16em}
+.thumb.random{background:url(assets/maps/harbor.jpg) 0 40%/cover;display:grid;place-items:center}          /* half of one map, half of another, and a question mark */
+.thumb.random::after{content:'';position:absolute;inset:0;background:url(assets/maps/sakura.jpg) 0 40%/cover;clip-path:polygon(56% 0,100% 0,100% 100%,44% 100%)}
+.thumb.random::before{content:'?';position:relative;z-index:1;font:400 46px/1 var(--candy);color:#fff;text-shadow:0 3px 0 rgba(9,16,40,.75),0 0 18px rgba(9,16,40,.7)}
+.roommap .thumb.random::before{font-size:30px}
 
 /* ---------------- windows */
 .modal{position:fixed;inset:0;z-index:30;background:rgba(4,8,22,.62);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -353,6 +354,10 @@ html.inv-open #shade{opacity:0}
 #top,#side,#menu,#room,#links,#shade{transition:opacity .25s}
 html.leaving #top,html.leaving #side,html.leaving #menu,html.leaving #room,html.leaving #links,html.leaving #shade,html.leaving #fps{opacity:0;pointer-events:none}
 #warp{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 42%,#fff 0,#d9f4ff 22%,#6cc6ff 60%,#2f74f5 100%)}
+[data-map=sakura] #warp{background:radial-gradient(circle at 50% 42%,#fff 0,#ffe3f1 22%,#ff93c6 60%,#b0379a 100%)}
+#veil{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;background:#cfe0f5;transition:opacity .32s}
+#veil.on{opacity:1;transition-duration:.14s}
+[data-map=sakura] #veil{background:#f3c3dd}
 
 /* bottom-right: server status */
 #net{position:fixed;right:22px;bottom:22px;height:46px;display:flex!important;text-transform:none;letter-spacing:.01em;align-items:center;gap:10px;padding:0 16px;border-radius:10px;font:italic 800 16px var(--title);color:#45e07a;z-index:3}
@@ -463,6 +468,8 @@ html.in-game #links,html.inv-open #links{display:none}
 #mapWin .mapc:hover{border-color:#fff}
 #mapWin .mapc.on{border-color:var(--cGreen);box-shadow:0 4px 0 var(--cGreenD)}
 #mapWin .mapc .nm{font:400 15px var(--candy);letter-spacing:.05em}
+#mapWin .mapc:last-child:nth-child(odd){grid-column:1/-1}      /* an odd one out gets a row to itself */
+#mapWin .mapc:last-child:nth-child(odd) .thumb{aspect-ratio:5/1}
 #mapWin .mapc.on .nm{color:#fff}
 
 /* candy buttons: window footers and the room panel */
@@ -670,7 +677,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 </head>
 <body>
 <script>NRLoader.mount('Waking up the arena')</script>
-<div id="shade"></div><div id="warp"></div>
+<div id="veil"></div><div id="shade"></div><div id="warp"></div>
 <div id="top">
   <img id="logo" src="assets/logo/logo.svg" alt="" draggable="false">
   <div class="spacer"></div>
@@ -712,8 +719,8 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <p class="in-lead">Turbo Trails is a fast multiplayer game you play straight in your browser, with nothing to download or install. Every rider leaves a glowing wall of light behind their bike. Ride into anyone else's trail and you're out, so the whole game is about trapping your rivals with your own trail while you dodge theirs.</p>
 
 <h2>How a match works</h2>
-<p>Up to six riders share one square arena of snow and ice. Your bike never stops moving: you steer, speed up and brake, and the trail you lay stays solid for a few seconds before it fades. That short life is what keeps the arena open. A trail is deadly while it's fresh, so the best moments come from cutting across a rival just as they commit to a turn.</p>
-<p>The arena edge isn't deadly. Hit the barrier and you bounce back toward the middle with a little less speed. Two huge snow ramps sit in the centre, and a smaller pair waits in each corner. Ride up a ramp and you're launched into the air, flying over every trail beneath you. Two ice portals stand on the west and east fences: jump into one and you fly out of the other, on the far side of the arena.</p>
+<p>Up to six riders share one square arena: the snow and ice of Frozen Harbor, or the moonlit temple court of Sakura Night. Your bike never stops moving: you steer, speed up and brake, and the trail you lay stays solid for a few seconds before it fades. That short life is what keeps the arena open. A trail is deadly while it's fresh, so the best moments come from cutting across a rival just as they commit to a turn.</p>
+<p>The arena edge isn't deadly. Hit the barrier and you bounce back toward the middle with a little less speed. Two huge ramps sit in the centre, and a smaller pair waits in each corner. Ride up a ramp and you're launched into the air, flying over every trail beneath you. Two portals stand on the west and east fences: jump into one and you fly out of the other, on the far side of the arena.</p>
 
 <h2>Power-ups and weapons</h2>
 <p>Three glowing spots down the middle of the arena hand out power-ups. Ride through one to pick it up, then press <b>E</b> to use it. You can hold one at a time, and you lose it if you crash.</p>
@@ -732,7 +739,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <h2>Ways to play</h2>
 <p><b>Quick Play</b> drops you into a public match with other players, with computer riders filling any empty seats. It's played in rounds: the last rider standing wins the round, and the first to five rounds wins the match.</p>
 <p><b>With Friends</b> lets you create a room and gives you a four-letter code to share, or join a friend's room with theirs. Rooms play <b>Kills</b> (first to a kill target wins) or <b>Timer</b> (the most kills when the clock runs out wins), and riders come back a moment after they crash. The leader wears a crown that's worth extra kills to whoever takes it, and a rider on a streak of three kills or more gets a bounty on their head.</p>
-<p><b>Practice</b> puts you against five computer riders in an extra-large arena, so you can learn the ramps, portals and powers at your own pace.</p>
+<p><b>Practice</b> puts you against five computer riders in an extra-large arena on the map you choose, so you can learn the ramps, portals and powers at your own pace.</p>
 
 <h2>Make it yours</h2>
 <p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in caps and jackets, and choose from eighteen light-trail styles, from Classic Neon to Void Rift, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
@@ -833,6 +840,8 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <script src="js/trails.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/maps.js"></script>
+<script src="js/map-kit.js"></script>
+<script src="js/map-sakura.js"></script>
 <script src="js/course.js"></script>
 <script src="js/lobby-scene.js"></script>
 <script src="js/killfeed.js"></script>
@@ -868,7 +877,7 @@ function showGearNames() {
 showGearNames();
 
 // =====================================================================
-// The 3D lobby: your bike parked in the living arena (js/lobby-scene.js), an ice portal behind it and
+// The 3D lobby: your bike parked in the living arena (js/lobby-scene.js), a portal behind it and
 // computer riders racing in the distance. Starting a race rides your bike up the ramp and into the portal.
 // =====================================================================
 const SET = window.NRSettings;
@@ -885,7 +894,9 @@ renderer.domElement.className = 'gl';
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const LENS = 46, camera = new THREE.PerspectiveCamera(LENS, innerWidth / innerHeight, 0.1, 4000);
-const ARENA = NRLobbyScene.build(THREE, scene, renderer, { catalog: CAT, color: profile.color, quality: SET.get().graphics });
+if (profile.map !== 'random') profile.map = CAT.validMap(profile.map);      // the map you picked last; 'random': another one every time
+const ARENA = NRLobbyScene.build(THREE, scene, renderer, { map: CAT.resolveMap(profile.map), catalog: CAT, color: profile.color, quality: SET.get().graphics });
+document.documentElement.dataset.map = ARENA.map;
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -1226,7 +1237,7 @@ const WS_URL = location.protocol.startsWith('http') ? `${location.protocol === '
 
 // One Play button; the mode next to it says what it does. The last mode you used is remembered.
 const MODES = {
-  quick:    { label: 'PLAY',        sub: 'Up to 6 riders, first to win 5 rounds', net: true,  go: () => send({ t: 'quick', map: profile.map }) },
+  quick:    { label: 'PLAY',        sub: 'Up to 6 riders, first to win 5 rounds', net: true,  go: () => send({ t: 'quick', map: 'random' }) },
   friends:  { label: 'CREATE ROOM', sub: 'Get a code to share',                   net: true,  go: () => openMapWin('create') },
   practice: { label: 'PLAY',        sub: 'You against five computer riders',      net: false, go: () => (CAT.maps.length > 1 ? openMapWin('practice') : startPractice(profile.map)) },
 };
@@ -1353,8 +1364,7 @@ function openRacePage(url) {
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // back with the browser's Back button: a fresh lobby
 
 // ---------------- Map window: pick a map (pictures in assets/maps/) for Create Room, Practice, or (host) the room map
-profile.map = CAT.validMap(profile.map);                 // only the frozen map for now (an old saved 'stadium' or 'random' becomes it)
-const MAP_OPTS = () => [...CAT.maps];             // 'Random' comes back when there is more than one map
+const MAP_OPTS = () => (CAT.maps.length > 1 ? [...CAT.maps, { id: 'random', name: 'Random', desc: 'A surprise every match.' }] : CAT.maps);
 const mapName = id => (id === 'random' ? 'Random' : CAT.map(id).name);
 const mapThumb = id => id === 'random' ? '<div class="thumb random"></div>'
   : `<div class="thumb"><img src="assets/maps/${CAT.validMap(id)}.jpg" alt=""></div>`;
@@ -1374,7 +1384,21 @@ function openMapWin(mode) {
   $('mapWinTitle').textContent = { create: 'CREATE ROOM', start: 'MATCH SETTINGS', room: 'ROOM MAP', practice: 'CHOOSE A MAP' }[mode];
   $('mapOk').textContent = { create: 'CREATE ROOM', practice: 'START PRACTICE', room: 'SET MAP', start: 'START RACE' }[mode];
   renderMatchSet(); renderMapWin();
-  $('mapWin').classList.remove('hidden');
+  $('mapWin').classList.remove('hidden'); showMap();
+}
+// The lobby stands on the map in question: the one you're looking at in the window, else the room's, else your last pick.
+// ('Random' changes nothing: nobody knows yet.) A soft veil covers the moment it takes to build another map.
+let mapJob = null;
+function showMap() {
+  const want = () => (mapMode ? mapChoice : room ? room.map || 'harbor' : profile.map), id = want();
+  if (mapJob || launch || leaving || id === 'random' || id === ARENA.map) return;
+  mapJob = setTimeout(() => {
+    $('veil').classList.add('on');
+    setTimeout(() => {
+      const now = want(); if (now !== 'random' && now !== ARENA.map && !launch && !leaving) { ARENA.setMap(CAT.validMap(now)); document.documentElement.dataset.map = ARENA.map; renderer.render(scene, camera); }
+      requestAnimationFrame(() => { $('veil').classList.remove('on'); mapJob = null; showMap(); });      // (another card was tapped meanwhile)
+    }, 170);
+  }, 90);
 }
 function renderMatchSet() {
   const timer = ms.mode === 'timer';
@@ -1387,12 +1411,12 @@ $('msOptSeg').addEventListener('click', e => {
   const b = e.target.closest('button[data-opt]'); if (!b) return;
   ms[ms.mode === 'timer' ? 'minutes' : 'target'] = +b.dataset.opt; renderMatchSet();
 });
-function closeMapWin() { $('mapWin').classList.add('hidden'); mapMode = null; }
+function closeMapWin() { $('mapWin').classList.add('hidden'); mapMode = null; showMap(); }
 function renderMapWin() {
   $('mapGrid').innerHTML = MAP_OPTS().map(m => `<button class="mapc${m.id === mapChoice ? ' on' : ''}" data-map="${m.id}" title="${esc(m.desc)}">
       ${mapThumb(m.id)}<span class="nm">${esc(m.name.toUpperCase())}</span></button>`).join('');
 }
-$('mapGrid').addEventListener('click', e => { const b = e.target.closest('.mapc'); if (b) { mapChoice = b.dataset.map; renderMapWin(); } });
+$('mapGrid').addEventListener('click', e => { const b = e.target.closest('.mapc'); if (b) { mapChoice = b.dataset.map; renderMapWin(); showMap(); } });
 $('mapGrid').addEventListener('dblclick', e => { if (e.target.closest('.mapc')) $('mapOk').click(); });
 $('mapCancel').onclick = $('mapWinX').onclick = closeMapWin;
 $('mapWin').addEventListener('click', e => { if (e.target === $('mapWin')) closeMapWin(); });
@@ -1401,6 +1425,7 @@ $('mapOk').onclick = () => {
   const mode = mapMode, map = mapChoice;
   if (mode === 'create' || mode === 'practice') { profile.map = map; NR.saveProfile(profile); }   // remembered for next time (and Quick Play)
   if (mode === 'create') { profile.match = { ...ms }; NR.saveProfile(profile); }
+  if ((mode === 'room' || mode === 'start') && room && room.hostId === myId) room.map = map;      // (the server's answer confirms it)
   closeMapWin();
   if (mode === 'create') send({ t: 'create', isPublic: false, map, mode: ms.mode, target: ms.target, minutes: ms.minutes });
   else if (mode === 'start' && room && room.hostId === myId) {
@@ -1417,11 +1442,11 @@ function renderRoomMap() {
   const id = room.map || 'harbor', host = room.hostId === myId;
   $('roomMapImg').outerHTML = mapThumb(id).replace('class="thumb', 'id="roomMapImg" class="thumb');
   $('roomMapName').textContent = mapName(id).toUpperCase();
-  $('changeMap').classList.toggle('hidden', !host);
+  $('changeMap').classList.toggle('hidden', !host); showMap();
 }
 $('leave').onclick = () => send({ t: 'leave' });
-// custom room: the host confirms the match settings, then the race starts. Quick Play has nothing to choose while there is one map.
-$('start').onclick = () => (room && !room.custom && CAT.maps.length < 2 ? send({ t: 'start' }) : openMapWin('start'));
+// custom room: the host confirms the match settings, then the race starts. Quick Play starts at once (its map: the Change button).
+$('start').onclick = () => (room && !room.custom ? send({ t: 'start' }) : openMapWin('start'));
 $('public').onclick = () => {                         // flips at once; the server's answer confirms it
   if (!room || room.hostId !== myId) return;
   room.isPublic = !room.isPublic; send({ t: 'public', isPublic: room.isPublic }); showRoom();
@@ -1457,7 +1482,7 @@ $('optSeg').addEventListener('click', e => {
   send(room.mode === 'timer' ? { t: 'settings', minutes: v } : { t: 'settings', target: v });
 });
 
-function showMenu() { frame(); document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); }
+function showMenu() { frame(); document.documentElement.classList.remove('in-room'); $('menu').classList.remove('hidden'); $('room').classList.add('hidden'); if (mapMode === 'room' || mapMode === 'start') closeMapWin(); else showMap(); }
 let backRefresh = 0;
 function showRoom() {
   frame();

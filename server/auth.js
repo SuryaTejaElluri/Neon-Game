@@ -160,7 +160,7 @@ function cleanProfile(p, base = {}, owned = null) {
   if (PALETTE.includes(p.color)) out.color = p.color;
   for (const [kind, fix] of [['bike', Cat.validBike], ['rider', Cat.validRider], ['cap', Cat.validCap], ['jacket', Cat.validJacket], ['trail', Cat.validTrail], ['feed', Cat.validFeed]])
     if (p[kind] !== undefined) { const id = fix(p[kind]); if (mine(kind, id)) out[kind] = id; }
-  if (p.map !== undefined) out.map = Cat.validMap(p.map);
+  if (p.map !== undefined) out.map = p.map === 'random' ? 'random' : Cat.validMap(p.map);
   return out;
 }
 async function accountView(user) {

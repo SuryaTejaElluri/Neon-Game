@@ -9,8 +9,8 @@
   'use strict';
   window.NRCourse = {
     build(THREE, scene, layout, opt) {
-      const Sim = window.NRSim, LOW = !!opt.low, glowTex = opt.glowTex;
-      const PORTAL = { arm: '#36c4ff', core: '#f0fcff', rune: '#c6f4ff', spark: '#ffffff' };   // the warp gates' colours (ice)
+      const Sim = window.NRSim, LOW = !!opt.low, glowTex = opt.glowTex, K = (window.NRMaps && NRMaps.looks && NRMaps.looks[opt.map]) || {};      // K: the map's own look; what it doesn't say is snow and ice
+      const PORTAL = Object.assign({ arm: '#36c4ff', core: '#f0fcff', rune: '#c6f4ff', spark: '#ffffff', deep: [0.02, 0.07, 0.17], rim: [0.85, 0.97, 1.0], hole: 0 }, K.portal);   // the warp gates' colours (ice)
       const structAnim = { pads: [], portals: [], rings: [], vortex: [], sparks: [], runes: [] };
       function animateStructs(time) {
         for (const m of structAnim.pads) m.map.offset.x = -((time * 1.6) % 1);
@@ -56,18 +56,19 @@
         // (a shader: twisting arms that spiral into a bright core), snowflakes drawn into it, held by two ice
         // columns with crystal tips, on a plinth of packed ice under a snow cap. Everything that doesn't move is
         // merged into one mesh per material (a handful of draw calls for both gates).
-        const iceBlockTex = tex(256, 256, (c, w, h) => {
+        const iceBlockTex = tex(256, 256, K.block || ((c, w, h) => {
           const gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#effaff'); gr.addColorStop(.5, '#acdcf6'); gr.addColorStop(1, '#6db3e2');
           c.fillStyle = gr; c.fillRect(0, 0, w, h);
           c.fillStyle = 'rgba(255,255,255,.22)'; for (let x = -h; x < w; x += 26) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + 8, h); c.lineTo(x + 8 + h, 0); c.lineTo(x + h, 0); c.fill(); }   // light streaks
           c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2;                       // cracks
           for (let q = 0; q < 7; q++) { let x = Math.random() * w, y = Math.random() * h; c.beginPath(); c.moveTo(x, y); for (let s = 0; s < 5; s++) { x += (Math.random() - .5) * 46; y += (Math.random() - .5) * 46; c.lineTo(x, y); } c.stroke(); }
           c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 0, 7); c.fill(); }   // bubbles
-        });
-        const ringIce = new THREE.MeshStandardMaterial({ map: iceBlockTex, roughness: .1, metalness: .2, emissive: 0x0d4466, emissiveIntensity: .85 });
-        const deepIce = new THREE.MeshStandardMaterial({ map: iceBlockTex, color: 0x9fcdee, roughness: .14, metalness: .25, emissive: 0x082f4c, emissiveIntensity: .8 });
-        const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf3f7fd, roughness: .95 });
-        const crystalMat = new THREE.MeshStandardMaterial({ color: 0xd2f4ff, roughness: .05, metalness: .3, emissive: 0x2a90d2, emissiveIntensity: .55, flatShading: true });
+        }));
+        const blockGlow = K.blockGlow ? { emissive: 0xffffff, emissiveMap: tex(256, 256, K.blockGlow), emissiveIntensity: 1 } : null;
+        const ringIce = new THREE.MeshStandardMaterial({ map: iceBlockTex, roughness: .1, metalness: .2, emissive: 0x0d4466, emissiveIntensity: .85, ...K.ringMat, ...blockGlow });
+        const deepIce = new THREE.MeshStandardMaterial({ map: iceBlockTex, color: 0x9fcdee, roughness: .14, metalness: .25, emissive: 0x082f4c, emissiveIntensity: .8, ...K.deepMat, ...blockGlow });
+        const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xf3f7fd, roughness: .95, ...K.capMat });
+        const crystalMat = new THREE.MeshStandardMaterial({ color: 0xd2f4ff, roughness: .05, metalness: .3, emissive: 0x2a90d2, emissiveIntensity: .55, flatShading: true, ...K.crystalMat });
         const RUNES = [[[0.2, 0.15, 0.2, 0.85], [0.2, 0.5, 0.75, 0.2], [0.2, 0.5, 0.75, 0.8]], [[0.5, 0.1, 0.5, 0.9], [0.2, 0.3, 0.8, 0.6], [0.8, 0.3, 0.2, 0.6]],
                        [[0.25, 0.15, 0.75, 0.85], [0.75, 0.15, 0.25, 0.85], [0.5, 0.1, 0.5, 0.35]], [[0.3, 0.1, 0.3, 0.9], [0.7, 0.1, 0.7, 0.9], [0.3, 0.5, 0.7, 0.3]]];
         const runeTex = RUNES.map(r => tex(128, 128, (c, w) => {
@@ -75,10 +76,10 @@
           c.beginPath(); for (const [x1, y1, x2, y2] of r) { c.moveTo(x1 * w, y1 * w); c.lineTo(x2 * w, y2 * w); } c.stroke();
         }));
         const vortexMat = () => new THREE.ShaderMaterial({
-          uniforms: { time: { value: 0 }, c1: { value: new THREE.Color(PORTAL.arm) }, c2: { value: new THREE.Color(PORTAL.core) }, dir: { value: 1 } },
+          uniforms: { time: { value: 0 }, c1: { value: new THREE.Color(PORTAL.arm) }, c2: { value: new THREE.Color(PORTAL.core) }, deep: { value: new THREE.Vector3(...PORTAL.deep) }, rim: { value: new THREE.Vector3(...PORTAL.rim) }, hole: { value: PORTAL.hole }, dir: { value: 1 } },
           vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
           fragmentShader: `
-            uniform float time, dir; uniform vec3 c1, c2; varying vec2 vUv;
+            uniform float time, dir, hole; uniform vec3 c1, c2, deep, rim; varying vec2 vUv;
             float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
             float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
               return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -89,11 +90,11 @@
               float tw = a + 2.4 / (r + 0.2) - time * 1.6;                 // twists harder toward the middle
               float f = fbm(vec2(cos(tw), sin(tw)) * 2.0 + vec2(r * 3.0 - time * 0.7, time * 0.15));
               float arms = smoothstep(0.25, 0.95, sin(tw * 3.0 + f * 6.0) * 0.5 + 0.5);
-              vec3 deep = vec3(0.02, 0.07, 0.17);                           // cold deep blue
-              vec3 col = mix(deep, c1, arms * (0.35 + f));
+                            vec3 col = mix(deep, c1, arms * (0.35 + f));
               col = mix(col, c2, smoothstep(0.6, 0.05, r) * (0.55 + 0.45 * f));
               col += vec3(1.0) * smoothstep(0.2, 0.0, r) * 0.85;
-              col += vec3(0.85, 0.97, 1.0) * smoothstep(0.8, 0.98, r) * 0.9; // a frosted rim where it meets the ice
+              if (hole > 0.0) { float ring = exp(-pow((r - 0.47) / 0.045, 2.0)); col = mix(deep, c1, arms * (0.25 + f) * smoothstep(1.0, 0.45, r)) + c2 * ring * 1.5 + c1 * exp(-pow((r - 0.5) / 0.14, 2.0)) * 0.9; col *= smoothstep(0.40, 0.45, r); }      // a black hole: nothing comes out of its middle
+              col += rim * smoothstep(0.8, 0.98, r) * 0.9;                    // a bright rim where it meets the ring
               gl_FragColor = vec4(col, smoothstep(1.0, 0.93, r));
             }`,
           transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
@@ -112,7 +113,7 @@
         };
         // the plinth each ring stands on: from its ramp's lip back to the fence, as high as the lip (packed ice blocks, snow on top)
         const plinthTex = tex(256, 128, (c, w, h) => {
-          c.drawImage(iceBlockTex.image, 0, 0, w, h);
+          c.drawImage(iceBlockTex.image, 0, 0, w, h); if (K.plinth) return K.plinth(c, w, h);
           c.strokeStyle = 'rgba(235,248,255,.85)'; c.lineWidth = 3;
           for (let y = 0; y <= h; y += h / 3) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
           for (let r = 0; r < 3; r++) for (let x = (r % 2) * 42; x < w; x += 84) { c.beginPath(); c.moveTo(x, r * h / 3); c.lineTo(x, (r + 1) * h / 3); c.stroke(); }
@@ -121,7 +122,7 @@
         for (const o of L.boxes || []) {
           const geo = new THREE.BoxGeometry(o.hl * 2, o.h, o.hw * 2);
           const t = plinthTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(o.hw * 2 / 5)), 1);
-          const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: .12, metalness: .2, emissive: 0x0a3858, emissiveIntensity: .7 }));
+          const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: .12, metalness: .2, emissive: 0x0a3858, emissiveIntensity: .7, ...K.plinthMat }));
           m.position.set(o.x, o.h / 2, o.z); m.rotation.y = -o.a; outline(geo, m, 0.06); still.add(m);
           const cap = new THREE.Mesh(new THREE.BoxGeometry(o.hl * 2 + 0.6, 0.55, o.hw * 2 + 0.6), snowCapMat);   // a snow cap with a soft overhang
           cap.position.set(o.x, o.h + 0.2, o.z); cap.rotation.y = -o.a; still.add(cap);
@@ -143,18 +144,19 @@
               const pl = new THREE.Mesh(plateGeo, runeMats[(q + k) % runeMats.length]);
               pl.position.set(ca * RB, sa * RB, sd * 0.97); pl.rotation.set(0, sd < 0 ? Math.PI : 0, an - Math.PI / 2); grp.add(pl);
             }
-            if (sa > 0.5) {                                          // snow resting on the upper blocks
+            if (sa > 0.5 && K.caps !== false) {                      // snow resting on the upper blocks
               const c = new THREE.Mesh(snowCapGeo, snowCapMat); c.scale.set(1.25, 0.42, 1.05);
               c.position.set(ca * (RB + 0.72), sa * (RB + 0.72), 0); c.rotation.z = an - Math.PI / 2; grp.add(c);
             }
           }
           // crystal spikes bursting out of the ring (none at the bottom, where it meets the plinth)
-          for (let q = 0; q < 11; q++) {
+          for (let q = 0; q < (K.spikes === false ? 0 : 11); q++) {
             const an = 0.15 + q / 10 * (Math.PI - 0.3) + (q % 2 ? 0.12 : -0.08), len = 1.6 + ((q * 5) % 7) * 0.45;
             spike(grp, Math.cos(an) * (RB + 0.6), Math.sin(an) * (RB + 0.6), ((q % 3) - 1) * 0.35, len, 0.32 + (q % 3) * 0.1, Math.cos(an), Math.sin(an), ((q % 3) - 1) * 0.25);
           }
-          spike(grp, -0.7, RB + 0.9, 0, 3.6, 0.55, -0.25, 1, 0); spike(grp, 0.8, RB + 0.85, 0.2, 2.8, 0.45, 0.3, 1, 0.1);   // the crown on top
+          if (K.spikes !== false) { spike(grp, -0.7, RB + 0.9, 0, 3.6, 0.55, -0.25, 1, 0); spike(grp, 0.8, RB + 0.85, 0.2, 2.8, 0.45, 0.3, 1, 0.1); }   // the crown on top
           grp.add(new THREE.Mesh(bandGeo, snowCapMat));            // frost lining inside the blocks
+          if (K.gate) K.gate({ THREE, still, grp, live, e, S, RB, neon, tex, spike, glowTex, LOW, baseY, anim: structAnim });
           const vm = vortexMat(); vm.uniforms.dir.value = k % 2 ? -1 : 1;
           live.add(new THREE.Mesh(discGeo, vm)); structAnim.vortex.push(vm);
           // snowflakes spiralling into the vortex
@@ -238,14 +240,14 @@
         // a glassy blue ice face under the lip with icicles, and a glowing ice edge along the lip so you can see
         // where the jump is. Each size is built once, merged into one mesh per material and instanced at every
         // spot (5 draw calls per size), so it is cheap on low graphics too.
-        const snowDeckTex = tex(512, 256, (g, w, h) => {        // u: up the slope, v: across
+        const snowDeckTex = tex(512, 256, K.deck || ((g, w, h) => {        // u: up the slope, v: across
           g.fillStyle = '#edf2f9'; g.fillRect(0, 0, w, h);
           for (let y = 0; y < h; y += 8) { g.fillStyle = (y / 8) % 2 ? 'rgba(160,184,222,.20)' : 'rgba(255,255,255,.45)'; g.fillRect(0, y, w, 4); }   // corduroy
           for (let i = 0; i < 3000; i++) { g.fillStyle = Math.random() < .55 ? 'rgba(255,255,255,.6)' : 'rgba(170,192,228,.28)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
           g.fillStyle = 'rgba(140,182,232,.38)'; g.fillRect(0, 6, w, 7); g.fillRect(0, h - 13, w, 7);     // packed edges
-        });
+        }));
         const snowGlowTex = tex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); drawChev(g, w, h, '#fff'); });
-        const snowSideTex = tex(256, 256, (g, w, h) => {        // a cut through packed snow: soft blue layers
+        const snowSideTex = tex(256, 256, K.side || ((g, w, h) => {        // a cut through packed snow: soft blue layers
           g.fillStyle = '#e6eef8'; g.fillRect(0, 0, w, h);
           for (let y = 10; y < h; y += 34 + Math.random() * 30) {               // soft wavy layers in the snow
             g.strokeStyle = `rgba(150,180,222,${0.08 + Math.random() * 0.08})`; g.lineWidth = 3 + Math.random() * 5; g.beginPath();
@@ -253,19 +255,20 @@
             g.stroke();
           }
           for (let i = 0; i < 1800; i++) { g.fillStyle = Math.random() < .6 ? 'rgba(255,255,255,.55)' : 'rgba(160,186,226,.25)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-        });
+        }));
         snowSideTex.wrapS = snowSideTex.wrapT = THREE.RepeatWrapping;
-        const iceFaceTex = tex(256, 256, (g, w, h) => {         // glassy blue ice, lighter at the top, white cracks
+        const iceFaceTex = tex(256, 256, K.face || ((g, w, h) => {         // glassy blue ice, lighter at the top, white cracks
           const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e4f7ff'); gr.addColorStop(.45, '#9ed6f6'); gr.addColorStop(1, '#4f9ed8');
           g.fillStyle = gr; g.fillRect(0, 0, w, h);
           g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2;
           for (let q = 0; q < 9; q++) { let x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - .5) * 50; y += (Math.random() - .5) * 50; g.lineTo(x, y); } g.stroke(); }
           g.fillStyle = 'rgba(255,255,255,.18)'; for (let x = 0; x < w; x += 22) g.fillRect(x + Math.random() * 8, 0, 3, h);   // streaks
-        });
+        }));
         iceFaceTex.wrapS = iceFaceTex.wrapT = THREE.RepeatWrapping;
-        const snowSide = new THREE.MeshStandardMaterial({ map: snowSideTex, roughness: .95, metalness: 0 });
-        const rampIce = new THREE.MeshStandardMaterial({ map: iceFaceTex, roughness: .12, metalness: .18, emissive: 0x0b3a5a, emissiveIntensity: .75 });
-        const iceEdge = neon(0x8fe8ff);
+        const glowOf = f => { if (!f) return null; const t = tex(256, 256, f); t.wrapS = t.wrapT = THREE.RepeatWrapping; return { emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1 }; };
+        const snowSide = new THREE.MeshStandardMaterial({ map: snowSideTex, roughness: .95, metalness: 0, ...glowOf(K.sideGlow) }), drift = K.drift ? new THREE.MeshStandardMaterial({ roughness: .95, ...(K.driftTex ? { map: (t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(tex(256, 256, K.driftTex)) } : {}), ...K.drift }) : snowSide;
+        const rampIce = new THREE.MeshStandardMaterial({ map: iceFaceTex, roughness: .12, metalness: .18, emissive: 0x0b3a5a, emissiveIntensity: .75, ...K.faceMat, ...(K.faceShines ? { emissive: 0xffffff, emissiveMap: iceFaceTex, emissiveIntensity: K.faceShines } : {}) });
+        const iceEdge = neon(K.edge || 0x8fe8ff);
         const repeatTex = (t, rx, ry = 1) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
         // a quad (p1..p4 in order round its edge) as two triangles facing `out`, with uvs
         function quad(pos, uv, p, t, out) {
@@ -287,8 +290,8 @@
           const th = Math.atan2(hgt, P.LEN), S = Math.hypot(P.LEN, hgt);
           const bi = b - Math.min(0.7, 0.08 * hgt);                 // the top edge sits a little in: the sides lean out like a snow bank
           const sets = Math.max(1, Math.round(S / 12));             // arrow sets along the deck
-          const deckMat = new THREE.MeshStandardMaterial({ map: repeatTex(snowDeckTex, sets), emissiveMap: repeatTex(snowGlowTex, sets), emissive: 0x4ab8ff, emissiveIntensity: .42, roughness: .9, metalness: 0 });
-          deckMat.userData.glow = 0.42;
+          const deckMat = new THREE.MeshStandardMaterial({ map: repeatTex(snowDeckTex, sets), emissiveMap: repeatTex(snowGlowTex, sets), emissive: K.arrow || 0x4ab8ff, emissiveIntensity: .42, roughness: .9, metalness: 0, ...K.deckMat });
+          deckMat.userData.glow = K.arrowGlow || 0.42;
           rampDecks.push(deckMat);                                  // its arrows stream up the deck (animateRamps)
           const g = new THREE.Group();
           // the deck
@@ -305,22 +308,22 @@
           // soft rounded snow along both deck edges
           const rc = 0.22 + 0.1 * k;
           for (const sz of [-1, 1]) {
-            const c = new THREE.Mesh(new THREE.CylinderGeometry(rc, rc * 1.2, S, 10).rotateZ(Math.PI / 2), snowSide);
+            const c = new THREE.Mesh(new THREE.CylinderGeometry(rc, rc * 1.2, S, 10).rotateZ(Math.PI / 2), drift);
             c.position.set(0, hgt / 2 + rc * 0.25, sz * bi); c.rotation.z = th; g.add(c);
           }
           // snow drifts along the foot of each side and the lip face: the ramp sits in the snow with no gap
           const rd = 0.45 + 0.25 * k, half = (r, len) => new THREE.CylinderGeometry(r, r, len, 12, 1, false, 0, Math.PI);
           for (const sz of [-1, 1]) {
-            const d = new THREE.Mesh(half(rd, P.LEN * 0.92).rotateZ(Math.PI / 2), snowSide);
+            const d = new THREE.Mesh(half(rd, P.LEN * 0.92).rotateZ(Math.PI / 2), drift);
             d.scale.set(1, 0.55, 1); d.position.set(0.04 * P.LEN, 0, sz * (b - rd * 0.15)); g.add(d);
           }
-          { const d = new THREE.Mesh(half(rd * 1.1, P.WID + 0.4).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), snowSide);
+          { const d = new THREE.Mesh(half(rd * 1.1, P.WID + 0.4).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), drift);
             d.scale.set(1, 0.6, 1); d.position.set(a + rd * 0.1, 0, 0); g.add(d); }
           // the lip: a glowing edge of ice, icicles hanging under it
           const re = 0.16 + 0.07 * k;
           { const e = new THREE.Mesh(new THREE.CylinderGeometry(re, re, bi * 2 + 0.3, 10).rotateX(Math.PI / 2), iceEdge); e.position.set(a - re * 0.4, hgt + re * 0.2, 0); g.add(e); }
           const step = 0.55 + 0.25 * k;
-          for (let z = -bi + step / 2; z < bi; z += step + Math.random() * step * 0.6) {
+          if (K.hang !== false) for (let z = -bi + step / 2; z < bi; z += step + Math.random() * step * 0.6) {
             const len = Math.min(hgt * 0.45, (0.35 + Math.random() * 1.1) * k * 0.8), r = 0.05 + 0.05 * k * (0.6 + Math.random() * 0.6);
             const ic = new THREE.Mesh(new THREE.ConeGeometry(r, len, 5).rotateX(Math.PI), rampIce);
             ic.position.set(a + r * 0.6, hgt - len / 2 - re * 0.3, z); g.add(ic);
