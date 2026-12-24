@@ -3,7 +3,7 @@
 // player's 3D biker on the right (the lobby page moves its camera).
 //   const inv = NRInventory.create({ el, catalog, profile, esc, onPick, onTab, onClose })
 //   inv.open() / inv.close() / inv.isOpen()
-//   onPick(kind, id)  – player picked an item (kind: bike | rider | cap | jacket | trail | feed)
+//   onPick(kind, id)  – player picked an item (kind: bike | rider | cap | outfit | trail | feed)
 //   onLocked(kind, id) – tapped something they don't own (the page opens it in the Volts Shop)
 //   onTab(kind)       – a tab was shown (the page frames the camera for it)
 // To add a slot: add a tab here, a list in js/catalog.js and models in tools/workshop.
@@ -12,20 +12,20 @@
   'use strict';
   const TABS = [
     { kind: 'bike',   label: 'BIKE',   ic: '', list: C => C.bikes },
-    { kind: 'rider',  label: 'RIDER',  ic: '', list: C => C.riders },
+    { kind: 'outfit', label: 'OUTFIT', ic: '', list: C => C.outfits },
     { kind: 'cap',    label: 'CAP',    ic: '', list: C => C.caps },
-    { kind: 'jacket', label: 'JACKET', ic: '', list: C => C.jackets },
     { kind: 'trail',  label: 'TRAIL',  ic: '', list: C => C.trails },
     { kind: 'feed',   label: 'KILL FX', ic: '', list: C => C.feeds },
+    { kind: 'rider',  label: 'RIDER',  ic: '', list: C => C.riders },
   ];
   // a kill feed card in that effect, "you" knocking out a rival (js/killfeed.js)
   const feedCard = (id, profile) => window.NRKillFeed ? NRKillFeed.html({ fx: id, killer: { name: 'YOU', color: profile.color || '#22d3ff' }, victim: { name: 'RIVAL', color: '#ff3b6b' } }) : '';
   // an item's picture (also used by the shop, js/shop.js)
-  const rar = it => `<span class="rar ${it.rarity}">${it.rarity.toUpperCase()}</span>`;
-  const picture = (kind, it, profile) => it.id === 'none' ? '<div class="none">NONE</div>'
+  const rar = it => (it.rarity ? `<span class="rar ${it.rarity}">${it.rarity.toUpperCase()}</span>` : '');
+  const picture = (kind, it, profile) => it.id === 'none' && kind !== 'outfit' ? '<div class="none">NONE</div>'
     : kind === 'feed' ? `<div class="kfp"><div class="kfs">${feedCard(it.id, profile)}</div></div>${rar(it)}`
     : it.swatch ? `<div class="swatch" style="background:${it.swatch}"></div>${rar(it)}`
-    : `<img src="models/thumbs/${kind}-${it.id}.png" alt="" loading="lazy">`;
+    : `<img src="models/thumbs/${kind}-${it.id}.png" alt="" loading="lazy">${rar(it)}`;
   window.NRInventory = {
     feedCard, picture,
     create(opt) {
@@ -56,7 +56,7 @@
         $('.inv-info span').textContent = it.desc;
         $('.inv-info span').insertAdjacentHTML('beforeend', tab === 'feed' ? `<div class="kfbig">${feedCard(cur, profile)}</div>` : '');
         $('.inv-line').textContent = [C.bike(profile.bike).name, C.rider(profile.rider).name,
-          profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.jacket !== 'none' ? C.jacket(profile.jacket).name : '', C.trail(profile.trail).name + ' trail'].filter(Boolean).join(' · ');
+          profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.outfit !== 'none' ? C.outfit(profile.outfit).name : '', C.trail(profile.trail).name + ' trail'].filter(Boolean).join(' · ');
       }
       function show(kind) { tab = kind; render(); opt.onTab && opt.onTab(kind); }
 

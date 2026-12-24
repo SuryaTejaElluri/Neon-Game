@@ -2,19 +2,19 @@
 <!-- Opened by tools/make-models.js in a hidden browser: builds the bikes, and takes their pictures. Not part of the game. -->
 <style>html,body{margin:0;background:#c9d6e6}canvas{display:block}</style>
 <script src="/three.global.js"></script><script src="/js/catalog.js"></script><script src="/js/bike.js"></script><script src="/js/rider.js"></script>
-<script src="/tools/workshop/kit.js"></script><script src="/tools/workshop/paint.js"></script><script src="/tools/workshop/sculpt.js"></script><script src="/tools/workshop/body.js"></script><script src="/tools/workshop/head.js"></script><script src="/tools/workshop/suit.js"></script><script src="/tools/workshop/kai.js"></script><script src="/tools/workshop/caps.js"></script><script src="/tools/workshop/jackets.js"></script><script src="/tools/workshop/bikes.js"></script>
+<script src="/tools/workshop/kit.js"></script><script src="/tools/workshop/paint.js"></script><script src="/tools/workshop/sculpt.js"></script><script src="/tools/workshop/body.js"></script><script src="/tools/workshop/head.js"></script><script src="/tools/workshop/suit.js"></script><script src="/tools/workshop/kai.js"></script><script src="/tools/workshop/caps.js"></script><script src="/tools/workshop/outfits.js"></script><script src="/tools/workshop/bikes.js"></script>
 <body><script>
 const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); document.body.appendChild(R.domElement);
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;                       // like the game
 const made = {}, b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
-// builds one design -> { stats, file } and hands it to the game's own loader. Names: 'thunder' (a bike), 'rider:kai', 'cap:...', 'jacket:...'
-const SHOP = { bike: () => window.Designs, rider: () => window.Riders, cap: () => window.Caps, jacket: () => window.Jackets }, plan = key => { const [k, id] = key.includes(':') ? key.split(':') : ['bike', key], s = SHOP[k](); return s && s[id] ? { kind: k, id, make: s[id] } : null; };
+// builds one design -> { stats, file } and hands it to the game's own loader. Names: 'thunder' (a bike), 'rider:kai', 'cap:...', 'outfit:...'
+const SHOP = { bike: () => window.Designs, rider: () => window.Riders, cap: () => window.Caps, outfit: () => window.Outfits }, plan = key => { const [k, id] = key.includes(':') ? key.split(':') : ['bike', key], s = SHOP[k](); return s && s[id] ? { kind: k, id, make: s[id] } : null; };
 function make(key, o = {}) { if (!made[key]) { const p = plan(key), d = p.make(o), f = Kit.finish(d, d.file || {}), t = b64(f.glb); (window.NR_MODELS = window.NR_MODELS || {})[p.kind + ':' + p.id] = t; made[key] = { stats: f.stats, text: t, art: f.art, glow: f.glow }; } return made[key]; }
 const model = (kind, id) => { const key = kind === 'bike' ? id : kind + ':' + id; if (plan(key)) make(key); return NR.loadModel(THREE, kind, id); };
-// o: rider (false: the bike alone), cap, jacket, color, pose (see js/rider.js)
+// o: rider (false: the bike alone), cap, outfit, color, pose (see js/rider.js)
 async function bike(id, o = {}) {
-  const [b, r, c, j] = await Promise.all([model('bike', id), o.rider === false ? null : model('rider', 'kai'), o.cap ? model('cap', o.cap) : null, o.jacket ? model('jacket', o.jacket) : null]);
-  const m = NR.makeBike(THREE, { bike: b, rider: r, cap: c, jacket: j }, o.color || '#1e8cff'); if (o.pose && m.rider) NR.ride(m.rider, o.pose); return m;
+  const [b, r, c, j] = await Promise.all([model('bike', id), o.rider === false ? null : model('rider', 'kai'), o.cap ? model('cap', o.cap) : null, o.outfit ? model('outfit', o.outfit) : null]);
+  const m = NR.makeBike(THREE, { bike: b, rider: r, cap: c, outfit: j }, o.color || '#1e8cff'); if (o.pose && m.rider) NR.ride(m.rider, o.pose); return m;
 }
 
 const DIR = { side: [0, 0, 1], left: [0, 0, -1], front: [1, 0, 0], back: [-1, 0, 0], top: [0, 1, 0.0001], fq: [.8, .28, .75], bq: [-.8, .32, .6], hero: [.35, .12, 1], chase: [-1, .42, .12], low: [.9, .1, .5], thumb: [.6, .25, .66] };
@@ -35,21 +35,20 @@ async function sheet(ids, views, w, h, o = {}) {
   for (let i = 0; i < ids.length; i++) { const b = await bike(ids[i], o), s = scene([b.root], o.bg); views.forEach((v, k) => g.drawImage(shot(s, v, w, h, o.c || [0, .82, 0], o.half || .95, o.grid), k * w, i * h)); }
   return cv.toDataURL('image/jpeg', .9);
 }
-// the picture for shop, inventory and garage: 480 x 300, see-through background. Caps and jackets are shown on the rider, without his bike
-const LOOK = { bike: [24, [3.5, 1.7, 4.0], [0.02, 0.64, 0]], rider: [24, [2.6, 1.75, 2.9], [0.0, 1.3, 0]], cap: [15.5, [1.25, 1.98, 1.35], [0.13, 1.775, 0]], jacket: [18.5, [-1.75, 2.05, 1.75], [-0.02, 1.43, 0.02]] };
+// the picture for shop, inventory and garage: 480 x 300, see-through background. Caps and outfits are shown on the rider, without his bike
+const LOOK = { bike: [24, [3.5, 1.7, 4.0], [0.02, 0.64, 0]], rider: [24, [2.6, 1.75, 2.9], [0.0, 1.3, 0]], cap: [15.8, [1.198, 1.98, 1.398], [0.078, 1.775, 0.048]], outfit: [18.2, [2.16, 1.86, 2.63], [-0.09, 1.435, 0.08]] }, TALL = { santa: [18.5, 1.835], outlaw: [17, 1.8], neko: [19, 1.845], norse: [20.5, 1.87], wizard: [22.5, 1.905] };      // (tall hats: [angle, height of the middle])
 async function thumb(key) {
-  const [kind, id] = key.includes(':') ? key.split(':') : ['bike', key], [fov, from, at] = LOOK[kind], solo = kind !== 'bike' && kind !== 'rider';
-  const b = await bike(kind === 'bike' ? id : 'thunder', { rider: kind !== 'bike', [kind]: id, pose: { easy: 0.35 } }), s = scene([b.root], null), W = 480, H = 300, k = 3, cam = new THREE.PerspectiveCamera(fov, W / H, .1, 100); cam.position.set(...from); cam.lookAt(...at);
+  const [kind, id] = key.includes(':') ? key.split(':') : ['bike', key], tall = kind === 'cap' && TALL[id], [fov, from, at] = tall ? [tall[0], LOOK.cap[1], [LOOK.cap[2][0], tall[1], LOOK.cap[2][2]]] : LOOK[kind], solo = kind !== 'bike' && kind !== 'rider';
+  const b = await bike(kind === 'bike' ? id : 'thunder', { rider: kind !== 'bike', [kind]: id === 'none' ? null : id, pose: { easy: 0.35 } }), s = scene([b.root], null), W = 480, H = 300, k = 3, cam = new THREE.PerspectiveCamera(fov, W / H, .1, 100); cam.position.set(...from); cam.lookAt(...at);
   if (kind !== 'bike') b.root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });
-  R.setClearColor(0, 0); R.setSize(W * k, H * k, false); R.render(s, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(R.domElement, 0, 0, W, H); return c.toDataURL('image/png');
+  R.setClearColor(0, 0); R.setSize(W * k, H * k, false); R.render(s, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; if (kind === 'outfit') { g.shadowColor = 'rgba(150,195,255,.55)'; g.shadowBlur = 13; } g.drawImage(R.domElement, 0, 0, W, H); return c.toDataURL('image/png');
 }
-const ALL = () => [...Object.keys(window.Designs || {}), ...['rider', 'cap', 'jacket'].flatMap(k => Object.keys(SHOP[k]() || {}).map(id => k + ':' + id))];
+const ALL = () => [...Object.keys(window.Designs || {}), ...['rider', 'cap', 'outfit'].flatMap(k => Object.keys(SHOP[k]() || {}).map(id => k + ':' + id))];
 const want = new URLSearchParams(location.search).get('build');
-window.Prints = {};                                               // pictures printed on the jackets (see prints/make-prints.py)
-const prints = Promise.all(['dragon', 'dragonet', 'oni', 'sakura'].map(async n => { const i = new Image(); i.src = `/tools/workshop/prints/${n}.webp`; await i.decode(); Prints[n] = i; })).then(() => { window.ready = true; });
-if (want) prints.then(async () => {                                          // tools/make-models.js is waiting for the results
+window.ready = true;
+if (want) (async () => {                                          // tools/make-models.js is waiting for the results
   const send = (to, d) => fetch(to, { method: 'POST', body: JSON.stringify(d) });
-  for (const id of want === 'all' ? ALL() : want.split(',')) try { const m = make(id); await send('/save', { id, model: m.text, triangles: m.stats.triangles, thumb: await thumb(id) }); } catch (e) { await send('/save', { id, error: e.message }); }
+  for (const id of want === 'all' ? ALL() : want.split(',')) try { const m = make(id); await send('/save', { id, model: m.text, triangles: m.stats.triangles, thumb: await thumb(id) }); if (id === 'rider:kai') await send('/save', { id: 'outfit:none', thumb: await thumb('outfit:none') }); } catch (e) { await send('/save', { id, error: e.message }); }
   send('/done', {});
-});
+})();
 </script></body></html>

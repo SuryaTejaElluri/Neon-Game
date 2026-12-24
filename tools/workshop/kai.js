@@ -1,14 +1,14 @@
 // =====================================================================
 // Workshop, part 6: Kai, the rider. Racing suit with armour, helmet, and (for when he wears a cap) face, hair, glasses.
-// The file has these pieces: Body (legs, gloves, boots: always there), Top (hidden under a jacket), Helmet, Visor
-// (hidden with a cap), Head (only with a cap).
+// The file has these pieces: Body (legs, gloves, boots) and Top: hidden under an outfit; Helmet, Visor: hidden with a
+// cap, or when the outfit brings its own; Head: only with a cap.
 // =====================================================================
 (function () {
   'use strict';
   const K = window.Kit, P = window.Paint, S = window.Sculpt, B = window.Body, H = window.Head, { clamp, mix } = K, { PI, abs, max, min, sqrt, atan2, acos, cos, sin } = Math, U = 400;
   const { INK, blend, alpha, cel, fade, flare, brush, bolt, neon, shape, within, disc, ring, gloss, trace } = P;
 
-  // ---------------------------------------------------------------- tools shared with jackets and caps
+  // ---------------------------------------------------------------- tools shared with outfits and caps
   // a sculpted half and its mirror image. bones(p) -> shares; o: node, mat, single (no mirror image)
   function put(b, m, look, bones, o = {}) {
     const W = m.V.map(p => bones(p)), one = { V: m.V, T: m.T, N: m.N, W: W.map(w => B.pack4(w)) }; b.add(one, look, o);
@@ -60,7 +60,7 @@
     const kd = B.dirs.kneeDir, kx = S.unit(S.off(B.axes('shinR')[0], kd, -S.dot(B.axes('shinR')[0], kd))), ko = S.unit(S.cross(kd, kx)), side = ko[2] > 0 ? ko : S.mul(ko, -1), kneeAt = p => { const q = S.sub(p, B.J.shinR); return [S.dot(q, side) * U, S.dot(q, kx) * U]; }, near = S.ball(S.off(B.J.shinR, kd, 0.06), 0.13);
     const cup = plate((x, y, z) => max(B.whole(x, y, z), near(x, y, z)), kneeAt, window.Suit.CUP, 0.009, [S.add(B.J.shinR, [-0.06, -0.17, -0.1]), S.add(B.J.shinR, [0.17, 0.15, 0.17])], { round: 0.006 }); put(b, cup, 'knee', B.weights, { node: 'Body' });
     // ---- gloves and boots
-    const [cuff, hand] = S.cut(S.carve(B.glove, { box: [[0.2, 1.03, 0.19], [0.5, 1.32, 0.43]], cell: 0.0062, err: 0.0009, edge: 0.05 }), (x, y, z) => { const q = S.sub([x, y, z], B.J.handR), ax = S.unit(S.sub(B.J.foreR, B.J.handR)); return S.dot(q, ax) - 0.026; }, 0.001);      // under a jacket only the hand is left of the glove
+    const [cuff, hand] = S.cut(S.carve(B.glove, { box: [[0.2, 1.03, 0.19], [0.5, 1.32, 0.43]], cell: 0.0062, err: 0.0009, edge: 0.05 }), (x, y, z) => { const q = S.sub([x, y, z], B.J.handR), ax = S.unit(S.sub(B.J.foreR, B.J.handR)); return S.dot(q, ax) - 0.026; }, 0.001);      // (the cuff goes with the sleeve)
     put(b, dirs(flat(hand, gloveAt), B.glove), 'glove', B.gloveW, { node: 'Body' }); put(b, dirs(flat(cuff, gloveAt), B.glove), 'glove', B.gloveW, { node: 'Top' });
     const boot = S.carve(B.boot, { box: [[-0.56, 0.48, 0.1], [-0.02, 0.97, 0.34]], cell: 0.0085, err: 0.0009, edge: 0.08 }); for (const m of B.unroll(boot, bootRule, 0.06)) put(b, dirs(m, B.boot), 'boot', B.bootW, { node: 'Body' });
     const smooth = (m, mid, k) => { m.N = m.N.map((n, i) => { const p = m.V[i], q = k(p); return S.unit(S.add(S.mul(n, 1 - q), S.mul(S.unit(S.sub(p, mid(p))), q))); }); return m; };      // light it as if it were a ball (or column) round `mid`, by the share k
@@ -78,5 +78,5 @@
     const lens = weave((u, v) => H.glasses((u * 2 - 1) * 97, v), (u, v) => [(u * 2 - 1) * 97, -v * 26], 26, 3, { c: [0, 0.12, 0] }); put(b, lens, 'lens', headW, { node: 'Head', single: true });
     return b;
   }
-  window.Riders = { kai }; window.Tailor = { weave, wrapHair, put, dirs, flat, inHead, plate, within2, GRID, dome, wrapHead, bootAt, gloveAt };
+  window.Riders = { kai }; window.Tailor = { weave, lock, wrapHair, put, dirs, flat, inHead, plate, within2, GRID, dome, wrapHead, bootAt, gloveAt };
 })();

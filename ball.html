@@ -388,7 +388,7 @@ function noise(d, v = 0.3, lp = 1200) {
 let world = null, vehicles = [], me = null, state = 'pick', ballCam = true, camShake = 0, lastGoalFx = 0;
 const choice = (() => { try { return Object.assign({ kind: 'car', n: 2 }, JSON.parse(localStorage.getItem('nr_ball') || '{}')); } catch (e) { return { kind: 'car', n: 2 }; } })();
 const bikeCache = new Map();
-async function bikePair(g) { const k = [g.bike, g.rider, g.cap, g.jacket].join('|'); if (!bikeCache.has(k)) bikeCache.set(k, NR.loadGear(THREE, g)); return bikeCache.get(k); }
+async function bikePair(g) { const k = [g.bike, g.rider, g.cap, g.outfit].join('|'); if (!bikeCache.has(k)) bikeCache.set(k, NR.loadGear(THREE, g)); return bikeCache.get(k); }
 
 async function newMatch() {
   for (const v of vehicles) scene.remove(v.model.root);
@@ -400,7 +400,7 @@ async function newMatch() {
     const you = k === 0 && t === 0;
     const kind = you ? choice.kind : (Math.random() < 0.5 ? 'car' : 'bike');
     roster.push({ team: t, kind, you, name: you ? PROFILE.name : AI_NAMES[roster.length % AI_NAMES.length],
-      gear: you ? { bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket) } : { bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket() } });
+      gear: you ? { bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), outfit: C.validOutfit(PROFILE.outfit) } : { bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes() } });
   }
   NRLoader.show('Getting the riders ready');
   let got = 0;

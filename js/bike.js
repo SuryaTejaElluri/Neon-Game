@@ -23,7 +23,8 @@
     def('bike', 'storm');
     def('rider', 'kai');
     def('cap', 'none');
-    def('jacket', 'none');
+    def('outfit', 'none');
+    if (p.jacket) { delete p.jacket; changed = true; }            // (jackets became outfits)
     def('trail', 'classic');
     def('feed', 'standard');
     if (changed) NR.saveProfile(p);
@@ -121,7 +122,7 @@
   // ---------------- Model files, loaded on demand: models/bikes/<id>.glb.js, models/riders/<id>.glb.js
   // (script tags, so it also works when the game is opened by double-click / file://)
   const cache = {};
-  NR.loadModel = function (THREE, kind, id) {          // kind: 'bike' | 'rider' | 'cap' | 'jacket' -> Promise<prototype>
+  NR.loadModel = function (THREE, kind, id) {          // kind: 'bike' | 'rider' | 'cap' | 'outfit' -> Promise<prototype>
     const key = kind + ':' + id;
     if (!cache[key]) cache[key] = new Promise((resolve, reject) => {
       const done = () => {
@@ -146,15 +147,15 @@
     const b = C ? C.validBike(bikeId) : bikeId, r = C ? C.validRider(riderId) : riderId;
     return Promise.all([NR.loadModel(THREE, 'bike', b), NR.loadModel(THREE, 'rider', r)]).then(([bike, rider]) => ({ bike, rider }));
   };
-  // Full outfit: g = { bike, rider, cap, jacket } ids -> Promise<{bike, rider, cap, jacket}> (cap/jacket null for 'none').
-  // One cap or jacket fits every rider (they share a skeleton, js/rider.js): models/caps/<cap>.glb.js
+  // Everything he wears: g = { bike, rider, cap, outfit } ids -> Promise<{bike, rider, cap, outfit}> (cap/outfit null for 'none').
+  // One cap or outfit fits every rider (they share a skeleton, js/rider.js): models/caps/<cap>.glb.js, models/outfits/<outfit>.glb.js
   NR.loadGear = function (THREE, g) {
     const C = window.NRCatalog;
     const r = C ? C.validRider(g.rider) : g.rider;
-    const cap = C ? C.validCap(g.cap) : (g.cap || 'none'), jacket = C ? C.validJacket(g.jacket) : (g.jacket || 'none');
+    const cap = C ? C.validCap(g.cap) : (g.cap || 'none'), outfit = C ? C.validOutfit(g.outfit) : (g.outfit || 'none');
     const opt = (kind, id) => id === 'none' ? Promise.resolve(null) : NR.loadModel(THREE, kind, id).catch(() => null);
-    return Promise.all([NR.loadPair(THREE, g.bike, r), opt('cap', cap), opt('jacket', jacket)])
-      .then(([pair, capM, jacketM]) => ({ bike: pair.bike, rider: pair.rider, cap: capM, jacket: jacketM }));
+    return Promise.all([NR.loadPair(THREE, g.bike, r), opt('cap', cap), opt('outfit', outfit)])
+      .then(([pair, capM, outfitM]) => ({ bike: pair.bike, rider: pair.rider, cap: capM, outfit: outfitM }));
   };
 
   // ---------------- Anime look: cel shading (hard light bands) + dark ink outlines
@@ -206,7 +207,7 @@
   }
   // Painted bikes: the picture is shown as it was drawn, in three flat steps of light that always come from above the
   // camera's shoulder, so they look like the same drawing in the lobby, the garage and on every map. What glows stays bright.
-  // `you` (the rider, his jacket and cap): white in the glow picture shines in the player's colour, red in its own; leather
+  // `you` (the rider, his outfit and cap): white in the glow picture shines in the player's colour, red in its own; leather
   // gets a sheen, and a thin rim of light sets him off from the background.
   function paintMat(THREE, src, you) {
     const m = new THREE.MeshBasicMaterial({ map: src.map, toneMapped: false }), glow = src.emissiveMap;
@@ -257,7 +258,7 @@
     };
     m.customProgramCacheKey = () => 'mirror'; return m;
   }
-  // ---------------- The rider (js/rider.js has his bones). He, his jacket and his cap hang on one skeleton; everything
+  // ---------------- The rider (js/rider.js has his bones). He, his outfit and his cap hang on one skeleton; everything
   // painted from the same picture is drawn in one go.
   const joined = new WeakMap();                          // model -> { which pieces: [{ geo, mat }] }, shared by all riders who look alike
   function pieces(THREE, model, names) {
@@ -275,8 +276,10 @@
     const bones = R.BONES.map(n => { const b = new THREE.Bone(); b.name = n; return b; }), skeleton = new THREE.Skeleton(bones, inv);      // (not part of the scene: they live in the rider's own space)
     const you = new THREE.Color(hex).lerp(new THREE.Color(1, 1, 1), 0.1).multiplyScalar(1.3), still = new THREE.Matrix4(), size = new THREE.Sphere(new THREE.Vector3(-0.05, 1.25, 0), 1.2), box = new THREE.Box3(new THREE.Vector3(-0.8, 0.45, -0.62), new THREE.Vector3(0.6, 2.05, 0.62));
     const add = (geo, mat) => { const o = new THREE.SkinnedMesh(geo, mat); o.bindMode = THREE.DetachedBindMode; o.bind(skeleton, still); o.boundingSphere = size; o.boundingBox = box; o.raycast = () => {}; o.castShadow = !mat.isShaderMaterial; node.add(o); };
-    const wear = [[pair.rider, ['Body', ...(pair.jacket ? [] : ['Top']), ...(pair.cap ? ['Head'] : ['Helmet', 'Visor'])]], [pair.jacket], [pair.cap]];
-    for (const [model, names] of wear) if (model) for (const { geo, mat } of pieces(THREE, model, names)) {
+    // an outfit replaces his whole suit, and brings a helmet of its own; with a cap on, you see his head instead
+    const own = pair.outfit && pair.outfit.children.some(n => n.name === 'Helmet'), hat = pair.cap ? [] : ['Helmet', 'Visor'];
+    const wear = [[pair.rider, [...(pair.outfit ? [] : ['Body', 'Top']), ...(pair.cap ? ['Head'] : own ? [] : hat)]], [pair.outfit, ['Outfit', ...hat]], [pair.cap]];
+    for (const [model, names] of wear) if (model && !(names && !names.length)) for (const { geo, mat } of pieces(THREE, model, names)) {
       if (mat.name === 'Mirror') { add(geo, mirrorMat(THREE, you)); continue; }
       add(geo, mat.map ? paintMat(THREE, mat, you) : mat); if (NR.ANIME && mat.name === 'Suit') add(geo, outlineMat(THREE, new THREE.Color(0x05060c), true, true));
     }
@@ -322,7 +325,7 @@
   }
 
   // ---------------- A bike + rider in a player's colour
-  // pair = { bike, rider } prototypes from NR.loadPair, or { bike, rider, cap, jacket } from NR.loadGear.
+  // pair = { bike, rider } prototypes from NR.loadPair, or { bike, rider, cap, outfit } from NR.loadGear.
   // Returns { root, lean, wheels, rider }. root is NOT added to any scene.
   NR.makeBike = function (THREE, pair, hex) {
     if (!pair.bike) pair = { bike: pair, rider: null };   // old single-model form
@@ -331,7 +334,7 @@
     const modern = pair.rider && pair.rider.userData.bind;                              // (a rider with bones)
     if (pair.rider && !modern) proto.add(pair.rider.clone(true));
     const gear = [];
-    if (!modern) for (const k of ['cap', 'jacket']) if (pair[k]) { const g = pair[k].clone(true); proto.add(g); gear.push(g); }
+    if (!modern) for (const k of ['cap', 'outfit']) if (pair[k]) { const g = pair[k].clone(true); proto.add(g); gear.push(g); }
     const color = new THREE.Color(hex);
     const glowCol = color.clone().lerp(new THREE.Color(1, 1, 1), 0.25).multiplyScalar(1.6);
     const paint = new THREE.MeshStandardMaterial({ color, metalness: 0.25, roughness: 0.48, envMapIntensity: 0.75 });
@@ -355,7 +358,7 @@
     });
     if (NR.ANIME) animeify(THREE, m);
     if (modern) { rider = dressRider(THREE, pair, hex); m.add(rider); }
-    // cap + jacket share the rider's origin (the hip): parent them to the rider so they follow its lean / tuck
+    // cap + outfit share the rider's origin (the hip): parent them to the rider so they follow its lean / tuck
     if (rider && !modern) for (const g of gear) { const node = g.children[0] || g; rider.attach(node); }
     return { root, lean, wheels, rider };
   };

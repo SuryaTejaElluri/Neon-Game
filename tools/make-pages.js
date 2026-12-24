@@ -5,6 +5,15 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
+const Cat = require('../js/catalog.js');                       // the items on the garage page: names, rarities and prices come from the game itself
+const proper = s => (s === s.toUpperCase() ? s[0] + s.slice(1).toLowerCase() : s), html = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const WHAT = { bike: 'bike', outfit: 'outfit', cap: 'cap', trail: 'light trail' };
+const items = kind => `<div class="items">
+${Cat.LISTS[kind].filter(x => x.id !== 'none').map(x => `<figure class="${x.rarity}">${x.swatch ? `<div class="sw" style="background:${html(x.swatch)}"></div>` : `<img src="models/thumbs/${kind}-${x.id}.png" width="480" height="300" loading="lazy" alt="${html(proper(x.name))}, a ${WHAT[kind]} in Turbo Trails">`}<figcaption><b>${html(proper(x.name))}</b> <span>${x.rarity} &middot; ${x.price ? x.price.toLocaleString('en-US') + ' Volts' : 'free'}</span><br>${html(x.desc)}</figcaption></figure>`).join('\n')}
+</div>`;
+const prices = kind => { const l = Cat.LISTS[kind].filter(x => x.price).map(x => x.price); return `${Math.min(...l).toLocaleString('en-US')} to ${Math.max(...l).toLocaleString('en-US')} Volts`; }, count = kind => Cat.LISTS[kind].filter(x => x.id !== 'none').length;
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], word = n => WORDS[n] || n, free = kind => Cat.LISTS[kind].filter(x => x.id !== 'none' && !x.price);
+const names = l => l.map(x => html(proper(x.name))).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 const NAV = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['about.html', 'About'], ['contact.html', 'Contact']];
 const FOOT = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['updates.html', 'Updates'], ['about.html', 'About'], ['contact.html', 'Contact'], ['privacy.html', 'Privacy Policy']];
@@ -371,7 +380,7 @@ const PAGES = [
 
 // ------------------------------------------------------------------ garage
 { file: 'garage.html', title: 'Garage Guide: Bikes, Outfits, Trails, Kill Effects and Rewards',
-  desc: 'All about customising your Turbo Trails rider: bikes, caps, jackets, 18 light-trail styles and 6 kill feed effects, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.',
+  desc: `All about customising your Turbo Trails rider: ${count('bike')} bikes, complete outfits, caps, ${count('trail')} light-trail styles and ${count('feed')} kill effects, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.`,
   h1: 'Garage Guide', lead: 'Your bike, your outfit and your light trail are yours to choose. This guide covers everything you can ride and wear, and how you earn XP, Volts and new items.',
   body: `
 <h2>Looks, not power</h2>
@@ -382,48 +391,38 @@ const PAGES = [
 
 <h2>Bikes</h2>
 <div class="card">
-<p>Every rider starts with six bikes. One more is in the Volts Shop.</p>
-<ul>
-<li>Yours from the start: <b>Storm</b>, white and teal with blade fairings; <b>Crimson</b>, a red racer with flame decals; <b>Nightfall</b>, a black stealth bike with violet lines; <b>Sakura</b>, white and pink with cherry blossoms; <b>Thunder</b>, a black superbike split open by yellow lightning; and <b>Phoenix</b>, layers of fire with a tail of golden feathers.</li>
-<li>In the shop: <b>Aegis</b>, blue and gold armour with a shield fairing.</li>
-</ul>
+<p>There are <b>${count('bike')} bikes</b>. Every rider starts with ${word(free('bike').length)} of them: ${names(free('bike'))}. The others are waiting in the Volts Shop.</p>
 </div>
+${items('bike')}
 
-<h2>Your rider's outfit</h2>
+<h2>Outfits</h2>
 <div class="card">
-<p>Your rider is <b>Kai</b>: white hair, an armoured suit and a helmet, with lines that glow in your colour. He leans into every turn, drops down behind the windscreen on a boost and stands up on the pegs over a jump. Make Kai your own with a jacket, and with a cap instead of the helmet:</p>
-<ul>
-<li><b>5 caps:</b> <b>Bolt</b>, black with a yellow lightning flash; <b>Drift</b>, a knitted beanie with headphones that glow in your colour; <b>Ember</b>, flames all over and worn backwards; <b>Ronin</b>, the wide straw hat of a wandering swordsman; and <b>Kitsune</b>, a white cap with a fox mask on the side.</li>
-<li><b>5 jackets:</b> <b>Volt</b>, black leather with a lightning bolt on the back; <b>Neon</b>, a tech jacket with lines that glow in your colour; <b>Oni</b>, a red hoodie with a demon mask; <b>Dragon</b>, a navy varsity jacket with a jade dragon; and <b>Sakura</b>, a white kimono jacket with cherry blossoms and a bow.</li>
-</ul>
-<p>Bolt, Drift, Volt and Neon are free for everyone. The rest are in the Volts Shop.</p>
-<p>You also pick your <b>colour</b>. It tints your bike, your name on the scoreboard and, for most styles, your light trail.</p>
+<p>Your rider is <b>Kai</b>: white hair, an armoured racing suit and a helmet, with lines that glow in your colour. He leans into every turn, drops down behind the windscreen on a boost and stands up on the pegs over a jump. An <b>outfit</b> changes him from head to toe: clothes, gloves, boots, and a helmet of its own.</p>
+</div>
+${items('outfit')}
+
+<h2>Caps</h2>
+<div class="card">
+<p>Put on a <b>cap</b> and the helmet comes off: now everyone can see Kai's face, his hair and his sunglasses. Every cap goes with every outfit, so a samurai with cat ears is perfectly possible.</p>
+</div>
+${items('cap')}
+<div class="card">
+<p>You also pick your <b>colour</b>. It tints your bike, your name on the scoreboard, the glowing lines on your clothes and, for most styles, your light trail.</p>
 </div>
 
 <h2>Light trails</h2>
 <div class="card">
-<p>There are <b>18 trail styles</b> in four rarities:</p>
-<table>
-<tr><td><b>Common</b></td><td>Classic Neon, Pulse</td></tr>
-<tr><td><b>Rare</b></td><td>Circuit, Frost, Rainbow, Speed Lines, Hex Shield, Prism</td></tr>
-<tr><td><b>Epic</b></td><td>Blaze, Lightning, Glitch, Plasma, Magma, Helix</td></tr>
-<tr><td><b>Legendary</b></td><td>Galaxy, Sakura, Aurora, Void Rift</td></tr>
-</table>
-<p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Plasma throws sparks. The common and rare styles are free for everyone. Epic and legendary styles are in the Volts Shop, and you can win them from the Free Spin too.</p>
+<p>There are <b>${count('trail')} trail styles</b> in four rarities. The common and rare ones are free for everyone. Epic and legendary styles are in the Volts Shop, and you can win them from the Free Spin too.</p>
+<p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Tide splashes, and little ghosts of light rise from Soulfire.</p>
 </div>
+${items('trail')}
 
-<h2>Kill feed effects</h2>
+<h2>Kill effects</h2>
 <div class="card">
-<p>Every knockout shows up in the kill feed on the left of the screen, under the scoreboard. A <b>kill feed effect</b> changes how <i>your</i> knockouts look there, on every player's screen. Pick one in the <b>KILL FX</b> tab of the Inventory.</p>
+<p>A <b>kill effect</b> changes how <i>your</i> knockouts look, on every player's screen: the card in the kill feed on the left, and the explosion in the arena. Pick one in the <b>KILL FX</b> tab of the Inventory.</p>
 <table>
-<tr><td><b>Standard</b></td><td>A clean glass card with a bar in your colour.</td></tr>
-<tr><td><b style="color:#ff6a1a">Inferno</b> (epic)</td><td>The card is on fire, with licking flames and rising embers.</td></tr>
-<tr><td><b style="color:#3ad1ff">Voltage</b> (epic)</td><td>Crackling electric arcs and a charged blue glow.</td></tr>
-<tr><td><b style="color:#ff2bd6">Glitch</b> (epic)</td><td>Scanlines, colour split and broken signal slices.</td></tr>
-<tr><td><b style="color:#e5a413">Gold Rush</b> (legendary)</td><td>Polished gold with a light sweep and sparkles.</td></tr>
-<tr><td><b style="color:#b77bff">Nebula</b> (legendary)</td><td>Drifting nebula clouds, twinkling stars and a passing comet.</td></tr>
+${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price + ' Volts' : 'free'})</td><td>${f.desc}</td></tr>`).join('\n')}
 </table>
-<p>The effects are cosmetic only. Standard is free for everyone, and the other five are in the Volts Shop.</p>
 </div>
 
 <h2>XP and levels</h2>
@@ -458,18 +457,18 @@ const PAGES = [
 <div class="card">
 <p>Open <b>Shop</b> in the lobby to spend your Volts. Tap anything to try it on: your rider changes right away, and trying costs nothing. When you buy something, it is yours for good and goes into your Inventory.</p>
 <table>
-<tr><td>Bikes</td><td>700 to 1,000 Volts</td></tr>
+<tr><td>Bikes</td><td>${prices('bike')}</td></tr>
+<tr><td>Outfits</td><td>${prices('outfit')}</td></tr>
+<tr><td>Caps</td><td>${prices('cap')}</td></tr>
 <tr><td>Light trails</td><td>600 Volts (epic) or 1,200 (legendary)</td></tr>
-<tr><td>Caps</td><td>250 to 400 Volts</td></tr>
-<tr><td>Jackets</td><td>350 to 500 Volts</td></tr>
-<tr><td>Kill feed effects</td><td>500 Volts (epic) or 900 (legendary)</td></tr>
+<tr><td>Kill effects</td><td>500 Volts (epic) or 900 (legendary)</td></tr>
 </table>
 <p>Everything in the shop is for looks only. Nothing you can buy makes you faster or stronger.</p>
 </div>
 
 <h2>The Free Spin</h2>
 <div class="card">
-<p>Once every 24 hours, signed-in players get a <b>Free Spin</b> of the prize wheel. The wheel has eight segments: 25, 50, 100 or 250 Volts, an epic trail, a legendary trail, a bike from the shop, or an outfit item (a cap or jacket). If you win an item you already own, you get Volts instead, so a spin is never wasted.</p>
+<p>Once every 24 hours, signed-in players get a <b>Free Spin</b> of the prize wheel. The wheel has eight segments: 25, 50, 100 or 250 Volts, an epic trail, an epic bike, an outfit or a cap, or, with a lot of luck, any legendary item in the game. If you win an item you already own, you get Volts instead, so a spin is never wasted.</p>
 </div>
 
 <h2>Accounts</h2>
@@ -673,6 +672,18 @@ const PAGES = [
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 24, 2026</h2>
+<div class="card">
+<p><b>Dress up: outfits and 25 new things to ride and wear</b></p>
+<ul>
+<li>Jackets are gone. In their place come complete <b>outfits</b>, from helmet to boots: <b>Street</b> (free for everyone), <b>Bones</b>, <b>Shinobi</b>, <b>Cosmo</b> and <b>Shogun</b>. If you had bought or won a jacket, its full price is back in your Volts.</li>
+<li>Five new hand-painted bikes: <b>Tidal</b> (free for everyone), <b>Hazard</b>, <b>Jade</b>, <b>Mirage</b> and <b>Reaper</b>.</li>
+<li>Five new caps: <b>Santa</b> (a present for everyone!), <b>Outlaw</b>, <b>Neko</b>, <b>Viking</b> and <b>Wizard</b>.</li>
+<li>Five new light trails: <b>Beat</b> (free), <b>Tide</b>, <b>Toxic</b>, <b>Dragon Scale</b> and <b>Soulfire</b>.</li>
+<li>Five new kill effects: <b>Blossom</b>, <b>Frostbite</b>, <b>Toxic</b>, <b>Soul Reaper</b> and <b>Fireworks</b>. And every kill effect now shapes the explosion in the arena, not only the card in the kill feed.</li>
+<li>Bikes, outfits and caps have rarities now, just like trails. <b>Thunder</b> is epic and <b>Phoenix</b> is legendary; if you signed in before, you keep both.</li>
+<li>The legendary segment of the Free Spin can now give you any legendary item in the game.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>A new map: Sakura Night</b></p>
 <ul>

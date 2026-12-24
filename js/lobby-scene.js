@@ -165,7 +165,7 @@
         const palette = NR.PALETTE.filter(c => c !== opt.color);
         for (let i = riders.length; i < n; i++) {
           const color = palette[i % palette.length];
-          let pair; try { pair = await NR.loadGear(THREE, { bike: C.randomBike(), rider: 'kai', cap: C.randomCap(), jacket: 'none' }); } catch (e) { continue; }
+          let pair; try { pair = await NR.loadGear(THREE, { bike: C.randomBike(), rider: 'kai', ...C.randomClothes() }); } catch (e) { continue; }
           await new Promise(res => (window.requestIdleCallback ? requestIdleCallback(res, { timeout: 1500 }) : setTimeout(res, 120)));   // making the light copy takes a moment: wait for a quiet one
           const full = NR.makeBike(THREE, pair, color), body = lite(full.root, 0.09), PIV = 0.85;
           const root = new THREE.Group(), lean = new THREE.Group(), flip = new THREE.Group();
@@ -222,6 +222,7 @@
         startRiders, setQuality, ribbon,
         get map() { return mapId; }, get sun() { return MAP.sun; }, setMap(id) { setMap(id); dress(); },
         get riders() { return riders.map(r => ({ alive: r.b.alive, x: r.b.x, z: r.b.z, tris: r.flip.children[0].children.reduce((n, m) => n + m.geometry.index.count / 3, 0) })); },
+        sparks(x, y, z, cols) { for (const c of cols) burst(x, y, z + OFF, c, Math.ceil(54 / cols.length), 3.2, 4.2); },
         spray(x, z, n = 3, hex = look.spray === 'petals' ? '#c86a98' : '#7f93b8') { burst(x, 0.1, z + OFF, hex, n, 4.5, 3); },
         update(dt, time, camera) {
           if (!low && riders.length) {

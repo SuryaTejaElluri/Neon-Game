@@ -371,10 +371,10 @@ function netWant() {
 const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
 function practiceRoster() {
   const C = window.NRCatalog;
-  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), jacket: C.validJacket(PROFILE.jacket), trail: C.validTrail(PROFILE.trail), feed: C.validFeed(PROFILE.feed), kind: 'you' }];
+  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), outfit: C.validOutfit(PROFILE.outfit), trail: C.validTrail(PROFILE.trail), feed: C.validFeed(PROFILE.feed), kind: 'you' }];
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
-  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), cap: C.randomCap(), jacket: C.randomJacket(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
+  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
   return list;
 }
 
@@ -565,7 +565,36 @@ pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
 pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
 const points = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.7, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 points.frustumCulled = false; scene.add(points);
-function burst(x, z, hex, y = 0) {
+// The kill effect of whoever did it shapes the explosion too (js/catalog.js feeds). Always the same 200 sparks: it costs nothing extra.
+//   grav: how fast they fall (negative: they rise), sp: how fast they fly out, up: how high, life: seconds
+const KILL_FX = Object.fromEntries(Object.entries({
+  inferno:   { grav: -5, sp: [2, 13],  up: 9,  life: [0.8, 1.7] },
+  voltage:   { grav: 9,  sp: [14, 36], up: 17, life: [0.25, 0.75] },
+  glitch:    { grav: 0,  sp: [6, 22],  up: 14, life: [0.5, 1.1], grid: true },
+  gold:      { grav: 21, sp: [3, 12],  up: 21, life: [1, 1.9] },
+  nebula:    { grav: -1, sp: [3, 12],  up: 6,  life: [1.2, 2.3] },
+  blossom:   { grav: 3,  sp: [3, 12],  up: 9,  life: [1.5, 2.8] },
+  frost:     { grav: 9,  sp: [6, 20],  up: 11, life: [0.9, 1.7] },
+  toxic:     { grav: 22, sp: [4, 15],  up: 16, life: [0.8, 1.5] },
+  reaper:    { grav: -7, sp: [1, 8],   up: 8,  life: [1.1, 2.2] },
+  fireworks: { grav: 5, sp: [7, 10], up: 0, life: [0.9, 1.6], rockets: true },
+}).map(([k, v]) => [k, { ...v, col: NRKillFeed.COLORS[k].map(h => new THREE.Color(h)) }]));
+function fxBurst(x, z, y, f) {
+  const R = f.rockets ? f.col.map((c, i) => [x + rand(-1, 1) * (i ? 7 : 0), y + 2.2 + i * 1.5 + rand(0, 1), z + rand(-1, 1) * (i ? 7 : 0)]) : null;
+  for (let n = 0; n < 200; n++) {
+    const i = pIdx++ % PMAX, k = i * 3, q = n % f.col.length, c = f.col[q]; let a = rand(0, 6.28), sp = rand(...f.sp);
+    if (R) {                                          // five rockets, each a ball of sparks
+      const h = rand(-1, 1), w = Math.sqrt(1 - h * h); pPos[k] = R[q][0]; pPos[k + 1] = R[q][1]; pPos[k + 2] = R[q][2]; pVel[k] = Math.cos(a) * w * sp; pVel[k + 1] = h * sp; pVel[k + 2] = Math.sin(a) * w * sp;
+    } else {
+      const up = Math.random(); if (f.grid) { a = Math.round(a / 0.785) * 0.785; sp = Math.round(sp / 5) * 5; }
+      pPos[k] = x; pPos[k + 1] = y + 0.9; pPos[k + 2] = z; pVel[k] = Math.cos(a) * sp * (1 - up * 0.5); pVel[k + 1] = up * f.up; pVel[k + 2] = Math.sin(a) * sp * (1 - up * 0.5);
+    }
+    pBase[k] = c.r; pBase[k + 1] = c.g; pBase[k + 2] = c.b; pLife[i] = rand(...f.life); pGrav[i] = f.grav;
+  }
+}
+const POPS = NRKillFeed.pops(THREE, scene);            // ... and its emblem pops out of the explosion
+function burst(x, z, hex, y = 0, fx = '') {           // fx: the killer's kill effect
+  if (KILL_FX[fx]) { POPS.fire(fx, x, y, z); return fxBurst(x, z, y, KILL_FX[fx]); }
   const c = new THREE.Color(hex);
   for (let n = 0; n < 200; n++) {
     const i = pIdx++ % PMAX, k = i * 3;
@@ -1718,7 +1747,7 @@ async function buildBikes(roster, youIdx) {
   roster.forEach((r, i) => {
     const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed);
+    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
     bikes.push(b);
   });
@@ -1752,7 +1781,7 @@ function addLateBike(i, r) {
   const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
   b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0; b.alive = false;
   b.gear = player.gear; b.model = makeBikeModel(player.gear, r.color); b.model.root.visible = false;
-  b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed);
+  b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
   b.net = []; b.netPts = [];
   bikes.push(b);
   NR.loadGear(THREE, r).then(pair => {
@@ -2031,7 +2060,8 @@ function crash(b, x, z, by = -1, how = 'trail') {
   b.alive = false;
   b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = b.fx.stealth = 0;      // powers are lost when you crash
   b.model.root.visible = false;
-  burst(x, z, b.color, b.ry || 0);
+  const killer = by >= 0 ? bikes.find(o => o.id === by && o !== b) : null;
+  burst(x, z, b.color, b.ry || 0, killer ? killer.feedFx : '');
   const d = Math.hypot(camTarget.x - x, camTarget.z - z);
   if (b === camTarget) camShake = 1.2; else if (d < 40) camShake = Math.max(camShake, .6 * (1 - d / 40));
   if (state !== 'demo') boom(b === player ? .5 : .25 * Math.max(.2, 1 - d / 120));
@@ -2240,7 +2270,7 @@ function connect() {
   sock = s;
   s.onopen = () => {
     lastNet = performance.now();
-    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, jacket: PROFILE.jacket, trail: PROFILE.trail, feed: PROFILE.feed });
+    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, outfit: PROFILE.outfit, trail: PROFILE.trail, feed: PROFILE.feed });
     send({ t: 'race', code: ROOM, wait: netReady ? 0 : 1 });   // first time: the round waits for our 'ready'
   };
   s.onmessage = e => { if (s !== sock) return; lastNet = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
@@ -2979,7 +3009,7 @@ function killCamTick(dt, now) {
   // the impact: a fresh explosion when the replay reaches it
   if (kc.r >= kc.win && !kc.boomed) {
     kc.boomed = true; points.visible = true;
-    burst(kc.cx, kc.cz, kc.victim.color, kc.cy); camShake = Math.max(camShake, 0.35); boom(0.3);
+    burst(kc.cx, kc.cz, kc.victim.color, kc.cy, kc.killer && kc.killer !== kc.victim ? kc.killer.feedFx : ''); camShake = Math.max(camShake, 0.35); boom(0.3);
     if (WPN[kc.how]) boomFx(kc.how, kc.cx, (kc.cy || 0) + 1, kc.cz, 'hit', kc.killer);
   }
   kcShot(t);
@@ -3399,7 +3429,7 @@ function frame(real) {
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
   animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
-  shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt);
+  shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt); POPS.move(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
   if (state === 'play' && !frozenAt && !kc.active && !kc.pending) kcRecord(now);
   killCamTick(dt, now);

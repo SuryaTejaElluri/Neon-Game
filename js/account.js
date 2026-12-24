@@ -1,7 +1,7 @@
 // =====================================================================
 // Lobby sign-in: email + password, or "Sign in with Google" (Google Identity Services).
 // Talks to /api/* (server/auth.js). Playing as a guest still works; signing in saves the
-// profile (colour, bike, rider, cap, jacket, trail, map) to the account, so it follows the player.
+// profile (colour, bike, rider, cap, outfit, trail, map) to the account, so it follows the player.
 // Every account has a 5-digit player ID and a unique username; a pop-up asks for the username after
 // the first sign-in (and whenever the player clicks their name in the top bar).
 //   NRAccount.init({ profile, mount, onProfile(profile), toast(msg, info), onReady() })   onReady: the saved login has been checked
@@ -161,7 +161,7 @@
       const close = () => box.classList.remove('open');
 
       // ---- state
-      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, jacket: profile.jacket, trail: profile.trail, feed: profile.feed, map: profile.map, uid: profile.uid });
+      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, outfit: profile.outfit, trail: profile.trail, feed: profile.feed, map: profile.map, uid: profile.uid });
       // ---- inventory + level
       let owned = null;
       function setStats(st) {
@@ -201,7 +201,7 @@
       function signedIn(data, quiet) {
         user = data.user;
         setInventory(data.inventory); setStats(data.stats);
-        for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'jacket', 'trail', 'feed', 'map']) if (data.profile && data.profile[k]) profile[k] = data.profile[k];
+        for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'outfit', 'trail', 'feed', 'map']) if (data.profile && data.profile[k]) profile[k] = data.profile[k];
         save.call(NR, profile);
         btn.textContent = 'ACCOUNT'; btn.classList.add('in'); btn.title = user.email;
         menu.querySelector('.pid').textContent = user.pid ? 'ID #' + user.pid : '';

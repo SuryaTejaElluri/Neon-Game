@@ -49,6 +49,7 @@
   .prize .pic{width:120px;flex:none;aspect-ratio:16/10;border-radius:2px;overflow:hidden;background:#1b2742;display:grid;place-items:center}
   .prize .pic img{width:100%;height:100%;object-fit:cover}
   .prize .pic .sw{width:100%;height:100%}
+  .prize .pic .kf{transform:scale(.66)}
   .prize .k{font-size:11px;letter-spacing:.2em;color:var(--mute);font-weight:700}
   .prize b{display:block;font-size:22px;letter-spacing:.06em;margin:2px 0}
   .prize p{font-size:13px;color:#c6d2ec;line-height:1.4}
@@ -181,8 +182,8 @@
     if (p.type === 'volts') {
       pic = coin(64); kind = 'VOLTS'; title = '+' + p.volts + ' VOLTS'; text = 'Added to your balance.';
     } else {
-      const it = C[p.kind](p.id), label = { bike: 'BIKE', cap: 'CAP', jacket: 'JACKET', trail: 'TRAIL' }[p.kind];
-      pic = it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : `<img src="models/thumbs/${p.kind}-${esc(p.id)}.png" alt="">`;
+      const it = C[p.kind](p.id), label = { bike: 'BIKE', cap: 'CAP', outfit: 'OUTFIT', trail: 'TRAIL', feed: 'KILL EFFECT' }[p.kind];
+      pic = it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : p.kind === 'feed' ? NRInventory.feedCard(p.id, {}) : `<img src="models/thumbs/${p.kind}-${esc(p.id)}.png" alt="">`;
       kind = (it.rarity ? it.rarity.toUpperCase() + ' ' : '') + label; title = it.name.toUpperCase(); cls = it.rarity || '';
       text = p.duplicate ? `You already own this one, so it becomes <em>+${p.volts} Volts</em>.` : 'New! It is in your inventory now.';
     }

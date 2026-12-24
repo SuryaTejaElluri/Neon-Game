@@ -7,7 +7,7 @@
 //   POST /api/login    { email, password }
 //   POST /api/google   { credential }   (the ID token from the "Sign in with Google" button)
 //   POST /api/logout
-//   PUT  /api/profile  { color, bike, rider, cap, jacket, trail, feed, map }   (only items the player owns)
+//   PUT  /api/profile  { color, bike, rider, cap, outfit, trail, feed, map }   (only items the player owns)
 //   GET  /api/history  -> { matches: [...newest 10], stats }
 //   GET  /api/spin     -> { signedIn, ready, nextIn (ms) }   POST /api/spin -> { prize, inventory, stats, ready, nextIn }
 //   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
@@ -142,7 +142,7 @@ async function verifyGoogle(token) {
 // ---------------------------------------------------------------- inventory + progress
 // Starter items: everything in the catalog without a price. Given (again) at every sign-in, so new free items
 // reach existing players. The rest is bought in the Volts Shop or won in the Free Spin.
-const KINDS = { bike: 'bikes', rider: 'riders', cap: 'caps', jacket: 'jackets', trail: 'trails', feed: 'feeds' };
+const KINDS = { bike: 'bikes', rider: 'riders', cap: 'caps', outfit: 'outfits', trail: 'trails', feed: 'feeds' };
 const STARTER = Object.entries(KINDS).flatMap(([kind, list]) => Cat[list].filter(it => it.id !== 'none' && !it.locked).map(it => ({ kind, id: it.id })));
 const HISTORY_KEEP = 10;
 const level = xp => 1 + Math.floor(xp / 100);
@@ -154,11 +154,11 @@ async function ownedSet(id) { return new Set((await itemsOf(id)).map(x => x.kind
 // ---------------------------------------------------------------- profiles
 function cleanProfile(p, base = {}, owned = null) {
   p = p || {};
-  const out = { ...base };
+  const out = { ...base }; delete out.jacket;                // (jackets left the game)
   const mine = (kind, id) => id === 'none' || !owned || owned.has(kind + ':' + id);
   if (p.name !== undefined) out.name = cleanName(p.name) || out.name;
   if (PALETTE.includes(p.color)) out.color = p.color;
-  for (const [kind, fix] of [['bike', Cat.validBike], ['rider', Cat.validRider], ['cap', Cat.validCap], ['jacket', Cat.validJacket], ['trail', Cat.validTrail], ['feed', Cat.validFeed]])
+  for (const [kind, fix] of [['bike', Cat.validBike], ['rider', Cat.validRider], ['cap', Cat.validCap], ['outfit', Cat.validOutfit], ['trail', Cat.validTrail], ['feed', Cat.validFeed]])
     if (p[kind] !== undefined) { const id = fix(p[kind]); if (mine(kind, id)) out[kind] = id; }
   if (p.map !== undefined) out.map = p.map === 'random' ? 'random' : Cat.validMap(p.map);
   return out;

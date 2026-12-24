@@ -100,7 +100,7 @@ h3{margin:4px 0 0;font-size:12px;letter-spacing:.1em;color:var(--mut)}
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KIND_LABEL = { bike: 'Bikes', rider: 'Riders', cap: 'Caps', jacket: 'Jackets', trail: 'Trails', feed: 'Kill feed' };
+const KIND_LABEL = { bike: 'Bikes', rider: 'Riders', cap: 'Caps', outfit: 'Outfits', trail: 'Trails', feed: 'Kill feed' };
 let CAT = {}, page = 0, total = 0, pageSize = 25, sel = null, cur = null, tab = 'profile';
 
 async function api(method, url, body) {
@@ -189,7 +189,7 @@ function renderDet() {
 function renderTab() {
   const { user: u, stats: s, profile: p } = cur, el = $('sec');
   if (tab === 'profile') {
-    const opt = (kind, v) => (kind === 'cap' || kind === 'jacket' ? [{ id: 'none', name: 'None' }] : []).concat(CAT[kind] || [])
+    const opt = (kind, v) => (kind === 'cap' || kind === 'outfit' ? [{ id: 'none', name: 'None' }] : []).concat(CAT[kind] || [])
       .map(it => `<option value="${esc(it.id)}" ${it.id === v ? 'selected' : ''}>${esc(it.name)}${ownedSet().has(kind + ':' + it.id) || it.id === 'none' ? '' : ' (will be given)'}</option>`).join('');
     el.innerHTML = `
       <div class="meta"><b>Joined</b><span>${esc(date(u.created_at))}</span><b>Last sign-in</b><span>${esc(date(u.last_login_at))}</span>
@@ -206,7 +206,7 @@ function renderTab() {
       </div>
       <div class="row"><button class="blue" id="saveP">Save name & progress</button><span class="hint">Changing LEVEL sets XP to the start of that level.</span></div>
       <h3>EQUIPPED</h3>
-      <div class="grid2">${Object.keys(KIND_LABEL).map(k => `<label class="fld"><span>${k.toUpperCase()}</span><select data-eq="${k}">${opt(k, p[k] || (k === 'trail' ? 'classic' : k === 'feed' ? 'standard' : k === 'cap' || k === 'jacket' ? 'none' : ''))}</select></label>`).join('')}</div>
+      <div class="grid2">${Object.keys(KIND_LABEL).map(k => `<label class="fld"><span>${k.toUpperCase()}</span><select data-eq="${k}">${opt(k, p[k] || (k === 'trail' ? 'classic' : k === 'feed' ? 'standard' : k === 'cap' || k === 'outfit' ? 'none' : ''))}</select></label>`).join('')}</div>
       <div class="row"><button class="blue" id="saveEq">Save equipped</button><span class="hint">Items they don't own are given to them.</span></div>
       <h3>ACCOUNT</h3>
       <div class="row">

@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   last_login_at  TIMESTAMPTZ
 );
 
--- The player's saved choices (colour, bike, rider, cap, jacket, map ...) and progress.
+-- The player's saved choices (colour, bike, rider, cap, outfit, map ...) and progress.
 CREATE TABLE IF NOT EXISTS profiles (
   user_id    BIGINT      PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   data       JSONB       NOT NULL DEFAULT '{}',
@@ -39,7 +39,7 @@ ALTER TABLE profiles ADD COLUMN IF NOT EXISTS wins    INTEGER NOT NULL DEFAULT 0
 -- the Free Spin ('spin'), the Volts Shop ('shop') and admins ('admin') add rows with their own source.
 CREATE TABLE IF NOT EXISTS inventory (
   user_id     BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind        TEXT        NOT NULL,                 -- bike | rider | cap | jacket | trail | feed
+  kind        TEXT        NOT NULL,                 -- bike | rider | cap | outfit | trail | feed
   item_id     TEXT        NOT NULL,
   source      TEXT        NOT NULL DEFAULT 'starter',
   acquired_at TIMESTAMPTZ NOT NULL DEFAULT now(),

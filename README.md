@@ -33,19 +33,19 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 | `config.js` | Game name and settings |
 | `js/` | Shared code: catalog, physics (`sim.js`), bikes (`bike.js`), the rider's posture (`rider.js`), maps (`maps.js`; each further map has its own file, `map-sakura.js`, drawn with `map-kit.js`), ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), inventory, shop (`shop.js`), daily challenges (`daily.js` = the rules, `challenges.js` = the screens) |
 | `server/server.js` | Web server + multiplayer referee (WebSocket at `/ws`) |
-| `models/` | Bikes, riders, caps, jackets (`.glb.js`) and their thumbnails |
-| `tools/` | The workshop that builds the rider, caps, jackets and new bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |
+| `models/` | Bikes, riders, outfits, caps (`.glb.js`) and their thumbnails |
+| `tools/` | The workshop that builds the rider, his outfits and caps, and the painted bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |
 | `blender/build_models.py` | Builds the older bikes in Blender |
 | `assets/` | Lobby background, map pictures, concept art |
 
 ## Rebuild the models
 
-The rider, the caps, the jackets and the new bikes (Thunder, Phoenix) are drawn in code in `tools/workshop`: shapes, paint and
-prints. This builds them and their pictures in a hidden Edge or Chrome, in a few seconds, without Blender:
+The rider, his outfits and caps, and the painted bikes (Thunder, Phoenix, Tidal, Jade, Hazard, Mirage, Reaper) are drawn in code
+in `tools/workshop`: shapes and paint. This builds them and their pictures in a hidden Edge or Chrome, in a few seconds, without Blender:
 
 ```
 node tools/make-models.js                          everything
-node tools/make-models.js thunder rider:kai cap:bolt jacket:oni     only these
+node tools/make-models.js thunder rider:kai cap:bolt outfit:shogun  only these
 ```
 
 The other bikes were made in Blender:
@@ -57,14 +57,14 @@ The other bikes were made in Blender:
 ## Accounts and Google sign-in
 
 Players can still play as guests. **SIGN IN** (top right of the lobby) lets them create an account with
-email + password or **Continue with Google**; their name, colour, bike, rider, cap, jacket and map are then
+email + password or **Continue with Google**; their name, colour, bike, rider, outfit, cap and map are then
 saved to the account and come back on any device.
 
 - Server code: `server/auth.js` (API at `/api/*`), `server/db.js` (storage), `server/schema.sql` (tables).
 - Tables: `users`, `profiles` (saved picks + level/xp/coins/wins), `sessions`, `inventory` (items each player owns),
   `match_history` (newest 10 matches per player), `daily_progress` (today's challenges per player). The server
   creates/updates them on start; nothing to run by hand.
-- Items: a catalog item (js/catalog.js) without a `price` belongs to everyone, guests too. Give it a `price` (Volts) and
+- Items: a catalog item (js/catalog.js) has a `rarity`, and without a `price` it belongs to everyone, guests too. Give it a `price` (Volts) and
   it is sold in the shop and can be won on the Free Spin wheel; a row in `inventory` makes it the player's.
 - Daily challenges: three a day from the lists in `js/daily.js`, the same for everyone, new at midnight UTC. The server
   counts online races itself and pays the Volts; the race page reports practice (which pays at most 50 Volts a day).

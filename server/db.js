@@ -9,6 +9,14 @@ const fs = require('fs');
 const path = require('path');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+// Things that left the game: whoever has one loses it, and gets back what it cost, unless it was a free starter item.
+// One statement, so it can only happen once. (Jackets became outfits in December 2026.)
+const GONE = [['jacket', 'oni', 350], ['jacket', 'dragon', 450], ['jacket', 'sakura', 500], ['jacket', 'volt', 0], ['jacket', 'neon', 0]];
+const REFUND = `WITH old AS (SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) AS t(kind, item_id, price)),
+  gone AS (DELETE FROM inventory i USING old WHERE i.kind = old.kind AND i.item_id = old.item_id RETURNING i.user_id, i.source, old.price),
+  due AS (SELECT user_id, sum(price)::int AS volts FROM gone WHERE source <> 'starter' GROUP BY user_id)
+  INSERT INTO profiles (user_id, coins) SELECT user_id, volts FROM due WHERE volts > 0
+  ON CONFLICT (user_id) DO UPDATE SET coins = profiles.coins + EXCLUDED.coins, updated_at = now() RETURNING user_id`;
 // Player IDs: 5 digits (10000-99999), random so they don't reveal how many players there are.
 const randomPid = () => 10000 + Math.floor(Math.random() * 90000);
 const PICK_PID = `(SELECT n FROM (SELECT 10000 + floor(random() * 90000)::int AS n FROM generate_series(1, 40)) c
@@ -28,6 +36,8 @@ function pgStore(url) {
       // accounts made before player IDs existed get one now
       for (const { id } of (await pool.query('SELECT id FROM users WHERE pid IS NULL')).rows)
         await retryPid(() => pool.query(`UPDATE users SET pid = ${PICK_PID} WHERE id = $1`, [id]));
+      const paid = (await pool.query(REFUND, [0, 1, 2].map(k => GONE.map(g => g[k])))).rowCount;
+      if (paid) console.log(`[accounts] gave ${paid} player(s) their Volts back for items that left the game`);
     },
     userById: id => one('SELECT * FROM users WHERE id = $1', [id]),
     userByEmail: email => one('SELECT * FROM users WHERE email = $1', [email]),

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const IDS = ['classic', 'pulse', 'circuit', 'frost', 'rainbow', 'speedlines', 'blaze', 'lightning', 'glitch', 'galaxy', 'sakura',
-               'plasma', 'aurora', 'hex', 'magma', 'prism', 'helix', 'void'];
+               'plasma', 'aurora', 'hex', 'magma', 'prism', 'helix', 'void', 'beat', 'tide', 'toxic', 'dragon', 'soulfire'];
 
   const VS = `
     attribute float dist; attribute float side; varying float vD; varying float vY;
@@ -187,6 +187,51 @@
       vec3 pur = mix(vec3(0.6, 0.12, 1.0), color, 0.35);
       c = vec3(0.015, 0.0, 0.04) + pur * (0.12 * n + rim * 1.6 + vein) + vec3(1.0) * (pow(rim, 5.0) * 0.6 + sp * 0.8);
       a = 0.82 + rim * 0.18;
+    #elif STYLE == 18
+      // beat: an equaliser, one column of lamps after the other jumping to the music
+      float cw = vD / 0.44, ci = floor(cw), bar = smoothstep(0.42, 0.36, abs(fract(cw) - 0.5)), ry = vY * 10.0, ri = floor(ry), lamp = bar * smoothstep(0.08, 0.2, fract(ry)) * smoothstep(1.0, 0.9, fract(ry));
+      float kick = pow(0.5 + 0.5 * sin(time * 12.6), 3.0), lv = 0.16 + 0.86 * pow(n2(vec2(ci * 3.7, time * 4.6)), 1.25) * (0.72 + 0.4 * kick), on = step((ri + 0.4) / 10.0, lv), peak = on * step(lv, (ri + 1.4) / 10.0);
+      vec3 cc = hsv(fract(ci * 0.03 - time * 0.16 + vY * 0.12), 0.86, 1.0);
+      c = vec3(0.02, 0.03, 0.1) + cc * lamp * (0.12 + on * 0.95) + vec3(1.0) * lamp * peak * 0.7;
+      c = mix(c, mix(color, vec3(1.0), 0.2), max(base * 0.85, edge * 0.7));
+      a = 0.5 + lamp * on * 0.5 + max(base, edge) * 0.4;
+    #elif STYLE == 19
+      // tide: a wave rolling along the wall, bands of light in the water, bubbling foam on its crest
+      float top = 0.78 + 0.075 * sin(vD * 1.25 - time * 5.0) + 0.045 * sin(vD * 2.7 + time * 3.3), foam = 0.0;
+      for (int k = 0; k < 3; k++) { float w = 0.6 - 0.13 * float(k), x = vD / w + 0.37 * float(k) - time * 0.35, i = floor(x), r = 0.33 + 0.15 * h1(i * 1.7 + float(k) * 9.0); vec2 d = vec2((fract(x) - 0.5) * w, (vY - top + 0.03 + 0.05 * float(k)) * 1.35); foam = max(foam, smoothstep(r * w + 0.012, r * w - 0.02, length(d))); }
+      float sub = max(foam, smoothstep(top + 0.02, top - 0.04, vY)), q = vY * 3.4 + 0.3 * sin(vD * 1.15 - time * 3.4) + 0.12 * sin(vD * 2.6 + time * 2.0);
+      float line = smoothstep(0.1, 0.02, abs(fract(q) - 0.5)) * smoothstep(0.0, 0.3, vY), spray; { vec2 g = vec2(vD + time * 0.9, vY * 1.35 + time * 0.35) / 0.17, i = floor(g); float r = h2(i); spray = step(0.8, r) * smoothstep(0.32 * r, 0.32 * r - 0.09, length(fract(g) - 0.5)) * smoothstep(top - 0.02, top + 0.06, vY); }
+      vec3 sea = mix(vec3(0.0, 0.045, 0.32), mix(vec3(0.0, 0.33, 0.85), vec3(0.16, 0.82, 0.95), smoothstep(0.45, 0.85, vY)), smoothstep(0.0, 0.6, vY));
+      sea = mix(sea, color, 0.16 + base * 0.6) + vec3(0.5, 0.85, 1.0) * line * 0.45;
+      c = mix(sea, vec3(1.0), max(foam * 0.96, spray)); c = mix(c, vec3(0.62, 0.87, 1.0), foam * smoothstep(top + 0.02, top - 0.14, vY) * 0.55);
+      a = sub * (0.72 + 0.2 * vY + line * 0.2 + foam * 0.3) + spray * 0.8;
+    #elif STYLE == 20
+      // toxic: glowing slime running down from the top, bubbles rising in it
+      float slime = 0.0, rim = 0.0;
+      for (int k = 0; k < 2; k++) { float w = 0.42 + 0.17 * float(k), x = vD / w + 0.4 * float(k), i = floor(x), f = (fract(x) - 0.5) * 2.0, r = h1(i * 2.3 + float(k) * 5.0), len = 0.2 + 0.55 * r + 0.07 * sin(time * (1.1 + r) + i * 2.0), lo = 1.0 - len + (1.0 - sqrt(max(0.0, 1.0 - f * f * 1.35))) * 0.34; float s = smoothstep(lo - 0.012, lo + 0.012, vY); slime = max(slime, s); rim = max(rim * step(s, 0.5), s * smoothstep(lo + 0.075, lo, vY)); }
+      float pool = smoothstep(0.012, -0.012, vY - 0.13 - 0.035 * sin(vD * 2.1 + time * 1.7) - 0.02 * sin(vD * 5.3 - time)); slime = max(slime, pool);
+      vec2 bg = vec2(vD, vY * 1.35 - time * 0.32) / 0.33, bi = floor(bg); float br = h2(bi), rad = 0.1 + 0.26 * h2(bi + 3.3), bd = length(fract(bg) - 0.5 - (vec2(br, h2(bi + 8.0)) - 0.5) * 0.3), bub = step(0.52, br) * smoothstep(rad, rad - 0.05, bd), ring = bub * smoothstep(rad - 0.13, rad - 0.03, bd);
+      vec3 goo = mix(vec3(0.09, 0.5, 0.0), vec3(0.42, 1.0, 0.015), smoothstep(0.05, 0.95, vY)) * (0.9 + 0.1 * sin(vD * 3.0 + time * 2.0));
+      c = mix(mix(vec3(0.004, 0.05, 0.01), color * 0.2, 0.3), goo, slime); c = mix(c, vec3(0.03, 0.2, 0.0), rim * 0.8 * slime); c = mix(c, vec3(0.93, 1.0, 0.7), ring * 0.85 + bub * 0.16);
+      c = mix(c, mix(color, vec3(0.8, 1.0, 0.3), 0.35), edge * 0.6);
+      a = 0.42 + slime * 0.53 + ring * 0.35 + edge * 0.2;
+    #elif STYLE == 21
+      // dragon scale: jade scales like roof tiles, golden edges, and a light running over them towards the bike
+      vec2 q = vec2(vD / 0.5, vY * 1.35 / 0.215); float r = floor(q.y), fy = q.y - r, odd = mod(r, 2.0) * 0.5, x1 = fract(q.x + 0.5 - odd) - 0.5, x0 = fract(q.x + odd) - 0.5;
+      float eB = length(vec2(x0 / 0.5, (2.0 - fy) / 1.2)), eA = length(vec2(x1 / 0.5, (1.0 - fy) / 1.2)), eC = length(vec2(x0 / 0.5, fy / 1.2)) * 0.62, k = eB < 1.0 ? eB : eA < 1.0 ? eA : eC;
+      vec2 id = vec2(floor(q.x + (eB < 1.0 || eA >= 1.0 ? odd : 0.5 - odd)), r + (eB < 1.0 ? 2.0 : eA < 1.0 ? 1.0 : 0.0)); float v = h2(id), gold = smoothstep(0.8, 0.9, k), run = pow(0.5 + 0.5 * sin(vD * 0.42 - time * 7.0 + v * 0.8), 9.0);
+      vec3 jade = mix(vec3(0.0, 0.035, 0.022), vec3(0.01, 0.42, 0.17), (1.0 - k * 0.8) * (0.55 + 0.6 * v)); jade = mix(jade, color, 0.07) + vec3(0.1, 0.8, 0.4) * smoothstep(0.55, 0.1, k) * 0.2;
+      c = mix(jade, vec3(1.0, 0.5, 0.06) * (0.75 + 0.35 * v), gold) + vec3(1.0, 0.8, 0.35) * run * (0.16 + gold * 0.9); c = mix(c, mix(color, vec3(1.0, 0.85, 0.45), 0.4), max(edge * 0.75, base * 0.7));
+      a = 0.9 + run * 0.1;
+    #elif STYLE == 22
+      // soulfire: cold ghost flames, skulls coming and going in them
+      float n = fbm(vec2(vD * 2.1, vY * 1.15 - time * 2.4)) * 0.72 + fbm(vec2(vD * 0.7 + 9.0, vY * 0.6 - time * 1.2)) * 0.42, m = smoothstep(0.05, 0.6, n * 1.5 - vY * 0.95);
+      vec3 fire = mix(vec3(0.03, 0.02, 0.42), vec3(0.0, 0.3, 1.0), smoothstep(0.05, 0.45, m)); fire = mix(fire, vec3(0.05, 0.85, 1.0), smoothstep(0.4, 0.78, m)); fire = mix(fire, vec3(0.62, 1.0, 1.0), smoothstep(0.86, 1.0, m) * 0.8);
+      float si = floor(vD / 2.5), r = h1(si * 3.71 + 1.0); vec2 s = vec2(vD - (si + 0.5 + (r - 0.5) * 0.25) * 2.5 + 0.12 * sin(time * 1.1 + r * 30.0), (vY - 0.53 - 0.1 * sin(time * 1.4 + r * 20.0)) * 1.35);
+      float skull = min(length(s * vec2(1.0, 1.08) - vec2(0.0, 0.05)) - 0.225, max(abs(s.x) - 0.125 - s.y * 0.12, abs(s.y + 0.19) - 0.085)), hole = min(length((abs(s.x) - 0.092 > 9.0 ? s : vec2(abs(s.x) - 0.092, s.y - 0.015 - (abs(s.x) - 0.092) * 0.4)) * vec2(1.0, 1.15)) - 0.064, max(abs(s.x) - 0.03 - (s.y + 0.1) * -0.4, abs(s.y + 0.1) - 0.028));
+      float gap = step(0.6, abs(fract(s.x * 17.0) - 0.5) * 2.0) * step(s.y, -0.17), bone = smoothstep(0.014, -0.014, skull) * smoothstep(-0.008, 0.014, hole) * (1.0 - gap * 0.75), dark = smoothstep(0.014, -0.014, skull) * (1.0 - bone), vis = smoothstep(-0.25, 0.35, sin(time * 0.8 + r * 40.0)) * step(0.28, r), halo = smoothstep(0.3, 0.0, skull) * vis;
+      c = mix(fire, color, base * 0.75) + vec3(0.1, 0.5, 0.7) * halo * 0.35; c = mix(c, vec3(0.9, 1.0, 1.0), bone * vis * 0.92); c = mix(c, vec3(0.0, 0.05, 0.14), dark * vis * 0.9);
+      a = smoothstep(0.0, 0.16, m) * 0.88 + base * 0.5 + max(bone, dark) * vis + halo * 0.12;
     #else
       // classic neon
       float flow = 0.9 + 0.1 * sin(vD * 0.7 - time * 18.0);
@@ -222,6 +267,11 @@
       prism:     { rate: 10, col: [0.92, 0.95, 1], grav: 0,    up: [0.1, 0.5], spread: 0.3, life: [0.3, 0.6] },
       helix:     { rate: 9,  col: null,            grav: -0.3, up: [0.2, 0.7], spread: 0.4, life: [0.6, 1] },
       void:      { rate: 14, col: [0.6, 0.2, 1],   grav: -1.2, up: [0.2, 1],   spread: 0.4, life: [0.8, 1.4] },
+      beat:      { rate: 9,  col: null,            grav: -0.8, up: [0.5, 1.6], spread: 0.7, life: [0.5, 0.9] },
+      tide:      { rate: 18, col: [0.8, 0.96, 1],  grav: 9,    up: [2, 4.2],   spread: 1.8, life: [0.35, 0.7] },
+      toxic:     { rate: 12, col: [0.7, 1, 0.2],   grav: 9,    up: [1, 3],     spread: 1.2, life: [0.4, 0.8] },
+      dragon:    { rate: 11, col: [1, 0.8, 0.35],  grav: 0.3,  up: [0.3, 1.3], spread: 0.8, life: [0.6, 1.1] },
+      soulfire:  { rate: 20, col: [0.45, 0.92, 1], grav: -2.2, up: [1, 2.6],   spread: 0.8, life: [0.7, 1.2] },
     },
   };
 })();

@@ -1,6 +1,6 @@
 // =====================================================================
 // Workshop, part 4: the rider's body, in clay. Everything is modelled around his riding pose (js/rider.js), right half
-// only; the left half is its mirror image. Caps and jackets are built from the same shapes, so they always fit.
+// only; the left half is its mirror image. Caps and outfits are built from the same shapes, so they always fit.
 //   Body.top / legs / glove / boot   shapes (see sculpt.js)
 //   Body.charts                      how cloth is cut and laid flat on the paper (so that it can be painted)
 //   Body.weights                     which bones carry a point

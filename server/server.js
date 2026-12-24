@@ -197,7 +197,7 @@ function roomView(room) {
   return { code: room.code, hostId: publicId(room.hostId), isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
            mode: room.custom ? room.mode || 'score' : 'rounds', target: room.target || 10, minutes: room.minutes || 5,
            map: room.map || 'harbor',
-           players: room.players.map(p => ({ id: publicId(p.id), name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, away: !!p.away })),
+           players: room.players.map(p => ({ id: publicId(p.id), name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, outfit: p.outfit, trail: p.trail, feed: p.feed, away: !!p.away })),
            back: room.backUntil && !room.race ? Math.max(0, room.backUntil - Date.now()) : 0 };
 }
 function newCustomRoom(client, msg) {
@@ -216,12 +216,12 @@ function addToRoom(client, room, preferColor) {
     existing.away = false; existing.name = client.name;
     if (room.backUntil && !awayRiders(room).length) room.backUntil = 0;   // everyone is back: the host can start
     settleHost(room);
-    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.jacket = client.jacket; existing.trail = client.trail; existing.feed = client.feed;
+    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.outfit = client.outfit; existing.trail = client.trail; existing.feed = client.feed;
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
     const used = new Set(room.players.map(p => p.color));
     const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c));
-    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, jacket: client.jacket, trail: client.trail, feed: client.feed, away: false });
+    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, outfit: client.outfit, trail: client.trail, feed: client.feed, away: false });
   }
   client.room = room.code;
   sendRoom(room);
@@ -264,7 +264,7 @@ setInterval(() => {
 }, 60 * 1000);
 
 function onConnect(socket, req) {
-  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', jacket: 'none', trail: 'classic', feed: 'standard', userId: null };
+  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', outfit: 'none', trail: 'classic', feed: 'standard', userId: null };
   clients.set(client.id, client);
   // signed-in players: the browser's session cookie comes with the WebSocket request -> their account id
   client.known = handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } });
@@ -282,7 +282,7 @@ function onConnect(socket, req) {
   });
 }
 
-const LOOK = Object.keys(Cat.STANDARD);              // bike, rider, cap, jacket, trail, feed
+const LOOK = Object.keys(Cat.STANDARD);              // bike, rider, cap, outfit, trail, feed
 const freeLook = client => LOOK.every(k => client[k] === 'none' || Cat.free(k, client[k]));
 // What a rider shows to others has to be theirs (the browser only says what they picked): guests have the free
 // items, signed-in players also what they bought or won. If the account can't be looked up, the look stays.
@@ -311,13 +311,13 @@ function handle(client, msg) {
       if (msg.bike !== undefined) client.bike = Cat.validBike(msg.bike);
       if (msg.rider !== undefined) client.rider = Cat.validRider(msg.rider);
       if (msg.cap !== undefined) client.cap = Cat.validCap(msg.cap);
-      if (msg.jacket !== undefined) client.jacket = Cat.validJacket(msg.jacket);
+      if (msg.outfit !== undefined) client.outfit = Cat.validOutfit(msg.outfit);
       if (msg.trail !== undefined) client.trail = Cat.validTrail(msg.trail);
       if (msg.feed !== undefined) client.feed = Cat.validFeed(msg.feed);
       wsSend(client.socket, { t: 'welcome', id: publicId(client.uid) });   // how this player appears in room messages
       if (client.room) {                              // name changed while in a room
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
-        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.jacket = client.jacket; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
+        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.outfit = client.outfit; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
       }
       checkLook(client);
       break;
@@ -676,7 +676,7 @@ function startRace(room, fillAI) {
     const usedC = new Set(roster.map(r => r.color));
     const free = PALETTE.filter(c => !usedC.has(c));
     let n = 0;
-    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), cap: Cat.randomCap(), jacket: Cat.randomJacket(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai' });
+    while (roster.length < MAX_PLAYERS) roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), ...Cat.randomClothes(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai' });
   }
   const world = Sim.createWorld(Sim.arenaHalf(roster.length));   // bigger arena for more riders
   roster.forEach((r, i) => world.bikes.push(Sim.newBike(i, r)));
@@ -701,7 +701,7 @@ function startRace(room, fillAI) {
   room.race.timer = setInterval(() => { try { raceTick(room); } catch (e) { console.error('Race error in room', room.code, e); backToRoom(room); } }, 5);
 }
 function riderOf(p) {
-  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, jacket: p.jacket, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color };
+  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, outfit: p.outfit, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color };
 }
 // a custom match that is running and still has room: people with the code can join it
 function canJoinLive(room) {

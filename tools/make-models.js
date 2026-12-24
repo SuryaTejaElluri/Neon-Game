@@ -1,7 +1,7 @@
 // Builds the painted models:  node tools/make-models.js                          all of them
 //                             node tools/make-models.js thunder rider:kai cap:bolt   only these
 // Opens tools/workshop/index.html in a hidden Edge or Chrome, which draws and assembles bikes (tools/workshop/bikes.js), the
-// rider (kai.js, suit.js), caps (caps.js) and jackets (jackets.js), and saves what it sends back: models/<kind>s/<id>.glb.js
+// rider (kai.js, suit.js), caps (caps.js) and outfits (outfits.js), and saves what it sends back: models/<kind>s/<id>.glb.js
 // and the picture for shop and inventory, models/thumbs/<kind>-<id>.png. Then list the item in js/catalog.js.
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..'), TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png' };
@@ -17,10 +17,10 @@ const server = http.createServer((q, a) => {
       a.end('ok'); const d = JSON.parse(Buffer.concat(got).toString());
       if (u.pathname === '/done') return stop(bad);
       if (d.error) { bad = 1; return console.error(`${d.id}: ${d.error}`); }
-      const [kind, id] = d.id.includes(':') ? d.id.split(':') : ['bike', d.id]; if (!/^(bike|rider|cap|jacket)$/.test(kind) || !/^[a-z]+$/.test(id)) return;
+      const [kind, id] = d.id.includes(':') ? d.id.split(':') : ['bike', d.id]; if (!/^(bike|rider|cap|outfit)$/.test(kind) || !/^[a-z]+$/.test(id)) return;
       const f = path.join(ROOT, `models/${kind}s`, id + '.glb.js'), t = `(window.NR_MODELS=window.NR_MODELS||{})["${kind}:${id}"]="${d.model}";\n`;
-      fs.writeFileSync(f, t); if (d.thumb) fs.writeFileSync(path.join(ROOT, 'models/thumbs', `${kind}-${id}.png`), Buffer.from(d.thumb.split(',')[1], 'base64'));
-      console.log(`${d.id}: ${Math.round(t.length / 1024)} KB, ${d.triangles} triangles`);
+      if (d.model) fs.writeFileSync(f, t); if (d.thumb) fs.writeFileSync(path.join(ROOT, 'models/thumbs', `${kind}-${id}.png`), Buffer.from(d.thumb.split(',')[1], 'base64'));
+      console.log(d.model ? `${d.id}: ${Math.round(t.length / 1024)} KB, ${d.triangles} triangles` : `${d.id}: picture`);
     });
     return;
   }
