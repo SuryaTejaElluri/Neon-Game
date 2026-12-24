@@ -128,7 +128,24 @@ body.kcOn #near{display:none}
 .ntag .pp b{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:rgba(255,255,255,.3)}
 .ntag .pp i{position:absolute;left:0;bottom:0;height:2px;background:rgba(255,255,255,.9)}
 @keyframes ppIn{from{transform:scale(.3);opacity:0}}
-body.kcOn #tags{display:none}
+body.kcOn :is(#tags,#ways){display:none}
+/* teams: a blue diamond is a friend, a red triangle an enemy (shapes too, for those who see blue and red alike). The same signs over the
+   names, on the board and on the map; a friend you can't see gets an arrow at the edge */
+.mk{display:inline-block;flex:none;width:15px;height:15px;background:var(--c);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.mk.foe{clip-path:polygon(0 4%,100% 4%,50% 100%)}
+.ntag .mk{width:19px;height:19px;margin-top:1px}
+.ntag .ms{filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px rgba(0,0,0,.8));line-height:0}
+#ways{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.way{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .2s;font:800 15px/1 "Segoe UI",system-ui,sans-serif;color:#d6ecff;text-shadow:0 0 3px #000,0 1px 3px #000;white-space:nowrap;will-change:transform}
+.way.on{opacity:1}.way.r{flex-direction:row-reverse}
+.way svg{width:26px;height:26px;flex:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.way small{font-size:12px;opacity:.85;margin-left:5px}
+#board .tm{display:flex;align-items:center;gap:7px;padding:6px 10px 5px;font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--t);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,transparent),transparent)}
+#board .tm b{margin-left:auto;width:30px;text-align:center;font-size:18px;letter-spacing:0;color:#fff}
+#board .tm.us{--c:#2b9bff;--t:#bfe2ff}#board .tm.them{--c:#ff2a3c;--t:#ffc4c9;margin-top:3px}
+#board .tm .mk{width:12px;height:12px}
+html.teams #ov h2{font-size:clamp(22px,3.6vw,40px)}
+#ov h2 .mk{width:.62em;height:.62em;margin-right:.28em;vertical-align:.02em}
 #emotes{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .emo{position:absolute;left:0;top:0;padding:6px 13px 7px;border-radius:14px;background:#fff;color:#14223a;border:3px solid;font:900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;opacity:0;transition:opacity .2s;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .emo:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--c,#fff);border-bottom:0}
@@ -257,6 +274,7 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <div id="respawn" class="hidden"></div>
 <div id="viewMsg"></div>
 <div id="tags"></div>
+<div id="ways"></div>
 <div id="emotes"></div>
 <div id="pullMsg">MAGNET PULL</div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
@@ -302,12 +320,24 @@ const CRUISE = Sim.C.CRUISE, MAXS = Sim.C.MAXS;
 const TRAIL_H = 1.35, CAP = 2200;
 const PRED_MAX = window.NRRemote ? NRRemote.MAX + 2 : 0;      // online: most points of another rider's newest bit of trail (js/remote.js)
 let WIN = 5;
-// Online match type (sent by the server). Practice and Quick Play are free-for-all rounds. No teams: everyone is an enemy.
+// Online match type (sent by the server). Practice and Quick Play are rounds, friends' rooms are score or timer.
 //   MODE 'rounds': last rider standing wins the round, first to WIN rounds.
 //   MODE 'score' : respawn after crashing; first to WIN kills wins the match.
 //   MODE 'timer' : respawn after crashing; most kills when the clock hits 0 wins.
 let MODE = 'rounds', matchEnd = 0, respawnAt = 0;
 const respawnMode = () => MODE !== 'rounds';
+// Teams (3 against 3, in any of these): on your screen your own side is always blue and the other one always red; they see it the other
+// way round. Nothing blue can hurt you: trails (your own too), bikes, mines (js/sim.js mates). Everything that takes a rider's colour
+// (trail, suit, name, map, sparks) gets it from here; who has which team comes with the roster.
+let TEAMS = false, MY_TEAM = 0;
+const BLUE = '#2b9bff', RED = '#ff2a3c';
+const sideOf = team => (!TEAMS ? 0 : team === MY_TEAM ? 1 : 2);             // 0: no teams, 1: your side, 2: theirs
+const mate = b => TEAMS && b.team === MY_TEAM;                                 // on your side (you too)
+const inSide = r => { if (TEAMS) r.color = r.team === MY_TEAM ? BLUE : RED; return r; };
+function teamUp(roster, you) {
+  const t = roster[you] && roster[you].team; TEAMS = t === 0 || t === 1; if (TEAMS) MY_TEAM = t;
+  document.documentElement.classList.toggle('teams', TEAMS); return roster.map(inSide);
+}
 // ---------------- Who is riding
 // Online: arrived from the lobby with ?room=CODE  -> the server sends the roster.
 // Practice: no room -> you + local AI riders.
@@ -334,7 +364,8 @@ function practiceRoster() {
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
   while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
-  return list;
+  if (PARAMS.get('teams')) list.forEach((r, i) => { r.team = i < 3 ? 0 : 1; });      // you and two computer riders against three
+  return teamUp(list, 0);
 }
 
 // ======================================================================
@@ -390,7 +421,9 @@ const glowTex = canvasTex(128, 128, (g) => {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
 
-function makeBikeModel(pair, hex) {
+// side, you: team matches (sideOf). Everyone but you has a line around him in the colour of his side, and a ring on the floor
+const sideRing = new THREE.RingGeometry(1.8, 2.15, 48).rotateX(-Math.PI / 2);
+function makeBikeModel(pair, hex, side, you) {
   const color = new THREE.Color(hex);
   const { root, lean, wheels, rider } = NR.makeBike(THREE, pair, hex);
   // flip: a pivot at the bike's middle (not its wheels), so a backflip spins in place in the air
@@ -400,11 +433,15 @@ function makeBikeModel(pair, hex) {
     new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
   pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04; root.add(pad);
   const bubble = ghostBubble(); root.add(bubble);
+  if (side && !you) {
+    const r = new THREE.Mesh(sideRing, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .95, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -14 }));
+    r.position.y = 0.07; r.renderOrder = -4; root.add(r);
+  }
   scene.add(root);
   // the ink outlines (a second copy of every part, js/bike.js): only drawn near the camera (outlineLod)
   const outlines = [];
   root.traverse(o => { if (o.isMesh && o.material && o.material.isShaderMaterial && o.material.side === THREE.BackSide) outlines.push(o); });
-  return { root, lean, wheels, rider, bubble, flip, outlines, olFar: false };
+  return { root, lean, wheels, rider, bubble, flip, outlines, olFar: false, edge: side && !you ? NR.teamLine(THREE, outlines, hex) : [], edFar: false };
 }
 // Outline level of detail: far away an outline is thinner than a pixel, but it still costs a second copy of
 // the whole bike. Beyond 110 m (35 m on low graphics, where your own bike goes without too) a bike is drawn without it.
@@ -412,8 +449,9 @@ const RIDE = {}; let inHead = false;                 // what the riders do (js/r
 function outlineLod(b, x, z) {
   const m = b.model; if (!m || !m.outlines || !m.outlines.length) return;
   const low = SET.get().graphics === 'low';
-  const lim = low ? (b === camTarget ? -1 : 35) : b === camTarget ? 1e9 : 110;    // low graphics: none on your own bike either (it's the biggest cost on screen)
-  const far = Math.hypot(x - camPos.x, z - camPos.z) > (m.olFar ? lim : lim + 8);      // (a little further away than they come on: no on and off at the limit)
+  const lim = low ? (b === camTarget ? -1 : 35) : b === camTarget ? 1e9 : 110, d = Math.hypot(x - camPos.x, z - camPos.z);    // low graphics: none on your own bike either (it's the biggest cost on screen)
+  const far = d > (m.olFar ? lim : lim + 8);      // (a little further away than they come on: no on and off at the limit)
+  const eFar = low && d > (m.edFar ? 90 : 98); if (eFar !== m.edFar) { m.edFar = eFar; for (const o of m.edge) o.visible = !eFar; }      // (teams: the line in the side's colour)
   if (far === m.olFar) return;
   m.olFar = far; for (const o of m.outlines) o.visible = !far;
 }
@@ -442,7 +480,7 @@ const gapAt = (b, g) => g >= 1 && g < b.n && Sim.gapSeg(b, g);          // a war
 const cutPt = (b, g) => !!(b.cut && b.cut[g] && (g + 1 >= b.n || b.cut[g + 1])) || gapAt(b, g) || gapAt(b, g + 1)
   || !!(b.hid && b.hid[g] && b !== player);                             // Ghost Trail: invisible to everyone else
 class Ribbon {
-  constructor(hex, trail, mat) {             // mat: share another ribbon's material (kill cam copy, no new shader)
+  constructor(hex, trail, mat, side) {       // mat: share another ribbon's material (kill cam copy, no new shader)
     this.pos = new Float32Array(CAP * 6);
     this.dist = new Float32Array(CAP * 2);
     this.geo = new THREE.BufferGeometry();
@@ -452,7 +490,7 @@ class Ribbon {
     this.geo.setAttribute('dist', this.distAttr);
     this.geo.setAttribute('side', sharedSide);
     this.geo.setIndex(sharedIndex);
-    this.mat = mat || NRTrails.material(THREE, trail, hex);
+    this.mat = mat || NRTrails.material(THREE, trail, hex, side);
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;      // see-through things are painted in a fixed order (by distance they would swap places while you ride): floor < portals < trails < glows
     scene.add(this.mesh);
@@ -669,7 +707,7 @@ function trailParticles(b, x, z, y, dt) {
     const i = pIdx++ % PMAX, k = i * 3, a = rand(0, 6.28), sp = rand(0, f.spread);
     pPos[k] = x + rand(-.3, .3); pPos[k + 1] = y + rand(0.2, TRAIL_H); pPos[k + 2] = z + rand(-.3, .3);
     pVel[k] = Math.cos(a) * sp; pVel[k + 1] = rand(f.up[0], f.up[1]); pVel[k + 2] = Math.sin(a) * sp;
-    const col = f.col || b.fxCol || (b.fxCol = new THREE.Color(b.color).toArray());   // null: the rider's colour
+    const col = (!TEAMS && f.col) || b.fxCol || (b.fxCol = new THREE.Color(b.color).toArray());   // null: the rider's colour
     pBase[k] = col[0]; pBase[k + 1] = col[1]; pBase[k + 2] = col[2];
     pLife[i] = rand(f.life[0], f.life[1]); pGrav[i] = f.grav;
   }
@@ -730,8 +768,8 @@ function crownNews(m, prev) {                         // the crown changed hands
   if (!h) return;
   if (prev >= 0 && bikes[prev] === player && took && SET.get().killCam) { kc.crownLostAt = raceClock(); return; }   // the kill cam title says it
   let t, s;
-  if (h === player) { t = 'YOU HAVE THE CROWN'; s = `Everyone is hunting you: you are worth ${CROWN_KILLS} kills`; }
-  else { t = `<span style="color:${h.color}">${esc(h.name).toUpperCase()}</span> ${took ? (bikes[prev] === player ? 'TOOK YOUR' : 'TOOK THE') : 'HAS THE'} CROWN`; s = `Knock them out for ${CROWN_KILLS} kills`; }
+  if (h === player) { t = 'YOU HAVE THE CROWN'; s = `${TEAMS ? 'The enemy' : 'Everyone'} is hunting you: you are worth ${CROWN_KILLS} kills`; }
+  else { t = `<span style="color:${h.color}">${esc(h.name).toUpperCase()}</span> ${took ? (bikes[prev] === player ? 'TOOK YOUR' : 'TOOK THE') : 'HAS THE'} CROWN`; s = mate(h) ? `Protect them: they are worth ${CROWN_KILLS} kills to the enemy` : `Knock them out for ${CROWN_KILLS} kills`; }
   const el = $('crownMsg'); el.querySelector('.t').innerHTML = CROWN_SVG + t; el.querySelector('.s').textContent = s;
   el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 3200);
   if (h === player) beep(1320, 0.16);
@@ -815,7 +853,7 @@ function showSpot(k) {
   v.icon.visible = s.active; v.beamMat.opacity = s.active ? .16 : 0; v.ringMat.opacity = s.active ? .8 : .18;
 }
 function setSpots(list) {                       // from the server: [{type, active}]
-  spots = Sim.createPowers(HALF);
+  spots = Sim.createPowers(HALF, spots);
   if (list) list.forEach((s, k) => { if (spots[k]) { spots[k].type = s.type; spots[k].active = s.active; } });
   spots.forEach((_, k) => showSpot(k));
 }
@@ -899,7 +937,7 @@ cutPulse(0, 0, 0, -50); cutPulses[0].t = 1; cutPulses[0].mesh.visible = cutPulse
   warm.visible = false; warm.position.y = -50; scene.add(warm); }
 function magRingGeoW() { return new THREE.RingGeometry(0.94, 1, 8); }
 function doCut(b, x, z, h) {
-  const res = Sim.cutTrails(world, x, z, h);
+  const res = Sim.cutTrails(world, x, z, h, b);
   cutPulse(x, z, h, b.gy || 0);
   if (!res) return;
   showCuts(res);
@@ -933,7 +971,7 @@ function steerHistory() { const out = []; for (let k = 0; k < 60; k++) out.push(
 function randomSteer() { const out = []; let st = 0; for (let k = 0; k < 60; k++) { if (k % 12 === 0) st = Math.round(rand(-70, 70)); out.push(st); } return out; }
 function decoyParts(b) {                          // built the first time a rider uses a decoy
   if (b.dec) return b.dec;
-  const model = makeBikeModel(b.gear, b.color); model.root.visible = false;
+  const model = makeBikeModel(b.gear, b.color, sideOf(b.team)); model.root.visible = false;
   const rib = new Ribbon(b.color, b.trailId, b.ribbon.mat.clone()); rib.mesh.visible = false;
   return (b.dec = { model, rib });
 }
@@ -952,7 +990,7 @@ function startDecoy(b, x, z, h, ds, s, dh) {
 }
 function endDecoy(e, how) {
   if (e.ended) return;
-  e.ended = true; e.P.model.root.visible = false; e.P.rib.mesh.visible = false;
+  e.ended = true; e.P.model.root.visible = false; e.P.rib.mesh.visible = false; if (e.P.tag) e.P.tag.classList.remove('on');
   if (e.d.alive) Sim.endDecoy(e.d);
   const i = decoys.indexOf(e); if (i >= 0) decoys.splice(i, 1);
   const d = e.d;
@@ -1264,7 +1302,9 @@ function shotVisuals(alpha, dt, time) {
       const on = s.st === 'trig' || (v.ph % 1) < 0.35;
       if (on !== v.on) {
         v.on = on;
-        v.dome.material.color.set(on ? '#ff2a3a' : '#4a0c14');
+        const mine = bikes[s.own] && mate(bikes[s.own]);      // (teams: your side's mines glow blue, they do nothing to you)
+        v.dome.material.color.set(mine ? (on ? BLUE : '#0c2a4a') : on ? '#ff2a3a' : '#4a0c14');
+        if (v.blue !== mine) { v.blue = mine; v.glow.material.color.set(mine ? BLUE : W_COL.mine); v.ring.material.color.set(mine ? BLUE : W_COL.mine); }
       }
       v.glow.material.opacity = on ? 1 : 0.15; v.glow.scale.setScalar(on ? 2.2 : 1.2);
       v.ring.material.opacity = s.st === 'set' && s.armed && !s.wall ? 0.22 + 0.12 * Math.sin(time * 5) : s.st === 'trig' ? 0.9 : 0;
@@ -1514,7 +1554,7 @@ function updateTags() {
     let el = b.tagEl;
     if (!el) {
       el = b.tagEl = document.createElement('div'); el.className = 'ntag';
-      el.innerHTML = '<span class="nn"></span><span class="pp"><b></b><span></span><i></i></span>';
+      el.innerHTML = '<span class="nn"></span>' + sideMark(b) + '<span class="pp"><b></b><span></span><i></i></span>'; el._pp = el.querySelector('.pp');
       el.style.setProperty('--c', b.color); $('tags').appendChild(el);
     }
     const mine = b === player && (camTarget === player || !camTarget);
@@ -1524,7 +1564,7 @@ function updateTags() {
       tagV.set(b.rx, (b.ry || 0) + 2.75, b.rz);
       const dist = tagV.distanceTo(camera.position);
       tagV.project(camera);
-      show = tagV.z < 1 && Math.abs(tagV.x) < 1.15 && Math.abs(tagV.y) < 1.15 && dist < 190 && !(fpp && b === camTarget);
+      show = tagV.z < 1 && Math.abs(tagV.x) < 1.15 && Math.abs(tagV.y) < 1.15 && (dist < 190 || mate(b)) && !(fpp && b === camTarget);
       k = Math.max(0.6, Math.min(1, 34 / dist));
       b.tagDist = dist;
     }
@@ -1533,7 +1573,7 @@ function updateTags() {
     const bty = Sim.bountyOf(b.streak || 0), nameKey = b.name + '|' + (b.id === crownIdx) + '|' + bty;
     if (el._name !== nameKey) { el._name = nameKey; el.firstChild.innerHTML = (bty ? `<span class="bty">+${bty}</span>` : '') + (b.id === crownIdx ? CROWN_SVG.replace('class="crn"', 'class="cr"') : '') + esc(b.name); }
     // the power in use right now
-    const pp = el.children[1], t = b.pwShow, left = t ? 1 - (now - b.pwShowAt) / b.pwShowLen : 0;
+    const pp = el._pp, t = b.pwShow, left = t ? 1 - (now - b.pwShowAt) / b.pwShowLen : 0;
     const on = !!t && left > 0;
     if (on) {
       if (pp._t !== t || pp._at !== b.pwShowAt) {
@@ -1545,6 +1585,39 @@ function updateTags() {
     } else if (pp._t) { pp._t = null; pp.classList.remove('on'); }
     el.style.transform = `translate(${((tagV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tagV.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;
     el.style.transformOrigin = '50% 100%';
+  }
+  // a decoy carries its owner's name for everyone it is meant to fool (the name alone would give it away otherwise)
+  for (const e of decoys) {
+    const b = e.owner, fool = playing && b !== player && !mate(b) && b.tagEl; let el = e.P.tag;
+    if (!fool) { if (el) el.classList.remove('on'); continue; }
+    if (!el) { el = e.P.tag = document.createElement('div'); el.className = 'ntag'; el.innerHTML = '<span class="nn"></span>' + sideMark(b); el.style.setProperty('--c', b.color); el.style.transformOrigin = '50% 100%'; $('tags').appendChild(el); }
+    if (el.firstChild.innerHTML !== b.tagEl.firstChild.innerHTML) el.firstChild.innerHTML = b.tagEl.firstChild.innerHTML;
+    const p = e.P.model.root.position; tagV.set(p.x, p.y + 2.75, p.z); const dist = tagV.distanceTo(camera.position); tagV.project(camera);
+    const show = tagV.z < 1 && Math.abs(tagV.x) < 1.15 && Math.abs(tagV.y) < 1.15 && dist < 190; el.classList.toggle('on', show);
+    if (show) el.style.transform = `translate(${((tagV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tagV.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${Math.max(0.6, Math.min(1, 34 / dist)).toFixed(3)})`;
+  }
+  if (TEAMS) updateWays(playing);
+}
+const sideMark = b => (TEAMS ? `<span class="ms"><i class="mk${mate(b) ? '' : ' foe'}" style="--c:${b.color}"></i></span>` : '');
+// Teams: where your friends are when you can't see them: an arrow at the edge of the picture, with name and distance
+let wayBox = { x: 12, y: 0, map: 1e9 };                // on the left they stand beside the board, on the right above the map
+function updateWays(playing) {
+  const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), used = [];
+  for (const b of bikes) {
+    if (!mate(b) || b === player) continue;
+    let el = b.wayEl;
+    if (!el) { el = b.wayEl = document.createElement('div'); el.className = 'way'; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L20 2v20z" fill="' + BLUE + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>'; $('ways').appendChild(el); }
+    const a = playing && b.alive && b !== camTarget ? screenAngle(b.rx, (b.ry || 0) + 1, b.rz) : 0, on = Math.abs(a) > half * 0.98;
+    if (on !== el._on) { el._on = on; el.classList.toggle('on', on); }
+    if (!on) continue;
+    const right = a > 0, behind = Math.min(1, (Math.abs(a) - half) / (Math.PI - half)); let y = innerHeight * (0.45 + 0.14 * behind); if (right) y = Math.min(y, wayBox.map);
+    const feed = right ? 0 : wayBox.y + $('feed').childElementCount * 38; if (y < feed && feed < innerHeight * 0.6) y = feed;      // (below the kill feed, if there is room)
+    for (const u of used) if (u.right === right && Math.abs(u.y - y) < 34) y = u.y + (right && u.y + 34 > wayBox.map ? -34 : 34);
+    used.push({ right, y }); if (right !== el._r) { el._r = right; el.classList.toggle('r', right); }
+    el.style.transform = `translate(${right ? innerWidth - 12 : y < feed ? wayBox.x : 12}px,${y.toFixed(1)}px) translate(${right ? '-100%' : '0'},-50%)`;
+    el.firstChild.style.transform = `rotate(${(right ? 180 + behind * 70 : behind * -70).toFixed(0)}deg)`;
+    const txt = b.name + '|' + Math.round(Math.hypot(b.rx - camPos.x, b.rz - camPos.z) / 5) * 5;
+    if (txt !== el._t) { el._t = txt; const [n, d] = txt.split('|'); el.lastChild.innerHTML = `${esc(n)}<small>${d} m</small>`; }
   }
 }
 function updateEmotes() {
@@ -1737,15 +1810,16 @@ async function feedDone() {                          // (landing takes half a se
 // Loads just the bikes/riders used in this race, then builds them. Returns a Promise.
 async function buildBikes(roster, youIdx) {
   const n = roster.length, made = []; let got = 0, line = Promise.resolve();
-  NRLoader.riders(roster.map((r, i) => ({ name: r.name, color: r.color, you: i === youIdx }))); NRLoader.set(0.34, `Loading riders 0/${n}`); warmFeed(roster);
+  const row = roster.map((_, i) => i); if (TEAMS) row.sort((a, b) => sideOf(roster[a].team) - sideOf(roster[b].team) || a - b);      // (loading screen: your side first)
+  NRLoader.riders(row.map(i => ({ name: roster[i].name, color: roster[i].color, you: i === youIdx }))); NRLoader.set(0.34, `Loading riders 0/${n}`); warmFeed(roster);
   const build = async (r, i, pair) => {
-    const b = made[i] = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
+    const b = made[i] = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id, team: r.team }), side = sideOf(r.team);
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.gear = pair; b.model = makeBikeModel(pair, r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
+    b.gear = pair; b.model = makeBikeModel(pair, r.color, side, i === youIdx); b.ribbon = new Ribbon(r.color, r.trail, null, side); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
     if (NRLoader.shows === 'crew') {                 // the line-up: his portrait lights up
       let face = null;
       try { if (renderer.compileAsync) await renderer.compileAsync(b.model.root, camera, scene); face = NRSnap.shoot({ THREE, renderer, scene }, b.model, 'crew', Math.min(620, Math.round(innerHeight * 0.8))); } catch (e) {}
-      NRLoader.face(i, face);
+      NRLoader.face(row.indexOf(i), face);
     }
     NRLoader.set(0.34 + 0.42 * ++got / n, `Loading riders ${got}/${n}`);
   };
@@ -1775,15 +1849,27 @@ async function warmUp() {
 // (so no message about them is missed), then swapped for their own bike / rider when that has loaded.
 function addLateBike(i, r) {
   if (bikes.length !== i) return;                  // sim bike ids are their index: must line up with the server
-  const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
+  const b = Sim.newBike(i, { name: r.name, color: inSide(r).color, kind: r.kind, id: r.id, team: r.team });
   b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0; b.alive = false;
-  b.gear = player.gear; b.model = makeBikeModel(player.gear, r.color); b.model.root.visible = false;
-  b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
+  b.gear = player.gear; b.model = makeBikeModel(player.gear, r.color, sideOf(r.team)); b.model.root.visible = false;
+  b.ribbon = new Ribbon(r.color, r.trail, null, sideOf(r.team)); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
   bikes.push(b);
   NR.loadGear(THREE, r).then(pair => {
     const vis = b.model.root.visible; NR.dropBike(b.model);
-    b.gear = pair; b.model = makeBikeModel(pair, r.color); b.model.root.visible = vis;
+    b.gear = pair; b.model = makeBikeModel(pair, r.color, sideOf(r.team)); b.model.root.visible = vis;
   }).catch(() => {});
+}
+// Team matches: someone else sits on bike i from now on: a computer rider for one who left, or a person for a computer rider
+function newSeat(i, r, out) {
+  const b = bikes[i]; if (!b || b === player) return; inSide(r);
+  b.name = r.name; b.kind = r.kind; b.pid = r.id; b.dec = null; b.trailId = r.trail; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
+  if (out && b.alive) { b.alive = false; b.model.root.visible = false; REMOTE.gone(b); }
+  const m = NRTrails.material(THREE, r.trail, b.color, sideOf(b.team)); b.ribbon.mesh.material = b.ribbon.mat = m; if (b.rr) b.rr.mesh.material = b.rr.mat = m; b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.fxCol = null;
+  NR.loadGear(THREE, r).then(pair => {
+    if (pair.bike === b.gear.bike && pair.rider === b.gear.rider && pair.cap === b.gear.cap && pair.outfit === b.gear.outfit) return;
+    const vis = b.model.root.visible; NR.dropBike(b.model); b.gear = pair; b.model = makeBikeModel(pair, b.color, sideOf(b.team)); b.model.root.visible = vis;
+  }).catch(() => {});
+  news(`<span style="color:${b.color}">${esc(b.name)}</span> ${r.kind === 'ai' ? 'takes over for someone who left' : 'joined'}`); renderBoard(true);
 }
 // We joined a match that is already running: put every rider where they are, with their live trail.
 // Our own bike comes in with the server's respawn a moment later.
@@ -1831,7 +1917,7 @@ function beginCountdown(ms) {
   hideOverlay(); menuOpen = false;
   NRLoader.done('Ready');
   state = 'countdown'; countdownEnd = raceClock() + ms; lastCount = 0;
-  countEl.classList.remove('hidden');
+  countEl.classList.remove('hidden'); tellTeams();
 }
 // ---------------- Daily challenges (js/daily.js). Online races: the server counts and tells us ('daily'). Practice is
 // counted here, by the same rules, and saved after every round, the moment one is finished and when you leave.
@@ -1866,7 +1952,7 @@ function dayTick(now) {                                // the "done" card: one a
 function startRound() {
   dayMin = 1; dayFirst = true;
   Sim.startRound(world);
-  setSpots(null);
+  setSpots(null); world.spots = spots;                // (teams: the computer riders ride for them)
   resetVisualsForRound();
   camTarget = state === 'demo' ? bikes[1] : player;
   if (state === 'demo') return;
@@ -1897,6 +1983,14 @@ function endRound() {
   skipping = 0;
   if (state === 'demo') { startRound(); return; }
   const alive = bikes.filter(b => b.alive);
+  if (TEAMS) {                                         // the side with someone left (a skipped round that never ends: with more left)
+    const us = alive.filter(mate).length, them = alive.length - us, won = us > them, t = us === them ? -1 : won ? MY_TEAM : 1 - MY_TEAM;
+    bikes.forEach(b => { if (b.team === t) b.score++; });
+    const over = bikes.some(b => b.score >= WIN); if (won) dayAdd('round');
+    if (over) { dayAdd('match'); if (won) { dayAdd('win'); dayAdd('podium'); } }
+    if (dayTally) dayTally.flush();
+    return showResult(bikes.filter(b => b.team === t).sort((a, b) => b.kills - a.kills)[0] || null, over, t);
+  }
   const w = alive.length === 1 ? alive[0] : null;
   if (w) w.score++;
   const over = !!(w && w.score >= WIN);
@@ -1926,10 +2020,12 @@ function backCountdown(sec) {
 // practice results go to the signed-in player's match history (online matches are saved by the server)
 function savePractice(won) {
   fetch('/api/matches', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ result: won ? 'win' : 'loss', place: 1 + bikes.filter(b => b.score > player.score).length,
+    body: JSON.stringify({ result: won ? 'win' : 'loss', place: TEAMS ? (won ? 1 : 2) : 1 + bikes.filter(b => b.score > player.score).length,
                            score: player.score, kills: player.kills || 0, map: MAP_ID, bike: PROFILE.bike, rider: PROFILE.rider }) }).catch(() => {});
 }
-function showResult(w, over) {
+// team: which side won (teams only, -1: nobody); w is its best rider then
+function showResult(w, over, team) {
+  $('crownMsg').classList.remove('on');
   renderBoard(true);
   setEngine(0, false);
   menuOpen = false;
@@ -1938,16 +2034,27 @@ function showResult(w, over) {
     killCamStop();
     state = 'matchover';
     releaseMouse();
-    if (!ONLINE) savePractice(w === player);
+    if (!ONLINE) savePractice(TEAMS ? team === MY_TEAM : w === player);
     else backCountdown(5);
-    overlay((w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + dayBox() + (ONLINE
+    overlay((TEAMS ? teamTitle(team, 'MATCH') + (w ? `<div class="sub">Best rider: <b style="color:${w.color}">${esc(w.name)}</b>, ${w.kills} knockout${w.kills === 1 ? '' : 's'}</div>` : '') : w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + dayBox() + (ONLINE
       ? `<div class="sub" id="backIn">Everyone goes back to the room in 5…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>`
       : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
   } else {
     state = 'roundover'; roundTimer = performance.now() + 2600;
     if (kc.endAt) roundTimer = Math.max(roundTimer, kc.endAt + 500);   // practice: let the kill cam finish first
-    overlay(`<h2 style="color:${w ? w.color : '#fff'}">${w ? who + ' THE ROUND' + (w === player ? '!' : '') : 'DRAW'}</h2>`, true);
+    overlay(TEAMS ? teamTitle(team, 'ROUND') : `<h2 style="color:${w ? w.color : '#fff'}">${w ? who + ' THE ROUND' + (w === player ? '!' : '') : 'DRAW'}</h2>`, true);
   }
+}
+const teamTitle = (team, what) => (team === MY_TEAM ? `<h2 style="color:${BLUE}"><i class="mk" style="--c:${BLUE}"></i>YOUR TEAM WINS THE ${what}!</h2>`
+  : team >= 0 ? `<h2 style="color:${RED}"><i class="mk foe" style="--c:${RED}"></i>THE ENEMY WINS THE ${what}</h2>` : `<h2>${what === 'MATCH' ? 'IT\'S A DRAW' : 'DRAW'}</h2>`);
+// the first time the riders line up: what the colours mean
+let teamsTold = false;
+function tellTeams() {
+  if (!TEAMS || teamsTold) return; teamsTold = true;
+  const el = $('crownMsg'), m = (foe, c, t) => `<span style="color:${c};white-space:nowrap"><i class="mk${foe ? ' foe' : ''}" style="--c:${c};width:24px;height:24px;vertical-align:-2px;margin-right:9px"></i>${t}</span>`;
+  el.querySelector('.t').innerHTML = m(0, BLUE, 'YOUR TEAM') + '<span style="display:inline-block;width:38px"></span>' + m(1, RED, 'ENEMY');
+  el.querySelector('.s').textContent = 'Blue can’t hurt you. Red knocks you out.';
+  el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function onlineMenu() {
   overlay(`<h2>MENU</h2><div class="sub">The race keeps going while this is open.</div>${dayBox()}<button class="btn" data-act="resume">RESUME</button>`
@@ -2106,7 +2213,7 @@ function tickPractice() {
   weaponStep(true);                                                     // rockets, mines
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
-    if (Sim.passing(a) || Sim.passing(c)) continue;                     // jumping / invincible
+    if (Sim.passing(a) || Sim.passing(c) || Sim.mates(a, c)) continue;  // jumping / invincible, or on the same side
     if (a.alive && c.alive && Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
       crash(a, a.x, a.z, c.id, 'bike'); crash(c, c.x, c.z, a.id, 'bike');
       if (!demo) { practiceKill(a, -1); practiceKill(c, -1); }
@@ -2114,6 +2221,7 @@ function tickPractice() {
   }
   roundTime += TICK;
   let alive = 0; for (const b of bikes) if (b.alive) alive++;
+  if (TEAMS && alive) alive = 1 + (bikes.some(b => b.alive && mate(b)) && bikes.some(b => b.alive && !mate(b)));      // sides with someone left
   if (alive <= 1 || (skipping && roundTime - skipping > 60)) endRound();   // a skipped round that goes on and on: call it a draw
 }
 // ---------------- Near miss: skim a rival's trail without touching it -> CLOSE CALL + a short burst of speed
@@ -2161,7 +2269,7 @@ function tickOnline() {
   else if (wasAlive && !Sim.passing(me)) {
     const ph = predictedHit(me);                                  // the newest (predicted) piece of someone's trail
     if (ph) { crash(me, ph.x, ph.z, ph.by); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by }); }
-    else for (const o of bikes) if (o !== me && o.alive && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
+    else for (const o of bikes) if (o !== me && o.alive && !Sim.mates(o, me) && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
       crash(me, me.x, me.z, o.id, 'bike'); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
@@ -2183,7 +2291,7 @@ function predictedHit(me) {
   const ax = me.ax, az = me.az, bx = me.nx, bz = me.nz;      // (the way js/sim.js step just checked)
   let best = 2, by = -1;
   for (const o of bikes) {
-    if (o === me || !o.alive || !(o.wallN > 1)) continue;
+    if (o === me || !o.alive || Sim.mates(o, me) || !(o.wallN > 1)) continue;
     const w = o.wall;
     for (let k = 0; k + 1 < o.wallN; k++) {
       if (w[k * 3 + 2] > Sim.C.AIR_CLEAR && w[k * 3 + 5] > Sim.C.AIR_CLEAR) continue;   // high in a jump: you ride under it
@@ -2215,6 +2323,10 @@ function connect() {
   s.onmessage = e => { if (s !== sock) return; lastNet = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
   s.onclose = () => { if (s === sock) connectionLost(); };
 }
+// Another page opens in this tab: hang up. (The browser may keep this one asleep for its Back button, connection and all: the others
+// would still see you standing in the arena.) Woken up again, it starts afresh.
+addEventListener('pagehide', () => { const s = sock; sock = null; if (s) { s.onclose = null; try { s.close(); } catch (e) {} } });
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 // The connection dropped (wifi blip, mobile data, phone call ...). During a race we quietly connect again
 // and the server puts us back in the same room: you ride again after the respawn wait. Only after 20 s
 // without getting back do we give up.
@@ -2259,7 +2371,7 @@ function bountyNews(b) {
   const el = $('crownMsg');
   el.querySelector('.t').innerHTML = TARGET_SVG.replace('class="tg"', 'style="width:32px;height:32px;vertical-align:-6px;margin-right:10px"') +
     (b === player ? 'BOUNTY ON YOUR HEAD' : `BOUNTY ON <span style="color:${b.color}">${esc(b.name).toUpperCase()}</span>`);
-  el.querySelector('.s').textContent = b === player ? `${b.streak} kills in a row: whoever takes you out gets +${n} extra` : `${b.streak} kills in a row: knock them out for +${n} extra kill${n > 1 ? 's' : ''}`;
+  el.querySelector('.s').textContent = b === player ? `${b.streak} kills in a row: whoever takes you out gets +${n} extra` : mate(b) ? `${b.streak} kills in a row: the enemy wants them now` : `${b.streak} kills in a row: knock them out for +${n} extra kill${n > 1 ? 's' : ''}`;
   el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 3200);
   beep(520, .12); setTimeout(() => beep(390, .16), 110);
 }
@@ -2282,6 +2394,7 @@ function killFeed(victim, killer, always, worth, crowned, bty, how) {
 function placeFeed() {                              // just below the scoreboard, whatever its height
   const r = boardEl.classList.contains('hidden') ? null : boardEl.getBoundingClientRect();
   $('feed').style.top = (r && r.height ? r.bottom + 12 : 16) + 'px';
+  if (TEAMS) { const m = $('mini').getBoundingClientRect(); wayBox = { x: r ? r.right + 12 : 12, y: r ? r.bottom + 20 : 0, map: m.height ? m.top - 24 : innerHeight }; }
 }
 addEventListener('resize', placeFeed);
 let netReady = false, netQueue = null, IS_HOST = false;   // the room host can end the race for everyone
@@ -2289,6 +2402,7 @@ function onNet(m) {
   if (netQueue) { m.at = performance.now(); netQueue.push(m); return; }   // still loading: handle these afterwards
   switch (m.t) {
     case 'race-info': {
+      m.roster = teamUp(m.roster, m.you);
       if (m.half && m.half !== HALF) console.warn('Arena size differs from the server:', m.half, HALF);
       if (!netReady) {
         netQueue = [];
@@ -2474,9 +2588,10 @@ function onNet(m) {
     case 'matchover': {
       setScores(m.scores); setKills(m); setCrown(m);
       respawnAt = 0; $('respawn').classList.add('hidden');
-      showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover');
+      showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover', m.team);
       break;
     }
+    case 'seat': newSeat(m.i, m.r, m.out); break;    // teams: someone took over for one who left, or came (back) in
     case 'joined': {                             // a new rider dropped into the running match
       if (bikes[m.i]) break;
       addLateBike(m.i, m.r); setKills(m); setScores(m.scores);
@@ -3006,7 +3121,7 @@ function updateCamera(dt) {
   } else {
     if (!camTarget.alive) {                     // spectate: follow the nearest surviving rider
       let best = null, bd = 1e9;
-      for (const b of bikes) if (b.alive) { const d = Math.hypot(b.x - camTarget.x, b.z - camTarget.z); if (d < bd) { bd = d; best = b; } }
+      for (const b of bikes) if (b.alive) { const d = Math.hypot(b.x - camTarget.x, b.z - camTarget.z) + (TEAMS && !mate(b) ? 1e6 : 0); if (d < bd) { bd = d; best = b; } }      // (teams: a friend, if one is left)
       if (best) camTarget = best;
     }
     // Mouse look: swing the camera around the bike; it eases back behind you when the mouse rests.
@@ -3089,6 +3204,15 @@ function renderBoard(force) {
     + `<span class="c kl">${b.kills}</span>${rounds ? `<span class="c wn">${b.score}</span>` : ''}</div>`;
   const head = `<div class="hd"><span class="nm">RIDERS</span><span class="c" title="Kills">${I.kills}</span>${rounds ? `<span class="c" title="Rounds won">${I.wins}</span>` : ''}</div>`;
   const roomTxt = ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE';
+  if (TEAMS) {                                       // two blocks, each with its score: rounds won, or the kills of all three together
+    const side = us => bikes.filter(b => mate(b) === us).sort((a, b) => b.kills - a.kills), us = side(true), them = side(false);
+    const block = (l, me, title) => `<div class="tm ${me ? 'us' : 'them'}"><i class="mk${me ? '' : ' foe'}"></i>${title}<b>${rounds ? (l[0] ? l[0].score : 0) : l.reduce((a, b) => a + b.kills, 0)}</b></div>`
+      + l.map(b => `<div class="row${b.alive ? '' : ' dead'}${b === player ? ' me' : ''}"><span class="nm">${b.id === crownIdx ? CROWN_SVG : ''}${esc(b.name)}${b === player ? '<span class="you">YOU</span>' : ''}</span><span class="c kl">${b.kills}</span></div>`).join('');
+    boardEl.innerHTML = block(us, true, 'YOUR TEAM') + block(them, false, 'ENEMIES');
+    const n = l => l.filter(b => b.alive).length;
+    aliveEl.textContent = (rounds ? `${n(us)} AGAINST ${n(them)} · FIRST TEAM TO WIN ${WIN} ROUNDS` : MODE === 'timer' ? 'THE TEAM WITH MOST KILLS WINS' : `FIRST TEAM TO ${WIN} KILLS`) + roomTxt;
+    placeFeed(); return;
+  }
   if (!rounds) {
     // custom rooms: everyone for themselves, ranked by kills
     boardEl.innerHTML = head + [...bikes].sort((a, b) => b.kills - a.kills).map(row).join('');
@@ -3218,7 +3342,11 @@ function drawMini() {
   for (const b of bikes) {
     if (!b.alive) continue;
     mctx.fillStyle = b.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = b === player ? 2.5 : 1.5;
-    mctx.beginPath(); mctx.arc(c + b.x * sc, c + b.z * sc, b === player ? 5 : 4, 0, 7); mctx.fill(); mctx.stroke();
+    const x = c + b.x * sc, y = c + b.z * sc; mctx.beginPath();
+    if (!TEAMS || b === player) mctx.arc(x, y, b === player ? 5 : 4, 0, 7);
+    else if (mate(b)) { mctx.moveTo(x, y - 6.5); mctx.lineTo(x + 6.5, y); mctx.lineTo(x, y + 6.5); mctx.lineTo(x - 6.5, y); mctx.closePath(); }
+    else { mctx.moveTo(x - 6, y - 5); mctx.lineTo(x + 6, y - 5); mctx.lineTo(x, y + 6.5); mctx.closePath(); }
+    mctx.fill(); mctx.stroke();
     if (b.id === crownIdx) {
       const x = c + b.x * sc, y = c + b.z * sc;
       mctx.strokeStyle = '#ffd24a'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(x, y, 8.5, 0, 7); mctx.stroke();

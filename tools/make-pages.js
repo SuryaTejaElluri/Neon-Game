@@ -80,7 +80,7 @@ const PAGES = [
 <h2>Where power-ups appear</h2>
 <div class="card">
 <p>Every arena has three power-up spots, all on the long line that runs through the middle of the arena. One sits right in the gap between the two big middle ramps, and the other two sit further out, one on each side. You can see a spot from far away: it is a glowing ring on the floor with a coloured beam of light and a floating icon.</p>
-<p>Ride through the ring to collect what it holds. The spot then goes dark and comes back <b>8 seconds</b> later, holding the next power in the cycle. So if you take a Speed, the same spot will offer a different power next time. Watching the spots tells you what your rivals could be holding.</p>
+<p>Ride through the ring to collect what it holds. The spot then goes dark and comes back <b>8 seconds</b> later, holding something else. The powers that make your trail stronger (Magnet, Decoy and Ghost Trail) come up most often. Every round starts with three different ones. Watching the spots tells you what your rivals could be holding.</p>
 <p>The middle spot is the most contested place in the arena. Riders reach it from both ends, and the ramps on either side make it a busy crossing. The two outer spots are quieter and safer, especially early in a round.</p>
 </div>
 
@@ -176,7 +176,7 @@ const PAGES = [
 </div>
 
 <h2>Weapons</h2>
-<p>Weapons come up in the same spots as the power-ups, about half the time. They follow the same rules: you hold one at a time, fire it with <kbd>E</kbd>, and lose it if you crash. A weapon kill counts exactly like a trail kill, bounty and crown included. Invincible and the spawn shield protect you from all of them.</p>
+<p>Weapons come up in the same spots as the power-ups, but trails decide most races: about one item in six is a Sticky Mine, and a Homing Rocket is <b>rare</b>. Expect about one in a whole match, and never at the start of a round. They follow the same rules: you hold one at a time, fire it with <kbd>E</kbd>, and lose it if you crash. A weapon kill counts exactly like a trail kill, bounty and crown included. Invincible and the spawn shield protect you from all of them.</p>
 
 <h2><span style="color:#ff6a2b">Homing Rocket</span></h2>
 <div class="card">
@@ -201,7 +201,7 @@ const PAGES = [
 <tr><td><b style="color:#36e3ff">Decoy</b></td><td>8 seconds · a copy of you rides off · its trail kills rivals (the kill is yours) · you pass through it safely</td></tr>
 <tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
 <tr><td><b style="color:#9b7bff">Ghost Trail</b></td><td>4 seconds · your trail is invisible to everyone else but still kills · best for traps</td></tr>
-<tr><td><b style="color:#ff6a2b">Homing Rocket</b></td><td>1 rocket · lock on, then fire · chases its target and dives in · a sharp turn can shake it</td></tr>
+<tr><td><b style="color:#ff6a2b">Homing Rocket</b></td><td>Rare · 1 rocket · lock on, then fire · chases its target and dives in · a sharp turn can shake it</td></tr>
 <tr><td><b style="color:#ff2d55">Sticky Mine</b></td><td>2 mines · stick where they land (or to a rider) · big blast when someone comes close</td></tr>
 </table>
 </div>
@@ -272,9 +272,9 @@ const PAGES = [
 ` },
 
 // ------------------------------------------------------------------ modes
-{ file: 'game-modes.html', title: 'Game Modes: Quick Play, Rooms and Practice',
-  desc: 'How Turbo Trails matches work: Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining a match in progress, and offline Practice against AI riders.',
-  h1: 'Game Modes', lead: 'Turbo Trails has three ways to play: Quick Play for an instant match, private rooms for playing with friends, and Practice for learning on your own. Here is how each one works.',
+{ file: 'game-modes.html', title: 'Game Modes: Quick Play, Teams, Rooms and Practice',
+  desc: 'How Turbo Trails matches work: Quick Play rounds, Teams with three against three, private rooms with Kills or Timer goals, the Crown, joining a match in progress, and offline Practice against AI riders.',
+  h1: 'Game Modes', lead: 'Turbo Trails has four ways to play: Quick Play for an instant match, Teams for three against three, private rooms for playing with friends, and Practice for learning on your own. Here is how each one works.',
   body: `
 <h2>Quick Play</h2>
 <div class="card">
@@ -283,9 +283,27 @@ const PAGES = [
 <p>Because one crash ends your round, Quick Play rewards careful riding: staying alive matters more than chasing kills.</p>
 </div>
 
+<h2>Teams: three against three</h2>
+<div class="card">
+<p>Choose <b>Teams</b> in the lobby and press <b>Play</b>. Six riders, two teams of three, and computer riders take the seats that stay empty. The teams line up face to face, and it is played in rounds: the last team with somebody still riding wins the round, and the first team to win <b>5 rounds</b> wins the match.</p>
+<p><b>Blue is safe, red is danger.</b> On your screen your own team is always blue and the other team is always red. (They see it the other way round: for them, they are the blue ones.) Every trail keeps its own pattern, only its colour changes, so you never have to guess whose wall is in front of you.</p>
+<div class="grid">
+<div class="card"><b style="color:#5db4ff">&#9670; Your team</b><br>Blue trails are see-through and harmless: ride right through them, your own trail included. Bumping into a teammate does nothing, and neither do their mines and decoys.</div>
+<div class="card"><b style="color:#ff5a68">&#9660; The enemy</b><br>Red trails are solid. Touch one and you are out for the round, and so is any enemy who touches a blue one.</div>
+</div>
+<ul>
+<li><b>Signs over every rider:</b> a blue diamond for a teammate, a red triangle for an enemy. The minimap uses the same two signs.</li>
+<li><b>Arrows at the edge of the screen</b> show where your teammates are when you can't see them, and how far away.</li>
+<li><b>Powers know the difference:</b> a Homing Rocket only looks for enemies, a Magnet only pulls enemies, and a Trail Cutter leaves your own team's trails standing.</li>
+<li><b>If you crash</b> you watch a teammate until the round is decided.</li>
+<li><b>If somebody leaves,</b> a computer rider takes over after a few seconds, so it stays three against three. If they come back, they get their seat back.</li>
+</ul>
+<p>You can play Teams with friends too, or in Practice: switch from <i>Free for all</i> to <i>Teams 3v3</i> when you create the room or start the practice match.</p>
+</div>
+
 <h2>Private rooms</h2>
 <div class="card">
-<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added.</p>
+<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added (except in Teams, where they take the empty seats).</p>
 <p>Want more riders? The host can flip the big switch in the room from <b>Friends only</b> to <b>Open to everyone</b>. Quick Play riders can then drop into the empty seats until you switch it back.</p>
 <p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and is in charge during the race too (see below).</p>
 <p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
@@ -293,6 +311,7 @@ const PAGES = [
 <div class="card"><b>Kills</b><br>The first rider to reach the kill target wins. The host chooses 5, 10, 15 or 20 kills.</div>
 <div class="card"><b>Timer</b><br>Ride for a set time: 3, 5 or 10 minutes. The rider with the most kills when the clock reaches zero wins.</div>
 </div>
+<p><b>Teams in your room:</b> switch the room to <i>Teams 3v3</i> and everybody gets a side. Press <b>Join this team</b> to change sides; the host can also move riders, or let two riders change places when a team is full. The kills of all three riders of a team count together, for the kill target as well as on the clock.</p>
 <p><b>Joining late:</b> a friend who arrives after the race has started can still join a Kills or Timer match with the room code, as long as there is a free seat. They see the arena exactly as it is and ride in a moment later.</p>
 </div>
 
@@ -311,7 +330,7 @@ const PAGES = [
 <div class="card">
 <p>In Kills and Timer matches, the rider in the lead wears a glowing gold <b>crown</b>. You can spot them by the crown and its faint beam of light above their bike, by the crown next to their name on the scoreboard, and by the gold ring around their dot on the minimap.</p>
 <p>Knocking out the crown holder is worth <b>3 kills</b> instead of 1, and the crown moves to you. Otherwise the crown goes to whoever has the most kills; on a tie, it stays where it is. A banner tells everyone when the crown changes hands.</p>
-<p>The crown turns the leader into a target. If you have it, ride carefully: everyone is hunting you. If you are behind, catching the leader is the fastest way back into the match.</p>
+<p>The crown turns the leader into a target. If you have it, ride carefully: everyone is hunting you. If you are behind, catching the leader is the fastest way back into the match. In Teams the crown is worth 3 kills to the other team, so protect a teammate who wears it.</p>
 </div>
 
 <h2>Practice</h2>
@@ -319,6 +338,7 @@ const PAGES = [
 <p><b>Practice</b> is a private match against five computer riders, right in your browser. It is the best place to learn the controls, try the ramps and test each power-up without pressure.</p>
 <ul>
 <li>It plays in rounds, like Quick Play: last rider standing wins the round, first to 5 rounds wins.</li>
+<li>Or choose <i>Teams 3v3</i>: you and two computer riders against three others.</li>
 <li>The arena is extra large (680 metres across), so there is room to experiment.</li>
 <li>If you crash early, the rest of the round plays out faster so you are not left waiting.</li>
 <li>Opening the settings pauses a practice match. (Online races keep going, since other people are riding.)</li>
@@ -335,6 +355,7 @@ const PAGES = [
 <table>
 <tr><td><b>New to the game</b></td><td>Start with Practice, then try Quick Play.</td></tr>
 <tr><td><b>Playing with friends</b></td><td>Create a room. Kills for a quick match, Timer for a longer session.</td></tr>
+<tr><td><b>Like to win together</b></td><td>Teams: two friends to rely on, and your own trail can't hurt you.</td></tr>
 <tr><td><b>Want a challenge</b></td><td>Quick Play: one life per round makes every decision count.</td></tr>
 </table>
 ` },
@@ -361,7 +382,7 @@ const PAGES = [
 <li><b>The barrier.</b> The arena edge bounces you back. For a short moment after a hard bounce, your own trail is harmless, so you will not hit the trail you laid right along the barrier.</li>
 <li><b>Ramp sides.</b> The tall sides and fronts of ramps are solid, but they bounce you off instead of ending your run.</li>
 <li><b>Trails below you in the air.</b> While you are high up in a jump, trails and bikes underneath cannot touch you. In the same way, trail laid high up in a jump floats over other riders: they ride underneath it.</li>
-</ul>
+<li><b>Your own team, in Teams matches.</b> Every blue trail is harmless to you, your own included, and so are your teammates' bikes, mines and decoys. Only red can knock you out. See <a href="game-modes.html">Game Modes</a>.</li>
 
 <h2>Kills</h2>
 <div class="card">
@@ -449,7 +470,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <h2>Daily challenges</h2>
 <div class="card">
 <p>Every day brings <b>three new challenges</b>, the same three for every player: an easy one for 30 Volts, a medium one for 50 and a hard one for 80. Finish all three and you get 40 more.</p>
-<p>They are all things you do while you race: ride off ramps, fly through a portal, get close calls, knock riders out with your trail or a Homing Rocket, survive a full minute, win a match. Quick Play, With Friends and Practice all count, and the Volts are yours the moment you finish one.</p>
+<p>They are all things you do while you race: ride off ramps, fly through a portal, get close calls, knock riders out with your trail, survive a full minute, win a match. Quick Play, With Friends and Practice all count, and the Volts are yours the moment you finish one.</p>
 <p>Open <b>Challenges</b> in the lobby to see today's three, how far you are, and how long until the next set. You can also check them on the pause menu and after a match.</p>
 </div>
 
@@ -533,6 +554,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <h2>Matches 9 and 10: go online</h2>
 <div class="card">
 <p>Choose <b>Quick Play</b> and press <b>Play</b>. You join a public match with other players, and computer riders fill any empty seats. Quick Play is played in rounds: the last rider standing wins the round, and the first to win five rounds wins the match.</p>
+<p>Don't want to stand alone against five? Choose <b>Teams</b> instead: three against three, your team is blue and its trails can't hurt you, not even your own. It's the gentlest way into online races.</p>
 <p>Real players behave differently from computer riders. They chase, they bait you into corners, and they save their powers. Two habits help straight away:</p>
 <ul>
 <li><b>Don't fight in the first seconds.</b> Everyone starts spread around a big circle. Spend the opening finding open space and grabbing a power-up instead of charging the nearest rider.</li>
@@ -560,7 +582,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>Where weapons come from</h2>
 <div class="card">
-<p>Weapons appear in the same three power-up spots as the other powers, down the middle line of the arena. Each time a spot comes back after being taken, it offers the next item in its cycle, and a little under half of those are weapons. You hold one item at a time, fire it with <b>E</b>, and lose it if you crash.</p>
+<p>Weapons appear in the same three power-up spots as the other powers, down the middle line of the arena. Each time a spot comes back after being taken, it offers a different item. About one in six is a Sticky Mine. A Homing Rocket is rare: there is about one in a whole match, never at the start of a round, and never two at the same time. You hold one item at a time, fire it with <b>E</b>, and lose it if you crash.</p>
 <p>A weapon kill counts exactly like a trail kill. It earns the same points, collects a bounty if your victim was on a streak, and takes the crown if they were wearing it. Invincible and the spawn shield after a respawn protect you from weapons just as they protect you from trails.</p>
 </div>
 
@@ -660,7 +682,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <li><b>Height.</b> Ramps throw you into the air over every trail below, and two portals fling you from one side of the arena to the other. The genre has always been flat; Turbo Trails adds a third dimension to the fight.</li>
 <li><b>Powers and weapons.</b> Seven power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
 <li><b>Kill cam replays.</b> When you crash, a cinematic replay shows exactly how you were trapped, which makes it much easier to learn.</li>
-<li><b>Instant online play.</b> Quick Play matches with computer riders filling empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
+<li><b>Instant online play.</b> Quick Play matches and Teams with three against three, computer riders filling the empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
 </ul>
 <p>New to the game? Start with the <a href="beginners-guide.html">Beginner's Guide</a>, or jump straight in.</p>
 </div>
@@ -672,6 +694,24 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 24, 2026</h2>
+<div class="card">
+<p><b>New: Teams, three against three</b></p>
+<ul>
+<li>A new button in the lobby: <b>Teams</b>. Three riders against three, and the first team to win 5 rounds wins the match. Computer riders take the empty seats, so you can always start right away.</li>
+<li><b>Blue is safe, red is danger.</b> On your screen your team is always blue and the enemy is always red. You ride right through blue trails, your own included; red ones knock you out.</li>
+<li>Every rider has a line around them in their team's colour and a sign above: a blue diamond for a teammate, a red triangle for an enemy. Arrows show where your teammates are when you can't see them.</li>
+<li>With friends: switch your room to <b>Teams 3v3</b>, pick your side with one press, and the kills of your whole team count together.</li>
+<li>Practice has it too: you and two computer riders against three others.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Trails decide the race again</b></p>
+<ul>
+<li>The <b>Homing Rocket</b> is rare now: about one in a whole match, and never at the start of a round. Before, every round began with three of them.</li>
+<li>The powers that make your trail stronger (<b>Magnet</b>, <b>Decoy</b> and <b>Ghost Trail</b>) come up twice as often, and every round starts with three different items.</li>
+<li>The daily challenges ask for more trail riding and no longer for rocket knockouts.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>Smoother, calmer and fairer races</b></p>
 <ul>
@@ -927,7 +967,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the power-ups and weapons appear, exactly what each one does and when to use it.</div>
 <div class="card"><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div>
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of both maps: arena sizes, the giant middle ramps, the corner ramps, the portals and the barrier.</div>
-<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, private rooms with Kills or Timer goals, the Crown, joining late, and Practice.</div>
+<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with three against three, private rooms with Kills or Timer goals, the Crown, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
 <div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div>
 <div class="card"><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div>
@@ -938,7 +978,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card">
 <p><b>Brand new?</b> Read <a href="how-to-play.html">How to Play</a> and the <a href="beginners-guide.html">Beginner's Guide</a>, then open Practice from the main menu. Five computer riders and an extra-large arena give you room to learn steering, the ramps and the warp portals without any pressure.</p>
 <p><b>Losing close fights?</b> The <a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a> guide explains exactly how long a trail stays solid and when a crash counts as someone's kill, and the <a href="tips.html">Tips &amp; Strategy</a> guide shows how to cut a rival off and how to escape when you are boxed in.</p>
-<p><b>Playing with friends?</b> <a href="game-modes.html">Game Modes</a> covers private rooms, the Kills and Timer goals, the crown and joining a match that is already running.</p>
+<p><b>Playing with friends?</b> <a href="game-modes.html">Game Modes</a> covers private rooms, playing in teams, the Kills and Timer goals, the crown and joining a match that is already running.</p>
 </div>
 
 <h2>What is Turbo Trails?</h2>

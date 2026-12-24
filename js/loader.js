@@ -51,7 +51,12 @@
   const CREW = [['street', 'STREET', '#1e8cff'], ['bones', 'BONES', '#19c8ff'], ['shinobi', 'SHINOBI', '#2fd158'], ['cosmo', 'COSMO', '#ff8a1f'], ['shogun', 'SHOGUN', '#ff3b30'], ['none', 'WIZARD', '#ffc400']];
   // who will be on the start line, as far as we know before the race page has asked
   function lineUp() {
-    const m = match(), list = m && m.players ? m.players.map(p => ({ name: p.name, color: p.color, you: p.id === m.you })) : args.get('room') ? [] : [{ name: me.name, color: COLOR, you: true }];
+    const m = match(), ps = m && m.players || [], mine = m && m.teams && (ps.find(p => p.id === m.you) || {}).team;
+    if (m ? m.teams : args.get('teams')) {                     // teams: your side in blue, then the other one in red
+      const side = us => { const l = (m ? ps.filter(p => (p.team === mine) === us) : us ? [{ name: me.name }] : []).map(p => ({ name: p.name, color: us ? '#2b9bff' : '#ff2a3c', you: !m || p.id === m.you })); while (l.length < 3) l.push({ name: '', color: us ? '#2b9bff' : '#ff2a3c' }); return l; };
+      return [...side(true), ...side(false)];
+    }
+    const list = m && m.players ? m.players.map(p => ({ name: p.name, color: p.color, you: p.id === m.you })) : args.get('room') ? [] : [{ name: me.name, color: COLOR, you: true }];
     while (list.length < (m && !m.fillAI ? 2 : 6)) list.push({ name: '', color: '#3a4a9a' }); return list;
   }
   const TIPS = [
@@ -65,7 +70,7 @@
     '<b>MAGNET</b> pulls nearby riders toward your trail for 3 seconds.',
     '<b>GHOST TRAIL</b> makes your trail invisible to everyone else for 4 seconds. It still crashes them.',
     'Get 3 kills in a row and there\'s a <b>BOUNTY</b> on you: your knockout is worth an extra kill.',
-    'Keep a rider in your sights to lock on a <b>HOMING ROCKET</b>, then press E. A sharp turn can shake one off.',
+    'A <b>HOMING ROCKET</b> is rare. Keep a rider in your sights to lock on, then press E. A sharp turn can shake one off.',
     'A <b>STICKY MINE</b> sticks to whatever it touches, riders included, and blows up anyone who comes close.',
     'Ride through a trail with <b>INVINCIBLE</b> and you burn a hole in it.',
     'Press <b>1</b> to <b>4</b> to send an emote to everyone in the race.',
@@ -75,6 +80,8 @@
     'After a respawn you are shielded for 1.5 seconds.',
     'Brake with <b>S</b> to make a tighter turn.',
     'Your trail is your weapon: ride in front of a rival and let them hit it.',
+    'In <b>TEAMS</b> blue is safe and red is danger: the trails of your own side can\'t hurt you.',
+    'In <b>TEAMS</b> two can close a circle faster than one: ride round a rival from both sides.',
   ];
   const SHOUTS = [['VROOOM!', 'CLICK!'], ['BRAAAP!', 'GRRRIP!'], ['WROOOM!', 'CLACK!']];
   // the line under the map's name
@@ -82,7 +89,8 @@
   function raceLine() {
     const m = match();
     if (page !== 'race') return 'Light bikes, glowing trails, one winner';
-    if (!m) return args.get('room') ? 'Up to six riders, one winner' : 'You against five computer riders';
+    if (!m) return args.get('room') ? 'Up to six riders, one winner' : args.get('teams') ? '3 against 3 · first team to win 5 rounds' : 'You against five computer riders';
+    if (m.teams) return '3 against 3 · ' + (m.mode === 'timer' ? `the team with most kills in ${m.minutes} minutes` : m.mode === 'score' ? `first team to ${m.target} kills` : 'first team to win 5 rounds');
     const n = m.players ? m.players.length : 0, who = m.quick ? 'Quick Play' : n > 1 ? n + ' friends in the room' : 'Custom room';
     return who + ' · ' + (m.mode === 'timer' ? `most kills in ${m.minutes} minutes` : m.mode === 'score' ? `first to ${m.target} kills` : 'first to win 5 rounds');
   }

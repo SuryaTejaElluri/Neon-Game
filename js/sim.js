@@ -37,8 +37,13 @@
   //            still a real wall); the trail points get b.hid[g] = 1 (drawing only)
   const PW = {
     TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'rocket', 'mine'],
-    // the order a spot hands them out (weapons come up a little under half the time)
-    CYCLE: ['rocket', 'speed', 'mine', 'jump', 'ghost', 'rocket', 'cutter', 'decoy', 'mine', 'magnet', 'rocket', 'stealth'],
+    // The order a spot hands them out. This is a game about trails: the powers that make a trail stronger (magnet, decoy, stealth) come
+    // twice as often as the others. A mine is one in six. The three spots are 5 apart in it, so they never offer the same thing at
+    // the start of a round (the same item is always 6 apart), and every round starts somewhere else.
+    CYCLE: ['magnet', 'speed', 'stealth', 'mine', 'decoy', 'jump', 'magnet', 'ghost', 'stealth', 'mine', 'decoy', 'cutter'],
+    // The rocket is rare and not in that order. After this many seconds of racing (from, to) the next spot that comes back holds one:
+    // about one per match, however many riders collect. Never at the start of a round, never two lying there.
+    ROCKET: { FIRST: [90, 300], NEXT: [180, 360] },
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
     DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4 },
@@ -363,10 +368,13 @@
     const HALF = half || C.HALF, GN = Math.ceil(HALF * 2 / C.GC);
     return { HALF, GN, layout: layout(HALF), cells: Array.from({ length: GN * GN }, () => []), stampArr: new Uint32Array(GN * GN), stamp: 1, bikes: [], time: 0 };
   }
+  // Teams (3 against 3): a rider with a team can't be hurt by anything of that team, his own trail included: trails, bikes, mines and
+  // blasts of mates let him through, and nothing he does hurts them. No team (undefined): everyone for themselves. Works for decoys too.
+  const mates = (a, b) => a.team !== undefined && a.team === b.team;
   function newBike(id, o) {
     o = o || {};
     return {
-      id, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null,
+      id, team: o.team, name: o.name || 'Rider', color: o.color || '#1e8cff', kind: o.kind || 'ai', pid: o.id || null,
       x: 0, z: 0, h: 0, px0: 0, pz0: 0, h0: 0, speed: C.CRUISE, steer: 0, boost: 100, boosting: false, alive: true,
       px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0,
       aiSteer: 0, aiBoost: false, aiTimer: id, chaos: 3 + Math.random() * 6, aggro: 0.2 + Math.random() * 0.8,
@@ -423,6 +431,7 @@
     if (!o || g - 1 < o.tail || g >= o.n) return null;
     const harmless = self && self.bounceT > 0; if (self && self.sham) self = self.sham;      // (played ahead: his own trail is the real rider's)
     if (self && (o.decoyOf === self.id || self.decoyOf === o.id)) return null;   // you and your own decoy never hurt each other
+    if (self && mates(self, o)) return null;                       // teams: your side's trails, your own too
     if (o.cut && o.cut[g]) return null;                            // erased by a Trail Cutter
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
     if (o === self && harmless) return null;                      // just bounced off a wall: your own trail is harmless
@@ -452,7 +461,7 @@
   function freshHit(w, self, px, pz, qx, qz) {
     let best = 2; w.hitBy = -1; if (w.far) return -1;
     for (const o of w.bikes) {
-      if (o === self || !o.alive || o.n < 1 || (o.fx.jump > 0 && jumpY(o) > C.AIR_CLEAR)) continue;
+      if (o === self || mates(o, self) || !o.alive || o.n < 1 || (o.fx.jump > 0 && jumpY(o) > C.AIR_CLEAR)) continue;
       const x1 = o.px[o.n - 1], z1 = o.pz[o.n - 1], x2 = o.x - Math.cos(o.h) * C.TAIL, z2 = o.z + Math.sin(o.h) * C.TAIL;
       if (Math.abs(x1 - px) > 6 || Math.abs(z1 - pz) > 6 || Math.hypot(x2 - x1, z2 - z1) > 2) continue;
       const t = segT(px, pz, qx, qz, x1, z1, x2, z2); if (t >= 0 && t < best) { best = t; w.hitBy = o.id; }
@@ -514,10 +523,13 @@
   }
 
   // ---------------------------------------------------------------- round setup
-  function spawn(w, b, i, N) {
+  // seat (teams): his place in the start line of his team. The two lines stand face to face, far apart
+  const LINE = [0, -55, 55, -110, 110, 27];
+  function spawn(w, b, i, N, seat) {
     const a = Math.PI / 2 + (i / N) * Math.PI * 2, r = w.HALF * 0.48;
     b.x = Math.cos(a) * r; b.z = Math.sin(a) * r;
     b.h = -(a + Math.PI / 2) + 0.35;               // roughly tangential, angled slightly inward
+    if (seat !== undefined) { const side = b.team ? -1 : 1; b.x = LINE[seat % 6] * side; b.z = w.HALF * 0.62 * side; b.h = Math.PI / 2 * side; }
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0; b.cut = null; b.hid = null;
@@ -535,7 +547,8 @@
   function startRound(w) {
     clearGrid(w); w.decoys = []; w.shots = [];
     w.time = 0;
-    w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length));
+    const line = [0, 0];                           // (it follows from the roster alone: the same on every machine)
+    w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length, b.team === undefined ? undefined : line[b.team ? 1 : 0]++));
   }
   // Respawn modes: choose a safe, open spot (the server decides, then tells everyone).
   function respawnSpot(w, b) {
@@ -573,22 +586,46 @@
   }
 
   // ---------------------------------------------------------------- AI
+  // Teams start face to face: how bad it is to go on along heading a with the riders coming towards him (0: nobody is in the way)
+  function crowd(w, b, a) {
+    let bad = 0; const vx = Math.cos(a) * b.speed, vz = -Math.sin(a) * b.speed;
+    for (const o of w.bikes) {
+      if (o === b || !o.alive || (passing(o) && !mates(o, b))) continue;
+      const px = o.x - b.x, pz = o.z - b.z; if (px * px + pz * pz > 22500) continue;
+      const rx = Math.cos(o.h) * o.speed - vx, rz = -Math.sin(o.h) * o.speed - vz, v2 = rx * rx + rz * rz, t = v2 > 1 ? -(px * rx + pz * rz) / v2 : -1;
+      if (t <= 0 || t > 1.6) continue;
+      const d = Math.hypot(px + rx * t, pz + rz * t), R = mates(o, b) ? 4 : 7;
+      if (d < R) bad += (1 - d / R) * (1.9 - t);
+    }
+    return bad;
+  }
   function aiThink(w, b, target) {
-    const look = 90;
+    const look = 90, team = b.team !== undefined, chaos = b.chaos + (team ? Math.max(0, w.time - 50) * 0.7 : 0);      // (teams: they get reckless after a while, so a round comes to its end)
     const front = ray(w, b, b.x, b.z, b.h, look);
     const offs = [-1.25, -0.7, -0.32, -0.12, 0, 0.12, 0.32, 0.7, 1.25];
     let bestScore = -1e9, bestOff = 0;
+    // teams: a power lying near is worth a ride, if no mate is closer to it (w.spots: the arena's power spots, if this machine has them)
+    let gift = null, gd = 150;
+    if (team && !b.pw && w.spots) for (const s of w.spots) {
+      const d = s.active ? Math.hypot(s.x - b.x, s.z - b.z) : 1e9; if (d >= gd) continue;
+      if (!w.bikes.some(m => m !== b && m.alive && mates(m, b) && !m.pw && Math.hypot(s.x - m.x, s.z - m.z) < d)) { gd = d; gift = s; }
+    }
     for (const o of offs) {
       const d = ray(w, b, b.x, b.z, b.h + o, look);
-      let score = d - Math.abs(o) * 5 + (Math.sign(o) === -Math.sign(b.aiSteer) ? 3 : 0) + Math.random() * b.chaos;
+      let score = d - Math.abs(o) * 5 + (Math.sign(o) === -Math.sign(b.aiSteer) ? 3 : 0) + Math.random() * chaos;
       const tx = b.x + Math.cos(b.h + o) * 20, tz = b.z - Math.sin(b.h + o) * 20;
       score -= Math.max(0, Math.max(Math.abs(tx), Math.abs(tz)) - (w.HALF - 40)) * 0.8;
+      if (team) score -= crowd(w, b, b.h + o) * 60;
+      if (gift) { const a = Math.atan2(-(gift.z - b.z), gift.x - b.x) - (b.h + o); score += 26 * Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / 0.6); }
       if (target && target.alive && target !== b && d > 25) {           // try to cut in front of the target
-        const cx = target.x + Math.cos(target.h) * 18, cz = target.z - Math.sin(target.h) * 18;
-        if (Math.hypot(cx - b.x, cz - b.z) < 70) {
+        let cx = target.x + Math.cos(target.h) * 18, cz = target.z - Math.sin(target.h) * 18;
+        // teams: coming from far away he rides towards them; if they come towards him he aims beside them, to turn in behind
+        const facing = team && Math.cos(target.h - b.h) < -0.5, D = Math.hypot(cx - b.x, cz - b.z);
+        if (facing) { const s = (b.id >> 1) % 2 ? 1 : -1; cx = target.x + Math.sin(target.h) * 16 * s; cz = target.z + Math.cos(target.h) * 16 * s; }
+        if (D < 70 || team) {
           let diff = Math.atan2(-(cz - b.z), cx - b.x) - (b.h + o);
           diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-          score += b.aggro * 18 * Math.max(0, 1 - Math.abs(diff) / 0.5);
+          score += (team ? 8 + b.aggro * 14 : b.aggro * 18) * Math.max(0, 1 - Math.abs(diff) / (D < 70 ? 0.5 : 0.9));
         }
       }
       if (score > bestScore) { bestScore = score; bestOff = o; }
@@ -602,8 +639,20 @@
     b.aiBoost = false;
     b.aiBrake = front < 34;                          // ease off when something is close
   }
+  // Teams: whom a computer rider goes for. The nearest enemy, rather one that no mate is after already, and not a new one every moment.
+  function foeOf(w, b) {
+    let best = null, bs = 1e9;
+    for (const o of w.bikes) {
+      if (o === b || !o.alive || mates(o, b)) continue;
+      let s = Math.hypot(o.x - b.x, o.z - b.z) * (b.foe === o.id ? 0.7 : 1);
+      for (const m of w.bikes) if (m !== b && m.alive && m.foe === o.id && mates(m, b)) s += 45;
+      if (s < bs) { bs = s; best = o; }
+    }
+    b.foe = best ? best.id : -1; return best;
+  }
   // Input for an AI bike this tick (thinks every 4 ticks)
   function aiInput(w, b, target) {
+    if (b.team !== undefined && b.aiTimer <= 1) target = foeOf(w, b);
     if (--b.aiTimer <= 0) { aiThink(w, b, target); b.aiTimer = 4; }
     return { steer: b.aiSteer, accel: !b.aiBrake, brake: !!b.aiBrake, boost: false };
   }
@@ -681,10 +730,11 @@
   }
 
   // ---------------------------------------------------------------- Trail Cutter / Magnet
-  // Erase every trail piece in a box in front of a bike at (x,z) heading h (any rider's trail, yours too).
+  // Erase every trail piece in a box in front of a bike at (x,z) heading h (any rider's trail, yours too; by: who cuts. In teams his
+  // own side's trails stay).
   // Returns { id: [firstSeg, lastSeg] } for the trails it cut, or null. Only pieces that exist right now:
   // trails laid through the gap later are solid again.
-  function cutTrails(w, x, z, h) {
+  function cutTrails(w, x, z, h, by) {
     const fx = Math.cos(h), fz = -Math.sin(h), { LEN, HALFW, BACK } = PW.CUT;
     const inBox = (px, pz) => { const dx = px - x, dz = pz - z, a = dx * fx + dz * fz; return a > -BACK && a < LEN && Math.abs(-dx * fz + dz * fx) < HALFW; };
     const mx = x + fx * LEN / 2, mz = z + fz * LEN / 2, R = LEN / 2 + HALFW + 1;
@@ -693,7 +743,7 @@
       for (let cz = cl(w, mz - R); cz <= cl(w, mz + R); cz++)
         for (const ref of w.cells[cz * w.GN + cx]) {
           const o = trailOf(w, (ref / 1e7) | 0), g = ref % 1e7;
-          if (!o || g - 1 < o.tail || g >= o.n || (o.cut && o.cut[g])) continue;
+          if (!o || g - 1 < o.tail || g >= o.n || (o.cut && o.cut[g]) || (by && mates(by, o))) continue;
           const x1 = o.px[g - 1], z1 = o.pz[g - 1], x2 = o.px[g], z2 = o.pz[g];
           if (!inBox(x1, z1) && !inBox(x2, z2) && !inBox((x1 + x2) / 2, (z1 + z2) / 2)) continue;
           (o.cut || (o.cut = []))[g] = 1;
@@ -712,7 +762,7 @@
         for (const ref of w.cells[cz * w.GN + cx]) {
           const o = trailOf(w, (ref / 1e7) | 0), g = ref % 1e7;
           if (!o || g - 1 < o.tail || g >= o.n || (o.cut && o.cut[g])) continue;
-          if (by && o === by && g > o.n - 1 - 12) continue;
+          if (by && (mates(by, o) || (o === by && g > o.n - 1 - 12))) continue;
           if (segDist(x, z, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]) > HR) continue;
           (o.cut || (o.cut = []))[g] = 1;
           out = out || {}; const r = out[o.id] || (out[o.id] = [g, g]); r[0] = Math.min(r[0], g); r[1] = Math.max(r[1], g);
@@ -724,7 +774,7 @@
   function magnetPull(w, b, T) {
     b.pulled = 0;
     for (const o of w.bikes) {
-      if (o === b || o === b.sham || !o.alive || !(o.fx && o.fx.magnet > 0)) continue;
+      if (o === b || o === b.sham || mates(o, b.sham || b) || !o.alive || !(o.fx && o.fx.magnet > 0)) continue;
       const ofx = Math.cos(o.h), ofz = -Math.sin(o.h), tx = o.x - ofx * 6, tz = o.z - ofz * 6;
       const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
       if (d > PW.MAG.R || d < 2) continue;
@@ -774,7 +824,7 @@
   function startDecoy(w, b, x, z, h, ds, s) {          // h: its starting heading (already turned to its side)
     w.decoys = w.decoys || [];
     const old = w.decoys[b.id]; if (old && old.alive) endDecoy(old);
-    const d = { id: DEC + b.id, decoyOf: b.id, alive: true, x, z, h, x0: x, z0: z, hp: h, t: 0, steer: 0,
+    const d = { id: DEC + b.id, decoyOf: b.id, team: b.team, alive: true, x, z, h, x0: x, z0: z, hp: h, t: 0, steer: 0,
       speed: Math.max(C.CRUISE, Math.min(PW.SUPER, s || b.speed)), ds: Array.isArray(ds) && ds.length ? ds : [0],
       px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0, cut: null, lt: null, fx: {}, safe: 0 };
     w.decoys[b.id] = d;
@@ -842,14 +892,22 @@
   }
   // power spots down the middle, spaced with the arena size
   function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the gap between the ramp lips
-  function createPowers(half) { return powerSpots(half).map(([x, z], k) => { const ci = (k * 5) % PW.CYCLE.length; return { x, z, ci, type: PW.CYCLE[ci], active: true, timer: 0 }; }); }
+  const between = ([a, b]) => a + Math.random() * (b - a);
+  // was: the spots of the round before: this one starts with other things, and the wait for the next rocket goes on
+  function createPowers(half, was) {
+    const turn = was ? (was.turn || 0) + 1 : 0, spots = powerSpots(half).map(([x, z], k) => { const ci = (k * 5 + turn * 7) % PW.CYCLE.length; return { x, z, ci, type: PW.CYCLE[ci], active: true, timer: 0 }; });
+    spots.turn = turn; spots.rocketIn = was && was.rocketIn !== undefined ? was.rocketIn : between(PW.ROCKET.FIRST); return spots;
+  }
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
-    const back = [];
+    const back = []; spots.rocketIn -= dt;
     spots.forEach((s, k) => {
       if (s.active) return;
       s.timer -= dt;
-      if (s.timer <= 0) { s.active = true; s.ci = ((s.ci || 0) + 1) % PW.CYCLE.length; s.type = PW.CYCLE[s.ci]; back.push(k); }
+      if (s.timer > 0) return;
+      s.ci = ((s.ci || 0) + 1) % PW.CYCLE.length; s.type = PW.CYCLE[s.ci];
+      if (spots.rocketIn <= 0 && !spots.some(o => o.active && o.type === 'rocket')) { s.type = 'rocket'; spots.rocketIn = between(PW.ROCKET.NEXT); }
+      s.active = true; back.push(k);
     });
     return back;
   }
@@ -909,9 +967,9 @@
   // pos(o) -> { x, y, z, h, s } (where each rider is on this machine)
   function lockTarget(w, self, x, z, h, cone, range, pos) {
     pos = pos || (o => simPos(w, o));
-    let best = -1, bs = 1e9;
+    let best = -1, bs = 1e9; const me = w.bikes[self];
     for (const o of w.bikes) {
-      if (o.id === self || !o.alive) continue;
+      if (o.id === self || !o.alive || (me && mates(me, o))) continue;
       const p = pos(o), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
       if (d > range || d < 3) continue;
       const a = Math.abs(angD(Math.atan2(-dz, dx), h));
@@ -931,7 +989,7 @@
     const sh = { id, type, own: b.id, age: 0, life: P.LIFE, dead: false, x: o.x, y: y0 + 1.2, z: o.z, h, s, vx: 0, vy: 0, vz: 0, tgt: -1, st: 'fly' };
     if (type === 'rocket') {
       sh.x += fx * 0.6; sh.z += fz * 0.6; sh.y = y0 + 1.7; sh.s = s * 0.7; sh.vy = P.POP * 2;
-      sh.tgt = o.tgt >= 0 && w.bikes[o.tgt] && o.tgt !== b.id ? o.tgt : -1;
+      sh.tgt = o.tgt >= 0 && w.bikes[o.tgt] && o.tgt !== b.id && !mates(b, w.bikes[o.tgt]) ? o.tgt : -1;
     } else {
       sh.x -= fx * 1.4; sh.z -= fz * 1.4; sh.y = y0 + 1.4;
       sh.vx = fx * (s - P.BACK); sh.vz = fz * (s - P.BACK); sh.vy = P.UP; sh.to = -1;
@@ -960,8 +1018,9 @@
     if (trails && Math.min(y0, y) < TRAIL_TOP) {
       // only a trail it crosses counts: one running (nearly) the same way as the shot is skimmed past, so
       // you can shoot the rider you're chasing along their own trail
-      const mx = x - x0, mz = z - z0, M = Math.hypot(mx, mz) || 1;
+      const mx = x - x0, mz = z - z0, M = Math.hypot(mx, mz) || 1, by = w.bikes[s.own];
       const t = sweep(w, null, x0, z0, x, z, (o, g) => {
+        if (by && mates(by, o)) return false;                       // (teams: it flies through its own side's trails)
         const ex = o.px[g] - o.px[g - 1], ez = o.pz[g] - o.pz[g - 1];
         return Math.abs(ex * mz - ez * mx) / ((Math.hypot(ex, ez) || 1) * M) > 0.26;
       });
@@ -984,6 +1043,7 @@
   //   online. Shots still fly and burst on walls / trails for the picture, but hit no one: they hold on
   //   to a rider they reach (latch) and wait for the server's verdict; mines never go off by themselves.
   // opt.pos(o): where rider o is on this machine (default: its sim position). opt.immune(o): can't be hurt.
+  const ownSide = (w, s, o) => { const b = w.bikes[s.own]; return !!b && mates(b, o); };      // teams: a shot passes by its own side, whoever fired it included
   function weaponTick(w, dt, opt) {
     const shots = w.shots, ev = [];
     if (!shots || !shots.length) return ev;
@@ -996,9 +1056,9 @@
       let holes = null;
       if (judge) {
         const d = direct >= 0 ? w.bikes[direct] : null;
-        if (d && d.alive && !immune(d)) kills.push(direct);
+        if (d && d.alive && !immune(d) && !ownSide(w, s, d)) kills.push(direct);
         if (P.BLAST) for (const o of w.bikes) {
-          if (!o.alive || kills.includes(o.id) || immune(o)) continue;
+          if (!o.alive || kills.includes(o.id) || immune(o) || ownSide(w, s, o)) continue;
           const p = pos(o);
           if (Math.hypot(p.x - x, p.y + 0.9 - y, p.z - z) < P.BLAST) kills.push(o.id);
         }
@@ -1043,7 +1103,7 @@
       // riders along the way (the first one reached)
       let hit = -1, hf = 2;
       for (const o of w.bikes) {
-        if (!o.alive || (o.id === s.own && s.age < 0.8)) continue;
+        if (!o.alive || (o.id === s.own && s.age < 0.8) || ownSide(w, s, o)) continue;
         const p = pos(o), r = segPt3(x0, y0, z0, s.x, s.y, s.z, p.x, p.y + 0.9, p.z);
         if (r.d < P.HIT && r.t < hf) { hf = r.t; hit = o.id; }
       }
@@ -1072,7 +1132,7 @@
       s.spin = (s.spin || 0) + dt * 14;
       if (judge) {                                           // onto a rider: it sticks to them
         for (const o of w.bikes) {
-          if (!o.alive || (o.id === s.own && s.age < 1.2)) continue;
+          if (!o.alive || (o.id === s.own && s.age < 1.2) || ownSide(w, s, o)) continue;
           const p = pos(o), r = segPt3(x0, y0, z0, s.x, s.y, s.z, p.x, p.y + 0.9, p.z);
           if (r.d < 1.7) { s.st = 'rider'; s.to = o.id; s.fuse = P.STUCK; ev.push({ e: 'stick', id: s.id, x: p.x, y: p.y + 1.1, z: p.z, to: o.id }); return; }
         }
@@ -1099,7 +1159,7 @@
       if (s.age >= s.life + P.ARM) { s.dead = true; ev.push({ e: 'gone', id: s.id }); return; }
       if (!judge) return;
       for (const o of w.bikes) {
-        if (!o.alive || immune(o)) continue;
+        if (!o.alive || immune(o) || ownSide(w, s, o)) continue;
         const p = pos(o);
         if (Math.hypot(p.x - s.x, p.z - s.z) < P.TRIG && Math.abs(p.y - s.y) < 3) { s.st = 'trig'; s.fuse = P.FUSE; s.by = o.id; ev.push({ e: 'trig', id: s.id }); break; }
       }
@@ -1122,7 +1182,7 @@
       if ((id >= 0 && b.lockT >= P.LOCK_T + b.aiWait) || b.holdT > 14) { b.aiWait = undefined; return { tgt: id }; }
     } else {
       for (const o of w.bikes) {
-        if (o === b || !o.alive) continue;
+        if (o === b || !o.alive || mates(o, b)) continue;
         const p = pos(o), dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz);
         if (d < 40 && d > 5 && Math.abs(angD(Math.atan2(-dz, dx), b.h)) > 2.2 && Math.random() < dt * 3) return { tgt: -1 };
       }
@@ -1171,5 +1231,5 @@
     return out;
   }
 
-  return { DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

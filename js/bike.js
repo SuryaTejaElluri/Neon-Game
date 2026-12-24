@@ -172,8 +172,8 @@
   // Outline = the same mesh drawn again, back faces only, pushed out along its normals (constant width on screen).
   // A zoomed-in camera (the crash replay) would blow the line up: beyond `zoomCap` (the lobby's zoom) it stays as it is.
   const zoomCap = NR.zoomCap = { value: 2.4 };
-  function outlineMat(THREE, color, round, bones) {           // (no color: each point brings its own, `ink`; bones: a material of its own, or the renderer would switch programs back and forth)
-    const key = (color ? color.getHexString() : 'own') + (round ? 'r' : '') + (bones ? 'b' : '');
+  function outlineMat(THREE, color, round, bones, wide) {           // (no color: each point brings its own, `ink`; bones: a material of its own, or the renderer would switch programs back and forth)
+    const key = (color ? color.getHexString() : 'own') + (round ? 'r' : '') + (bones ? 'b' : '') + (wide ? 'w' : '');
     if (!outlineMats[key]) outlineMats[key] = new THREE.ShaderMaterial({
       uniforms: { col: { value: color }, zoomCap },
       vertexShader: `#include <common>
@@ -186,14 +186,25 @@
         #include <skinnormal_vertex>
         #include <skinning_vertex>
         vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
-        vec3 n = normalize(normalMatrix * objectNormal); mv.xyz += n * 0.0032 * max(-mv.z, 1.0) * min(1.0, zoomCap / projectionMatrix[1][1]);
+        vec3 n = normalize(normalMatrix * objectNormal); mv.xyz += n * ${wide ? '(0.035 + 0.0060 * max(-mv.z, 1.0))' : '0.0032 * max(-mv.z, 1.0)'} * min(1.0, zoomCap / projectionMatrix[1][1]);
         ${color ? '' : 'vInk = ink;'}
-        gl_Position = projectionMatrix * mv; }`,
+        gl_Position = projectionMatrix * mv;
+        ${wide ? 'vec4 b = projectionMatrix * vec4(mv.xyz * (1.0 + 1.3 / max(-mv.z, 1.0)), 1.0); gl_Position.z = b.z / b.w * gl_Position.w;' : ''} }`,      // (wide: at the same spot of the picture, but behind the whole bike. Only what looks out around it is seen)
       fragmentShader: color ? `uniform vec3 col; void main(){ gl_FragColor = vec4(col, 1.0); }` : `varying vec3 vInk; void main(){ gl_FragColor = vec4(vInk, 1.0); }`,
       side: THREE.BackSide,
     });
     return outlineMats[key];
   }
+  // Team matches: a line in the colour of his side runs around bike and rider, so that you see from far away who it is. The bike itself
+  // stays as he made it, ink lines and all. (inks: the meshes that draw those; the new line is a copy of each. Returns the copies)
+  NR.teamLine = function (THREE, inks, hex) {
+    const c = new THREE.Color(hex).convertLinearToSRGB();
+    return inks.map(o => {
+      const mat = outlineMat(THREE, c, !!o.geometry.attributes.away, !!o.isSkinnedMesh, true), e = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, mat) : new THREE.Mesh(o.geometry, mat);
+      if (o.isSkinnedMesh) { e.bindMode = o.bindMode; e.bind(o.skeleton, o.bindMatrix); e.boundingSphere = o.boundingSphere; e.boundingBox = o.boundingBox; }
+      e.raycast = () => {}; o.parent.add(e); return e;
+    });
+  };
   // Painted bikes have hard edges, where each side has its own normal: the line would tear open there. So its points
   // move along the average of all normals at that spot instead ("away").
   function awayOf(THREE, geo) {

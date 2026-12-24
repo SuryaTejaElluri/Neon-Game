@@ -1,7 +1,9 @@
 // =====================================================================
 // Light-trail looks (the inventory "TRAIL" slot). Shared by the race (game.html) and the lobby preview.
 // Every look is the same ribbon geometry (the wall in the game never changes): only the shader differs.
-//   NRTrails.material(THREE, id, colorHex) -> ShaderMaterial with uniforms { color, tail, head, time }
+//   NRTrails.material(THREE, id, colorHex, side) -> ShaderMaterial with uniforms { color, tail, head, time }
+//     side (team matches): 1 = a friend's, 2 = an enemy's. The pattern stays, but it is painted in colorHex (the colour of that side):
+//     a friend's is see-through, because you can ride through it; an enemy's is solid with a hot edge
 //       geometry needs attributes: position, dist (metres along the trail), side (0 bottom edge, 1 top edge)
 //       tail / head: dist values of the oldest / newest point (the ends fade out)
 //   NRTrails.fx[id] -> particles the trail sheds (or undefined): { rate, col, grav, up, spread, life }
@@ -238,16 +240,27 @@
       a = (0.42 + 0.3 * vY + edge * 0.5 + base * 0.3) * flow;
       c = mix(color, vec3(1.0), edge * 0.65);
     #endif
+    #if SIDE > 0
+      float tmL = clamp(dot(c, vec3(0.34, 0.46, 0.20)), 0.0, 1.0);          // how bright the pattern is here
+    #endif
+    #if SIDE == 1
+      float tmE = smoothstep(0.93, 1.0, vY);
+      c = mix(mix(color * 0.55, color * 1.05, smoothstep(0.02, 0.62, tmL)), vec3(0.62, 0.86, 1.0), smoothstep(0.62, 1.0, tmL) * 0.75);
+      c = mix(c, vec3(0.70, 0.90, 1.0), tmE); a = max(a, 0.35) * 0.62 + tmE * 0.5;
+    #elif SIDE == 2
+      c = mix(mix(color * 0.34, color, smoothstep(0.02, 0.62, tmL)), vec3(1.0, 0.55, 0.48), smoothstep(0.62, 1.0, tmL) * 0.8);
+      c = mix(c, vec3(1.0, 0.80, 0.76), edge); a = max(a, 0.80);
+    #endif
       gl_FragColor = vec4(c, clamp(a * fade, 0.0, 1.0));
       #include <colorspace_fragment>
     }`;
 
   window.NRTrails = {
     IDS,
-    material(THREE, id, hex) {
+    material(THREE, id, hex, side) {
       const style = Math.max(0, IDS.indexOf(id));
       return new THREE.ShaderMaterial({
-        defines: { STYLE: style },
+        defines: { STYLE: style, SIDE: side || 0 },
         uniforms: { color: { value: new THREE.Color(hex) }, tail: { value: 0 }, head: { value: 0 }, time: { value: 0 } },
         vertexShader: VS, fragmentShader: FS,
         transparent: true, depthWrite: false, side: THREE.DoubleSide,

@@ -17,16 +17,16 @@
   const START = 20809;                               // 22 December 2026: the first entry of every list
   const LISTS = [
     [ // easy: a round or two
-      ['jump', 5], ['power', 5], ['dist', 8000], ['use-rocket', 2], ['near', 3], ['big', 2], ['use-speed', 2],
-      ['power', 8], ['jump', 10], ['use-mine', 2], ['dist', 12000], ['near', 6], ['use-rocket', 4],
+      ['jump', 5], ['power', 5], ['dist', 8000], ['use-magnet', 2], ['near', 3], ['big', 2], ['use-speed', 2],
+      ['power', 8], ['jump', 10], ['use-mine', 2], ['dist', 12000], ['near', 6], ['use-jump', 2],
     ],
     [ // medium: a few rounds
       ['kill', 4], ['portal', 4], ['round', 1], ['match', 1], ['alive', 2], ['first', 1], ['use-cutter', 2],
       ['use-stealth', 2], ['kill', 7], ['portal', 7], ['round', 2], ['use-decoy', 2], ['alive', 4], ['first', 2],
     ],
     [ // hard: a good match
-      ['win', 1], ['rocket', 3], ['trail', 6], ['streak', 1], ['mine', 1], ['double', 1], ['podium', 1], ['weapon', 4],
-      ['trail', 10], ['rocket', 5], ['streak', 2], ['mine', 2], ['weapon', 7], ['double', 2], ['trail', 8],
+      ['win', 1], ['podium', 2], ['trail', 6], ['streak', 1], ['mine', 1], ['double', 1], ['podium', 1], ['weapon', 2],
+      ['trail', 10], ['win', 2], ['streak', 2], ['mine', 2], ['weapon', 3], ['double', 2], ['trail', 8],
     ],
   ];
   const TIERS = ['easy', 'medium', 'hard'], VOLTS = [30, 50, 80], BONUS = 40;     // BONUS: for finishing all three
@@ -44,11 +44,11 @@
     'use-cutter': n => `Use the Trail Cutter ${times(n)}`,
     'use-stealth': n => `Use Ghost Trail ${times(n)}`,
     'use-decoy': n => `Send out ${n} Decoys`,
-    'use-rocket': n => `Fire ${n} Homing Rockets`,
+    'use-magnet': n => `Use the Magnet ${times(n)}`,
+    'use-jump': n => `Use the Jump power ${times(n)}`,
     'use-mine': n => `Throw ${n} Sticky Mines`,
     kill: n => `Knock out ${riders(n)}`,
     trail: n => `Knock out ${riders(n)} with your trail`,
-    rocket: n => `Knock out ${riders(n)} with Homing Rockets`,
     mine: n => `Knock out ${riders(n)} with Sticky Mines`,
     weapon: n => `Knock out ${riders(n)} with weapons`,
     first: n => (n === 1 ? 'Get the first knockout of a round' : `Get the first knockout in ${n} rounds`),
@@ -63,7 +63,8 @@
     near: 'Skim past a trail without touching it.',
     portal: 'Ride up the ramp in front of one.',
     alive: 'Without crashing, in one go.',
-    weapon: 'Homing Rockets and Sticky Mines count.',
+    weapon: 'Sticky Mines count, and the rare Homing Rocket.',
+    'use-magnet': 'It pulls riders towards your trail.',
     round: 'In Quick Play or Practice.', first: 'In Quick Play or Practice.',
     podium: 'With at least 4 riders.',
   };
