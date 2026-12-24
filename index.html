@@ -833,28 +833,13 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <div id="toast" class="panel"></div>
 <div id="fps"></div>
 
-<script src="config.js"></script>
-<script src="three.global.js"></script>
-<script src="js/catalog.js"></script>
-<script src="js/rider.js"></script>
-<script src="js/bike.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/trails.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/maps.js"></script>
-<script src="js/map-kit.js"></script>
-<script src="js/map-sakura.js"></script>
-<script src="js/course.js"></script>
-<script src="js/lobby-scene.js"></script>
-<script src="js/killfeed.js"></script>
-<script src="js/inventory.js"></script>
-<script src="js/shop.js"></script>
-<script src="js/account.js"></script>
-<script src="js/spin.js"></script>
-<script src="js/daily.js"></script>
-<script src="js/challenges.js"></script>
 <script>
-(() => {
+// the loading screen first, then these files, then the page itself (js/loader.js)
+NRLoader.run([
+  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/sim.js', 'js/maps.js',
+  'js/map-kit.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
+  'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
+], () => {
 'use strict';
 const THREE = window.THREE, NR = window.NR;
 const CFG = window.GAME_CONFIG || {};
@@ -886,7 +871,8 @@ const SET = window.NRSettings;
 const PHONE_MQ = '(max-width:760px) and (min-height:521px), (max-width:1100px) and (orientation:portrait)';   // keep in sync with the CSS
 const isPhone = () => matchMedia(PHONE_MQ).matches;
 const renderer = new THREE.WebGLRenderer({ antialias: SET.get().graphics !== 'low', powerPreference: 'high-performance' });
-let lobbyOpened = false;                             // the loading screen is gone
+let lobbyOpened = false, drawing = false;            // the loading screen is gone; the arena is being drawn (not while it loads: nobody would see it)
+let accountIn, netIn; const account = new Promise(r => { accountIn = r; }), net = new Promise(r => { netIn = r; });      // the saved login has been checked; connected
 let slowStep = 0;                                    // how far the picture was simplified because this device can't keep up (see loop)
 const lobbyPR = () => Math.max(0.6, (SET.get().graphics === 'high' ? Math.min(devicePixelRatio, 1.5) : 0.85) * [1, 0.8, 0.7, 0.6][slowStep]);
 renderer.setPixelRatio(lobbyPR());
@@ -897,7 +883,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const LENS = 46, camera = new THREE.PerspectiveCamera(LENS, innerWidth / innerHeight, 0.1, 4000);
 if (profile.map !== 'random') profile.map = CAT.validMap(profile.map);      // the map you picked last; 'random': another one every time
-const ARENA = NRLobbyScene.build(THREE, scene, renderer, { map: CAT.resolveMap(profile.map), catalog: CAT, color: profile.color, quality: SET.get().graphics });
+const ARENA = NRLobbyScene.build(THREE, scene, renderer, { map: profile.map === 'random' ? NRLoader.map : CAT.resolveMap(profile.map), catalog: CAT, color: profile.color, quality: SET.get().graphics });
 document.documentElement.dataset.map = ARENA.map;
 
 function canvasTex(w, h, draw) {
@@ -932,7 +918,7 @@ function showBike() {
     NR.dropBike(bike);
     bike = NR.makeBike(THREE, pair, profile.color);
     bike.root.scale.setScalar(0.001); bike.pop = 0;  // little "pop in" animation
-    stage.add(bike.root); rim.color.set(profile.color); pool.material.color.set(profile.color);
+    stage.add(bike.root); rim.color.set(profile.color); pool.material.color.set(profile.color); newLook();
   }).catch(err => toast('Could not load model: ' + err.message));
 }
 showBike();
@@ -949,7 +935,7 @@ function drawTrail(time) {
   const head = trailPts[trailPts.length - 1][3];
   trail.end(0, head + 2.5, time);
 }
-function showTrail() { trail.look(look().trail, profile.color); }
+function showTrail() { trail.look(look().trail, profile.color); newLook(); }
 const popFx = NRKillFeed.pops(THREE, scene);
 function showFeed() { const id = look().feed; if (!NRKillFeed.COLORS[id]) return; popFx.fire(id, 1.5, 0, -1.6, 0.34); ARENA.sparks(1.5, 0.6, -1.6, NRKillFeed.COLORS[id]); }
 
@@ -1065,6 +1051,17 @@ function rideStep(dt, time) {
   if (l.t >= 1.24) l.end();
 }
 
+// ---------------- Your biker's pictures for the loading screens (js/snap.js). Taken again when you look different: behind the
+// loading screen, or later one at a time in quiet moments, right before the arena is drawn over them.
+let album = null, albumDue = 0;                      // the pictures being taken; when to start (0: they are up to date)
+function newLook() { album = null; albumDue = performance.now() + 1500; }
+function albumStep(now, all) {
+  if (!albumDue || now < albumDue || !bike.rider || launch || (!all && (screen3d() || dragging || document.hidden))) return;
+  if (!album) { if (NRSnap.fresh(profile)) { albumDue = 0; return; } album = NRSnap.album({ THREE, renderer, scene, key }, bike, { ...profile }); }
+  try { album.jobs.shift()(); if (!album.jobs.length) { album.save().catch(() => {}); album = null; albumDue = 0; } else albumDue = all ? 1 : now + 260; }
+  catch (e) { album = null; albumDue = 0; }
+}
+
 let last = performance.now(), frames = 0, fpsT = last, slowSecs = 0;
 const fpsGate = SET.limiter();
 // the article below the lobby covers the whole window: nothing of the 3D shows, so don't draw it
@@ -1072,7 +1069,8 @@ const covered = () => { if (scrollY < 200) return false; const r = $('intro').ge
 function loop(now) {
   if (!fpsGate(now)) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000), time = now / 1000; last = now;
-  if (covered()) { frames = 0; fpsT = now; requestAnimationFrame(loop); return; }
+  if (!drawing || covered()) { frames = 0; fpsT = now; requestAnimationFrame(loop); return; }
+  if (lobbyOpened) albumStep(now);
   if (bike.pop !== undefined && bike.pop < 1) {
     bike.pop = Math.min(1, bike.pop + dt * 4);
     const k = 1 - Math.pow(1 - bike.pop, 3);
@@ -1106,7 +1104,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__lobby = { ARENA, scene, renderer, camera, stage, get slowStep() { return slowStep; }, get launch() { return launch; } };   // testing only
+if (/[?&]debug/.test(location.search)) window.__lobby = { ARENA, scene, renderer, camera, stage, get bike() { return bike; }, get album() { return album; }, get slowStep() { return slowStep; }, get launch() { return launch; } };   // testing only
 // how much is going on in the background: the graphics setting, less on phones and on devices that struggle
 const riderCount = () => (SET.get().graphics === 'low' ? 0 : [isPhone() ? 3 : 5, 3, 2, 0][slowStep]);
 let ridersJob = Promise.resolve();
@@ -1166,7 +1164,7 @@ NRAccount.init({
   profile, mount: $('me'), toast,
   onReady() {
     if (!NR.owns && wearOwn()) { showGearNames(); showBike(); showTrail(); send(hello()); }      // a guest
-    bikeShown.then(() => requestAnimationFrame(() => lobbyStep('bike')));               // a saved login can change the bike: wait for that one
+    accountIn();
   },
   onProfile() {
     profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider); profile.trail = CAT.validTrail(profile.trail); profile.feed = CAT.validFeed(profile.feed);
@@ -1271,7 +1269,7 @@ function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj))
 function connect() {
   try { ws = new WebSocket(WS_URL); } catch (e) { setOnline(false); setTimeout(connect, 3000); return; }
   ws.onopen = () => {
-    setOnline(true); lobbyStep('net');
+    setOnline(true); netIn();
     send(hello());
     const back = sessionStorage.getItem('nr_room');                 // returning from a race
     if (back) send({ t: 'join', code: back, rejoin: true });
@@ -1294,36 +1292,51 @@ setOnline(false);
 connect();
 
 // =====================================================================
-// Loading screen (js/loader.js): stays up until the lobby is complete (your bike in the arena, saved
-// login checked, connected, arena ready), so it opens in one piece instead of popping in bit by bit.
-// Never longer than 8 s, whatever is slow.
+// Loading (js/loader.js): everything the lobby shows is fetched, built and drawn once behind the loading screen: your bike, the
+// arena, the riders in it, the pictures of your biker. Only then it opens, in one piece, and nothing stutters into view.
+// Each part has its time, so that one that never arrives keeps nobody out (a late rider simply joins later).
 // =====================================================================
-const loadSteps = { bike: 'Getting your bike ready', net: 'Connecting to the server', bg: 'Waking up the arena' };
-const loadDone = new Set();
-function lobbyStep(k) {
-  if (loadDone.has(k) || !(k in loadSteps)) return;
-  loadDone.add(k);
-  const left = Object.keys(loadSteps).filter(s => !loadDone.has(s));
-  NRLoader.set(0.3 + 0.7 * loadDone.size / 3, left.length ? loadSteps[left[0]] : 'Ready');
-  if (!left.length) lobbyOpen();
+const within = (ms, job) => Promise.race([Promise.resolve(job).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+// how many different riders to fetch for the background: with a slow connection some of them look alike
+function kindsOf() {
+  const e = performance.getEntriesByType('resource').find(r => /three\.global/.test(r.name)), c = navigator.connection || {};
+  if (c.saveData || /2g/.test(c.effectiveType || '')) return 0;
+  const speed = e && e.transferSize > 1e5 ? e.transferSize / Math.max(1, e.responseEnd - e.responseStart) : 1e9;      // KB per second (nothing to measure: it came from the browser's cache)
+  return speed < 250 ? 1 : speed < 800 ? 2 : 9;
+}
+// draws the lobby behind the screen until the pictures come evenly
+const settled = () => new Promise(res => {
+  drawing = true; let good = 0, was = performance.now(); const from = was; setTimeout(res, 2000);
+  const f = now => { good = now - was < 45 ? good + 1 : 0; was = now; if (good >= 6 || now - from > 1500) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f);
+});
+async function loadLobby() {
+  const step = NRLoader.set, pause = () => (lobbyOpened ? new Promise(r => setTimeout(r, 500)) : NRLoader.frame()); let mine = false;
+  step(0.2, 'Getting your bike ready');
+  const say = (i, n) => { if (mine) step(0.4 + 0.3 * i / n, `Calling the riders ${i}/${n}`); }, count = riderCount();
+  ridersJob = ARENA.startRiders(count, { kinds: kindsOf(), own: { ...profile }, pause, tell: say });
+  // every model file that has arrived moves it on (they are all under way by now)
+  let got = 0; const want = document.querySelectorAll('script[src*="models/"]').length, files = new PerformanceObserver(l => { for (const e of l.getEntries()) if (/\/models\/.*\.glb\.js/.test(e.name)) step(0.2 + 0.2 * Math.min(1, ++got / want)); }); files.observe({ type: 'resource', buffered: true });
+  await within(25000, account.then(() => bikeShown)); mine = true;                // a saved login can change the bike: wait for that one
+  files.disconnect(); if (count) say(ARENA.riders.length, count);
+  await within(15000, ridersJob);
+  step(0.72, 'Warming up the engine');
+  await within(12000, Promise.all([document.fonts ? document.fonts.ready : 0, NR.warmUp(THREE, renderer, scene, camera, pause, popFx.ready(['blossom', profile.feed]))]));      // (an effect too: trying one on in the inventory)
+  step(0.88, 'Checking the mirrors');
+  for (let i = 0; i < 12 && (album || albumDue); i++) { albumStep(albumDue, true); await pause(); }
+  step(0.94, 'Connecting to the server');
+  await within(4000, net);                                  // server down: the lobby says Offline
+  step(0.97, 'Ready'); await settled();
 }
 function lobbyOpen() {
-  if (lobbyOpened) return; lobbyOpened = true;
+  if (lobbyOpened) return; lobbyOpened = drawing = true;
   NRLoader.done('Ready').then(() => {
-    // now, while you look around: fetch what a race page needs, so it opens from the browser's cache
-    prefetch('assets/sfx/engine.wav');
-    // the riders in the background come first, then your bikes for the inventory
-    ridersJob = ridersJob.then(() => ARENA.startRiders(riderCount())); ridersJob.then(() => setTimeout(warmBikes, 600));
+    // now, while you look around: fetch what the next page needs, so it opens from the browser's cache
+    prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
     if (room) room.players.forEach(prefetchGear);
+    setTimeout(warmBikes, 600);                             // and your bikes, for the inventory
   });
 }
-NRLoader.set(0.3, loadSteps.bike);
-{ // the arena is drawn once behind the loading screen, so nothing stutters into view when that opens
-  const fonts = document.fonts ? document.fonts.ready : Promise.resolve(), ready = renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => {}) : Promise.resolve();
-  Promise.all([fonts, ready]).then(() => lobbyStep('bg'));
-}
-setTimeout(() => lobbyStep('net'), 4000);                 // server down: the lobby says Offline, no need to wait for it
-setTimeout(lobbyOpen, 8000);
+loadLobby().catch(() => {}).then(lobbyOpen);
 // Fetching a file once puts it in the browser's cache (the server answers repeats with "not changed").
 const prefetched = new Set();
 function prefetch(url) { if (prefetched.has(url)) return Promise.resolve(); prefetched.add(url); return fetch(url, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); }
@@ -1349,14 +1362,14 @@ function startPractice(map) {
   if (room) send({ t: 'leave' });
   openRacePage('game.html?map=' + CAT.resolveMap(map));
 }
-// Your bike rides off through the portal, then the race page opens behind the same loading screen it starts
-// with, so the change of page doesn't show.
+// Your bike rides off through the portal, then the race page opens. The loading screen that comes up here goes on there where
+// it was, so the change of page doesn't show.
 let leaving = false;
 function openRacePage(url) {
   if (leaving) return; leaving = true;
   document.documentElement.classList.add('leaving');
   rideOff().then(() => {
-    NRLoader.show('Starting the race');
+    NRLoader.show('Starting the race', url);
     const go = () => { location.href = url; };
     requestAnimationFrame(() => setTimeout(go, 0));   // one frame, so the screen is painted first
     setTimeout(go, 250);                              // (a tab in the background draws no frames)
@@ -1547,11 +1560,11 @@ function showRoom() {
 
 // Everyone in the room gets this at the same moment; the lobby page closes and the race page loads.
 function launchRace(r, fillAI, map, half) {
-  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: myId, players: r.players, fillAI, map, half }));
+  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: myId, players: r.players, fillAI, map, half, quick: !r.custom, mode: r.mode, target: r.target, minutes: r.minutes }));
   sessionStorage.setItem('nr_room', r.code);
   openRacePage('game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'harbor'));
 }
-})();
+});
 </script>
 </body>
 </html>

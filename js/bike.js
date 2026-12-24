@@ -362,6 +362,22 @@
     if (rider && !modern) for (const g of gear) { const node = g.children[0] || g; rider.attach(node); }
     return { root, lean, wheels, rider };
   };
+  // Everything a scene can show goes to the graphics card now, behind the loading screen: shaders compiled, pictures sent over,
+  // all of it drawn once. Otherwise each thing does that the first time it comes into view, which is a stutter. In small
+  // steps (pause: () -> Promise), so the loading screen keeps moving. more: pictures that are not on anything yet.
+  NR.warmUp = async function (THREE, renderer, scene, camera, pause, more = []) {
+    await pause(); await pause();
+    const shown = [], far = [], tex = new Set(more), add = v => { if (v && v.isTexture) tex.add(v); };
+    scene.traverse(o => {
+      if (!o.visible) { o.visible = true; shown.push(o); }              // hidden for now (ghost bubbles, power icons ...): in for the warm-up
+      if (o.frustumCulled) { o.frustumCulled = false; far.push(o); }    // and what the camera doesn't see from here, shadows included
+      for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k] && m.uniforms[k].value); }
+    });
+    try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) {}
+    let n = 0; for (const t of tex) { try { renderer.initTexture(t); } catch (e) {} if (++n % 6 === 0) await pause(); }
+    await pause(); try { renderer.render(scene, camera); } catch (e) {}      // one real frame: the shadow pass and anything left over
+    for (const o of shown) o.visible = false; for (const o of far) o.frustumCulled = true;
+  };
   // takes a bike away for good (another one was picked) and frees the little table its rider's bones live in
   NR.dropBike = function (m) {
     m.root.removeFromParent();

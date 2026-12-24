@@ -3,7 +3,7 @@
 // Used by the race page (the feed itself) and the lobby inventory (previews).
 //   NRKillFeed.html({ fx, killer: { name, color } | null, victim: { name, color }, extra })  -> HTML string
 //   NRKillFeed.ICON.kills / .wins  -> small SVG icons for the scoreboard
-//   NRKillFeed.pops(THREE, scene)  -> { fire(id, x, y, z, size), move(dt) }: the effect's emblem popping out of an explosion
+//   NRKillFeed.pops(THREE, scene)  -> { fire(id, x, y, z, size), move(dt), ready(ids) }: the effect's emblem popping out of an explosion
 // Names are escaped here. Pure CSS animation: cheap, no canvas.
 // =====================================================================
 (function () {
@@ -173,7 +173,8 @@
     }));
     return tex;
   }
-  // emblems popping out of explosions, each with a ring running along the ground: fire(id, x, y, z, size), move(dt) every frame. At most six at once
+  // emblems popping out of explosions, each with a ring running along the ground: fire(id, x, y, z, size), move(dt) every frame. At most six at once.
+  // ready(ids): makes them while the page is loading (hidden) -> the pictures these effects need
   function pops(THREE, scene) {
     const list = []; let geo = null;
     const move = (p, dt) => {
@@ -181,13 +182,17 @@
       p.face.scale.setScalar((0.8 + 5.4 * out) * k * s); p.face.position.y = p.y + (1.6 + 2.6 * out + 1.6 * t) * s; p.face.material.rotation = 0.22 * (1 - out); p.face.material.opacity = 1 - gone * gone;
       p.ring.scale.setScalar((1 + 11 * out + 2 * t) * s); p.ring.material.opacity = 0.95 * (1 - t) * (1 - t); if (p.t >= 1) p.face.visible = p.ring.visible = false;
     };
+    const make = map => {
+      geo = geo || new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2);
+      const p = { t: 1, face: new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false })), ring: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide })) };
+      p.face.raycast = p.ring.raycast = () => {}; p.face.visible = p.ring.visible = false; scene.add(p.face, p.ring); return p;
+    };
     return {
+      ready(ids) { const maps = [...new Set(ids)].map(id => emblem(THREE, id)).filter(Boolean); while (maps.length && list.length < 2) list.push(make(maps[0])); return maps; },
       fire(id, x, y, z, size = 1) {
         const map = emblem(THREE, id); if (!map) return; let p = list.find(q => q.t >= 1);
         if (!p) {
-          if (list.length > 5) return; geo = geo || new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2);
-          p = { face: new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false })), ring: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide })) };
-          p.face.raycast = p.ring.raycast = () => {}; scene.add(p.face, p.ring); list.push(p);
+          if (list.length > 5) return; p = make(map); list.push(p);
         }
         p.t = 0; p.y = y; p.size = size; p.face.material.map = map; p.face.material.needsUpdate = true; p.face.position.set(x, y, z); p.ring.position.set(x, Math.max(0.09, y + 0.09), z); p.ring.material.color.set(COLORS[id][1]); p.face.visible = p.ring.visible = true; move(p, 0);
       },

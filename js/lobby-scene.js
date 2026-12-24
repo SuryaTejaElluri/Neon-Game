@@ -7,7 +7,8 @@
 // camera, with the portal and its ramp straight behind the bike (LAUNCH: the way up it, for the ride-off).
 //   const L = NRLobbyScene.build(THREE, scene, renderer, { catalog, color, quality, map })
 //   L.setMap(id)           another map around the same bike and riders (takes a moment: cover the picture meanwhile)
-//   L.startRiders(n)       fetch and add the racing riders, one after another (call once the lobby is open)
+//   L.startRiders(n, o)    fetch the racing riders all at once and add them one after another -> Promise. o: { kinds: how many
+//                          different ones to fetch, own: a look that is loaded anyway, pause(): waits for a quiet moment, tell(i, n) }
 //   L.setQuality(q, max)   'low': no riders, snowfall or shadows   'noshadows': high without shadows   max: most riders to show
 //   L.update(dt, t, cam)   every frame
 //   L.ribbon(id, color)    a light trail you can draw with .draw(points, time)
@@ -161,19 +162,22 @@
         Sim.respawn(world, b, s.x, s.z, s.h, b.n); Sim.compact(world);
         r.out = 0; r.gy = 0; r.root.visible = !low;
       }
-      async function startRiders(n) {
-        const palette = NR.PALETTE.filter(c => c !== opt.color);
-        for (let i = riders.length; i < n; i++) {
-          const color = palette[i % palette.length];
-          let pair; try { pair = await NR.loadGear(THREE, { bike: C.randomBike(), rider: 'kai', ...C.randomClothes() }); } catch (e) { continue; }
-          await new Promise(res => (window.requestIdleCallback ? requestIdleCallback(res, { timeout: 1500 }) : setTimeout(res, 120)));   // making the light copy takes a moment: wait for a quiet one
+      const quiet = () => new Promise(res => (window.requestIdleCallback ? requestIdleCallback(res, { timeout: 1500 }) : setTimeout(res, 120)));
+      async function startRiders(n, { kinds = 9, own = null, pause = quiet, tell } = {}) {
+        const palette = NR.PALETTE.filter(c => c !== opt.color), from = riders.length, looks = [];
+        for (let i = 0; i < n - from; i++) looks.push(i < kinds ? { bike: C.randomBike(), rider: 'kai', ...C.randomClothes() } : i % (kinds + 1) === kinds && own ? own : looks[i % Math.max(1, kinds)] || own);
+        const gear = looks.map(l => NR.loadGear(THREE, l).catch(() => null));
+        for (let i = from; i < n; i++) {
+          const color = palette[i % palette.length], pair = await gear[i - from];
+          if (!pair || riders.length >= n) continue;
+          await pause();                                    // making the light copy takes a moment: wait for a quiet one
           const full = NR.makeBike(THREE, pair, color), body = lite(full.root, 0.09), PIV = 0.85;
           const root = new THREE.Group(), lean = new THREE.Group(), flip = new THREE.Group();
           flip.position.y = PIV; body.position.y = -PIV; flip.add(body); lean.add(flip); root.add(lean); arena.add(root);
           const b = Sim.newBike(world.bikes.length, { color }); b.alive = false; world.bikes.push(b);
           const r = { b, root, lean, flip, trail: ribbon(C.randomTrail(), color, arena), color, out: 0, gy: 0, roll: 0 };
           riders.push(r); comeIn(r);
-          show();
+          show(); if (tell) tell(i + 1 - from, n - from);
         }
       }
       function show() { riders.forEach((r, i) => { r.on = !low && i < maxRiders; r.trail.mesh.visible = r.on; if (!r.on) r.root.visible = false; }); }

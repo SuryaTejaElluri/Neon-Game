@@ -32,7 +32,7 @@ const PALETTE = ['#1e8cff', '#ff3b30', '#ffd60a', '#2fd158', '#b25cff', '#ff9500
 // ---------------------------------------------------------------- static files
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css',
-  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
   '.glb': 'model/gltf-binary', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
 };
 // A broken address (a stray %, a %00 ...) makes the calls below throw: answer "bad request". Uncaught, it
@@ -58,7 +58,10 @@ function onRequest(req, res) {
 // does, so a deploy doesn't make everyone download everything again). Text files are gzipped, the 3D
 // models included (they're text): three.js 1.3 MB -> 0.27 MB, a bike ~1.5 MB -> ~0.65 MB. Each file is
 // zipped once and kept in memory (oldest dropped past ~120 MB).
+// The pictures of the loading screens have to be there at once: the browser keeps those for a week without asking
+// (js/loader.js asks for them with ?1, ?2 ... when they change).
 const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.xml']);
+const LOADING = path.join(ROOT, 'assets', 'load') + path.sep;
 const fileMeta = new Map();                          // path -> { mtime, size, etag, gz }
 let gzBytes = 0;
 function keepGz(meta, gz) {
@@ -75,7 +78,7 @@ function serveFile(req, res, file) {
     let meta = fileMeta.get(file);
     if (meta && (meta.mtime !== st.mtimeMs || meta.size !== st.size)) { keepGz(meta, Buffer.alloc(0)); fileMeta.delete(file); meta = null; }
     const respond = data => {
-      const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: meta.etag };
+      const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': file.startsWith(LOADING) ? 'public, max-age=604800' : 'no-cache', ETag: meta.etag };
       if (ZIP.has(ext)) head.Vary = 'Accept-Encoding';
       const inm = req.headers['if-none-match'];
       if (inm && inm.split(',').some(t => t.trim() === meta.etag)) { res.writeHead(304, head); return res.end(); }

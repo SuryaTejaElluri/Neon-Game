@@ -88,6 +88,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #feed .kfw.prem{animation:kfSlam .5s cubic-bezier(.2,1.7,.4,1)}
 #feed .kfw.me .kf{outline:2px solid rgba(255,255,255,.85);outline-offset:1px}
 #feed .kfw.out{opacity:0;transform:translateX(-24px)}
+#feed.warm :is(.kf,.kf *,.kf::before,.kf::after){animation-delay:var(--d)!important}#feed.warm .kfw:not(.me),#feed.warm .kfw:not(.me) .fl{animation:none}
 #outBar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 18px;border-radius:16px;background:rgba(10,18,38,.8);backdrop-filter:blur(4px);box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:6;animation:kfIn .3s ease-out}
 #outBar .t{font-weight:900;letter-spacing:.14em;font-size:14px;color:#ff8a8a;margin-right:6px}
 #outBar .ob{border:0;cursor:pointer;padding:9px 16px;border-radius:11px;font:800 15px "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(180deg,#5b6f93,#3b4b6b);box-shadow:0 3px 0 #26324a;transition:transform .08s,filter .15s}
@@ -270,23 +271,12 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <div id="wflash"></div>
 <div id="kc" class="hidden"><div class="vig"></div><div class="lb t"></div><div class="lb b"><span class="skip">SPACE&nbsp;&nbsp;SKIP</span></div><div class="title"><div class="pre"></div><div class="name"></div><div class="rule"></div><div class="post"></div></div><div class="fade"></div></div>
 
-<script src="config.js"></script>
-<script src="three.global.js"></script>
-<script src="js/catalog.js"></script>
-<script src="js/rider.js"></script>
-<script src="js/bike.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/trails.js"></script>
-<script src="js/killfeed.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/maps.js"></script>
-<script src="js/map-kit.js"></script>
-<script src="js/map-sakura.js"></script>
-<script src="js/course.js"></script>
-<script src="js/daily.js"></script>
-<script src="js/challenges.js"></script>
 <script>
-(() => {
+// the loading screen first, then these files, then the page itself (js/loader.js)
+NRLoader.run([
+  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/killfeed.js', 'js/sim.js',
+  'js/maps.js', 'js/map-kit.js', 'js/map-sakura.js', 'js/course.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
+], () => {
 'use strict';
 const THREE = window.THREE;
 const CFG = window.GAME_CONFIG || {};
@@ -1738,40 +1728,48 @@ const COURSE = NRCourse.build(THREE, scene, world.layout, { low: LOW, glowTex, m
 // Anime look: flat cel shading, black ink outlines, neon trims.
 let player = null, camTarget = null;
 
+// The kill messages of everyone in this race, drawn while the loading screen is up (above it, but only half a percent visible, so
+// nobody sees them): the graphics card meets every glow and flame now, and the first real knockout doesn't stop the picture.
+let feedSince = 0;
+function warmFeed(roster) {
+  const feed = $('feed'), man = { name: 'Rider', color: '#ffffff' }, ids = [...new Set(['standard', ...roster.map(r => NRCatalog.validFeed(r.feed))])];
+  feed.style.cssText = 'top:0;z-index:1001;opacity:.005'; feed.className = 'warm'; feed.setAttribute('aria-hidden', 'true');
+  feed.innerHTML = ids.flatMap(fx => [0, 0.45, 0.9, 1.35].map((d, i) => `<div class="kfw prem${i ? '' : ' me'}" style="--d:-${d}s">${NRKillFeed.html({ fx, killer: man, victim: man, extra: '' })}</div>`)).join('');
+  feedSince = performance.now();
+}
+async function feedDone() {                          // (landing takes half a second; then a few pictures of the message at rest)
+  while (performance.now() - feedSince < 620) await NRLoader.frame();
+  for (let i = 0; i < 5; i++) await NRLoader.frame();
+  const feed = $('feed'); feed.replaceChildren(); feed.style.cssText = ''; feed.className = ''; feed.removeAttribute('aria-hidden'); placeFeed();
+}
 // Loads just the bikes/riders used in this race, then builds them. Returns a Promise.
 async function buildBikes(roster, youIdx) {
-  let got = 0;
-  const step = () => NRLoader.set(0.34 + 0.42 * got / roster.length, `Loading riders ${got}/${roster.length}`);
-  step();
-  const pairs = await Promise.all(roster.map(r => NR.loadGear(THREE, r).then(p => { got++; step(); return p; })));
-  roster.forEach((r, i) => {
-    const b = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
+  const n = roster.length, made = []; let got = 0, line = Promise.resolve();
+  NRLoader.riders(roster.map((r, i) => ({ name: r.name, color: r.color, you: i === youIdx }))); NRLoader.set(0.34, `Loading riders 0/${n}`); warmFeed(roster);
+  const build = async (r, i, pair) => {
+    const b = made[i] = Sim.newBike(i, { name: r.name, color: r.color, kind: r.kind, id: r.id });
     b.score = 0; b.kills = 0; b.lean = 0; b.tuck = 0; b.rx = 0; b.rz = 0; b.rh = 0;
-    b.gear = pairs[i]; b.model = makeBikeModel(pairs[i], r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
+    b.gear = pair; b.model = makeBikeModel(pair, r.color); b.ribbon = new Ribbon(r.color, r.trail); b.rr = replayRibbon(b.ribbon); b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.trailId = r.trail; b.fxAcc = 0; b.feedFx = NRCatalog.validFeed(r.feed); NRKillFeed.emblem(THREE, b.feedFx);
     b.net = []; b.netPts = [];        // online: received poses / trail points waiting for their render time
-    bikes.push(b);
-  });
+    if (NRLoader.shows === 'crew') {                 // the line-up: his portrait lights up
+      let face = null;
+      try { if (renderer.compileAsync) await renderer.compileAsync(b.model.root, camera, scene); face = NRSnap.shoot({ THREE, renderer, scene }, b.model, 'crew', Math.min(620, Math.round(innerHeight * 0.8))); } catch (e) {}
+      NRLoader.face(i, face);
+    }
+    NRLoader.set(0.34 + 0.42 * ++got / n, `Loading riders ${got}/${n}`);
+  };
+  // each one is built as soon as his models are in, one at a time, so that the loading screen keeps moving
+  await Promise.all(roster.map((r, i) => NR.loadGear(THREE, r).then(pair => (line = line.then(NRLoader.frame).then(() => build(r, i, pair))))));
+  bikes.push(...made);
   player = bikes[youIdx];
   camTarget = player;
 }
-// Everything a race can show is drawn once behind the loading screen: shaders compiled, textures sent to
-// the graphics card. Otherwise each thing does that the first time it comes into view, which is the
-// stutter in the first seconds of a race (or the first time someone turns invincible).
+// Everything a race can show is drawn once behind the loading screen (js/bike.js): otherwise the first seconds would stutter, or
+// the first time someone turns invincible.
 async function warmUp() {
   NRLoader.set(0.8, 'Warming up the engine');
-  const shown = [];                                  // hidden for now (ghost bubbles, power icons ...): in for the warm-up
-  scene.traverse(o => { if (!o.visible) { o.visible = true; shown.push(o); } });
-  const tex = new Set(Object.values(powerTex));
-  scene.traverse(o => {
-    for (const m of [].concat(o.material || [])) {
-      for (const k in m) { const v = m[k]; if (v && v.isTexture) tex.add(v); }
-      if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) tex.add(v); }
-    }
-  });
-  for (const t of tex) { try { renderer.initTexture(t); } catch (e) {} }
-  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) {}
-  try { renderer.render(scene, camera); } catch (e) {}        // one real frame: the shadow pass and anything left over
-  for (const o of shown) o.visible = false;
+  await NR.warmUp(THREE, renderer, scene, camera, NRLoader.frame, [...Object.values(powerTex), cutTex, glowTex, ...POPS.ready(bikes.map(b => b.feedFx))]);
+  await feedDone();
   NRLoader.set(0.95, 'Ready');
 }
 // A rider dropped into a running match (custom rooms). Their bike is built at once with a stand-in model
@@ -3521,7 +3519,7 @@ if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, ge
 if (ONLINE) connect();
 else buildBikes(practiceRoster(), 0).then(warmUp).then(newMatch).catch(e => { NRLoader.hide(); overlay('<h2>Could not load bikes</h2><div class="sub">' + esc(e.message) + '</div>'); });
 requestAnimationFrame(frame);
-})();
+});
 </script>
 </body>
 </html>

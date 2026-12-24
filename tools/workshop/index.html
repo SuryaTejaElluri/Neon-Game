@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Bike workshop</title><base href="/">
 <!-- Opened by tools/make-models.js in a hidden browser: builds the bikes, and takes their pictures. Not part of the game. -->
 <style>html,body{margin:0;background:#c9d6e6}canvas{display:block}</style>
-<script src="/three.global.js"></script><script src="/js/catalog.js"></script><script src="/js/bike.js"></script><script src="/js/rider.js"></script>
-<script src="/tools/workshop/kit.js"></script><script src="/tools/workshop/paint.js"></script><script src="/tools/workshop/sculpt.js"></script><script src="/tools/workshop/body.js"></script><script src="/tools/workshop/head.js"></script><script src="/tools/workshop/suit.js"></script><script src="/tools/workshop/kai.js"></script><script src="/tools/workshop/caps.js"></script><script src="/tools/workshop/outfits.js"></script><script src="/tools/workshop/bikes.js"></script>
+<script src="/three.global.js"></script><script src="/js/catalog.js"></script><script src="/js/rider.js"></script><script src="/js/bike.js"></script><script src="/js/trails.js"></script><script src="/js/snap.js"></script>
+<script src="/tools/workshop/kit.js"></script><script src="/tools/workshop/paint.js"></script><script src="/tools/workshop/sculpt.js"></script><script src="/tools/workshop/body.js"></script><script src="/tools/workshop/head.js"></script><script src="/tools/workshop/suit.js"></script><script src="/tools/workshop/kai.js"></script><script src="/tools/workshop/caps.js"></script><script src="/tools/workshop/outfits.js"></script><script src="/tools/workshop/bikes.js"></script><script src="/tools/workshop/loading.js"></script>
 <body><script>
 const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); document.body.appendChild(R.domElement);
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;                       // like the game
@@ -48,7 +48,7 @@ const want = new URLSearchParams(location.search).get('build');
 window.ready = true;
 if (want) (async () => {                                          // tools/make-models.js is waiting for the results
   const send = (to, d) => fetch(to, { method: 'POST', body: JSON.stringify(d) });
-  for (const id of want === 'all' ? ALL() : want.split(',')) try { const m = make(id); await send('/save', { id, model: m.text, triangles: m.stats.triangles, thumb: await thumb(id) }); if (id === 'rider:kai') await send('/save', { id: 'outfit:none', thumb: await thumb('outfit:none') }); } catch (e) { await send('/save', { id, error: e.message }); }
+  for (const id of want === 'all' ? [...ALL(), 'load'] : want.split(',')) try { if (id === 'load') { await loadingArt((name, url) => send('/save', { id: 'load:' + name, thumb: url })); continue; } const m = make(id); await send('/save', { id, model: m.text, triangles: m.stats.triangles, thumb: await thumb(id) }); if (id === 'rider:kai') await send('/save', { id: 'outfit:none', thumb: await thumb('outfit:none') }); } catch (e) { await send('/save', { id, error: e.message }); }
   send('/done', {});
 })();
 </script></body></html>
