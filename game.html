@@ -134,11 +134,11 @@ body.kcOn :is(#tags,#ways){display:none}
 .mk{display:inline-block;flex:none;width:15px;height:15px;background:var(--c);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .mk.foe{clip-path:polygon(0 4%,100% 4%,50% 100%)}
 .ntag .mk{width:19px;height:19px;margin-top:1px}
-.ntag .ms{filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px rgba(0,0,0,.8));line-height:0}
+.ntag .ms{line-height:0;display:grid;place-items:center;width:24px;height:24px;margin-bottom:-2px;background:rgba(0,0,0,.72);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.ntag .ms:has(.foe){clip-path:polygon(0 2%,100% 2%,50% 100%)}.ntag .ms .mk{width:18px;height:18px;margin:0}.ntag .ms .foe{width:17px;height:17px;margin-top:-4px}
 #ways{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.way{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .2s;font:800 15px/1 "Segoe UI",system-ui,sans-serif;color:#d6ecff;text-shadow:0 0 3px #000,0 1px 3px #000;white-space:nowrap;will-change:transform}
+.way{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .2s;font:800 15px/1 "Segoe UI",system-ui,sans-serif;color:#d6ecff;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,0 2px 0 rgba(0,0,0,.55);white-space:nowrap;will-change:transform}      /* (outlines, not blurred shadows: this is painted again for every metre) */
 .way.on{opacity:1}.way.r{flex-direction:row-reverse}
-.way svg{width:26px;height:26px;flex:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.way svg{width:26px;height:26px;flex:none;overflow:visible}
 .way small{font-size:12px;opacity:.85;margin-left:5px}
 #board .tm{display:flex;align-items:center;gap:7px;padding:6px 10px 5px;font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--t);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,transparent),transparent)}
 #board .tm b{margin-left:auto;width:30px;text-align:center;font-size:18px;letter-spacing:0;color:#fff}
@@ -194,7 +194,7 @@ body.kcOn #sv{opacity:0}#ov:not(.clear,.hide) ~ #sv{opacity:0}
 #hs .h{--c:#2b9bff;display:flex;align-items:center;gap:10px;min-width:158px;padding:5px 10px;border-radius:11px;color:#fff;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,#081030),rgba(8,16,48,.72));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 80%,transparent)}
 #hs .them{--c:#ff2a3c;justify-content:flex-end;background:linear-gradient(270deg,color-mix(in srgb,var(--c) 62%,#300812),rgba(48,8,18,.72))}#hs b{font:400 26px/1 var(--candy,"Lilita One"),"Segoe UI",sans-serif;letter-spacing:0}#hs .alarm{animation:hsBlink .45s steps(2) infinite}
 @keyframes hsBlink{50%{color:#ffe27a;filter:brightness(1.5)}}body.kcOn #hs{opacity:0}
-.sign{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;transition:opacity .15s;font:900 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000;white-space:nowrap;will-change:transform}
+.sign{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;transition:opacity .15s;font:900 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,0 2px 0 rgba(0,0,0,.55);white-space:nowrap;will-change:transform}
 .sign.on{opacity:1}.sign i{width:25px;height:25px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 8%,var(--c) 52%,color-mix(in srgb,var(--c) 45%,#000));box-shadow:0 0 0 2.5px #fff,0 0 14px var(--c)}.sign.hot i{animation:signPulse .5s ease-in-out infinite alternate}@keyframes signPulse{to{transform:scale(1.28)}}.sign small{font:700 12px/1 "Segoe UI",sans-serif;opacity:.9}
 @media (max-width:760px){#hs{top:76px;font-size:10px}#hs .h{min-width:112px;padding:4px 8px}#hs b{font-size:20px}}
 body.dgFilm::before,body.dgFilm::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:1;animation:kfIn .3s ease-out}body.dgFilm::before{top:0}body.dgFilm::after{bottom:0}body.dgFilm #dg{z-index:2}
@@ -1765,13 +1765,14 @@ function updateTags() {
 }
 const sideMark = b => (TEAMS ? `<span class="ms"><i class="mk${mate(b) ? '' : ' foe'}" style="--c:${b.color}"></i></span>` : '');
 // Teams: where your friends are when you can't see them: an arrow at the edge of the picture, with name and distance
+const wayHtml = color => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L20 2v20z" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="4.4" stroke-linejoin="round"/><path d="M3 12L20 2v20z" fill="${color}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>`;
 let wayBox = { x: 12, y: 0, map: 1e9 };                // on the left they stand beside the board, on the right above the map
 function updateWays(playing) {
   const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), used = [];
   for (const b of bikes) {
     if (!mate(b) || b === player) continue;
     let el = b.wayEl;
-    if (!el) { el = b.wayEl = document.createElement('div'); el.className = 'way'; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L20 2v20z" fill="' + BLUE + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>'; $('ways').appendChild(el); }
+    if (!el) { el = b.wayEl = document.createElement('div'); el.className = 'way'; el.innerHTML = wayHtml(BLUE); $('ways').appendChild(el); }
     const a = playing && b.alive && b !== camTarget ? screenAngle(b.rx, (b.ry || 0) + 1, b.rz) : 0, on = Math.abs(a) > half * 0.98;
     if (on !== el._on) { el._on = on; el.classList.toggle('on', on); }
     if (!on) continue;
@@ -1961,7 +1962,26 @@ function warmFeed(roster) {
   const feed = $('feed'), man = { name: 'Rider', color: '#ffffff' }, ids = [...new Set(['standard', ...roster.map(r => NRCatalog.validFeed(r.feed))])];
   feed.style.cssText = 'top:0;z-index:1001;opacity:.005'; feed.className = 'warm'; feed.setAttribute('aria-hidden', 'true');
   feed.innerHTML = ids.flatMap(fx => [0, 0.45, 0.9, 1.35].map((d, i) => `<div class="kfw prem${i ? '' : ' me'}" style="--d:-${d}s">${NRKillFeed.html({ fx, killer: man, victim: man, extra: '' })}</div>`)).join('');
-  feedSince = performance.now();
+  warmLabels(); feedSince = performance.now();
+}
+// The other labels that turn up in a race (arrows to your friends, name tags with crown and power, banners, the replay's titles): one of
+// each, the same way. The first arrow alone used to stop the picture for a tenth of a second.
+let labels = null;
+function warmLabels() {
+  labels = document.createElement('div'); labels.setAttribute('aria-hidden', 'true'); labels.style.cssText = 'position:fixed;inset:0;z-index:1001;opacity:.005;pointer-events:none;overflow:hidden';
+  const at = (x, y, k = 1) => `transform:translate(${x}px,${y}px) scale(${k})`, crown = CROWN_SVG.replace('class="crn"', 'class="cr"'); let h = '';
+  [1, 0.83, 0.6].forEach((k, i) => { h += `<div class="ntag on" style="--c:#22d3ff;${at(60 + i * 200, 90, k)}"><span class="nn"><span class="bty">+1</span>${crown}Rider</span>${[0, 1].map(f => `<span class="ms"><i class="mk${f ? ' foe' : ''}" style="--c:#22d3ff"></i></span>`).join('')}<span class="pp on" style="--pc:#ff9a1f"><b>${POWER_STYLE.speed.icon}</b><span>${POWER_STYLE.speed.name}</span><i style="width:60%"></i></span></div>`; });
+  ['', ' r', ' foe', ' foe r'].forEach((c, i) => { h += `<div class="way on${c}" style="${at(60 + i * 170, 240)}">${wayHtml(i > 1 ? '#ff5a1f' : BLUE).replace('<svg', `<svg style="transform:rotate(${17 + i * 58}deg)"`).replace('<span>', '<span>Rider<small>120 m</small>')}</div>`; });
+  if (HEIST) h += `<div class="sign on" style="${at(60, 300)}"><span>CORE</span><i></i><small>120 m</small></div>`;
+  h += `<div class="emo on" style="--c:#22d3ff;border-color:#22d3ff;${at(300, 300)}">GG</div>`; labels.innerHTML = h;
+  const copy = (id, cls, fill) => { const e = $(id).cloneNode(true); e.className = cls; if (fill) fill(e); e.style.opacity = 1; e.style.animation = 'none'; labels.appendChild(e); };
+  copy('respawn', '', e => { e.textContent = 'BACK IN 3'; }); copy('ice', 'on'); copy('near', '', e => { e.lastChild.textContent = '×2'; }); copy('crownMsg', 'on', e => { e.children[0].innerHTML = CROWN_SVG + 'RIDER'; e.children[1].textContent = 'takes the crown'; });
+  copy('wban', '', e => { e.innerHTML = `<div class="t">${Object.values(W_SVG)[0]}<span>READY</span></div><div class="s">ready</div>`; });
+  copy('kc', 'on', e => { e.querySelector('.pre').textContent = 'YOU HIT THE TRAIL OF'; e.querySelector('.name').textContent = 'RIDER'; e.querySelector('.post').innerHTML = CROWN_SVG + 'CROWN TAKEN'; e.querySelector('.rule').style.cssText = 'width:150px;background:#22d3ff'; });
+  if (DRAGON) { copy('weak', 'on', e => { e.lastChild.textContent = '8'; }); copy('dmg', '', e => { e.innerHTML = ['me', 'me crit', 'weak', 'stun', ''].map((c, i) => `<div class="${c}" style="opacity:1;${at(60 + i * 140, 420, 0.9)}"><b>240</b><small>HIT</small></div>`).join(''); }); }
+  document.body.appendChild(labels);
+  // ... and then a small change to every text: painting only a part of a label is another program than painting the whole
+  setTimeout(() => { if (labels) for (const e of labels.querySelectorAll('small,.nn,.pp span,#respawn,.t,.s,.name,.pre,#weak i,#dmg b,.emo')) if (e.lastChild) e.lastChild.textContent = '8'; }, 330);
 }
 async function feedDone() {                          // (landing takes half a second; then a few pictures of the message at rest)
   while (performance.now() - feedSince < 620) await NRLoader.frame();
@@ -1970,7 +1990,7 @@ async function feedDone() {                          // (landing takes half a se
     for (const t of PW.TYPES) { const st = POWER_STYLE[t]; ic.textContent = st.icon; lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> · PRESS <kbd>E</kbd> <span class="bar"><i style="width:50%;background:${st.color}"></i></span>`; await NRLoader.frame(); }
     el.style.cssText = was; pwrKey = ''; updatePowerHud(); }
   for (let i = 0; i < 5; i++) await NRLoader.frame();
-  const feed = $('feed'); feed.replaceChildren(); feed.style.cssText = ''; feed.className = ''; feed.removeAttribute('aria-hidden'); placeFeed();
+  const feed = $('feed'); feed.replaceChildren(); feed.style.cssText = ''; feed.className = ''; feed.removeAttribute('aria-hidden'); if (labels) { labels.remove(); labels = null; } placeFeed();
 }
 // Loads just the bikes/riders used in this race, then builds them. Returns a Promise.
 async function buildBikes(roster, youIdx) {
@@ -2869,7 +2889,7 @@ function dragonHud() {
 function dragonWay(playing) {
   const d = world.dragon, S = DG.V.seen.S; let el = DG.way; if (!d) return;
   { const w = $('weak'), p = playing && d.weakT > .15 && !kc.active && !film.on && !(sight.a && sight.a.weak) ? DG.D.place(DG.V.seen, d.weakU, aimP) : null, s = p ? toScreen(p.x, p.y + 4.2, p.z) : null, on = !!s && s.x > 0 && s.x < innerWidth && s.y > 60 && s.y < innerHeight; if (on !== w._on) { w._on = on; w.classList.toggle('on', on); } if (on) { w.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`; const t = Math.ceil(d.weakT); if (t !== w._t) { w._t = t; w.lastChild.textContent = t; } } }
-  if (!el) { el = DG.way = document.createElement('div'); el.className = 'way foe'; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L20 2v20z" fill="#ff5a1f" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>'; $('ways').appendChild(el); }
+  if (!el) { el = DG.way = document.createElement('div'); el.className = 'way foe'; el.innerHTML = wayHtml('#ff5a1f'); $('ways').appendChild(el); }
   const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), a = playing && !dcam.on && d.mode !== 'dead' && d.mode !== 'intro' ? screenAngle(S[0], S[1], S[2]) : 0, on = Math.abs(a) > half * .98;
   if (on !== el._on) { el._on = on; el.classList.toggle('on', on); } if (!on) return;
   const right = a > 0, behind = Math.min(1, (Math.abs(a) - half) / (Math.PI - half)), y = innerHeight * (.42 + .16 * behind), low = rcam.on && innerWidth > 760 ? innerHeight - 250 - Math.min(340, innerWidth * .28) * .5625 : wayBox.map; if (right !== el._r) { el._r = right; el.classList.toggle('r', right); }
