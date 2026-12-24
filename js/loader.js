@@ -56,6 +56,7 @@
       const side = us => { const l = (m ? ps.filter(p => (p.team === mine) === us) : us ? [{ name: me.name }] : []).map(p => ({ name: p.name, color: us ? '#2b9bff' : '#ff2a3c', you: !m || p.id === m.you })); while (l.length < 3) l.push({ name: '', color: us ? '#2b9bff' : '#ff2a3c' }); return l; };
       return [...side(true), ...side(false)];
     }
+    if (m ? m.dragon : args.get('dragon')) { const l = (m ? m.players || [] : [{ name: me.name, color: COLOR }]).map(p => ({ name: p.name, color: p.color, you: !m || p.id === m.you })); while (l.length < 6) l.push({ name: '', color: '#ff9a1c' }); return l; }      // all against the dragon
     const list = m && m.players ? m.players.map(p => ({ name: p.name, color: p.color, you: p.id === m.you })) : args.get('room') ? [] : [{ name: me.name, color: COLOR, you: true }];
     while (list.length < (m && !m.fillAI ? 2 : 6)) list.push({ name: '', color: '#3a4a9a' }); return list;
   }
@@ -82,14 +83,30 @@
     'Your trail is your weapon: ride in front of a rival and let them hit it.',
     'In <b>TEAMS</b> blue is safe and red is danger: the trails of your own side can\'t hurt you.',
     'In <b>TEAMS</b> two can close a circle faster than one: ride round a rival from both sides.',
+    'In the <b>DRAGON FIGHT</b> your trails are the only thing that hurts the dragon. Make it run into one.',
   ];
+  // before a dragon fight: only what helps there
+  const DRAGON_TIPS = [
+    'The dragon <b>leaps</b> over a trail it sees coming. After that it is tired: cut it off then!',
+    'Cross right in front of its nose: a <b>brave cut</b> counts twice.',
+    'When it is after you, hold <b>W</b>. At full speed you get away from its bite.',
+    'A <b>red fan</b> on the floor shows where its fire will go. Get out of it at once.',
+    'It can\'t see a <b>GHOST TRAIL</b>, so it won\'t leap over it.',
+    'The <b>MAGNET</b> pulls the dragon to you and keeps it on the floor for 3 seconds.',
+    'A <b>DECOY</b> draws the dragon away from your team.',
+    'Your own trails and those of your team can\'t hurt you. Weave them right across its way.',
+    'Your team shares its <b>lives</b>, and every knockout costs one. When they are gone, the dragon wins.',
+    'Every hit makes the dragon <b>shorter</b>. Its body is as dangerous as its head.',
+  ];
+  const tips = () => { const m = match(); return page === 'race' && (m ? m.dragon : args.get('dragon')) ? DRAGON_TIPS : TIPS; };
   const SHOUTS = [['VROOOM!', 'CLICK!'], ['BRAAAP!', 'GRRRIP!'], ['WROOOM!', 'CLACK!']];
   // the line under the map's name
   const match = () => { const m = keep('sessionStorage', 'nr_match'); return m && args.get('room') && m.room === args.get('room') ? m : null; };
   function raceLine() {
     const m = match();
     if (page !== 'race') return 'Light bikes, glowing trails, one winner';
-    if (!m) return args.get('room') ? 'Up to six riders, one winner' : args.get('teams') ? '3 against 3 · first team to win 5 rounds' : 'You against five computer riders';
+    if (!m) return args.get('room') ? 'Up to six riders, one winner' : args.get('dragon') ? 'Everyone together against a giant dragon' : args.get('teams') ? '3 against 3 · first team to win 5 rounds' : 'You against five computer riders';
+    if (m.dragon) return 'Everyone together against a giant dragon';
     if (m.teams) return '3 against 3 · ' + (m.mode === 'timer' ? `the team with most kills in ${m.minutes} minutes` : m.mode === 'score' ? `first team to ${m.target} kills` : 'first team to win 5 rounds');
     const n = m.players ? m.players.length : 0, who = m.quick ? 'Quick Play' : n > 1 ? n + ' friends in the room' : 'Custom room';
     return who + ' · ' + (m.mode === 'timer' ? `most kills in ${m.minutes} minutes` : m.mode === 'score' ? `first to ${m.target} kills` : 'first to win 5 rounds');
@@ -518,13 +535,13 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     root = document.createElement('div'); root.id = 'nrLoad'; root.className = 'wait'; root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'off'); root.setAttribute('aria-label', 'Loading');
     (document.body || document.documentElement).appendChild(root); fit(); root.style.setProperty('--lite', MAPS[MAP].lite); root.innerHTML = S.html(rnd) + '<div class="l-flash"></div>'; if (S.up) S.up(root, rnd);
     root.style.setProperty('--t', on ? (-(Date.now() - on.at) / 1000).toFixed(2) + 's' : '0s'); if (on) root.classList.add('on');      // going on in the next page: from where it was
-    prog = shown = 0; closing = null; tipAt = rnd % TIPS.length;
+    prog = shown = 0; closing = null; tipAt = rnd % tips().length;
     paint(0.03, text || 'Loading'); showTip(); clearInterval(tipTimer); tipTimer = setInterval(nextTip, 4600);
     const el = root, pics = [...root.querySelectorAll('.l-pic')].map(i => i.decode().then(() => i.classList.add('ok'), () => {}));      // (never half a picture)
     looks = Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 900))]).then(() => { el.classList.remove('wait'); if (root === el) paint(0); });      // his pictures are there: he comes in as one piece
     requestAnimationFrame(count);
   }
-  function showTip() { const t = q('.l-tip'); if (t) t.innerHTML = '<em>TIP</em>' + TIPS[tipAt % TIPS.length]; }
+  function showTip() { const t = q('.l-tip'); if (t) { const l = tips(); t.innerHTML = '<em>TIP</em>' + l[tipAt % l.length]; } }
   function nextTip() { const t = q('.l-tip'); if (!t || closing) return; t.style.opacity = 0; setTimeout(() => { if (closing) return; tipAt++; showTip(); t.style.opacity = 1; }, 320); }
   function paint(p, text) {
     if (!root) return; if (p > prog) prog = Math.min(1, p);

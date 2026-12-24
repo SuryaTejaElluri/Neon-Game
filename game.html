@@ -146,6 +146,32 @@ body.kcOn :is(#tags,#ways){display:none}
 #board .tm .mk{width:12px;height:12px}
 html.teams #ov h2{font-size:clamp(22px,3.6vw,40px)}
 #ov h2 .mk{width:.62em;height:.62em;margin-right:.28em;vertical-align:.02em}
+/* dragon fight: its health on top, what it is up to right below, the lives of your team beside it */
+#dg{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(520px,40vw);text-align:center;pointer-events:none;--a:#ffae1f;--b:#ef5f0c}
+#dg .dn{display:flex;align-items:center;justify-content:center;gap:10px;font:400 clamp(15px,1.7vw,23px)/1 var(--candy);letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 12px rgba(0,0,0,.5)}
+#dg .dn b{font-weight:400}
+#dg .lv{display:flex;gap:5px}#dg .lv i{width:11px;height:11px;transform:rotate(45deg);border:2px solid #fff;border-radius:2px;opacity:.55}#dg .lv i.on{background:var(--a);opacity:1}#dg .lv i.won{background:#fff;opacity:1}
+#dg .bar{display:flex;gap:3px;margin-top:7px;padding:4px;border-radius:9px;background:rgba(10,14,32,.82);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.35)}
+#dg .bar i{flex:1;height:15px;border-radius:3px;background:linear-gradient(180deg,color-mix(in srgb,var(--a) 70%,#fff),var(--a) 45%,var(--b));transition:background .3s,opacity .3s,transform .3s}
+#dg .bar i.off{opacity:.16;background:#fff;transform:scaleY(.5)}
+#dg.hit .bar{animation:dgHit .5s ease-out}
+@keyframes dgHit{0%{transform:translateX(-9px) scale(1.04);background:#fff}25%{transform:translateX(8px)}50%{transform:translateX(-5px)}75%{transform:translateX(3px)}100%{transform:none}}
+#dg .st{position:relative;display:inline-block;min-height:24px;margin-top:7px;padding:4px 14px 5px;border-radius:8px;overflow:hidden;font:800 clamp(11px,1.05vw,14px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.09em;color:#fff;background:rgba(10,14,32,.62);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#dg .st:has(span:empty){visibility:hidden}
+#dg .st.bad{background:#d3202c}#dg .st.win{background:#e09a10}
+#dg .st.go{background:#17803a}#dg .st.go::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(100%*var(--w,0));background:#8dffb0}
+#dg .lf{position:absolute;right:0;top:-3px;display:flex;align-items:center;gap:5px;padding:3px 9px 4px 7px;border-radius:9px;background:rgba(10,14,32,.72);font:400 clamp(15px,1.5vw,20px)/1 var(--candy)}
+#dg .lf svg{width:1em;height:1em;fill:#ff4d6a;stroke:#fff;stroke-width:1.5}#dg .lf b{font-weight:400}#dg .lf.low{background:#d3202c}#dg .lf.low svg{fill:#fff}
+html.dragon #crownMsg{width:max-content;max-width:min(94vw,900px)}html.dragon #crownMsg .t{font-size:clamp(19px,2.6vw,30px)}html.dragon #crownMsg .s{font-size:clamp(12px,1.3vw,15px)}
+@media (max-width:760px) and (orientation:portrait){html.dragon #dg{left:12px;right:72px;width:auto;transform:none}html.dragon #board{top:96px}html.dragon #fps{top:auto;bottom:4px;right:auto;left:12px;padding:3px 8px;font-size:11px}html.dragon #speedo{left:24vw}html.dragon #pwr{left:30vw}html.dragon #crownMsg{top:35%}}
+body.kcOn #dg{opacity:0;transition:opacity .25s}body.dgIntro #kc .skip{display:none}
+body.dgIntro #kc .title{bottom:calc(11vh + 5vh)}
+body.dgIntro #kc .title::before{content:"";position:absolute;inset:-60px -40vw -60px -10vw;z-index:-1;background:linear-gradient(90deg,rgba(6,6,22,.82),rgba(6,6,22,.55) 45%,transparent 78%);-webkit-mask:linear-gradient(transparent,#000 45%,#000 70%,transparent);mask:linear-gradient(transparent,#000 45%,#000 70%,transparent)}
+body.dgIntro #kc .pre{font-size:15px;color:#fff}body.dgIntro #kc .name{font:400 clamp(34px,6.4vw,84px)/1 var(--candy);letter-spacing:.03em;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 34px rgba(0,0,0,.6)}body.dgIntro #kc .post{font-size:16px;letter-spacing:.2em}
+.way.foe{color:#ffd9c2}
+body.dgFilm::before,body.dgFilm::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:1;animation:kfIn .3s ease-out}body.dgFilm::before{top:0}body.dgFilm::after{bottom:0}body.dgFilm #dg{z-index:2}
+body.dgFilm :is(#board,#mini,#speedo,#pwr,#tags,#ways,#feed,#fps,#respawn,#crownMsg,#near,#rush,#help){opacity:0!important}
+#pwr .lbl small{display:block;margin-top:1px;font-size:11.5px;font-weight:600;letter-spacing:.02em;opacity:.85}
 #emotes{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .emo{position:absolute;left:0;top:0;padding:6px 13px 7px;border-radius:14px;background:#fff;color:#14223a;border:3px solid;font:900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;opacity:0;transition:opacity .2s;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .emo:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--c,#fff);border-bottom:0}
@@ -231,6 +257,7 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 #rcam.hit{border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 40px rgba(255,200,120,.9)}
 #rcam.miss .msg{text-shadow:0 0 12px #8aa0c8,0 2px 0 rgba(0,0,0,.5)}
 @keyframes rcBlink{50%{opacity:.35}}
+#rcam.dragon{border-color:#ffae1f;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 22px rgba(255,150,30,.5)}#rcam.dragon .lab{color:#ffc24a}
 #wflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff;mix-blend-mode:screen}
 .kfw .ex.wp .wsv{width:20px;height:20px;vertical-align:-5px}
 #pwr .lk{color:#ff2e3e;text-shadow:0 0 8px rgba(255,46,62,.8)}
@@ -242,6 +269,7 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <div id="board" class="panel hidden"></div>
 <div id="timer" class="panel hidden">00:00</div>
 <div id="alive" class="hidden"></div>
+<div id="dg" class="hidden"></div>
 <div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power / fire<br><kbd>V</kbd>Camera view<br><kbd>1</kbd>-<kbd>4</kbd>Emotes<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom<br><kbd>Esc</kbd><span id="helpEsc">Pause</span></div>
 <div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost" style="display:none"><i></i></div></div>
 <canvas id="mini" width="190" height="190" class="hidden"></canvas>
@@ -296,6 +324,7 @@ NRLoader.run([
   'js/maps.js', 'js/course.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
   // only what this race needs: its own map (Frozen Harbor is in js/maps.js), and the code for other riders if there are any
   ...(NRLoader.map === 'harbor' ? [] : ['js/map-kit.js', `js/map-${NRLoader.map}.js`]), ...(new URLSearchParams(location.search).get('room') ? ['js/remote.js'] : []),
+  ...(new URLSearchParams(location.search).get('dragon') ? ['js/dragon.js', 'js/dragon-view.js'] : []),
 ], () => {
 'use strict';
 const THREE = window.THREE;
@@ -324,7 +353,9 @@ let WIN = 5;
 //   MODE 'rounds': last rider standing wins the round, first to WIN rounds.
 //   MODE 'score' : respawn after crashing; first to WIN kills wins the match.
 //   MODE 'timer' : respawn after crashing; most kills when the clock hits 0 wins.
-let MODE = 'rounds', matchEnd = 0, respawnAt = 0;
+//   MODE 'dragon': everyone together against a giant dragon (js/dragon.js), three of them one after the other.
+const PARAMS = new URLSearchParams(location.search), DRAGON = !!(PARAMS.get('dragon') && window.NRDragon);
+let MODE = DRAGON ? 'dragon' : 'rounds', matchEnd = 0, respawnAt = 0; if (DRAGON) { WIN = NRDragon.LEVELS.length; document.documentElement.classList.add('dragon'); }
 const respawnMode = () => MODE !== 'rounds';
 // Teams (3 against 3, in any of these): on your screen your own side is always blue and the other one always red; they see it the other
 // way round. Nothing blue can hurt you: trails (your own too), bikes, mines (js/sim.js mates). Everything that takes a rider's colour
@@ -335,13 +366,12 @@ const sideOf = team => (!TEAMS ? 0 : team === MY_TEAM ? 1 : 2);             // 0
 const mate = b => TEAMS && b.team === MY_TEAM;                                 // on your side (you too)
 const inSide = r => { if (TEAMS) r.color = r.team === MY_TEAM ? BLUE : RED; return r; };
 function teamUp(roster, you) {
-  const t = roster[you] && roster[you].team; TEAMS = t === 0 || t === 1; if (TEAMS) MY_TEAM = t;
+  const t = roster[you] && roster[you].team; TEAMS = !DRAGON && (t === 0 || t === 1); if (TEAMS) MY_TEAM = t;      // (against the dragon all are one side: everyone keeps his own colours)
   document.documentElement.classList.toggle('teams', TEAMS); return roster.map(inSide);
 }
 // ---------------- Who is riding
 // Online: arrived from the lobby with ?room=CODE  -> the server sends the roster.
 // Practice: no room -> you + local AI riders.
-const PARAMS = new URLSearchParams(location.search);
 const ROOM = PARAMS.get('room');
 const PROFILE = NR.loadProfile();
 let MATCH = null;
@@ -351,7 +381,7 @@ const ONLINE = !!ROOM;
 // arena half-size (metres): bigger for more riders (AI included). Practice and Quick Play are always 6.
 // arena half-size: online = by rider count (the server uses the same rule); practice = an extra-big arena
 const PRACTICE_HALF = 340;
-const HALF = ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : 6) : PRACTICE_HALF;
+const HALF = DRAGON ? NRDragon.RULES.HALF : ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : 6) : PRACTICE_HALF;
 // ---------------- The race clock. The host of an online race can pause it for everyone: then this clock stands still, and
 // with it everything timed by it: riders, trails, shots, respawns, the match clock, the kill cam. Buttons, emotes and the
 // connection run on. The server's clock stands still for just as long, so afterwards it all goes on where it was.
@@ -364,7 +394,8 @@ function practiceRoster() {
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
   while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
-  if (PARAMS.get('teams')) list.forEach((r, i) => { r.team = i < 3 ? 0 : 1; });      // you and two computer riders against three
+  if (DRAGON) list.forEach(r => { r.team = 0; });
+  else if (PARAMS.get('teams')) list.forEach((r, i) => { r.team = i < 3 ? 0 : 1; });      // you and two computer riders against three
   return teamUp(list, 0);
 }
 
@@ -845,7 +876,8 @@ const spot3d = Sim.powerSpots(HALF).map(([x, z]) => {
   scene.add(grp);
   return { grp, ring, ringMat, beamMat, icon };
 });
-let spots = Sim.createPowers(HALF);
+const POWERS = DRAGON ? NRDragon.POWERS : undefined;
+let spots = Sim.createPowers(HALF, null, POWERS);
 function showSpot(k) {
   const s = spots[k], v = spot3d[k], col = new THREE.Color(POWER_STYLE[s.type].color);
   v.ringMat.color.copy(col); v.beamMat.color.copy(col);
@@ -853,7 +885,7 @@ function showSpot(k) {
   v.icon.visible = s.active; v.beamMat.opacity = s.active ? .16 : 0; v.ringMat.opacity = s.active ? .8 : .18;
 }
 function setSpots(list) {                       // from the server: [{type, active}]
-  spots = Sim.createPowers(HALF, spots);
+  spots = Sim.createPowers(HALF, spots, POWERS);
   if (list) list.forEach((s, k) => { if (spots[k]) { spots[k].type = s.type; spots[k].active = s.active; } });
   spots.forEach((_, k) => showSpot(k));
 }
@@ -1046,6 +1078,10 @@ const WPN = Sim.WPN;
 const W_COL = { rocket: '#ff6a2b', mine: '#ff2d55' };
 const W_SVG = {
   rocket: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l3-3.5h9.5L21 12l-3.5 3.5H8z" fill="#ffe3d2" stroke="#ff6a2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8.5L6.5 5M8.5 15.5l-2 3.5" stroke="#ff6a2b" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="12" r="1.8" fill="#ffb020"/></svg>',
+  // (the dragon: its bite, its body, its fire)
+  bite: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.500l6-4.500L6.500 1.500 12 5c5 .5 8.500 3 10 6l-6.500 1 2 1.500-3 .5 1.500 2-4-.5c-.5 2.500-2.500 4.500-6 5.500 1.500-2 1.500-4 .5-5.500z" fill="#ff8a1e" stroke="#5a1400" stroke-width="1.200" stroke-linejoin="round"/><circle cx="12.500" cy="8.500" r="1.300" fill="#fff"/></svg>',
+  body: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#5a1400" stroke-width="6.500" stroke-linecap="round"/><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#ff8a1e" stroke-width="4" stroke-linecap="round"/></svg>',
+  fire: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c1 4 6 6.500 6 12.500A6.500 6.500 0 0 1 12 22a6.500 6.500 0 0 1-6-8.500c0-2 1-3.500 2-4.500 0 2 .8 3 1.800 3C11.500 9 10 5.500 12 1z" fill="#ff6a1e" stroke="#5a1400" stroke-width="1.200"/><path d="M12 20.500a3 3 0 0 1-3-3.200c0-2 2-2.600 2.600-4.800 1.700 1.400 3.400 2.800 3.400 5a3 3 0 0 1-3 3z" fill="#ffd34a"/></svg>',
   mine: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v3M4.5 8l2.6 1.5M19.5 8l-2.6 1.5" stroke="#ff2d55" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="14" r="6.5" fill="#2a2f45" stroke="#ff2d55" stroke-width="2"/><circle cx="12" cy="14" r="2.3" fill="#ff2d55"/></svg>',
 };
 // where rider o is on THIS screen (remote riders online: where they are drawn)
@@ -1195,7 +1231,7 @@ function newBoom() {
 }
 function animateBooms(dt) {
   for (const b of BOOMS) {
-    if (b.t >= b.dur) { if (b.fire.visible) b.fire.visible = b.core.visible = b.ring.visible = false; continue; }
+    if (b.t >= b.dur) { if (b.fire.visible || b.ring.visible) b.fire.visible = b.core.visible = b.ring.visible = false; continue; }
     b.t = Math.min(b.dur, b.t + dt);
     const t = b.t, R = b.R, grow = 1 - Math.pow(1 - Math.min(1, t / (b.big ? 0.26 : 0.12)), 3);
     b.fire.scale.setScalar(R * (0.25 + 0.75 * grow)); b.fire.material.opacity = 1 - smooth(b.dur * 0.15, b.dur * 0.75, t);
@@ -1596,7 +1632,7 @@ function updateTags() {
     const show = tagV.z < 1 && Math.abs(tagV.x) < 1.15 && Math.abs(tagV.y) < 1.15 && dist < 190; el.classList.toggle('on', show);
     if (show) el.style.transform = `translate(${((tagV.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tagV.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${Math.max(0.6, Math.min(1, 34 / dist)).toFixed(3)})`;
   }
-  if (TEAMS) updateWays(playing);
+  if (TEAMS) updateWays(playing); if (DRAGON) dragonWay(playing);
 }
 const sideMark = b => (TEAMS ? `<span class="ms"><i class="mk${mate(b) ? '' : ' foe'}" style="--c:${b.color}"></i></span>` : '');
 // Teams: where your friends are when you can't see them: an arrow at the edge of the picture, with name and distance
@@ -1954,19 +1990,20 @@ function startRound() {
   Sim.startRound(world);
   setSpots(null); world.spots = spots;                // (teams: the computer riders ride for them)
   resetVisualsForRound();
+  if (DRAGON) dragonStart(player.score + 1);
   camTarget = state === 'demo' ? bikes[1] : player;
   if (state === 'demo') return;
-  beginCountdown(3000);
+  beginCountdown(DRAGON ? DG.R.INTRO_MS : 3000);
 }
 function newMatch() {
-  bikes.forEach(b => { b.score = 0; });
+  bikes.forEach(b => { b.score = 0; if (DRAGON) b.kills = 0; });
   setHud(true);
   state = 'starting';
   startRound();
 }
 // ---------------- Practice: once you're out, skip to the end of the round or restart the match
 let skipping = 0;                                     // roundTime when SKIP was pressed (0 = not skipping)
-function skipRound() { if (!ONLINE && state === 'play' && player && !player.alive) { if (kc.active) killCamStop(); skipping = Math.max(0.001, roundTime); } }
+function skipRound() { if (!ONLINE && state === 'play' && player && !player.alive && !respawnAt) { if (kc.active) killCamStop(); skipping = Math.max(0.001, roundTime); } }
 function restartMatch() {
   if (ONLINE || !player || (state !== 'play' && state !== 'roundover' && state !== 'countdown')) return;
   killCamStop(); hideOverlay(); skipping = 0;
@@ -1974,14 +2011,19 @@ function restartMatch() {
   newMatch();
 }
 function updateOutBar() {
-  const show = !ONLINE && state === 'play' && player && !player.alive && !kc.active && !kc.pending;
+  const show = !ONLINE && state === 'play' && player && !player.alive && !respawnAt && !kc.active && !kc.pending;
   const el = $('outBar'); el.classList.toggle('hidden', !show); el.classList.toggle('ff', !!skipping);
   if (show) el.querySelector('.go').firstChild.textContent = skipping ? 'SKIPPING ▶▶ ' : 'SKIP ROUND ';
 }
 $('outBar').addEventListener('click', e => { const b = e.target.closest('.ob'); if (!b) return; b.blur(); b.dataset.x === 'skip' ? skipRound() : restartMatch(); });
-function endRound() {
+function endRound(won) {                               // won: against the dragon
   skipping = 0;
   if (state === 'demo') { startRound(); return; }
+  if (DRAGON) {
+    if (won) { bikes.forEach(b => { b.score++; }); dayAdd('round'); }
+    const over = !won || player.score >= WIN; if (over) { dayAdd('match'); if (won) { dayAdd('win'); dayAdd('podium'); } }
+    if (dayTally) dayTally.flush(); return dragonResult(won, over);
+  }
   const alive = bikes.filter(b => b.alive);
   if (TEAMS) {                                         // the side with someone left (a skipped round that never ends: with more left)
     const us = alive.filter(mate).length, them = alive.length - us, won = us > them, t = us === them ? -1 : won ? MY_TEAM : 1 - MY_TEAM;
@@ -2159,7 +2201,7 @@ function keyInput() {
 }
 // by: id of the rider whose trail / bike it was (-1: unknown); how: 'trail' or 'bike'
 function crash(b, x, z, by = -1, how = 'trail') {
-  if (b === player && state === 'play') killCamQueue(by, how, x, z, b.ry || 0);
+  if (b === player && state === 'play') { killCamQueue(by, how, x, z, b.ry || 0); if (DRAGON) $('crownMsg').classList.remove('on'); }
   b.alive = false;
   b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = b.fx.stealth = 0;      // powers are lost when you crash
   b.model.root.visible = false;
@@ -2220,6 +2262,7 @@ function tickPractice() {
     }
   }
   roundTime += TICK;
+  if (DRAGON) return dragonTick();
   let alive = 0; for (const b of bikes) if (b.alive) alive++;
   if (TEAMS && alive) alive = 1 + (bikes.some(b => b.alive && mate(b)) && bikes.some(b => b.alive && !mate(b)));      // sides with someone left
   if (alive <= 1 || (skipping && roundTime - skipping > 60)) endRound();   // a skipped round that goes on and on: call it a draw
@@ -2273,6 +2316,9 @@ function tickOnline() {
       crash(me, me.x, me.z, o.id, 'bike'); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
     }
   }
+  if (DRAGON && me.alive && world.dragon && !Sim.shielded(me)) {
+    const how = DG.D.touch(world.dragon, me.x, Sim.bikeY(world, me), me.z); if (how) { crash(me, me.x, me.z, -1, how); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1, w: how }); } else dragonNear(world.dragon.gap);
+  }
   if (me.alive) nearTick(); else near.pend = -1;
   if (respawnMode() && ++compactTick % 300 === 0) Sim.compact(world);   // long matches: keep the collision grid small
   if (me.alive && serverPlaying && ++stTick % 2 === 0) {          // 30 updates per second
@@ -2300,6 +2346,203 @@ function predictedHit(me) {
     }
   }
   return best <= 1 ? { x: ax + (bx - ax) * best, z: az + (bz - az) * best, by } : null;
+}
+
+// ======================================================================
+// Dragon fight: everyone together against one giant dragon. Its rules (and how it moves): js/dragon.js, its looks: js/dragon-view.js.
+// Practice: this page plays it. Online the server does; here it is shown where it is right now (js/remote.js), and this page
+// decides, as with other bikes, whether it got YOU.
+// ======================================================================
+const DG = !DRAGON ? null : (() => {
+  const D = NRDragon.create(Sim), V = NRDragonView.create(THREE, scene, { low: LOW, glowTex, D, emit: emitP });
+  return { D, V, R: NRDragon.RULES, net: ONLINE ? REMOTE.beast(D, NRDragon.FALL) : null, lives: 0, back: [], rider: { id: -9, name: '', color: '#ffae1f', feedFx: 'inferno' }, near: false, boomT: 0, told: false, title: false, start: lv => dragonStart(lv), event: e => dragonEvent(e), boomFx: (...a) => boomFx(...a) };      // (start, event, boomFx: for tests, ?debug)
+})();
+const dragonName = lv => NRDragon.LEVELS[Math.max(0, Math.min(WIN, lv) - 1)].name;
+function dragonStart(lv, lives) {
+  if (DG.net) DG.net.gone(); DG.D.start(world, lv); DG.V.level(lv); DG.V.reset(); DG.lives = lives === undefined ? DG.R.LIVES : lives; DG.back.length = 0; DG.near = false;
+  filmStop(); DG.rider.name = dragonName(lv); DG.rider.color = DG.V.look.fire[1]; $('dg').classList.remove('hidden'); dragonHud();
+}
+function rideIn(b, x, z, h, g) {                       // a rider comes back
+  Sim.respawn(world, b, x, z, h, g);
+  b.model.root.visible = true; b.lean = 0; b.tuck = 0; b.ribbon.reset(); b.rx = b.x; b.rz = b.z; b.rh = b.h;
+  if (b === player) { killCamStop(); respawnAt = 0; $('respawn').classList.add('hidden'); camTarget = player; look.yaw = 0; look.pitch = 0; kcSnap = true; }
+  renderBoard(true);
+}
+// practice, every tick: the dragon moves, somebody runs into it or comes back
+function dragonTick() {
+  const d = world.dragon, D = DG.D; if (++compactTick % 300 === 0) Sim.compact(world);      // (long rounds: keep the collision grid small)
+  for (const e of D.tick(world, TICK)) dragonEvent(e);
+  for (const b of bikes) {
+    if (!b.alive) { if (DG.back[b.id] && world.time >= DG.back[b.id]) { DG.back[b.id] = 0; const s = D.spot(world, b); rideIn(b, s.x, s.z, s.h, b.n); } continue; }
+    if (Sim.shielded(b)) continue;
+    const how = D.touch(d, b.x, Sim.bikeY(world, b), b.z);
+    if (how) { DG.lives--; DG.back[b.id] = world.time + DG.R.BACK_MS / 1000; if (b === player) respawnAt = raceClock() + DG.R.BACK_MS; crash(b, b.x, b.z, -1, how); killFeed(b, DG.rider, true, 1, false, 0, how); }
+    else if (b === player) dragonNear(d.gap);
+  }
+  if (d.mode === 'dead') endRound(true);
+  else if (d.mode !== 'dying' && DG.lives <= 0) endRound(false);
+}
+// past its body with a hand's breadth to spare: a close call, as with a rival's trail
+function dragonNear(gap) {
+  if (gap > 2.6) DG.near = false; else if (gap < 1.4 && !DG.near) { DG.near = true; closeCall(); }
+}
+// What it does, on every screen. (online: `kills` says who has hit it how often)
+function dragonEvent(e) {
+  const d = world.dragon, V = DG.V, k = e.x === undefined ? 1 : nearCam(e.x, e.z, 260);
+  if (skipping) { if (e.holes) showCuts(e.holes); if (e.e === 'hit' && bikes[e.by]) bikes[e.by].kills += e.n; if (e.e === 'down') V.show(false); return; }      // (practice, thirty times as fast: no sounds, no films)
+  if (e.e === 'hit') {
+    const b = bikes[e.by], n = V.mouth;
+    if (b && !ONLINE) b.kills += e.n;
+    if (e.holes) { if (ONLINE) serverCuts(e.holes); else showCuts(e.holes); }
+    V.hit(); roar(.35 + .65 * k, .9, 1.25); boom(.3 + .4 * k); sphereBurst(e.x, e.y, e.z, [...V.look.fire, b ? b.color : '#fff'], LOW ? 60 : 150, 8, 34, 1, 16, .3); shockRing(e.x, e.z, b ? b.color : '#fff', 13);
+    camShake = Math.max(camShake, .9 * k * k); $('dg').classList.remove('hit'); void $('dg').offsetWidth; $('dg').classList.add('hit');
+    if (b) dragonFeed(b, e.n);
+    if (b === player) { dragonBanner(e.hp <= 0 ? 'THE LAST BLOW!' : e.n > 1 ? 'BRAVE CUT! ×2' : 'DRAGON HIT!', e.hp <= 0 ? 'The dragon falls' : (e.n > 1 ? 'Right in front of its nose. ' : '') + `${e.hp} more to go`, player.color); beep(880, .1); setTimeout(() => beep(1320, .2), 90); if (e.hp > 0) slowMo(.5, .45); }
+  } else if (e.e === 'leap') { sNoise(.9, .3 * k, 260, 1500, 'bandpass', .9); dustRing(e.x, e.z, 26); }
+  else if (e.e === 'land') { boom(.34 * k); sNoise(.7, .3 * k, 700, 90); dustRing(e.x, e.z, 44); camShake = Math.max(camShake, .7 * k * k); }
+  else if (e.e === 'dash') roar(.3 * k, .45, 1.5);
+  else if (e.e === 'warn') { sNoise(1, .34 * k, 180, 900, 'bandpass', 1.4); sTone(60, 150, 1, .14 * k, 'sawtooth'); }
+  else if (e.e === 'fire') { sNoise(1.8, .95 * k, 520, 1700, 'lowpass', .6); sNoise(1.7, .45 * k, 2400, 700, 'bandpass', .7); roar(.55 * k, 1.5, .8); camShake = Math.max(camShake, .5 * k * k); }
+  else if (e.e === 'burn') { if (ONLINE) serverCuts(e.holes); else showCuts(e.holes); }
+  else if (e.e === 'dying') { roar(1.35, 2.8, .75); slowMo(1.3, .3); filmStart(); }
+  else if (e.e === 'down') {
+    boom(.8); sNoise(2.4, .6, 1600, 60); screenFlash(.55, '#fff3dc'); camShake = Math.max(camShake, 1.4 * k); V.show(false);
+    for (let i = 0; i < 5; i++) sphereBurst(e.x + rand(-9, 9), e.y + rand(0, 8), e.z + rand(-9, 9), [...V.look.fire, '#ffffff'], LOW ? 60 : 170, 10, 42, 1.6, 9, .3);
+    for (let i = 0; i < 3; i++) shockRing(e.x, e.z, V.look.fire[i], 24 + i * 16, !i);
+  }
+}
+const dustRing = (x, z, n) => { const y = Sim.rampY(world, x, z); for (let i = 0; i < (LOW ? n / 2 : n); i++) { const a = rand(0, 6.283), v = rand(9, 20); emitP(x + Math.cos(a) * 3, y + .4, z + Math.sin(a) * 3, MAP_LOOK.dust || '#eaf4ff', Math.cos(a) * v, rand(1, 5), Math.sin(a) * v, rand(.4, .9), 7); } };
+function shockRing(x, z, hex, R, ball) {                  // (ball: with a ball of fire in its middle)
+  const b = BOOMS.find(q => q.t >= q.dur) || newBoom(); b.t = 0; b.dur = 1; b.R = R / 3; b.big = true; b.fire.material.color.set(hex); b.ring.material.color.set(hex);
+  b.fire.position.set(x, 2, z); b.core.position.set(x, 2, z); b.ring.position.set(x, Sim.rampY(world, x, z) + .1, z); b.ring.visible = true; b.fire.visible = b.core.visible = !!ball;
+}
+// its voice: two rough tones and a breath of noise, all shaking at the same quick beat. high: 1 = as deep as the gold one
+function roar(vol, len, high = 1) {
+  if (!actx || vol < .02) return; const t = actx.currentTime, out = actx.createGain(), lp = actx.createBiquadFilter(), shake = actx.createOscillator(), depth = actx.createGain(), am = actx.createGain(), amD = actx.createGain();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(700 * high, t); lp.frequency.linearRampToValueAtTime(1900 * high, t + len * .25); lp.frequency.exponentialRampToValueAtTime(320, t + len);
+  out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.42 * vol, t + .07); out.gain.setValueAtTime(.42 * vol, t + len * .55); out.gain.exponentialRampToValueAtTime(.0001, t + len);
+  shake.type = 'triangle'; shake.frequency.setValueAtTime(31 * high, t); shake.frequency.linearRampToValueAtTime(21, t + len); depth.gain.value = 16; amD.gain.value = .45; am.gain.value = .6; shake.connect(depth); shake.connect(amD).connect(am.gain);
+  for (const [f, type, g] of [[92, 'sawtooth', .5], [47, 'square', .4]]) { const o = actx.createOscillator(), q = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f * high * .8, t); o.frequency.linearRampToValueAtTime(f * high * 1.15, t + len * .2); o.frequency.exponentialRampToValueAtTime(f * high * .55, t + len); depth.connect(o.frequency); q.gain.value = g; o.connect(q).connect(am); o.start(t); o.stop(t + len + .05); }
+  { const n = actx.createBufferSource(), q = actx.createGain(), bp = actx.createBiquadFilter(); n.buffer = nbuf(); n.loop = true; bp.type = 'bandpass'; bp.Q.value = .7; bp.frequency.setValueAtTime(900 * high, t); bp.frequency.exponentialRampToValueAtTime(260, t + len); q.gain.value = .9; n.connect(bp).connect(q).connect(am); n.start(t); n.stop(t + len + .05); }
+  am.connect(lp).connect(out).connect(master); shake.start(t); shake.stop(t + len + .05);
+}
+function dragonBanner(t, s, hex) {
+  const el = $('wban'); el.style.setProperty('--c', hex); el.innerHTML = `<div class="t">${W_SVG.bite}<span>${t}</span></div><div class="s">${s}</div>`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+}
+function dragonFeed(b, n) { killFeed(DG.rider, b, true, 1, false, 0, 'trail', n > 1 ? '<span class="ex">×2</span>' : ''); }
+// ---------------- every picture: where it is, its explosions at the end, what the bar says
+function dragonVisuals(alpha, dt, time) {
+  const d = world.dragon, V = DG.V; if (!d) return;
+  if (state === 'countdown') { DG.D.fly(world, (countdownEnd - raceClock()) / 1000); alpha = 1; } else if (DG.net) DG.net.frame(d, dt, time * 1000);
+  if (kc.active) return; V.setScale(innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))); V.update(d, alpha, dt, time);
+  if (d.mode === 'fire') { boomLight.position.copy(V.mouth); boomLight.color.set(V.look.fire[1]); boomLight.intensity = Math.max(boomLight.intensity, 60); }
+  if (d.mode === 'dying') for (DG.boomT += dt * 7; DG.boomT >= 1; DG.boomT--) { const S = V.seen.S, i = (Math.random() * Math.max(2, V.seen.sn * d.len / NRDragon.SP / V.seen.sn | 0)) * 3; const x = S[i], y = S[i + 1], z = S[i + 2]; sphereBurst(x, y, z, V.look.fire, LOW ? 14 : 40, 6, 22, .8, 10, .2); shockRing(x, z, V.look.fire[1], 9, y < 9); boom(.22 * nearCam(x, z, 240)); }
+}
+// how much it is breathing down your neck: 0..1 (behind you, and near)
+let behindK = 0;
+function dragonNearness(b) { const d = world.dragon; if (!d || !b.alive || d.mode === 'dead' || d.mode === 'dying' || state !== 'play') return { q: 1e9, back: 0 }; const dx = DG.V.seen.S[0] - b.rx, dz = DG.V.seen.S[2] - b.rz, q = Math.hypot(dx, dz) || 1; return { q, back: -(dx * Math.cos(b.rh) - dz * Math.sin(b.rh)) / q }; }
+function dragonBehind(b, dt) { const n = dragonNearness(b), want = smooth(62, 24, n.q) * smooth(.1, .75, n.back); behindK += (want - behindK) * (1 - Math.exp(-dt * 2.2)); return behindK; }
+// Dragon cam: a small second picture from in front of you: you, and what is coming after you. (High graphics; the rocket cam's window. It costs a
+// second look at the arena: a device that has trouble with that does without it, see frame())
+function dragonCamOff() { dcam.on = rcam.on = false; $('rcam').classList.add('hidden'); }
+const dcam = { on: false, off: 0, slow: 0, p: new THREE.Vector3(), l: new THREE.Vector3() };
+function dragonCam(dt) {
+  if (LOW || gfxNow === 'low' || dcam.slow > 1) return dcam.on ? dragonCamOff() : undefined; const me = player, n = me && me.alive && camTarget === me && !kc.active && !kc.pending ? dragonNearness(me) : { q: 1e9, back: 0 }, S = DG.V.seen.S, near = n.q < (dcam.on ? 125 : 105) && n.back > (dcam.on ? .05 : .3);
+  if (near) dcam.off = .5; else dcam.off -= dt; const on = dcam.off > 0 && n.q < 1e8, el = $('rcam');
+  if (on !== dcam.on) { dcam.on = rcam.on = on; el.classList.toggle('hidden', !on); el.className = 'dragon' + (on ? '' : ' hidden'); el.querySelector('.lab').textContent = '● DRAGON CAM'; el.querySelector('.msg').textContent = ''; rcam.snap = true; }
+  if (!on) return; const t = Math.round(n.q / 5) * 5 + ' m', tg = el.querySelector('.tg'); if (tg.textContent !== t) tg.textContent = t;
+  // in front of your bike and a little to the side, looking back past you at its head
+  const fx = Math.cos(me.rh), fz = -Math.sin(me.rh), dx = S[0] - me.rx, dz = S[2] - me.rz, side = Math.sign(dx * -fz + dz * fx) || 1, ux = dx / n.q, uz = dz / n.q;
+  tmpV.set(me.rx - ux * 7.5 - fz * side * -2.2, (me.ry || 0) + 2.5, me.rz - uz * 7.5 + fx * side * -2.2); tmpL.set(me.rx + ux * 9, (me.ry || 0) + 1.9 + Math.max(0, S[1] - 3) * Math.min(1, 14 / n.q), me.rz + uz * 9);
+  if (rcam.snap) { dcam.p.copy(tmpV); dcam.l.copy(tmpL); rcam.snap = false; } dcam.p.lerp(tmpV, 1 - Math.exp(-dt * 16)); dcam.l.lerp(tmpL, 1 - Math.exp(-dt * 12)); if (rcam.cam.fov !== 52) { rcam.cam.fov = 52; rcam.cam.updateProjectionMatrix(); }
+  rcam.cam.position.copy(dcam.p); rcam.cam.lookAt(dcam.l);
+}
+const dragonBits = { n: 0 };
+function dragonHud() {
+  const d = world.dragon, el = $('dg'); if (!d) return; const B = dragonBits;
+  if (B.k !== d.lv + '/' + d.max) {
+    B.k = d.lv + '/' + d.max; B.hp = -1; B.lives = -1; B.say = ''; const L = NRDragonView.LOOKS[d.lv - 1]; el.style.setProperty('--a', L.fire[1]); el.style.setProperty('--b', d.lv === 3 ? L.fire[2] : L.low);
+    el.innerHTML = `<div class="dn"><b>${dragonName(d.lv)}</b><span class="lv">${[1, 2, 3].map(i => `<i class="${i < d.lv ? 'won' : i === d.lv ? 'on' : ''}"></i>`).join('')}</span></div><div class="bar">${'<i></i>'.repeat(d.max)}</div><div class="st"><span></span></div><div class="lf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 7.800 2 4.800 4.300 2.700 7 2.700c2 0 3.800 1 5 2.900 1.200-1.900 3-2.900 5-2.900 2.700 0 5 2.100 5 5.100 0 4.200-3 7.700-10 13.200z"/></svg><b></b></div>`;
+    [B.bar, B.st, B.lf] = [el.querySelector('.bar'), el.querySelector('.st'), el.querySelector('.lf')];
+  }
+  if (B.hp !== d.hp) { B.hp = d.hp; [...B.bar.children].forEach((e, i) => e.classList.toggle('off', i >= d.hp)); }
+  if (B.lives !== DG.lives) { B.lives = DG.lives; B.lf.querySelector('b').textContent = Math.max(0, DG.lives); B.lf.title = 'Lives of your team'; B.lf.classList.toggle('low', DG.lives <= 3); }
+  // what it is up to: that tells you what to do
+  const t = d.tgt >= Sim.DEC ? null : bikes[d.tgt], me = player.alive && player === t; let say, cls = '', w = 0;
+  if (d.mode === 'intro') say = '';
+  else if (d.mode === 'dying' || d.mode === 'dead') { say = 'THE DRAGON FALLS!'; cls = 'win'; }
+  else if (d.mode === 'warn' || d.mode === 'fire') { say = 'FIRE! STAY OUT OF THE RED'; cls = 'bad'; }
+  else if (d.mode === 'leap' || d.mode === 'hurt') { say = d.forced || d.mode === 'hurt' ? 'HIT! IT GETS AWAY' : 'IT LEAPS OVER YOUR TRAIL'; }
+  else if (d.rest > 0) { say = 'IT IS TIRED: CUT IT OFF!'; cls = 'go'; w = d.rest / (d.restMax || 4); }
+  else if (d.held) { say = 'THE MAGNET HOLDS IT'; cls = 'go'; }
+  else if (d.tgt >= Sim.DEC) say = 'IT GOES AFTER A DECOY';
+  else { say = me ? 'IT IS AFTER YOU' : t ? 'IT IS AFTER ' + t.name.toUpperCase() : ''; cls = me ? 'bad' : ''; }
+  if (say !== B.say || cls !== B.cls) { B.say = say; B.cls = cls; B.st.className = 'st ' + cls; B.st.firstChild.textContent = say; }
+  const p = Math.round(w * 40) / 40; if (p !== B.w) { B.w = p; B.st.style.setProperty('--w', p); }
+}
+// an arrow at the edge of the picture when it is somewhere you can't see
+function dragonWay(playing) {
+  const d = world.dragon, S = DG.V.seen.S; let el = DG.way; if (!d) return;
+  if (!el) { el = DG.way = document.createElement('div'); el.className = 'way foe'; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L20 2v20z" fill="#ff5a1f" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>'; $('ways').appendChild(el); }
+  const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), a = playing && !dcam.on && d.mode !== 'dead' && d.mode !== 'intro' ? screenAngle(S[0], S[1], S[2]) : 0, on = Math.abs(a) > half * .98;
+  if (on !== el._on) { el._on = on; el.classList.toggle('on', on); } if (!on) return;
+  const right = a > 0, behind = Math.min(1, (Math.abs(a) - half) / (Math.PI - half)), y = innerHeight * (.42 + .16 * behind); if (right !== el._r) { el._r = right; el.classList.toggle('r', right); }
+  el.style.transform = `translate(${right ? innerWidth - 14 : y < wayBox.y + $('feed').childElementCount * 38 ? wayBox.x : 14}px,${(right ? Math.min(y, wayBox.map) : y).toFixed(1)}px) translate(${right ? '-100%' : '0'},-50%)`; el.firstChild.style.transform = `rotate(${(right ? 180 + behind * 70 : behind * -70).toFixed(0)}deg)`;
+  const m = Math.round(Math.hypot(S[0] - camTarget.rx, S[2] - camTarget.rz) / 5) * 5; if (m !== el._m) { el._m = m; el.lastChild.innerHTML = `Dragon<small>${m} m</small>`; }
+}
+function dragonOnMap(c, sc) {
+  const d = world.dragon, S = DG.V.seen.S, n = Math.min(DG.V.seen.sn, Math.ceil((d ? d.len : 0) / NRDragon.SP)); if (!d || d.mode === 'dead' || n < 3) return;
+  mctx.strokeStyle = DG.V.look.fire[1]; mctx.lineCap = 'round'; mctx.globalAlpha = 1;
+  for (const [w, a, b] of [[2, .6, 1], [4, .3, .64], [5.5, 0, .34]]) { mctx.lineWidth = w; mctx.beginPath(); for (let i = Math.floor(n * a); i <= Math.min(n - 1, Math.ceil(n * b)); i += 2) { const x = c + S[i * 3] * sc, y = c + S[i * 3 + 2] * sc; i <= Math.floor(n * a) + 1 && i % 2 === Math.floor(n * a) % 2 && i === Math.floor(n * a) ? mctx.moveTo(x, y) : mctx.lineTo(x, y); } mctx.stroke(); }
+  const x = c + S[0] * sc, y = c + S[2] * sc; mctx.save(); mctx.translate(x, y); mctx.rotate(-DG.V.seen.h); mctx.fillStyle = DG.V.look.fire[2]; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(11, 0); mctx.lineTo(-6, -7.5); mctx.lineTo(-3, 0); mctx.lineTo(-6, 7.5); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore(); mctx.lineCap = 'butt';
+}
+// ---------------- before a round: it comes down from the sky, filmed from the riders' side; its name stands in the picture (the kill cam's title)
+const introLeft = () => (state === 'countdown' && world.dragon && world.dragon.way ? (countdownEnd - raceClock()) / 1000 - 3 : 0);
+function dragonTitle(on) {
+  if (on === DG.title) return; DG.title = on; const lv = world.dragon ? world.dragon.lv : 1;
+  if (on) {
+    kcEl.querySelector('.pre').textContent = `DRAGON ${lv} OF ${WIN}`; kcEl.querySelector('.name').innerHTML = `<span style="color:${DG.V.look.fire[1]}">${dragonName(lv)}</span>`; kcEl.querySelector('.rule').style.background = DG.V.look.fire[1]; kcEl.querySelector('.post').textContent = lv === 1 ? 'MAKE IT RUN INTO YOUR TRAIL' : lv === 2 ? 'FASTER AND ANGRIER' : 'THE LAST ONE';
+    kcFade.style.opacity = '0'; kcEl.classList.remove('hidden'); document.body.classList.add('kcOn', 'dgIntro'); requestAnimationFrame(() => kcEl.classList.add('on')); roar(.75, 2.2, .85);
+  } else { document.body.classList.remove('dgIntro'); if (!kc.active && !kc.pending) kcRelease(); kcSnap = true; dragonTell(); }
+}
+function dragonTell() {                                // the first time: what to do
+  if (DG.told) return; DG.told = true; const el = $('crownMsg'); el.querySelector('.t').textContent = 'MAKE IT RUN INTO YOUR TRAIL'; el.querySelector('.s').textContent = 'Your trails can’t hurt you, only the dragon. Stay clear of its head, its body and its fire.';
+  el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 6500);
+}
+// ---------------- its end, filmed: nothing can hurt you any more, so the picture goes to the dragon until it has burst
+const film = { on: false, t: 0, gone: 0, a: 0, at: new THREE.Vector3() };
+function filmStart() {
+  if (kc.active || kc.pending || !(state === 'play')) return; const S = DG.V.seen.S;
+  film.on = true; film.t = film.gone = 0; film.at.set(S[0], S[1], S[2]); film.a = Math.atan2(camPos.z - S[2], camPos.x - S[0]) + .5; dragonCamOff(); document.body.classList.add('dgFilm');
+}
+function filmStop() { if (!film.on) return; film.on = false; document.body.classList.remove('dgFilm'); kcSnap = true; }
+function filmCam(dt) {
+  const d = world.dragon, S = DG.V.seen.S; film.t += dt; if (d.mode === 'dead') film.gone += dt;
+  if (film.gone > 1.5 || film.t > 9 || kc.active || (d.mode !== 'dying' && d.mode !== 'dead')) { filmStop(); return false; }
+  if (film.t < .3) return false;                       // (first the hit itself, from your own seat)
+  if (d.mode === 'dying') { tmpV.set(S[0], S[1], S[2]); film.at.lerp(tmpV, 1 - Math.exp(-dt * 5)); }
+  const a = film.a + film.t * .22, r = 33 - 7 * smooth(0, 3, film.t), E = HALF - 4; camera.up.set(0, 1, 0);
+  camPos.set(Math.max(-E, Math.min(E, film.at.x + Math.cos(a) * r)), Math.max(2.6, 3 + film.at.y * .35), Math.max(-E, Math.min(E, film.at.z + Math.sin(a) * r))); camLook.copy(film.at); camera.position.copy(camPos); if (camShake > 0) shake(.4, dt, 5);
+  camera.lookAt(camLook); if (Math.abs(camera.fov - 50) > .05) { camera.fov = 50; camera.updateProjectionMatrix(); } sky.position.copy(camera.position); MAP.aim(film.at.x, film.at.z); kcSnap = true; return true;
+}
+function dragonIntroCam(left) {
+  const S = DG.V.seen.S, u = Math.max(0, Math.min(1, 1 - left / 3.4)); camera.up.set(0, 1, 0);
+  camPos.set(52 - 16 * u, 5 + 5 * u, 74 - 30 * u); camLook.set(78 + (S[0] - 78) * .55, 16 + (S[1] - 16) * .72, -69 + (S[2] + 69) * .55); camera.position.copy(camPos); camera.lookAt(camLook); if (camera.fov !== 54) { camera.fov = 54; camera.updateProjectionMatrix(); }
+  sky.position.copy(camera.position); MAP.aim(38, -40); kcSnap = true;
+}
+// ---------------- the end of a round. won: this dragon is beaten; over: that was the match
+function dragonResult(won, over) {
+  $('crownMsg').classList.remove('on'); renderBoard(true); setEngine(0, false); menuOpen = false; respawnAt = 0; $('respawn').classList.add('hidden'); if (over) killCamStop();
+  const n = player.score, best = [...bikes].sort((a, b) => b.kills - a.kills)[0], most = best && best.kills ? `<div class="sub">Most hits: <b style="color:${best.color}">${best === player ? 'You' : esc(best.name)}</b>, ${best.kills}</div>` : '', c = DG.V.look.fire[1];
+  if (!over) {
+    state = 'roundover'; roundTimer = performance.now() + 3600; if (won) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .22), i * 120));
+    return overlay(`<h2 style="color:${c}">THE ${dragonName(n)} IS DOWN!</h2><div class="sub">Next: the ${dragonName(n + 1).toLowerCase().replace(/\b\w/g, q => q.toUpperCase())}</div>`, true);
+  }
+  state = 'matchover'; releaseMouse(); if (!ONLINE) savePractice(won); else backCountdown(5);
+  if (won) for (let i = 0; i < 9; i++) setTimeout(() => { if (state !== 'matchover') return; const a = Math.atan2(camLook.z - camPos.z, camLook.x - camPos.x) + rand(-.55, .55), r = rand(26, 52); fxBurst(camPos.x + Math.cos(a) * r, camPos.z + Math.sin(a) * r, rand(5, 15), KILL_FX.fireworks); boom(.12); }, 300 + i * 420);
+  overlay((won ? `<h2 style="color:#ffd24a">ALL ${WIN} DRAGONS BEATEN!</h2>` : `<h2 style="color:${c}">THE ${dragonName(n + 1)} WINS</h2><div class="sub">${n ? `You beat ${n} of ${WIN} dragons.` : 'Your team has no lives left.'}</div>`) + most + dayBox() + (ONLINE
+    ? '<div class="sub" id="backIn">Everyone goes back to the room in 5…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>'
+    : `<button class="btn" data-act="play">${won ? 'PLAY AGAIN' : 'TRY AGAIN'}</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
 }
 
 // ======================================================================
@@ -2379,12 +2622,12 @@ function setStreaks(m) {
   if (!m.streak) return;
   bikes.forEach((b, i) => { const was = b.streak || 0; b.streak = m.streak[i] || 0; if (b.streak > was && (b.streak === Sim.BOUNTY.AT || b.streak === Sim.BOUNTY.BIG)) bountyNews(b); });
 }
-function killFeed(victim, killer, always, worth, crowned, bty, how) {
+function killFeed(victim, killer, always, worth, crowned, bty, how, more = '') {
   if (!killer && !always && !respawnMode()) return;
   const el = document.createElement('div'), fx = killer ? killer.feedFx : 'standard';
   el.className = 'kfw' + (killer && fx !== 'standard' ? ' prem' : '') + (killer === player || (!killer && victim === player) ? ' me' : '');
   const icon = (crowned ? CROWN_SVG : '') + (bty ? TARGET_SVG : '');
-  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: (killer && W_SVG[how] ? `<span class="ex wp">${W_SVG[how]}</span>` : '') + (killer && worth > 1 ? `<span class="ex">${icon || CROWN_SVG}+${worth}</span>` : '') });
+  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: (killer && W_SVG[how] ? `<span class="ex wp">${W_SVG[how]}</span>` : '') + (killer && worth > 1 ? `<span class="ex">${icon || CROWN_SVG}+${worth}</span>` : '') + more });
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
   setTimeout(() => el.classList.add('out'), 6000);
@@ -2394,7 +2637,7 @@ function killFeed(victim, killer, always, worth, crowned, bty, how) {
 function placeFeed() {                              // just below the scoreboard, whatever its height
   const r = boardEl.classList.contains('hidden') ? null : boardEl.getBoundingClientRect();
   $('feed').style.top = (r && r.height ? r.bottom + 12 : 16) + 'px';
-  if (TEAMS) { const m = $('mini').getBoundingClientRect(); wayBox = { x: r ? r.right + 12 : 12, y: r ? r.bottom + 20 : 0, map: m.height ? m.top - 24 : innerHeight }; }
+  if (TEAMS || DRAGON) { const m = $('mini').getBoundingClientRect(); wayBox = { x: r ? r.right + 12 : 12, y: r ? r.bottom + 20 : 0, map: m.height ? m.top - 24 : innerHeight }; }
 }
 addEventListener('resize', placeFeed);
 let netReady = false, netQueue = null, IS_HOST = false;   // the room host can end the race for everyone
@@ -2402,6 +2645,7 @@ function onNet(m) {
   if (netQueue) { m.at = performance.now(); netQueue.push(m); return; }   // still loading: handle these afterwards
   switch (m.t) {
     case 'race-info': {
+      if (!!m.dg !== DRAGON && !leaving) { leaving = true; const q = new URLSearchParams(location.search); m.dg ? q.set('dragon', 1) : q.delete('dragon'); location.replace('game.html?' + q); return; }
       m.roster = teamUp(m.roster, m.you);
       if (m.half && m.half !== HALF) console.warn('Arena size differs from the server:', m.half, HALF);
       if (!netReady) {
@@ -2431,6 +2675,7 @@ function onNet(m) {
         overlay('<h2>MATCH OVER</h2><div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
       }
       else if (respawnMode() && m.bikes) {       // joined a running match: see everyone where they are, ride in after a moment
+        if (DRAGON && m.dg) { dragonStart(m.dg.lv, m.dg.lives); DG.D.go(world); DG.net.born(world.dragon); if (m.dg.now) { DG.D.adopt(world.dragon, m.dg.now); DG.net.got(world.dragon, m.dg.now, m.dg.now.ms); } DG.told = true; }
         joinRunning(m.bikes);
         netMines(m.mines);
       }
@@ -2473,7 +2718,7 @@ function onNet(m) {
       respawnAt = 0; $('respawn').classList.add('hidden');
       Sim.startRound(world);
       setSpots(m.spots);
-      resetVisualsForRound();
+      resetVisualsForRound(); if (DRAGON && m.dg) dragonStart(m.dg.lv, m.dg.lives);
       for (const i of m.out || []) if (bikes[i]) { bikes[i].alive = false; bikes[i].model.root.visible = false; }      // riders who left sit it out
       for (const b of bikes) if (b !== player) REMOTE.born(b, b.kind === 'ai');
       camTarget = player; lastSent = 1; stTick = 0; serverPlaying = false;
@@ -2490,8 +2735,11 @@ function onNet(m) {
         s.c = m.ms; REMOTE.got(b, s, true);
       }
       if (m.rk) netRockets(m.rk);
+      if (m.dg && DRAGON && world.dragon && state !== 'countdown') DG.net.got(world.dragon, m.dg, m.ms);
       break;
     }
+    case 'dg':                                   // the dragon: hit, leaps, breathes fire ... (the server decides; kills: who has hit it how often)
+      if (m.r !== round || !DRAGON || !world.dragon) break; if (m.kills) setKills(m); for (const e of m.ev) dragonEvent(e); break;
     case 'p': {                                  // another player's own bike state, relayed by the server as it arrived
       if (m.r !== round || !(state === 'play' || state === 'countdown' || state === 'roundover')) break;
       serverPlaying = true;
@@ -2517,7 +2765,8 @@ function onNet(m) {
       if (!b) break;
       // scores, kill feed and your respawn countdown (your own crash was already shown the moment it happened)
       setKills(m);
-      killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth, m.crowned, m.bty, m.w);
+      if (DRAGON) { if (m.lives !== undefined) DG.lives = m.lives; if (m.w) killFeed(b, DG.rider, true, 1, false, 0, m.w); }
+      else killFeed(b, m.by >= 0 ? bikes[m.by] : null, false, m.worth, m.crowned, m.bty, m.w);
       setCrown(m); setStreaks(m);
       if (b === player && m.respawn) respawnAt = raceClock() + m.respawn;
       if (!b.alive) break;
@@ -2558,7 +2807,7 @@ function onNet(m) {
       b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
+        b.fx.jump = d; b.jumpDur = d; b.jumpH = DRAGON ? PW.JUMP_BIG : PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
       } else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
       if (m.type !== 'cutter' && m.type !== 'decoy' && m.type !== 'magnet') notePower(b, m.type);
@@ -2588,6 +2837,7 @@ function onNet(m) {
     case 'matchover': {
       setScores(m.scores); setKills(m); setCrown(m);
       respawnAt = 0; $('respawn').classList.add('hidden');
+      if (DRAGON) { dragonResult(m.team === 0, m.t === 'matchover'); break; }
       showResult(m.winner >= 0 ? bikes[m.winner] : null, m.t === 'matchover', m.team);
       break;
     }
@@ -2820,7 +3070,7 @@ function kcRecord(now) {
     const exN = r.ex ? r.exN || 0 : 0; d[o + 16] = exN; d[o + 17] = b.speed;
     for (let k = 0; k < exN * 5; k++) d[o + 18 + k] = r.ex[k];
   }
-  kcRecordShots(s);
+  kcRecordShots(s); if (DRAGON) DG.V.record(s.dg || (s.dg = {}));
 }
 const kcFrame = k => kcRing[(kcHead - kcCount + k + KC_REC) % KC_REC];   // k = 0: oldest kept frame
 // frames either side of time t
@@ -2846,10 +3096,10 @@ function killCamQueue(by, how, x, z, y) {
   if (now - kcFrame(0).t < 800) return;              // not enough history (crashed right after spawning)
   const respawns = respawnMode();
   // respawn modes must be over before you ride again (2.5 s after the crash)
-  kc.win = Math.min(respawns ? 1.1 : 2.4, (now - kcFrame(0).t) / 1000 - 0.05);
+  kc.win = Math.min(DRAGON ? 1.8 : respawns ? 1.1 : 2.4, (now - kcFrame(0).t) / 1000 - 0.05);
   kc.slow = respawns ? 0.35 : 0.5; kc.q = respawns ? 0.5 : 0.38; kc.hold = respawns ? 0.1 : 0.6;
   kc.tc = now; kc.pending = now + 360;
-  kc.deadline = respawns ? now + 2250 : 1e15;        // always faded to black before you respawn (2.5 s)
+  kc.deadline = DRAGON ? now + DG.R.BACK_MS - 250 : respawns ? now + 2250 : 1e15;        // always faded to black before you respawn (2.5 s)
   kc.endAt = kc.pending + ((kc.win - kc.slow) + kc.slow / kc.q + kc.hold + 0.2) * 1000;
   kc.victim = player; kc.how = how; kc.cx = x; kc.cz = z; kc.cy = y;
   const k = by >= 0 ? bikes[by] : null;
@@ -2903,6 +3153,7 @@ function kcDirect() {
         near = Math.min(near, Math.hypot(ax + ex * u - px, az + ez * u - pz));
       }
       if (near < 7) s -= (7 - near) * 0.6;
+      if (DRAGON) { const S = DG.V.seen.S; let q = 1e9; for (let k = 0; k < DG.V.seen.sn; k += 2) q = Math.min(q, Math.hypot(S[k * 3] - px, S[k * 3 + 2] - pz)); if (q < 9) s -= (9 - q) * 0.8; }      // nor inside the dragon
       // nothing (no other wall) between the camera and you along the way
       for (let j = 0; j < path.length; j++) {
         const Q = path[j]; if (!Q.ok) continue;
@@ -2929,8 +3180,9 @@ function killCamStart() {
   const k = kc.killer, el = kcEl;
   const name = (b, t) => `<span style="color:${b.color}">${t}</span>`;
   let pre, main, post = '';
-  const WHY = { rocket: 'BLOWN UP BY', mine: 'MINED BY' };
-  if (k && WHY[kc.how]) { pre = WHY[kc.how]; main = name(k, esc(k.name).toUpperCase()); }
+  const WHY = { rocket: 'BLOWN UP BY', mine: 'MINED BY' }, BY = DRAGON && { bite: 'BITTEN BY', body: 'CRUSHED BY', fire: 'BURNED BY' }[kc.how];
+  if (BY) { pre = BY; main = name(DG.rider, 'THE ' + DG.rider.name); }
+  else if (k && WHY[kc.how]) { pre = WHY[kc.how]; main = name(k, esc(k.name).toUpperCase()); }
   else if (kc.self && WHY[kc.how]) { pre = 'CAUGHT IN'; main = name(kc.victim, kc.how === 'mine' ? 'YOUR OWN MINE' : 'YOUR OWN BLAST'); }
   else if (k && kc.how === 'bike') { pre = 'COLLIDED WITH'; main = name(k, esc(k.name).toUpperCase()); }
   else if (k) { pre = 'ELIMINATED BY'; main = name(k, esc(k.name).toUpperCase()); }
@@ -3028,6 +3280,7 @@ function killCamTick(dt, now) {
     if (n > 0) { const u = b.ribbon.mat.uniforms; u.tail.value = b.pd[Math.max(0, Math.min(Math.round(d[o + 10]), n - 1))]; u.head.value = d[o + 13]; }
   }
   placeCrown(a.crown >= 0 && a.crown < bikes.length ? bikes[a.crown] : null, now / 1000);
+  if (DRAGON) DG.V.replay(a.dg, nb.dg, f, now / 1000);
   if (kc.boomed) { for (const t of W_TYPES) for (const v of kcPool[t]) v.g.visible = false; } else kcDrawShots(a, now / 1000);
   // the impact: a fresh explosion when the replay reaches it
   if (kc.r >= kc.win && !kc.boomed) {
@@ -3115,6 +3368,8 @@ function updateCamera(dt) {
     MAP.aim(camLook.x, camLook.z);
     return;
   }
+  if (DRAGON && introLeft() > .05) return dragonIntroCam(introLeft());
+  if (DRAGON && film.on && filmCam(dt)) return;
   if (state === 'demo' || state === 'starting' || !camTarget || state === 'connecting' || state === 'waiting' || state === 'spectate') {
     orbit += dt * 0.07;
     tmpV.set(Math.cos(orbit) * 150, 55, Math.sin(orbit) * 150); tmpL.set(0, 0, 0); rate = 2;
@@ -3135,8 +3390,8 @@ function updateCamera(dt) {
     const b = camTarget, ang = b.rh + look.yaw, fx = Math.cos(ang), fz = -Math.sin(ang);
     if (b._crx !== undefined && Math.hypot(b.rx - b._crx, b.rz - b._crz) > 20) kcSnap = true;   // through a warp gate
     b._crx = b.rx; b._crz = b.rz;
-    const back = (6.4 + b.speed * 0.06) * look.zoom;
-    const elev = 0.32 + look.pitch;                         // camera elevation angle
+    const wide = DRAGON ? dragonBehind(b, dt) : 0, back = (6.4 + b.speed * 0.06) * look.zoom * (DRAGON ? 1.15 + 0.95 * wide : 1);
+    const elev = 0.32 + look.pitch + 0.13 * wide;                         // camera elevation angle
     const horiz = back * Math.cos(elev), up = 0.6 + back * Math.sin(elev);
     const by = b.alive ? (b.gy || 0) + 0.7 * (b.jy || 0) : 0;   // follow the bike up ramps and jumps
     tmpV.set(b.rx - fx * horiz, Math.max(0.6, up) + by, b.rz - fz * horiz);
@@ -3188,7 +3443,7 @@ function helpOff() {                  // riding has started (GO, or joined a run
   const h = $('help'); h.classList.add('fade'); setTimeout(() => h.classList.add('hidden'), 650);
 }
 function setHud(on) {
-  for (const id of ['board', 'timer', 'speedo', 'mini', 'alive', 'pwr']) $(id).classList.toggle('hidden', !on);
+  for (const id of ['board', DRAGON ? 'dg' : 'timer', 'speedo', 'mini', 'alive', 'pwr']) $(id).classList.toggle('hidden', !on);
   $('help').classList.toggle('hidden', !on || helpDone);
   if (on) renderBoard(true);
 }
@@ -3204,6 +3459,10 @@ function renderBoard(force) {
     + `<span class="c kl">${b.kills}</span>${rounds ? `<span class="c wn">${b.score}</span>` : ''}</div>`;
   const head = `<div class="hd"><span class="nm">RIDERS</span><span class="c" title="Kills">${I.kills}</span>${rounds ? `<span class="c" title="Rounds won">${I.wins}</span>` : ''}</div>`;
   const roomTxt = ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE';
+  if (DRAGON) {                                      // who has hit the dragon how often
+    boardEl.innerHTML = `<div class="hd"><span class="nm">YOUR TEAM</span><span class="c" title="Hits on the dragon">${I.kills}</span></div>` + [...bikes].sort((a, b) => b.kills - a.kills).map(row).join('');
+    aliveEl.textContent = ''; placeFeed(); return;
+  }
   if (TEAMS) {                                       // two blocks, each with its score: rounds won, or the kills of all three together
     const side = us => bikes.filter(b => mate(b) === us).sort((a, b) => b.kills - a.kills), us = side(true), them = side(false);
     const block = (l, me, title) => `<div class="tm ${me ? 'us' : 'them'}"><i class="mk${me ? '' : ' foe'}"></i>${title}<b>${rounds ? (l[0] ? l[0].score : 0) : l.reduce((a, b) => a + b.kills, 0)}</b></div>`
@@ -3242,12 +3501,13 @@ function updateHud() {
   if (spd !== lastSpd) { lastSpd = spd; spdEl.innerHTML = spd + '<small>km/h</small>'; }
   const bo = Math.round(player.boost);
   if (bo !== lastBoost) { lastBoost = bo; boostEl.style.width = bo + '%'; }
-  renderBoard(false);
+  renderBoard(false); if (DRAGON) dragonHud();
   updatePowerHud();
   { const t = performance.now(); if (t - miniAt > 32) { miniAt = t; drawMini(); } }      // 30 times a second is plenty for the map
 }
 // Power slot above the speedometer: what you hold (press E) or what's running (with a time bar)
 let pwrKey = '';
+const DRAGON_USE = { magnet: 'pulls the dragon to you, and it can’t leap', stealth: 'the dragon can’t see your trail', decoy: 'draws the dragon away', jump: 'over its body', ghost: 'ride right through it', speed: 'get in front of it' };
 function updatePowerHud() {
   const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0);
   const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state;
@@ -3262,7 +3522,7 @@ function updatePowerHud() {
     el.className = 'panel'; ic.textContent = st.icon; ic.style.background = st.color + '55';
     const uses = WPN[p.pw] && p.pwUses > 1 ? ` ×${p.pwUses}` : '';
     const hint = p.pw !== 'rocket' ? ' · PRESS <kbd>E</kbd>' : lock.state === 2 ? ' · <b class="lk">LOCKED</b> · PRESS <kbd>E</kbd>' : lock.state === 1 ? ' · LOCKING ON…' : ' · AIM AT A RIDER';
-    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}`;
+    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}` + (DRAGON ? `<small>${DRAGON_USE[p.pw] || ''}</small>` : '');
   } else { el.className = 'panel none'; ic.textContent = ''; ic.style.background = ''; lbl.textContent = 'NO POWER'; }
 }
 // What never changes on the map (border, ramps, portals ...) is drawn once, on a picture of its own
@@ -3324,7 +3584,7 @@ function drawMini() {
     if (b.alive && Math.hypot(b.x - qx, b.z - qz) < Sim.STRUCT.GAP + 6) mctx.lineTo(c + b.x * sc, c + b.z * sc);
     mctx.stroke();
   }
-  mctx.globalAlpha = 1;
+  mctx.globalAlpha = 1; if (DRAGON) dragonOnMap(c, sc);
   spots.forEach(s => {                           // power spots
     if (!s.active) return;
     mctx.fillStyle = POWER_STYLE[s.type].color;
@@ -3477,15 +3737,15 @@ function frame(real) {
     const rem = countdownEnd - now;
     if (ONLINE && now - clkSent > 200) { clkSent = now; send({ t: 'clk', c: Math.round(now * 10) / 10, go: Math.round(countdownEnd * 10) / 10, pg: pingLow }); }      // time signals for the others (js/remote.js)
     if (rem <= 0) {
-      state = 'play'; acc = 0; countEl.classList.add('hidden'); beep(880, .25);
+      state = 'play'; acc = 0; countEl.classList.add('hidden'); beep(880, .25); if (DRAGON) { DG.D.go(world); if (DG.net) DG.net.born(world.dragon); }
       helpOff();                                        // GO: the controls panel fades out
     }
-    else { const n = Math.ceil(rem / 1000); if (n !== lastCount) { lastCount = n; countEl.textContent = n; beep(440, .15); } }
+    else { const n = Math.ceil(rem / 1000); if (n !== lastCount) { lastCount = n; countEl.textContent = n > 3 ? '' : n; if (n <= 3) beep(440, .15); } }      // (the dragon comes down first)
   }
   const running = (state === 'play' || state === 'demo') && !netDown && !frozenAt;     // reconnecting: your bike waits
   if (running) {
     acc += dt;
-    const out = !ONLINE && state === 'play' && !player.alive && !kc.active && !kc.pending;
+    const out = !ONLINE && state === 'play' && !player.alive && !respawnAt && !kc.active && !kc.pending;
     const ff = out ? (skipping ? 30 : 2) : 1;   // practice: speed up once you're out (after the kill cam); SKIP races to the end
     let guard = 0;
     tickMs = now - acc * 1000;                                            // time of the first tick due this frame
@@ -3500,6 +3760,7 @@ function frame(real) {
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
+  if (DRAGON) { dragonTitle(introLeft() > .05 && state === 'countdown'); dragonVisuals(running && !ONLINE ? acc / TICK : 1, dt, now / 1000); }
   animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
   shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt); POPS.move(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
@@ -3510,7 +3771,7 @@ function frame(real) {
   updateRush(dt);
   updateTags(); updateEmotes(); updateOutBar(); dayTick(now);
   updateCamera(look0);
-  lockTick(dt); threatTick(dt, now / 1000); rcamTick(dt);
+  lockTick(dt); threatTick(dt, now / 1000); DRAGON ? dragonCam(dt) : rcamTick(dt);
   MAP.update(dt, now / 1000, camera);
   fitPicture();
   renderer.render(scene, camera);
@@ -3524,6 +3785,7 @@ function frame(real) {
     const fps = Math.round(frames * 1000 / (real - fpsT)), work = workSum / frames;
     fpsEl.textContent = `${fps} FPS · ${work.toFixed(1)} ms` + (ONLINE && pingMs ? ` · PING ${pingMs} ms` : '');
     window.__perf = { fps, msPerFrame: +work.toFixed(2), pixelRatio };
+    if (dcam.on && work > 9) dcam.slow++;                               // (twice a second too long: no Dragon cam any more)
     if (fps > 15 && !document.hidden && running) keepPace(fps, work);      // (under 15: a tab in the background, not a slow device)
     frames = 0; workSum = 0; fpsT = real;
   }
@@ -3578,7 +3840,7 @@ $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
 if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
-  give: t => { if (player) Sim.givePower(player, t); }, get lock() { return { ...lock }; }, get shots() { return world.shots || []; }, fire: () => firePower(), get rcam() { return rcam.on; } };
+  give: t => { if (player) Sim.givePower(player, t); }, get lock() { return { ...lock }; }, get shots() { return world.shots || []; }, fire: () => firePower(), get rcam() { return rcam.on; }, get dg() { return DG; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();

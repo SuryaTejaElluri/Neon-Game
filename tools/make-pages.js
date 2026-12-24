@@ -272,9 +272,9 @@ const PAGES = [
 ` },
 
 // ------------------------------------------------------------------ modes
-{ file: 'game-modes.html', title: 'Game Modes: Quick Play, Teams, Rooms and Practice',
-  desc: 'How Turbo Trails matches work: Quick Play rounds, Teams with three against three, private rooms with Kills or Timer goals, the Crown, joining a match in progress, and offline Practice against AI riders.',
-  h1: 'Game Modes', lead: 'Turbo Trails has four ways to play: Quick Play for an instant match, Teams for three against three, private rooms for playing with friends, and Practice for learning on your own. Here is how each one works.',
+{ file: 'game-modes.html', title: 'Game Modes: Quick Play, Teams, Dragon Fight and Rooms',
+  desc: 'How Turbo Trails matches work: Quick Play rounds, Teams with three against three, the Dragon Fight, private rooms with Kills or Timer goals, the Crown, joining a match in progress, and Practice against AI riders.',
+  h1: 'Game Modes', lead: 'Turbo Trails has five ways to play: Quick Play for an instant match, Teams for three against three, the Dragon Fight where everyone rides together, private rooms for playing with friends, and Practice for learning on your own. Here is how each one works.',
   body: `
 <h2>Quick Play</h2>
 <div class="card">
@@ -301,9 +301,34 @@ const PAGES = [
 <p>You can play Teams with friends too, or in Practice: switch from <i>Free for all</i> to <i>Teams 3v3</i> when you create the room or start the practice match.</p>
 </div>
 
+<h2>Dragon Fight: everyone together</h2>
+<div class="card">
+<p>Choose <b>Dragon</b> in the lobby and press <b>Play</b>. All six riders are on the same side, and your enemy is a giant dragon that comes down from the sky. Computer riders take the seats that stay empty, so you can always start.</p>
+<p><b>Your trails are the weapon.</b> They can't hurt you or your friends, but every trail the dragon runs into costs it a piece of its health and a piece of its tail. Weave them right across its way.</p>
+<div class="grid">
+<div class="card"><b>What hurts the dragon</b><br>Any trail its head runs into. Cross right in front of its nose, so that the trail is less than a second old, and it is a <b>brave cut</b>: that counts twice.</div>
+<div class="card"><b>What hurts you</b><br>Its bite, its long body and its fire. Jumps and a shield save you from all three.</div>
+</div>
+<ul>
+<li><b>It leaps.</b> A trail it sees in time, it leaps over. After that it is <b>tired</b> for a few seconds and can't leap: the bar at the top turns green. That is the moment to cut it off.</li>
+<li><b>It breathes fire.</b> First it throws its head up and a red fan lights up on the floor. You have one second to get out. The fire reaches 46 metres and burns trails away too.</li>
+<li><b>It shoots forward to bite</b> when it is close behind you. At full speed (hold <b>W</b>) you get away.</li>
+<li><b>The Dragon cam,</b> a small picture on the right, shows you what is coming after you (with High graphics).</li>
+</ul>
+<p><b>How a match is won:</b> beat three dragons, one after the other. The <b>Golden Dragon</b> takes 12 hits, the <b>Ice Dragon</b> 14 and the <b>Shadow Dragon</b> 17, and each one is faster than the last. For every dragon your team has <b>10 lives</b>, and 2 more for each further person who rides with you. Every knockout costs one, and whoever is knocked out is back after 4 seconds. When the lives are gone, the dragon wins.</p>
+<p><b>Powers do something extra here:</b></p>
+<ul>
+<li><b>Magnet:</b> the dragon comes after you and can't leap for 3 seconds.</li>
+<li><b>Ghost Trail:</b> the dragon can't see your trail, so it won't leap over it.</li>
+<li><b>Decoy:</b> draws the dragon away from your team.</li>
+<li><b>Speed, Jump and Invincible:</b> get in front of it, over it or right through it.</li>
+</ul>
+<p>You can fight the dragon with friends, or in Practice: pick <i>Dragon</i> when you create the room or start the practice match. Friends can come in with the code while the fight is on.</p>
+</div>
+
 <h2>Private rooms</h2>
 <div class="card">
-<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added (except in Teams, where they take the empty seats).</p>
+<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added (except in Teams and in the Dragon Fight, where they take the empty seats).</p>
 <p>Want more riders? The host can flip the big switch in the room from <b>Friends only</b> to <b>Open to everyone</b>. Quick Play riders can then drop into the empty seats until you switch it back.</p>
 <p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and is in charge during the race too (see below).</p>
 <p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
@@ -339,6 +364,7 @@ const PAGES = [
 <ul>
 <li>It plays in rounds, like Quick Play: last rider standing wins the round, first to 5 rounds wins.</li>
 <li>Or choose <i>Teams 3v3</i>: you and two computer riders against three others.</li>
+<li>Or choose <i>Dragon</i>: you and five computer riders against the three dragons.</li>
 <li>The arena is extra large (680 metres across), so there is room to experiment.</li>
 <li>If you crash early, the rest of the round plays out faster so you are not left waiting.</li>
 <li>Opening the settings pauses a practice match. (Online races keep going, since other people are riding.)</li>
@@ -356,6 +382,7 @@ const PAGES = [
 <tr><td><b>New to the game</b></td><td>Start with Practice, then try Quick Play.</td></tr>
 <tr><td><b>Playing with friends</b></td><td>Create a room. Kills for a quick match, Timer for a longer session.</td></tr>
 <tr><td><b>Like to win together</b></td><td>Teams: two friends to rely on, and your own trail can't hurt you.</td></tr>
+<tr><td><b>Want an adventure</b></td><td>Dragon Fight: everyone on the same side against something very big.</td></tr>
 <tr><td><b>Want a challenge</b></td><td>Quick Play: one life per round makes every decision count.</td></tr>
 </table>
 ` },
@@ -383,6 +410,7 @@ const PAGES = [
 <li><b>Ramp sides.</b> The tall sides and fronts of ramps are solid, but they bounce you off instead of ending your run.</li>
 <li><b>Trails below you in the air.</b> While you are high up in a jump, trails and bikes underneath cannot touch you. In the same way, trail laid high up in a jump floats over other riders: they ride underneath it.</li>
 <li><b>Your own team, in Teams matches.</b> Every blue trail is harmless to you, your own included, and so are your teammates' bikes, mines and decoys. Only red can knock you out. See <a href="game-modes.html">Game Modes</a>.</li>
+<li><b>Any trail at all, in the Dragon Fight.</b> There only the dragon has to be afraid of trails. Its head, its body and its fire are what knocks you out.</li>
 
 <h2>Kills</h2>
 <div class="card">
@@ -555,6 +583,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <div class="card">
 <p>Choose <b>Quick Play</b> and press <b>Play</b>. You join a public match with other players, and computer riders fill any empty seats. Quick Play is played in rounds: the last rider standing wins the round, and the first to win five rounds wins the match.</p>
 <p>Don't want to stand alone against five? Choose <b>Teams</b> instead: three against three, your team is blue and its trails can't hurt you, not even your own. It's the gentlest way into online races.</p>
+<p>Or ride with everyone instead of against them: in the <b>Dragon Fight</b> all six riders are on the same side, no trail can hurt you, and after a knockout you are back in 4 seconds.</p>
 <p>Real players behave differently from computer riders. They chase, they bait you into corners, and they save their powers. Two habits help straight away:</p>
 <ul>
 <li><b>Don't fight in the first seconds.</b> Everyone starts spread around a big circle. Spend the opening finding open space and grabbing a power-up instead of charging the nearest rider.</li>
@@ -682,7 +711,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <li><b>Height.</b> Ramps throw you into the air over every trail below, and two portals fling you from one side of the arena to the other. The genre has always been flat; Turbo Trails adds a third dimension to the fight.</li>
 <li><b>Powers and weapons.</b> Seven power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
 <li><b>Kill cam replays.</b> When you crash, a cinematic replay shows exactly how you were trapped, which makes it much easier to learn.</li>
-<li><b>Instant online play.</b> Quick Play matches and Teams with three against three, computer riders filling the empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
+<li><b>Instant online play.</b> Quick Play matches, Teams with three against three and a Dragon Fight for six riders together, computer riders filling the empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
 </ul>
 <p>New to the game? Start with the <a href="beginners-guide.html">Beginner's Guide</a>, or jump straight in.</p>
 </div>
@@ -694,6 +723,17 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 24, 2026</h2>
+<div class="card">
+<p><b>New: the Dragon Fight</b></p>
+<ul>
+<li>A new button in the lobby: <b>Dragon</b>. All six riders are on the same side, against a giant dragon that comes down from the sky.</li>
+<li><b>Your trails are the weapon.</b> They can't hurt you or your friends, but every trail the dragon runs into costs it health and a piece of its tail. Cross right in front of its nose and it counts twice.</li>
+<li>It leaps over trails it sees coming, breathes fire that burns trails away, and shoots forward to bite. After a leap it is tired: cut it off then!</li>
+<li>Three dragons in a row: gold, ice and shadow, each one faster. Your team shares its lives: every knockout costs one, and when they are gone, the dragon wins.</li>
+<li>Magnet, Decoy and Ghost Trail do something extra against the dragon, and a small Dragon cam shows you what is coming after you.</li>
+<li>Play it with friends, with other players in a public room, or in Practice with computer riders.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>New: Teams, three against three</b></p>
 <ul>
@@ -967,7 +1007,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the power-ups and weapons appear, exactly what each one does and when to use it.</div>
 <div class="card"><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div>
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of both maps: arena sizes, the giant middle ramps, the corner ramps, the portals and the barrier.</div>
-<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with three against three, private rooms with Kills or Timer goals, the Crown, and Practice.</div>
+<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with three against three, the Dragon Fight, private rooms with Kills or Timer goals, the Crown, and Practice.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
 <div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div>
 <div class="card"><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div>
@@ -978,7 +1018,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card">
 <p><b>Brand new?</b> Read <a href="how-to-play.html">How to Play</a> and the <a href="beginners-guide.html">Beginner's Guide</a>, then open Practice from the main menu. Five computer riders and an extra-large arena give you room to learn steering, the ramps and the warp portals without any pressure.</p>
 <p><b>Losing close fights?</b> The <a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a> guide explains exactly how long a trail stays solid and when a crash counts as someone's kill, and the <a href="tips.html">Tips &amp; Strategy</a> guide shows how to cut a rival off and how to escape when you are boxed in.</p>
-<p><b>Playing with friends?</b> <a href="game-modes.html">Game Modes</a> covers private rooms, playing in teams, the Kills and Timer goals, the crown and joining a match that is already running.</p>
+<p><b>Playing with friends?</b> <a href="game-modes.html">Game Modes</a> covers private rooms, playing in teams, fighting the dragon together, the Kills and Timer goals, the crown and joining a match that is already running.</p>
 </div>
 
 <h2>What is Turbo Trails?</h2>

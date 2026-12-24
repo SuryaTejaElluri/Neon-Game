@@ -14,6 +14,7 @@
 //   R.gone(b)             he crashed
 //   R.frame(b, dt, now)   every picture (now: its time on the race clock) -> b.x b.z b.h (where he is), b.sx b.sz b.sh (where to draw him), his jump, and b.wall /
 //                         b.wallN: the newest bit of his trail (x, z, jump height), not confirmed yet but solid for you
+//   R.beast(D, FALL)      the same for the dragon (js/dragon.js): got(d, m, ms), born(d), frame(d, dt) -> d.x d.y d.z d.h where it is now, and its body
 // Also runs in Node (tests).
 // =====================================================================
 (function (root, factory) {
@@ -124,6 +125,35 @@
         // (played up to the next tick: points beyond his back wheel come off again)
         while (n > 1 && (w[n * 3 - 3] - tx) * Math.cos(b.sh) - (w[n * 3 - 2] - tz) * Math.sin(b.sh) > -0.05) n--;
         add(tx, tz, jy); b.wallN = n;
+      },
+      // The dragon. The server moves it and says 30 times a second where it is, how fast it swims, turns and climbs. It is played ahead
+      // on that curve for as long as the news was on its way, and what the next message changes is blended in, as with the riders
+      beast(D, FALL) {
+        const R = { clk: { off: null, win: [], n: 0 }, trip: 0, t: null, m: null, ox: 0, oy: 0, oz: 0, oh: 0 }, EX = 40, p = {}, q = {};
+        const at = (m, ms, out, way) => {
+          let x = m.x, y = m.y, z = m.z, h = m.h, left = Math.max(0, ms) / 1000, n = 0, far = 0; const v = m.m === 2;      // (2: it leaps)
+          if (way) { way[0] = x; way[1] = y; way[2] = z; n = 1; }
+          for (let t = 0; left > 1e-6; ) { const s = Math.min(T, left); left -= s; t += s; h += m.tr * s; x += Math.cos(h) * m.s * s; z -= Math.sin(h) * m.s * s; y += (v ? m.v - FALL * t : m.v * Math.max(0, 1 - t * 4)) * s; far += m.s * s; if (way && far > 0.8 && n < EX) { far = 0; way[n * 3] = x; way[n * 3 + 1] = y; way[n * 3 + 2] = z; n++; } }
+          const E = world.HALF - 7; out.x = Math.max(-E, Math.min(E, x)); out.y = Math.max(1.5, y); out.z = Math.max(-E, Math.min(E, z)); out.h = h; out.n = n; return out;
+        };
+        const age = now => (R.t === null ? 0 : Math.max(0, Math.min(AHEAD, Math.min(now - R.t, SILENT) + R.trip))), way = new Float32Array(EX * 3);
+        return {
+          got(d, m, ms) {
+            const now = opt.clock(), was = R.m, t = local(R.clk, ms); if (was) at(was, age(now), q); D.unpack(d, m); R.m = m; R.t = t; d.t0 = m.t; at(m, age(now), p);
+            if (was) { const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z; if (dx * dx + dz * dz > 900) R.ox = R.oy = R.oz = R.oh = 0; else { R.ox += dx; R.oy += dy; R.oz += dz; R.oh += angle(q.h, p.h); } }
+          },
+          // it begins (GO): straight on from where it stands, until the first message
+          born(d) { R.m = { x: d.x, y: d.y, z: d.z, h: d.h, s: d.s, tr: 0, v: 0, m: 1, t: 0 }; R.trip = (opt.ping() || 80) / 2; R.t = opt.clock(); d.t0 = 0; at(R.m, age(opt.clock()), p); R.ox = d.x - p.x; R.oy = d.y - p.y; R.oz = d.z - p.z; R.oh = 0; },
+          gone() { R.m = null; R.t = null; R.ox = R.oy = R.oz = R.oh = 0; },
+          frame(d, dt, now = opt.clock()) {
+            if (!R.m) return; const want = (opt.ping() || 80) / 2; R.trip = R.trip ? R.trip + (want - R.trip) * (1 - Math.exp(-dt * 1.5)) : want;
+            const e = Math.exp(-SOFT * 0.7 * dt), a = age(now); R.ox *= e; R.oy *= e; R.oz *= e; R.oh *= e; at(R.m, a, p, way);
+            d.x0 = d.x = p.x + R.ox; d.y0 = d.y = p.y + R.oy; d.z0 = d.z = p.z + R.oz; d.h0 = d.h = p.h + R.oh; d.s = R.m.s; d.tr = R.m.tr; d.t = (d.t0 || 0) + a / 1000;
+            // the newest bit of its way, from its head back to the last confirmed point
+            const ex = d.ex || (d.ex = new Float32Array(EX * 3)); for (let i = 0; i < p.n; i++) { const o = (p.n - 1 - i) * 3, f = p.n > 1 ? 1 - i / (p.n - 1) : 1; ex[i * 3] = way[o] + R.ox * f; ex[i * 3 + 1] = way[o + 1] + R.oy * f; ex[i * 3 + 2] = way[o + 2] + R.oz * f; } d.exN = p.n;
+            if (d.rest > 0) d.rest = Math.max(0, d.rest - dt); { const L = D.lengthOf(d); d.len += Math.max(-26 * dt, Math.min(26 * dt, L - d.len)); } D.spine(d);
+          },
+        };
       },
       // for the tests and the FPS line: how far ahead of his newest message he is shown (ms)
       ahead(b) { const R = b.far; return R && R.t !== null && R.g ? age(R, opt.clock()) : 0; },

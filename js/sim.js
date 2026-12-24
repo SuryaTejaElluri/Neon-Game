@@ -50,7 +50,7 @@
     DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
     CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5 },      // a strip 34 m long, 9 m wide
     MAG: { R: 65, RATE: 1.7 },
-    SUPER: 64, JUMP_H: 4.2,
+    SUPER: 64, JUMP_H: 4.2, JUMP_BIG: 7.8,      // (JUMP_BIG: in the dragon fight a jump takes you over its body)
     SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
   };
   // Near miss: skim past a rival's trail without touching it and you get a short burst of speed.
@@ -650,10 +650,10 @@
     }
     b.foe = best ? best.id : -1; return best;
   }
-  // Input for an AI bike this tick (thinks every 4 ticks)
+  // Input for an AI bike this tick (thinks every 4 ticks). w.think: another way to think (the dragon fight, js/dragon.js)
   function aiInput(w, b, target) {
-    if (b.team !== undefined && b.aiTimer <= 1) target = foeOf(w, b);
-    if (--b.aiTimer <= 0) { aiThink(w, b, target); b.aiTimer = 4; }
+    if (b.team !== undefined && b.aiTimer <= 1 && !w.think) target = foeOf(w, b);
+    if (--b.aiTimer <= 0) { (w.think || aiThink)(w, b, target); b.aiTimer = 4; }
     return { steer: b.aiSteer, accel: !b.aiBrake, brake: !!b.aiBrake, boost: false };
   }
 
@@ -894,9 +894,10 @@
   function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the gap between the ramp lips
   const between = ([a, b]) => a + Math.random() * (b - a);
   // was: the spots of the round before: this one starts with other things, and the wait for the next rocket goes on
-  function createPowers(half, was) {
-    const turn = was ? (was.turn || 0) + 1 : 0, spots = powerSpots(half).map(([x, z], k) => { const ci = (k * 5 + turn * 7) % PW.CYCLE.length; return { x, z, ci, type: PW.CYCLE[ci], active: true, timer: 0 }; });
-    spots.turn = turn; spots.rocketIn = was && was.rocketIn !== undefined ? was.rocketIn : between(PW.ROCKET.FIRST); return spots;
+  // list: other powers than usual, in the order they come (the dragon fight; no rockets then)
+  function createPowers(half, was, list) {
+    const L = list || PW.CYCLE, turn = was ? (was.turn || 0) + 1 : 0, spots = powerSpots(half).map(([x, z], k) => { const ci = (k * 5 + turn * 7) % L.length; return { x, z, ci, type: L[ci], active: true, timer: 0 }; });
+    spots.list = L; spots.turn = turn; spots.rocketIn = was && was.rocketIn !== undefined ? was.rocketIn : between(PW.ROCKET.FIRST); return spots;
   }
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
@@ -905,8 +906,8 @@
       if (s.active) return;
       s.timer -= dt;
       if (s.timer > 0) return;
-      s.ci = ((s.ci || 0) + 1) % PW.CYCLE.length; s.type = PW.CYCLE[s.ci];
-      if (spots.rocketIn <= 0 && !spots.some(o => o.active && o.type === 'rocket')) { s.type = 'rocket'; spots.rocketIn = between(PW.ROCKET.NEXT); }
+      const L = spots.list || PW.CYCLE; s.ci = ((s.ci || 0) + 1) % L.length; s.type = L[s.ci];
+      if (spots.rocketIn <= 0 && L === PW.CYCLE && !spots.some(o => o.active && o.type === 'rocket')) { s.type = 'rocket'; spots.rocketIn = between(PW.ROCKET.NEXT); }
       s.active = true; back.push(k);
     });
     return back;
@@ -937,7 +938,7 @@
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down
       const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
+      b.fx.jump = d; b.jumpDur = d; b.jumpH = w && w.dragon ? PW.JUMP_BIG : PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
     } else b.fx[t] = PW.DUR[t];
     return t;
   }
