@@ -59,7 +59,7 @@
           ramps: [...ramps, { x: 0, z: gz + S.GATE_LIP + Sim.RAMPS.gate.LEN / 2, a: up, k: 'gate' }],
         }, { low, glowTex, map: id });
         // the light comes from behind the portal; its shadows fall toward the camera
-        MAP.sun.target.position.set(0, 0, OFF); MAP.sun.position.copy(MAP.sun.target.position).addScaledVector(MAP.sunDir, 120);
+        MAP.aim(0, OFF);
       }
       setMap(opt.map || 'harbor');
 
@@ -171,7 +171,7 @@
           const color = palette[i % palette.length], pair = await gear[i - from];
           if (!pair || riders.length >= n) continue;
           await pause();                                    // making the light copy takes a moment: wait for a quiet one
-          const full = NR.makeBike(THREE, pair, color), body = lite(full.root, 0.09), PIV = 0.85;
+          const full = NR.makeBike(THREE, pair, color, true), body = lite(full.root, 0.09), PIV = 0.85;
           const root = new THREE.Group(), lean = new THREE.Group(), flip = new THREE.Group();
           flip.position.y = PIV; body.position.y = -PIV; flip.add(body); lean.add(flip); root.add(lean); arena.add(root);
           const b = Sim.newBike(world.bikes.length, { color }); b.alive = false; world.bikes.push(b);

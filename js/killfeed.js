@@ -184,7 +184,7 @@
     };
     const make = map => {
       geo = geo || new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2);
-      const p = { t: 1, face: new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false })), ring: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide })) };
+      const p = { t: 1, face: new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false })), ring: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true })) };
       p.face.raycast = p.ring.raycast = () => {}; p.face.visible = p.ring.visible = false; scene.add(p.face, p.ring); return p;
     };
     return {

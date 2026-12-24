@@ -123,20 +123,20 @@ server.on('upgrade', (req, socket) => {
 const NET_LAG = Number(process.env.NET_LAG_MS) || 0, NET_JIT = Number(process.env.NET_JITTER_MS) || 0;
 function lagged(socket, key, fn) {
   if (!NET_LAG && !NET_JIT) return fn();
-  const now = Date.now(), at = Math.max(socket[key] || 0, now + NET_LAG + Math.random() * NET_JIT);
-  socket[key] = at;
-  setTimeout(fn, at - now);
+  const q = socket[key] || (socket[key] = { at: 0, list: [] }), now = Date.now();
+  q.at = Math.max(q.at, now + NET_LAG + Math.random() * NET_JIT); q.list.push(fn);
+  setTimeout(() => q.list.shift()(), q.at - now);
 }
-function wsSend(socket, obj) {
-  if (socket.destroyed) return;
+function pack(obj) {                                   // -> the bytes to send (the same for everyone who gets this message)
   const payload = Buffer.from(JSON.stringify(obj));
   let header;
   if (payload.length < 126) header = Buffer.from([0x81, payload.length]);
   else if (payload.length < 65536) { header = Buffer.alloc(4); header[0] = 0x81; header[1] = 126; header.writeUInt16BE(payload.length, 2); }
   else { header = Buffer.alloc(10); header[0] = 0x81; header[1] = 127; header.writeBigUInt64BE(BigInt(payload.length), 2); }
-  const frame = Buffer.concat([header, payload]);
-  lagged(socket, '_outAt', () => { if (!socket.destroyed) socket.write(frame); });
+  return Buffer.concat([header, payload]);
 }
+function sendBytes(socket, frame) { if (!socket.destroyed) lagged(socket, '_outAt', () => { if (!socket.destroyed) socket.write(frame); }); }
+function wsSend(socket, obj) { if (!socket.destroyed) sendBytes(socket, pack(obj)); }
 
 function attachFrameReader(socket, onText, onClose) {
   let buf = Buffer.alloc(0);
@@ -440,7 +440,7 @@ function handle(client, msg) {
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS, streak: race.streak,
         left: race.endsAt ? Math.max(0, race.endsAt - raceNow(race)) : null, pause: pauseView(race), dur: race.duration, spots: spotView(race),
         // where everyone is right now (and their live trail), so a rider coming in mid-match sees the arena as it is
-        bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail) })) : null,
+        bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail), y: Sim.airOf(b, b.tail) })) : null,
         mines: (race.world.shots || []).filter(q => q.type === 'mine' && q.st === 'set').map(q => ({ id: q.id, o: q.own, x: r2(q.x), y: r2(q.y), z: r2(q.z), a: q.armed ? 1 : 0 })) });
       if (race.phase === 'play' || race.phase === 'countdown') {
         const b = race.world.bikes[idx];
@@ -506,8 +506,9 @@ function handle(client, msg) {
         if (T - b.upSince >= 60000) { b.upSince += 60000; count(room, i, 'alive'); }
       }
       const pts = Array.isArray(msg.p) && msg.p.length <= 400 ? msg.p.map(num) : [];
+      const air = msg.y === null ? null : Array.isArray(msg.y) ? msg.y.slice(0, pts.length / 2).map(v => Math.max(0, Math.min(40, num(v)))) : undefined;      // how high each point was laid
       const n0 = b.n;
-      if (pts.length) Sim.addPoints(w, b, msg.f | 0, pts);
+      if (pts.length) Sim.addPoints(w, b, msg.f | 0, pts, air);
       if (b.n > n0) {
         // when each new trail piece appeared: the newest one was laid a bike-tail behind where the bike is now
         const tx = x - Math.cos(h) * Sim.C.TAIL, tz = z + Math.sin(h) * Sim.C.TAIL, v = Math.max(5, b.speed) / 1000;
@@ -518,9 +519,19 @@ function handle(client, msg) {
       // PCs can place every position at the exact moment it happened (no waiting for the next snapshot)
       const r3 = v => Math.round(v * 1000) / 1000;
       // pg (their ping): the others' PCs add half of it to how far ahead they show this rider
-      const relay = { t: 'p', r: race.round, i, c: num(msg.c), pg: Math.round(Math.min(400, num(msg.pg))), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, f: msg.f | 0, p: pts };
-      for (const c of raceSockets(room)) if (c !== client) wsSend(c.socket, relay);
+      // in, m, j, ps: where they steer, what drives them, their flight: the others play this rider ahead with it (js/remote.js)
+      const relay = { t: 'p', r: race.round, i, c: num(msg.c), pg: Math.round(Math.min(400, num(msg.pg))), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0,
+        in: msg.in === undefined ? undefined : Math.sign(num(msg.in)), m: msg.m === undefined ? undefined : msg.m & 7, j: Array.isArray(msg.j) && msg.j.length === 6 ? msg.j.map(num) : undefined, ps: pass ? 1 : 0, f: msg.f | 0, p: pts, y: air };
+      sendPose(room, raceSockets(room).filter(c => c !== client), i, relay);
       if (b.n > n0 && lateTrailCheck(room, i, n0)) checkRoundEnd(room);
+      break;
+    }
+    case 'clk': {                                    // a time signal during 3-2-1, for the others (js/remote.js): their clock now, and when they start
+      const room = rooms.get(client.room), race = room && room.race;
+      if (!race || client.raceIdx === undefined || race.phase !== 'countdown' && race.phase !== 'play' || !Number.isFinite(msg.c) || !Number.isFinite(msg.go) || Date.now() - (client.clkAt || 0) < 100) return;
+      client.clkAt = Date.now();
+      const bytes = pack({ t: 'clk', r: race.round, i: client.raceIdx, c: msg.c, go: msg.go, pg: Math.round(Math.min(400, Math.max(0, +msg.pg || 0))) });
+      for (const c of raceSockets(room)) if (c !== client) sendBytes(c.socket, bytes);
       break;
     }
     case 'xcut': {                                   // a player rode through a trail (Invincible / spawn shield) and burned a hole in it
@@ -531,9 +542,7 @@ function handle(client, msg) {
       if (!b.alive || !isFinite(x) || !isFinite(z) || Math.hypot(x - b.x, z - b.z) > 25) return;
       const shielded = b.fx.ghost > 0 || b.safe > 0 || raceNow(race) <= (b.passUntil || 0);
       if (!shielded) return;
-      Sim.holeAt(race.world, x, z, b);
-      const out = { t: 'xcut', r: race.round, i, x: Math.round(x * 1000) / 1000, z: Math.round(z * 1000) / 1000 };
-      for (const c of raceSockets(room)) if (c !== client) wsSend(c.socket, out);
+      raceSend(room, { t: 'xcut', r: race.round, i, x: Math.round(x * 1000) / 1000, z: Math.round(z * 1000) / 1000, cut: Sim.holeAt(race.world, x, z, b) });      // cut: which pieces, so everyone has the same hole
       break;
     }
     case 'ping': {                                   // round-trip check for the in-game PING display
@@ -584,7 +593,7 @@ function handle(client, msg) {
 // =====================================================================
 // Races. The server is the referee: rounds, scores, AI riders.
 // Each player's own bike is simulated on their PC (instant controls) and
-// streamed here; the server relays everyone to everyone 20x per second.
+// streamed here; the server relays everyone to everyone 30x per second.
 // =====================================================================
 // The race clock: everything in a race (rounds, respawns, the match clock, who crossed which trail first) is timed by it.
 // The host can stop it. Then all of that stands still, and later goes on exactly where it was.
@@ -775,9 +784,25 @@ setInterval(() => {                                  // rooms in the lobby: host
   }
 }, 1000);
 function raceSockets(room) {
-  return [...clients.values()].filter(c => c.room === room.code && c.raceIdx !== undefined);
+  const out = []; for (const c of clients.values()) if (c.raceIdx !== undefined && c.room === room.code) out.push(c);
+  return out;
 }
-function raceSend(room, obj) { for (const c of raceSockets(room)) wsSend(c.socket, obj); }
+function raceSend(room, obj) { const to = raceSockets(room); if (!to.length) return; const bytes = pack(obj); for (const c of to) sendBytes(c.socket, bytes); }
+// Where rider i is (30 times a second), to the others. A connection that can't keep up skips some of these instead of getting them
+// all later: it would see the race further and further behind. The trail points it missed come with the next one it gets.
+const BACKLOG = 32 * 1024;                           // bytes still waiting to go out to one page (about a second's worth)
+function sendPose(room, to, i, msg) {
+  const b = room.race.world.bikes[i]; let bytes = null;
+  for (const c of to) {
+    const miss = c.miss || (c.miss = {});
+    if (c.socket.writableLength > BACKLOG) { miss[i] = miss[i] === undefined ? msg.f : Math.min(miss[i], msg.f); miss.r = room.race.round; continue; }
+    if (miss[i] !== undefined) {
+      const f = miss.r === room.race.round ? Math.max(Math.min(miss[i], msg.f), b.tail) : msg.f; delete miss[i];
+      if (f < msg.f) { wsSend(c.socket, { ...msg, f, p: Sim.pointsFrom(b, f), y: Sim.airOf(b, f) }); continue; }
+    }
+    sendBytes(c.socket, bytes || (bytes = pack(msg)));
+  }
+}
 
 function maybeBeginRace(room) {
   const race = room.race;
@@ -941,7 +966,7 @@ function usePower(room, i, msg) {
     let x = num(msg && msg.x), z = num(msg && msg.z), h = num(msg && msg.h);
     if (!(Math.hypot(x - b.x, z - b.z) < 30) || isNaN(h)) { x = b.x; z = b.z; h = b.h; }
     out.x = Math.round(x * 100) / 100; out.z = Math.round(z * 100) / 100; out.h = Math.round(h * 1000) / 1000;
-    if (type === 'cutter') Sim.cutTrails(race.world, x, z, h);
+    if (type === 'cutter') out.cut = Sim.cutTrails(race.world, x, z, h);      // which pieces: the same hole on every screen
     else {                                           // decoy: the steering it replays (from the rider, or made up for an AI)
       let ds = msg && Array.isArray(msg.ds) ? msg.ds.slice(0, 80).map(v => Math.max(-100, Math.min(100, v | 0))) : null;
       if (!ds) { ds = []; let st = 0; for (let k = 0; k < 60; k++) { if (k % 12 === 0) st = Math.round((Math.random() * 2 - 1) * 70); ds.push(st); } }
@@ -975,7 +1000,7 @@ function weaponEvents(room, evs) {
   const race = room.race, w = race.world;
   for (const e of evs) {
     if (e.e === 'boom') {
-      raceSend(room, { t: 'boom', r: race.round, id: e.id, type: e.type, x: r2(e.x), y: r2(e.y), z: r2(e.z), why: e.why, k: e.kills, d: e.direct, o: e.own });
+      raceSend(room, { t: 'boom', r: race.round, id: e.id, type: e.type, x: r2(e.x), y: r2(e.y), z: r2(e.z), why: e.why, k: e.kills, d: e.direct, o: e.own, cut: e.holes || undefined });
       for (const k of e.kills) { const v = w.bikes[k]; if (v.alive) markDead(room, k, v.x, v.z, e.own, e.type); }
       if (e.kills.length) checkRoundEnd(room);
     } else if (e.e === 'stick') raceSend(room, { t: 'stick', r: race.round, id: e.id, x: r2(e.x), y: r2(e.y), z: r2(e.z), to: e.to });
@@ -1029,11 +1054,23 @@ function snapshot(room) {
     const f = race.sent[i], p = Sim.pointsFrom(b, f);
     race.sent[i] = b.n;
     const r3 = v => Math.round(v * 1000) / 1000;
-    out.push({ i, x: r3(b.x), z: r3(b.z), h: r3(b.h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, a: b.alive ? 1 : 0, f, p });
+    out.push({ i, x: r3(b.x), z: r3(b.z), h: r3(b.h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, a: b.alive ? 1 : 0,
+      in: b.aiSteer, m: Sim.driveOf(b, { accel: !b.aiBrake, brake: b.aiBrake }), j: Sim.flightOf(b), ps: Sim.passing(b) ? 1 : 0, f, p, y: Sim.airOf(b, f) });
   });
   // ms = the moment this tick belongs to (ticks that run late in a catch-up burst keep their own times)
   const rk = (race.world.shots || []).filter(q => q.type === 'rocket' && !q.dead).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), Math.round(q.h * 1000) / 1000, r2(q.s), q.tgt]);
-  raceSend(room, { t: 'snap', r: race.round, ms: Math.round(raceNow(race) - race.acc * 1000), b: out, rk: rk.length ? rk : undefined });
+  const msg = { t: 'snap', r: race.round, ms: Math.round(raceNow(race) - race.acc * 1000), b: out, rk: rk.length ? rk : undefined }; let bytes = null;
+  for (const c of raceSockets(room)) {                           // (a page that can't keep up skips some, see sendPose)
+    const miss = c.snapMiss || (c.snapMiss = { r: 0, f: {} });
+    if (miss.r !== race.round) { miss.r = race.round; miss.f = {}; }
+    if (c.socket.writableLength > BACKLOG) { for (const s of out) miss.f[s.i] = Math.min(s.f, miss.f[s.i] === undefined ? s.f : miss.f[s.i]); miss.any = true; continue; }
+    if (miss.any) {
+      miss.any = false;
+      wsSend(c.socket, { ...msg, b: out.map(s => { const f = miss.f[s.i], b = race.world.bikes[s.i]; return f === undefined || f >= s.f ? s : { ...s, f: Math.max(f, b.tail), p: Sim.pointsFrom(b, Math.max(f, b.tail)), y: Sim.airOf(b, Math.max(f, b.tail)) }; }) });
+      miss.f = {}; continue;
+    }
+    sendBytes(c.socket, bytes || (bytes = pack(msg)));
+  }
 }
 function raceTick(room) {
   const race = room.race; if (!race) return;
@@ -1055,6 +1092,7 @@ function raceTick(room) {
     return;
   }
   const now = raceNow(race);
+  if (race.phase === 'countdown' && now - (race.clkAt || 0) > 200) { race.clkAt = now; raceSend(room, { t: 'clk', r: race.round, i: -1, c: now, go: race.phaseEnd }); }      // the same for the server's own riders
   if (race.phase === 'countdown' && now >= race.phaseEnd) {
     race.phase = 'play'; race.acc = 0;
     if (race.mode === 'timer' && !race.endsAt) race.endsAt = now + race.duration;
@@ -1090,7 +1128,7 @@ function raceTick(room) {
         else {
           for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = tickT;
           remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b) || (b.warps || 0) !== w0);
-          if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) raceSend(room, { t: 'xcut', r: race.round, i, x: Math.round(b.xcuts[k] * 1000) / 1000, z: Math.round(b.xcuts[k + 1] * 1000) / 1000 }); b.xcuts = b.xres = null; }
+          if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) raceSend(room, { t: 'xcut', r: race.round, i, x: Math.round(b.xcuts[k] * 1000) / 1000, z: Math.round(b.xcuts[k + 1] * 1000) / 1000, cut: b.xres[k / 2] }); b.xcuts = b.xres = null; }
           pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
           if (b.pw && !(b.safe > 0)) {                               // an AI holding a power (picked up during its spawn shield)
             if (!Sim.WPN[b.pw]) usePower(room, i);

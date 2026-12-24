@@ -3,14 +3,16 @@
 //   graphics: 'high' | 'low'
 //             high = shadows, sharp resolution, weather, trail effects
 //             low  = no shadows, snow / weather particles or trail effects, lower resolution
-//   fps     : 30 | 60 | 0      frame-rate limit (0 = as fast as the screen allows)
+//   fps     : 30 | 60 | 0      frame-rate limit (0 = as fast as the screen allows), see limiter()
 //   showFps : true | false     FPS counter on screen
 //   sound   : true | false     game sound (engine, crashes, countdown)
 //   volume  : 0..1
 //   killCam : true | false     replay of the last seconds when you crash
 //   fpp     : true | false     first-person camera (V switches in a race); false = chase camera
 // NRSettings.get() -> copy, NRSettings.set({ ... }) saves + tells listeners, NRSettings.on(fn)
-// NRSettings.limiter() -> function(now) that returns false for frames to skip under the FPS limit
+// NRSettings.limiter() -> function(now) that returns false for the screen refreshes to skip under the FPS limit;
+//                         .rate() pictures per second it aims at, .rest(1) one refresh more in between (0: back to normal),
+//                         .rate(1) what that would give
 // =====================================================================
 (function () {
   'use strict';
@@ -24,25 +26,38 @@
   if (![0, 30, 60].includes(s.fps)) s.fps = 60;
   s.showFps = s.showFps !== false; s.sound = s.sound !== false; s.killCam = s.killCam !== false; s.fpp = s.fpp === true;
   s.volume = Math.max(0, Math.min(1, +s.volume || 0));
-  const fns = [];
+  const fns = []; let now = null;
   window.NRSettings = {
-    get: () => ({ ...s }),
+    get: () => now || (now = Object.freeze({ ...s })),        // (asked many times a picture: the same copy until something changes)
     set(patch) {
-      Object.assign(s, patch);
+      Object.assign(s, patch); now = null;
       try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
       for (const f of fns) f({ ...s }, patch);
     },
     on(fn) { fns.push(fn); },
-    // frame limiter for requestAnimationFrame loops: call with the rAF timestamp; draw only when it returns true
+    // frame limiter for requestAnimationFrame loops: call with the rAF timestamp; draw only when it returns true.
+    // It draws at every screen refresh, or at every 2nd, or every 3rd ...: always the same number, so motion is even. Exactly 60
+    // pictures on a 165 Hz screen would stay up for 3, 3, 3, 2 refreshes: that looks jerky however fast the computer is. So a
+    // screen that is no multiple of the limit gets a little more: 82 on 165 Hz, 72 on 144 Hz, 75 on 75 Hz.
     limiter() {
-      let next = 0;
-      return now => {
-        if (!s.fps) return true;
-        const gap = 1000 / s.fps;
-        if (now < next - 1.5) return false;                 // small tolerance so 60 on a 60 Hz screen never drops frames
-        next = now - next > gap ? now + gap : next + gap;   // steady cadence; after a stall restart from now (no burst)
-        return true;
-      };
+      const seen = new Float64Array(48); let n = 0, was = 0, drawn = -1e9, period = 0, more = 0;
+      const step = (extra = more) => (s.fps && period ? Math.max(1, Math.floor(1000 / s.fps / period + 0.1)) : 1) + extra;
+      function gate(now) {
+        const d = now - was; was = now;
+        if (d > 1.5 && d < 100) {
+          seen[n++ % 48] = d;
+          if (n === 12 || !(n % 24)) {                       // how long one refresh is: the usual short gap (the long ones are missed refreshes)
+            const l = seen.slice(0, Math.min(n, 48)).sort(), lo = l[l.length >> 2]; let sum = 0, c = 0;
+            for (const v of l) if (v > lo * 0.8 && v < lo * 1.2) { sum += v; c++; }
+            period = sum / c;
+          }
+        }
+        if (now - drawn < (step() - 0.5) * period) return false;
+        drawn = now; return true;
+      }
+      gate.rate = extra => (period ? 1000 / period / step(extra) : s.fps || 60);
+      gate.rest = k => { more = k; };
+      return gate;
     },
   };
 })();

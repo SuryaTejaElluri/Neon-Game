@@ -1002,7 +1002,8 @@ function easeView(dt, rate = 6) {
 let px = 0, py = 0, tpx = 0, tpy = 0;
 addEventListener('pointermove', e => { tpx = e.clientX / innerWidth - 0.5; tpy = e.clientY / innerHeight - 0.5; });
 frame();
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); frame(); });
+let refit = false;                       // a new size or sharpness empties the picture: done right before the next one is drawn (loop)
+addEventListener('resize', () => { refit = true; frame(); });
 
 // drag to look around the bike; in the lobby the camera swings back to the portal after a moment
 let yaw = 0, vel = 0, dragging = false, lastX = 0, lastDrag = -1e9;
@@ -1067,7 +1068,7 @@ const fpsGate = SET.limiter();
 // the article below the lobby covers the whole window: nothing of the 3D shows, so don't draw it
 const covered = () => { if (scrollY < 200) return false; const r = $('intro').getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; };
 function loop(now) {
-  if (!fpsGate(now)) { requestAnimationFrame(loop); return; }
+  if (!fpsGate(now) && !refit) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000), time = now / 1000; last = now;
   if (!drawing || covered()) { frames = 0; fpsT = now; requestAnimationFrame(loop); return; }
   if (lobbyOpened) albumStep(now);
@@ -1093,6 +1094,7 @@ function loop(now) {
   moveRider(dt, time);
   drawTrail(time); popFx.move(dt);
   ARENA.update(dt, time, camera);
+  if (refit) { refit = false; renderer.setPixelRatio(lobbyPR()); renderer.setSize(innerWidth, innerHeight); }
   renderer.render(scene, camera);
   frames++;
   if (now - fpsT > 1000) {
@@ -1110,7 +1112,7 @@ const riderCount = () => (SET.get().graphics === 'low' ? 0 : [isPhone() ? 3 : 5,
 let ridersJob = Promise.resolve();
 function paintQuality() {
   const g = SET.get().graphics;
-  renderer.setPixelRatio(lobbyPR()); renderer.setSize(innerWidth, innerHeight);
+  refit = true;
   ARENA.setQuality(g === 'high' && slowStep >= 2 ? 'noshadows' : g, riderCount());
   if (lobbyOpened) ridersJob = ridersJob.then(() => ARENA.startRiders(riderCount()));
 }
@@ -1181,15 +1183,14 @@ function wear(kind, id) {
   NR.saveProfile(profile);
   showGearNames();
   if (kind === 'trail') showTrail(); else if (kind === 'feed') showFeed(); else showBike();
-  if (kind === 'rider') warmGear();
   send(hello());                                     // friends in your room see the change
 }
 inv = NRInventory.create({
   el: $('inv'), catalog: CAT, profile, esc,
   onPick: wear,
   onLocked: (kind, id) => { inv.close(); openShop(kind, id); },
-  onTab: () => frame(),
-  onClose: () => frame(),
+  onTab: kind => { frame(); warmTab(kind); },
+  onClose: () => { frame(); warmTab(null); },
 });
 shop = NRShop.create({
   el: $('shop'), catalog: CAT, profile, esc,
@@ -1200,9 +1201,9 @@ shop = NRShop.create({
   onTab: () => frame(),
   onClose: () => frame(),
 });
-function openShop(kind, id) { shop.open(kind, id); frame(); warmGear(); }
+function openShop(kind, id) { shop.open(kind, id); frame(); }
 $('openShop').onclick = () => openShop();
-$('openInv').onclick = () => { inv.open(); frame(); warmGear(); localStorage.removeItem('nr_new_items'); paintNewItems(); };
+$('openInv').onclick = () => { inv.open(); frame(); localStorage.removeItem('nr_new_items'); paintNewItems(); };
 // red badge on the Inventory tile: items won (free spin) since you last opened it
 function paintNewItems() { const n = +localStorage.getItem('nr_new_items') || 0; $('invBadge').textContent = n; $('invBadge').classList.toggle('hidden', !n); }
 addEventListener('nr:newitem', paintNewItems); paintNewItems();
@@ -1211,14 +1212,14 @@ addEventListener('nr:stats', e => {
   const st = e.detail, xp = st ? st.xp % 100 : 0;
   $('xpFill').style.width = xp + '%'; $('xpTxt').textContent = xp + ' / 100 XP';
 });
-// Everything you can put on goes into the browser's cache, a few files at a time, so switching feels instant. Only the files:
-// a model costs memory once it is read, so that waits until you tap it.
+// Only what you need: while a tab of the inventory is open, your own things in it go into the browser's cache, a few files at a time, so
+// that switching feels instant. Everything else is fetched when you tap it. (Nothing on a slow or metered line.)
 const model = (kind, id) => `models/${kind}s/${id}.glb.js`; let warming = [], warmBusy = 0;
-function warm(list) { warming.push(...list.map(q => model(...q)).filter(u => !prefetched.has(u))); while (warmBusy < 3 && warming.length) { warmBusy++; prefetch(warming.shift()).finally(() => { warmBusy--; warm([]); }); } }
-const wearable = kinds => kinds.flatMap(k => CAT.LISTS[k].filter(x => x.id !== 'none').map(x => [k, x.id]));
-let warmed = false;
-function warmGear() { if (!warmed) { warmed = true; warm(wearable(['bike', 'rider', 'outfit', 'cap'])); } }
-function warmBikes() { const net = navigator.connection; if (!(net && (net.saveData || /2g/.test(net.effectiveType)))) warm(wearable(['bike']).filter(([k, id]) => NR.owns ? NR.owns(k, id) : CAT.free(k, id))); }   // after the loading screen: your own bikes
+function warm(list) { warming.push(...list.map(q => model(...q)).filter(u => !prefetched.has(u))); while (warmBusy < 2 && warming.length) { warmBusy++; prefetch(warming.shift()).finally(() => { warmBusy--; warm([]); }); } }
+function warmTab(kind) {
+  const net = navigator.connection; warming = []; if (!['bike', 'rider', 'outfit', 'cap'].includes(kind) || net && (net.saveData || /2g/.test(net.effectiveType))) return;
+  warm(CAT.LISTS[kind].filter(x => x.id !== 'none' && (NR.owns ? NR.owns(kind, x.id) : CAT.free(kind, x.id))).map(x => [kind, x.id]));
+}
 nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') nameIn.blur(); });
 
 let toastTimer = 0;
@@ -1333,7 +1334,6 @@ function lobbyOpen() {
     // now, while you look around: fetch what the next page needs, so it opens from the browser's cache
     prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
     if (room) room.players.forEach(prefetchGear);
-    setTimeout(warmBikes, 600);                             // and your bikes, for the inventory
   });
 }
 loadLobby().catch(() => {}).then(lobbyOpen);
@@ -1370,7 +1370,7 @@ function openRacePage(url) {
   document.documentElement.classList.add('leaving');
   rideOff().then(() => {
     NRLoader.show('Starting the race', url);
-    const go = () => { location.href = url; };
+    let gone = false; const go = () => { if (!gone) { gone = true; location.href = url; } };      // (once: the browser's Back button wakes this page up again, with its timer)
     requestAnimationFrame(() => setTimeout(go, 0));   // one frame, so the screen is painted first
     setTimeout(go, 250);                              // (a tab in the background draws no frames)
   });

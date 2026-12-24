@@ -40,7 +40,7 @@
     sakura: { name: 'SAKURA NIGHT', two: 'SAKURA<br>NIGHT', deep: '#2a0a3e', lite: '#ffd0e4', drop: 'petals', road: ['#8d6ab8', '#4a2f7a', '#1c0c3a'], wall: ['#5a0c22', '#ffc46b'], hoop: ['#ff6a5e', '#d42a2f', '#8f1220'] },
   };
   const any = l => l[Math.floor(Math.random() * l.length)];
-  let MAP = MAPS[args.get('map')] ? args.get('map') : MAPS[me.map] ? me.map : me.map === 'random' ? any(Object.keys(MAPS)) : 'harbor';
+  let MAP = MAPS[args.get('map')] ? args.get('map') : page === 'race' ? 'harbor' : MAPS[me.map] ? me.map : me.map === 'random' ? any(Object.keys(MAPS)) : 'harbor';
   const POSTERS = [                                           // c: main colour, second colour, dark, dark on the right
     { id: 'shogun', tag: 'LEGENDARY OUTFIT', bike: 'HAZARD', hue: '#b6ff2e', map: 'sakura', c: ['#ff2b3d', '#ffc53d', '#16051b', '#45071f'], text: 'Red samurai armour, a grinning iron mask and golden horns.' },
     { id: 'bones', tag: 'EPIC OUTFIT', bike: 'REAPER', hue: '#ffffff', map: 'harbor', c: ['#19c8ff', '#b9f6ff', '#050a1f', '#0a2f58'], text: 'A skeleton that glows in the dark, with burning eyes.' },

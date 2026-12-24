@@ -172,11 +172,12 @@
   // Outline = the same mesh drawn again, back faces only, pushed out along its normals (constant width on screen).
   // A zoomed-in camera (the crash replay) would blow the line up: beyond `zoomCap` (the lobby's zoom) it stays as it is.
   const zoomCap = NR.zoomCap = { value: 2.4 };
-  function outlineMat(THREE, color, round, bones) {           // (bones: a material of its own, or the renderer would switch programs back and forth)
-    const key = color.getHexString() + (round ? 'r' : '') + (bones ? 'b' : '');
+  function outlineMat(THREE, color, round, bones) {           // (no color: each point brings its own, `ink`; bones: a material of its own, or the renderer would switch programs back and forth)
+    const key = (color ? color.getHexString() : 'own') + (round ? 'r' : '') + (bones ? 'b' : '');
     if (!outlineMats[key]) outlineMats[key] = new THREE.ShaderMaterial({
       uniforms: { col: { value: color }, zoomCap },
       vertexShader: `#include <common>
+        ${color ? '' : 'attribute vec3 ink; varying vec3 vInk;'}
         uniform float zoomCap;
         #include <skinning_pars_vertex>
         ${round ? 'attribute vec3 away;' : '#define away normal'}
@@ -186,8 +187,9 @@
         #include <skinning_vertex>
         vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
         vec3 n = normalize(normalMatrix * objectNormal); mv.xyz += n * 0.0032 * max(-mv.z, 1.0) * min(1.0, zoomCap / projectionMatrix[1][1]);
+        ${color ? '' : 'vInk = ink;'}
         gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform vec3 col; void main(){ gl_FragColor = vec4(col, 1.0); }`,
+      fragmentShader: color ? `uniform vec3 col; void main(){ gl_FragColor = vec4(col, 1.0); }` : `varying vec3 vInk; void main(){ gl_FragColor = vec4(vInk, 1.0); }`,
       side: THREE.BackSide,
     });
     return outlineMats[key];
@@ -258,6 +260,7 @@
     };
     m.customProgramCacheKey = () => 'mirror'; return m;
   }
+  let SKIN_SHADOW = null;      // draws the shadows of everything that hangs on bones. (Shared with the bikes it would be set up anew for every rider in every picture)
   // ---------------- The rider (js/rider.js has his bones). He, his outfit and his cap hang on one skeleton; everything
   // painted from the same picture is drawn in one go.
   const joined = new WeakMap();                          // model -> { which pieces: [{ geo, mat }] }, shared by all riders who look alike
@@ -275,7 +278,7 @@
     const R = NR.Rider, node = new THREE.Group(), inv = R.BONES.map((_, i) => new THREE.Matrix4().fromArray(pair.rider.userData.bind, i * 16).invert());
     const bones = R.BONES.map(n => { const b = new THREE.Bone(); b.name = n; return b; }), skeleton = new THREE.Skeleton(bones, inv);      // (not part of the scene: they live in the rider's own space)
     const you = new THREE.Color(hex).lerp(new THREE.Color(1, 1, 1), 0.1).multiplyScalar(1.3), still = new THREE.Matrix4(), size = new THREE.Sphere(new THREE.Vector3(-0.05, 1.25, 0), 1.2), box = new THREE.Box3(new THREE.Vector3(-0.8, 0.45, -0.62), new THREE.Vector3(0.6, 2.05, 0.62));
-    const add = (geo, mat) => { const o = new THREE.SkinnedMesh(geo, mat); o.bindMode = THREE.DetachedBindMode; o.bind(skeleton, still); o.boundingSphere = size; o.boundingBox = box; o.raycast = () => {}; o.castShadow = !mat.isShaderMaterial; node.add(o); };
+    const add = (geo, mat) => { const o = new THREE.SkinnedMesh(geo, mat); o.customDepthMaterial = SKIN_SHADOW || (SKIN_SHADOW = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); o.bindMode = THREE.DetachedBindMode; o.bind(skeleton, still); o.boundingSphere = size; o.boundingBox = box; o.raycast = () => {}; o.castShadow = !mat.isShaderMaterial; node.add(o); };
     // an outfit replaces his whole suit, and brings a helmet of its own; with a cap on, you see his head instead
     const own = pair.outfit && pair.outfit.children.some(n => n.name === 'Helmet'), hat = pair.cap ? [] : ['Helmet', 'Visor'];
     const wear = [[pair.rider, [...(pair.outfit ? [] : ['Body', 'Top']), ...(pair.cap ? ['Head'] : own ? [] : hat)]], [pair.outfit, ['Outfit', ...hat]], [pair.cap]];
@@ -324,10 +327,71 @@
     }
   }
 
+  // ---------------- One bike, few pieces. A bike is modelled in up to 17 parts, one for every colour on it, each drawn a second time for
+  // the ink line and a third time for the shadow: over 50 things to draw for one bike. Every one of them costs the processor time, so
+  // with six riders that was most of the work of a picture. Here the parts that move together become one piece each (frame, front
+  // wheel, back wheel) and every point carries its colour. It looks exactly the same. Bikes that look alike share all of it.
+  const joinedBikes = new WeakMap(); let plainMat = null, neonMat = null;
+  function joinBike(THREE, proto, root, hex) {
+    const wheels = []; root.traverse(o => { if (o.name === 'WheelFront' || o.name === 'WheelRear') wheels.push(o); });
+    let of = joinedBikes.get(proto); if (!of) joinedBikes.set(proto, of = {});
+    const parts = [root, ...wheels], own = o => { for (let p = o; p; p = p.parent) if (p !== root && wheels.includes(p)) return p; return root; };
+    const all = []; root.traverse(o => { if (o.isMesh && !o.material.isShaderMaterial) all.push(o); });
+    if (!of[hex] && !of['*']) {
+      root.updateMatrixWorld(true);
+      const mine = all.some(o => ['Paint', 'Glow', 'Visor'].includes(o.material.name));          // in the player's colour?
+      of[mine ? hex : '*'] = parts.map(part => {
+        const by = new Map(), inv = new THREE.Matrix4().copy(part.matrixWorld).invert();
+        for (const o of all) if (own(o) === part) {
+          const m = o.material, line = o.children.find(c => c.isMesh && c.material.isShaderMaterial), solid = !m.transparent && !m.isMeshBasicMaterial || !!m.map;
+          const key = m.map ? 'map' + m.map.uuid : m.transparent || m.emissive && m.emissive.getHex() ? m.uuid : m.isMeshBasicMaterial ? 'neon' + m.toneMapped : 'plain';
+          if (!by.has(key)) by.set(key, { key, mat: m, solid, list: [] }); by.get(key).list.push({ o, line });
+        }
+        return [...by.values()].map(({ key, mat, solid, list }) => {
+          list.sort((a, b) => !!b.line - !!a.line);                                               // (what gets a line comes first)
+          const tint = key === 'plain' || key.startsWith('neon'), N = list.reduce((a, e) => a + e.o.geometry.attributes.position.count, 0), T = list.reduce((a, e) => a + (e.o.geometry.index || e.o.geometry.attributes.position).count, 0);
+          const pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), uv = mat.map ? new Float32Array(N * 2) : null, col = tint ? new Float32Array(N * 3) : null;
+          const round = !!mat.map, extra = list[0].line ? new Float32Array(N * 3) : null, idx = N > 65535 ? new Uint32Array(T) : new Uint16Array(T); let v = 0, t = 0, lines = 0;
+          const M = new THREE.Matrix4(), NM = new THREE.Matrix3(), a = new THREE.Vector3();
+          for (const { o, line } of list) {
+            const g = o.geometry, P = g.attributes.position, Q = g.attributes.normal, U = g.attributes.uv, W = g.attributes.away, I = g.index, c = o.material.color, ink = line && line.material.uniforms.col.value;
+            M.multiplyMatrices(inv, o.matrixWorld); NM.getNormalMatrix(M); const flip = M.determinant() < 0, n = I ? I.count : P.count;
+            for (let i = 0; i < P.count; i++) {
+              const k = (v + i) * 3; a.fromBufferAttribute(P, i).applyMatrix4(M).toArray(pos, k);
+              if (Q) a.fromBufferAttribute(Q, i).applyMatrix3(NM).normalize().toArray(nor, k);
+              if (uv && U) { uv[(v + i) * 2] = U.getX(i); uv[(v + i) * 2 + 1] = U.getY(i); }
+              if (col) c.toArray(col, k);
+              if (line) { if (round) a.fromBufferAttribute(W, i).applyMatrix3(NM).normalize().toArray(extra, k); else ink.toArray(extra, k); }
+            }
+            for (let i = 0; i < n; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i; idx[t + i] = v + (I ? I.getX(j) : j); }
+            v += P.count; t += n; if (line) lines = t;
+          }
+          const geo = new THREE.BufferGeometry(), attr = (k, arr, size = 3) => arr && geo.setAttribute(k, new THREE.BufferAttribute(arr, size));
+          attr('position', pos); attr('normal', nor); attr('uv', uv, 2); attr('color', col); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+          const out = { geo, solid, mat: key === 'plain' ? plainMat || (plainMat = Object.assign(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp(THREE) }), { name: 'Plain' }))
+            : key === 'neonfalse' ? neonMat || (neonMat = Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), { name: 'Neon' })) : mat };
+          if (key === 'neontrue') { out.mat = new THREE.MeshBasicMaterial({ vertexColors: true }); out.mat.name = 'Neon'; }
+          if (lines) {                                                                            // the line: the same points, drawn as far as they have one
+            const L = new THREE.BufferGeometry(); L.setAttribute('position', geo.attributes.position); L.setAttribute('normal', geo.attributes.normal); L.setAttribute(round ? 'away' : 'ink', new THREE.BufferAttribute(extra, 3));
+            L.setIndex(geo.index); L.setDrawRange(0, lines); L.boundingSphere = geo.boundingSphere; out.line = L; out.lineMat = outlineMat(THREE, round ? new THREE.Color(0x05060c) : null, round);
+          }
+          return out;
+        });
+      });
+    }
+    for (const o of all) o.removeFromParent();
+    (of[hex] || of['*']).forEach((list, i) => {
+      for (const p of list) {
+        const o = new THREE.Mesh(p.geo, p.mat); o.name = i ? '' : 'Frame'; o.castShadow = p.solid; parts[i].add(o);      // (neon and glass throw no shadow)
+        if (p.line) { const l = new THREE.Mesh(p.line, p.lineMat); l.raycast = () => {}; o.add(l); }
+      }
+    });
+  }
+
   // ---------------- A bike + rider in a player's colour
   // pair = { bike, rider } prototypes from NR.loadPair, or { bike, rider, cap, outfit } from NR.loadGear.
-  // Returns { root, lean, wheels, rider }. root is NOT added to any scene.
-  NR.makeBike = function (THREE, pair, hex) {
+  // Returns { root, lean, wheels, rider }. root is NOT added to any scene. asParts: every part by itself (see joinBike)
+  NR.makeBike = function (THREE, pair, hex, asParts) {
     if (!pair.bike) pair = { bike: pair, rider: null };   // old single-model form
     const proto = new THREE.Group();
     proto.add(pair.bike.clone(true));
@@ -356,7 +420,7 @@
       if (o.name === 'WheelFront' || o.name === 'WheelRear') wheels.push(o);
       if (o.name === 'Rider') rider = o;
     });
-    if (NR.ANIME) animeify(THREE, m);
+    if (NR.ANIME) { animeify(THREE, m); if (modern && !asParts) joinBike(THREE, pair.bike, m.children[0], hex); }
     if (modern) { rider = dressRider(THREE, pair, hex); m.add(rider); }
     // cap + outfit share the rider's origin (the hip): parent them to the rider so they follow its lean / tuck
     if (rider && !modern) for (const g of gear) { const node = g.children[0] || g; rider.attach(node); }
@@ -371,7 +435,8 @@
     scene.traverse(o => {
       if (!o.visible) { o.visible = true; shown.push(o); }              // hidden for now (ghost bubbles, power icons ...): in for the warm-up
       if (o.frustumCulled) { o.frustumCulled = false; far.push(o); }    // and what the camera doesn't see from here, shadows included
-      for (const m of [].concat(o.material || [])) { for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k] && m.uniforms[k].value); }
+      for (const m of [].concat(o.material || [])) { if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true;      // (three.js draws these twice, and looks up their shader again twice a picture)
+        for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k] && m.uniforms[k].value); }
     });
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) {}
     let n = 0; for (const t of tex) { try { renderer.initTexture(t); } catch (e) {} if (++n % 6 === 0) await pause(); }

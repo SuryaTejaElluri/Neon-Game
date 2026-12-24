@@ -89,6 +89,26 @@
         for (let i = 0; i < 260; i++) { g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(rand(0, w), rand(0, h), 1.2, 1.2); }   // sparkles
       });
     }
+    // Flat things that lie on each other: only 1 to 5 cm apart, too little for a graphics chip to tell which is on top 200 m away, so
+    // they would flicker there. k: which layer it is (floor 0, higher ones on top, ground under it negative). See-through layers are
+    // painted in this order too, and before every other see-through thing (trails, glows).
+    // Still things that share a material become one: one thing to draw instead of many. (list: meshes and groups, already in place)
+    function fuse(list) {
+      const all = new THREE.Group(), by = new Map(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), out = []; all.add(...list); all.updateMatrixWorld(true);
+      all.traverse(o => { if (o.isMesh) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
+      for (const [mat, l] of by) {
+        const pos = [], nor = [], uv = [], idx = []; let base = 0;
+        for (const o of l) {
+          const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, U = o.geometry.attributes.uv, I = o.geometry.index; nm.getNormalMatrix(o.matrixWorld);
+          for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); }
+          for (let i = 0, n = I ? I.count : P.count; i < n; i++) idx.push(base + (I ? I.getX(i) : i)); base += P.count;
+        }
+        const geo = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); geo.setIndex(idx);
+        const m = new THREE.Mesh(geo, mat); m.renderOrder = l[0].renderOrder; m.receiveShadow = l[0].receiveShadow; m.matrixAutoUpdate = false; scene.add(m); out.push(m);
+      }
+      return out;
+    }
+    const layer = (mesh, k) => { const m = mesh.material; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2 * k; if (m.transparent) mesh.renderOrder = k - 20; return mesh; };
     function arena(c) {
       // floor tiles
       const TILE = 6;
@@ -129,16 +149,17 @@
 
       if (!c.snow && c.ring !== false) {                      // centre ring (not on snow: the big ramps sit there)
         const ring = new THREE.Mesh(new THREE.RingGeometry(14, 15.2, 96), new THREE.MeshBasicMaterial({ color: c.accent, transparent: true, opacity: .55 }));
-        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; ring.material.depthWrite = false; scene.add(layer(ring, 2));
       }
-      const stripMat = new THREE.MeshBasicMaterial({ color: c.accent, toneMapped: false });
+      const stripMat = new THREE.MeshBasicMaterial({ color: c.accent, toneMapped: false }), strips = [];
       for (let i = 0; i < 4; i++) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, 0.6), stripMat);
-        m.rotation.x = -Math.PI / 2; m.position.y = 0.02;
+        m.rotation.x = -Math.PI / 2; m.position.y = 0.02; layer(m, 2);
         const off = HALF - 1.2;
         if (i < 2) m.position.z = i ? off : -off; else { m.rotation.z = Math.PI / 2; m.position.x = i === 2 ? off : -off; }
-        scene.add(m);
+        strips.push(m);
       }
+      fuse(strips);
 
       if (c.snow) {
         // patches of glossy frozen ice on the snow (one instanced draw call). Flat and opaque: picture only,
@@ -153,7 +174,8 @@
         });
         const pg = new THREE.ShapeGeometry(blob, 3).rotateX(-Math.PI / 2);
         const uv = pg.attributes.uv, ps = pg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, ps.getX(i) * 0.5 + 0.5, ps.getZ(i) * 0.5 + 0.5);
-        const NI = 16, patches = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ map: iceTex, roughness: .22, metalness: 0, envMapIntensity: .9, emissive: 0x1d3f63, emissiveIntensity: .55, polygonOffset: true, polygonOffsetFactor: -2 }), NI);
+        const NI = 16, patches = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ map: iceTex, roughness: .42, metalness: 0, envMapIntensity: .7, emissive: 0x1d3f63, emissiveIntensity: .55 }), NI);
+        layer(patches, 1);
         let n = 0;
         for (let tries = 0; n < NI && tries < 400; tries++) {
           const x = rand(-HALF + 30, HALF - 30), z = rand(-HALF + 30, HALF - 30), r = rand(9, 22);
@@ -218,21 +240,22 @@
             pp.set(dir[0] * (INNER + BD / 2) + ax + off.x, y, dir[1] * (INNER + BD / 2) + az + off.z);
             m4.compose(pp, qq, one); mesh.setMatrixAt(k, m4);
           };
-          put(body, 0, 0.24 + BH / 2); put(face, BD / 2 + 0.01, 0.24 + BH / 2); put(base, 0, 0.12); put(baseGlow, BD / 2 + 0.19, 0.2);
+          put(body, 0, 0.24 + BH / 2); put(face, BD / 2 + 0.03, 0.24 + BH / 2); put(base, 0, 0.12); put(baseGlow, BD / 2 + 0.21, 0.2);
         }
       }
-      body.receiveShadow = true;
+      body.receiveShadow = true; layer(face, 2); if (baseGlow) layer(baseGlow, 2);
       for (const m of [body, face, base, baseGlow]) if (m) { m.instanceMatrix.needsUpdate = true; scene.add(m); }
       // corner posts in the same style (dark body, purple neon bands)
       const postMat = new THREE.MeshStandardMaterial({ color: 0x1c2038, roughness: .28, metalness: .55 });
       const bandMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(PURP).multiplyScalar(1.4), toneMapped: false });
+      const posts = [];
       for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.4, 2.0), postMat);
         post.position.set(sx * (INNER + 1.0), 1.2, sz * (INNER + 1.0));
         for (const y of [1.1, -0.6]) { const band = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.14, 2.06), bandMat); band.position.y = y; post.add(band); }
-        scene.add(post);
+        posts.push(post);
       }
-      updaters.push((dt, t) => { faceMat.color.setScalar(0.9 + 0.12 * Math.sin(t * 2.2)); });   // the neon breathes gently
+      fuse(posts);
 
       // light towers (8)
       const poleMat = new THREE.MeshStandardMaterial({ color: c.pole, roughness: .4, metalness: .6 });
@@ -247,6 +270,7 @@
         gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
         g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
       }) : null;
+      const still = [], poolMat = glowTex && new THREE.MeshBasicMaterial({ map: glowTex, color: 0x6f86b0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
       for (const [sx, sz] of spots) {
         const g = new THREE.Group();
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.8, 34, 10), poleMat); pole.position.y = 17;
@@ -258,13 +282,15 @@
           halo.position.set(0, 35, 0.6); halo.scale.set(26, 18, 1); g.add(halo);
         }
         g.position.set(sx * (HALF + 9), 0, sz * (HALF + 9));
-        g.lookAt(0, 0, 0);
-        scene.add(g);
+        g.lookAt(0, 0, 0); g.updateMatrix();
+        for (const o of [...g.children]) if (o.isSprite) { o.position.applyMatrix4(g.matrix); scene.add(o); }
+        still.push(g);
         if (glowTex) {                                       // fake pool of light on the floor (no real light = no cost)
-          const pool = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x6f86b0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-          pool.rotation.x = -Math.PI / 2; pool.position.set(sx * (HALF - 18), 0.03, sz * (HALF - 18)); scene.add(pool);
+          const pool = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), poolMat);
+          pool.rotation.x = -Math.PI / 2; pool.position.set(sx * (HALF - 18), 0.03, sz * (HALF - 18)); still.push(layer(pool, 3));
         }
       }
+      if (still.length) fuse(still);
       // entrance gate
       const gateMat = new THREE.MeshStandardMaterial({ color: c.gate, roughness: .35, metalness: .4 });
       const gate = new THREE.Group();
@@ -276,11 +302,11 @@
       if (outTex) { outTex.wrapS = outTex.wrapT = THREE.RepeatWrapping; outTex.repeat.set(600, 600); }
       if (c.land === false) return;
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: c.ground, map: outTex }));
-      ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; scene.add(ground);
+      ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; scene.add(layer(ground, -4));
       let apronTex = null;
       if (c.snow) { apronTex = snowTex(); apronTex.wrapS = apronTex.wrapT = THREE.RepeatWrapping; apronTex.repeat.set((HALF * 2 + 40) / 10, (HALF * 2 + 40) / 10); }
       const apron = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2 + 40, HALF * 2 + 40), new THREE.MeshLambertMaterial({ color: c.snow ? 0xf2f6fc : c.apron, map: apronTex }));
-      apron.rotation.x = -Math.PI / 2; apron.position.y = -0.03; scene.add(apron);
+      apron.rotation.x = -Math.PI / 2; apron.position.y = -0.03; scene.add(layer(apron, -2));
     }
 
     // ---------------------------------------------------------------- shared scenery helpers
@@ -303,22 +329,34 @@
       const sun = new THREE.DirectionalLight(c.sunLight[0], c.sunLight[1]);
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048);
-      Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 220 });
+      Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 220 });
       sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
       scene.add(sun, sun.target);
+      // Shadows only reach 42 m round the action. They fade out toward that border instead of being cut off by a line that moves along
+      // with you. (The one place in three.js where a shadow is looked up; `shadowCoord` is 0 to 1 across that square.)
+      { const k = 'shadowmap_pars_fragment', src = THREE.ShaderChunk[k], end = 'return mix( 1.0, shadow, shadowIntensity );';
+        if (src.includes(end)) THREE.ShaderChunk[k] = src.replace(end, 'vec2 edgeOf = min( shadowCoord.xy, 1.0 - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, 0.14, min( edgeOf.x, edgeOf.y ) ) );'); }
+      // aim(x, z): puts that square round a spot, in steps of whole shadow pixels: the edges of the shadows stay still while it moves
+      const across = new THREE.Vector3(0, 1, 0).cross(sunDir).normalize(), along = sunDir.clone().cross(across), spot = new THREE.Vector3();
+      const aim = (x, z) => {
+        const px = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x; spot.set(x, 0, z);
+        const a = spot.dot(across), b = spot.dot(along); spot.addScaledVector(across, Math.round(a / px) * px - a).addScaledVector(along, Math.round(b / px) * px - b);
+        sun.target.position.copy(spot); sun.position.copy(spot).addScaledVector(sunDir, 120);
+      };
       if (c.sky.stars || c.sky.aurora) updaters.push((dt, t) => { sky.material.uniforms.time.value = t; });
-      return { sky, sun, sunDir };
+      return { sky, sun, sunDir, aim };
     }
     function hills(n, rMin, rMax, colors, flatY = [.28, .5]) {
-      const geo = new THREE.IcosahedronGeometry(1, 2);
+      const geo = new THREE.IcosahedronGeometry(1, 2), mats = colors.map(color => new THREE.MeshLambertMaterial({ color, flatShading: true })), all = [];
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + rand(-.1, .1), r = rand(rMin, rMax);
-        const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: colors[i % colors.length], flatShading: true }));
+        const m = new THREE.Mesh(geo, mats[i % colors.length]);
         const k = rand(140, 280);
         m.scale.set(k * rand(1.2, 2), k * rand(flatY[0], flatY[1]), k);
         m.position.set(Math.cos(a) * r, -k * .08, Math.sin(a) * r);
-        scene.add(m);
+        all.push(m);
       }
+      fuse(all);
     }
     // instanced pine trees; snow = white caps
     function pines(count, avoid, cols, snow) {
@@ -368,26 +406,29 @@
         transparent: true, depthWrite: false, blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
         uniforms: { time: { value: 0 }, center: { value: new THREE.Vector3() }, box: { value: new THREE.Vector3(...o.box) },
                     vel: { value: new THREE.Vector3(...o.vel) }, size: { value: o.size }, color: { value: new THREE.Color(o.color) }, opacity: { value: o.opacity } },
-        vertexShader: `uniform float time, size; uniform vec3 center, box, vel;
+        // vA: soft at the rim of the box (they don't pop up there) and close to the camera (a flake right in front of it would be a big
+        // white flash, there for one picture)
+        vertexShader: `uniform float time, size; uniform vec3 center, box, vel; varying float vA;
           void main(){
             vec3 p0 = position + vel * time + vec3(sin(time * 0.7 + position.y) * 1.2, 0.0, cos(time * 0.5 + position.x) * 1.2);
             vec3 p = mod(p0 - center + box * 0.5, box) - box * 0.5 + center;
-            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 off = abs(p - center) / box;
+            vA = (1.0 - smoothstep(0.38, 0.5, max(off.x, off.z))) * smoothstep(1.5, 7.0, -mv.z);
             gl_PointSize = size * (300.0 / max(1.0, -mv.z));
             gl_Position = projectionMatrix * mv;
           }`,
-        fragmentShader: `uniform vec3 color; uniform float opacity;
-          void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(color, opacity * (1.0 - d * 2.0)); }`,
+        fragmentShader: `uniform vec3 color; uniform float opacity; varying float vA;
+          void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(color, opacity * vA * (1.0 - d * 2.0)); }`,
       });
       if (o.petal) {                                          // tumbling petals: a turning leaf shape, pale to deep
         mat.uniforms.color2 = { value: new THREE.Color(o.petal) };
         mat.vertexShader = mat.vertexShader.replace('void main(){', 'varying vec3 vR; void main(){ float s1 = fract(position.x * 7.31), s2 = fract(position.z * 3.77); vR = vec3(s1 * 6.3 + time * (0.8 + s2 * 2.2), s2, s1);');
-        mat.fragmentShader = `uniform vec3 color, color2; uniform float opacity; varying vec3 vR;
+        mat.fragmentShader = `uniform vec3 color, color2; uniform float opacity; varying vec3 vR; varying float vA;
           void main(){ vec2 p = gl_PointCoord - 0.5; float a = sin(vR.x * 0.6) * 2.6 + vR.y * 6.3, c = cos(a), s = sin(a); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
             p.x *= 1.25 + 1.9 * abs(sin(vR.x)); p.y *= 1.05; float r = length(p) + 0.10 * p.y; if (r > 0.5) discard;
-            gl_FragColor = vec4(mix(color, color2, smoothstep(0.1, 0.55, r) * 0.7 + vR.z * 0.3), opacity * smoothstep(0.5, 0.44, r)); }`;
+            gl_FragColor = vec4(mix(color, color2, smoothstep(0.1, 0.55, r) * 0.7 + vR.z * 0.3), opacity * vA * smoothstep(0.5, 0.44, r)); }`;
       }
-      const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.visible = !opt.low; scene.add(pts); weather.push(pts);
+      const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 3; pts.visible = !opt.low; scene.add(pts); weather.push(pts);
       updaters.push((dt, t, cam) => {
         mat.uniforms.time.value = t;
         mat.uniforms.center.value.set(cam.position.x, o.groundLevel ? o.box[1] / 2 : cam.position.y, cam.position.z);
@@ -395,7 +436,7 @@
     }
 
     // ================================================================ themes
-    const built = theme === 'harbor' ? harbor() : NRMaps.themes[theme]({ THREE, scene, renderer, HALF, D: Math.max(0, HALF - 200), low: !!opt.low, rand, canvasTex, setupSkyAndLights, arena, hills, pines, clouds, driftParticles, updaters, weather, outside, m4, q, p, s, col, UP });
+    const built = theme === 'harbor' ? harbor() : NRMaps.themes[theme]({ THREE, scene, renderer, HALF, D: Math.max(0, HALF - 200), low: !!opt.low, rand, canvasTex, setupSkyAndLights, arena, layer, hills, pines, clouds, driftParticles, updaters, weather, outside, m4, q, p, s, col, UP });
     function update(dt, t, cam) { for (const u of updaters) u(dt, t, cam); }
     function setWeather(on) { for (const p of weather) p.visible = on; }
     return Object.assign(built, { update, theme, setWeather });
@@ -443,9 +484,9 @@
         roofs.setMatrixAt(i, m4);
       }
       scene.add(houses, roofs);
-      // harbour cranes with blinking red lights
+      // harbour cranes with red lights that swell slowly
       const craneMat = new THREE.MeshLambertMaterial({ color: 0xd9a33a });
-      const blinkMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false });
+      const blinkMat = new THREE.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false }), cranes = [];
       for (let i = 0; i < 3; i++) {
         const g = new THREE.Group();
         for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(1.2, 40, 1.2), craneMat); leg.position.set(dx, 20, dz); g.add(leg); }
@@ -453,9 +494,10 @@
         const cab = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 6), craneMat); cab.position.set(0, 38, 0); g.add(cab);
         const blink = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), blinkMat); blink.position.set(48, 44, 0); g.add(blink);
         g.position.set((-260 + i * 150) * (1 + D / 260), 0, -360 - D); g.rotation.y = rand(-0.6, 0.6) + Math.PI / 2;
-        scene.add(g);
+        cranes.push(g);
       }
-      updaters.push((dt, t) => { blinkMat.color.setScalar(0).setRGB(Math.sin(t * 3) > 0.2 ? 1 : 0.15, 0.05, 0.05); });
+      fuse(cranes);
+      updaters.push((dt, t) => { blinkMat.color.setRGB(0.55 + 0.4 * Math.sin(t * 1.6), 0.05, 0.05); });
       // lighthouse with rotating beams
       const stripeTex = canvasTex(64, 256, (g, w, h) => { for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#e23b3b' : '#f6f6f6'; g.fillRect(0, k * h / 8, w, h / 8); } });
       const lh = new THREE.Group();
@@ -464,13 +506,13 @@
       const roof = new THREE.Mesh(new THREE.ConeGeometry(5.4, 5, 16).translate(0, 55.5, 0), new THREE.MeshLambertMaterial({ color: 0x2a2f3a }));
       lh.add(tower, room, roof);
       const beams = new THREE.Group(); beams.position.y = 50.5;
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
       for (const r of [0, Math.PI]) {
         const b = new THREE.Mesh(new THREE.ConeGeometry(22, 300, 20, 1, true).translate(0, -150, 0).rotateX(-Math.PI / 2), beamMat);
         b.rotation.y = r; beams.add(b);
       }
       lh.add(beams); lh.position.set(320 + D, 0, -440 - D); scene.add(lh);
-      updaters.push(dt => { beams.rotation.y += dt * 0.6; });
+      updaters.push(dt => { beams.rotation.y += dt * 0.25; });
       clouds(10, 0x6c7fa8, 0.35, 220, 420);
       // falling snow around the camera (GPU)
       driftParticles({ count: 2200, box: [140, 60, 140], vel: [1.2, -4.5, 0.6], size: 0.42, color: 0xffffff, opacity: 0.85 });

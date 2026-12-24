@@ -11,13 +11,14 @@
     build(THREE, scene, layout, opt) {
       const Sim = window.NRSim, LOW = !!opt.low, glowTex = opt.glowTex, K = (window.NRMaps && NRMaps.looks && NRMaps.looks[opt.map]) || {};      // K: the map's own look; what it doesn't say is snow and ice
       const PORTAL = Object.assign({ arm: '#36c4ff', core: '#f0fcff', rune: '#c6f4ff', spark: '#ffffff', deep: [0.02, 0.07, 0.17], rim: [0.85, 0.97, 1.0], hole: 0 }, K.portal);   // the warp gates' colours (ice)
+      const DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // for the shadows of the big ramps: one shared with the bikes would be set up anew several times a picture
       const structAnim = { pads: [], portals: [], rings: [], vortex: [], sparks: [], runes: [] };
       function animateStructs(time) {
         for (const m of structAnim.pads) m.map.offset.x = -((time * 1.6) % 1);
-        for (const p of structAnim.portals) { p.rotation.z = -time * 1.8 * p.userData.dir; p.material.opacity = 0.62 + 0.12 * Math.sin(time * 5 + p.userData.ph); }
-        for (const r of structAnim.rings) r.material.color.copy(r.userData.base).multiplyScalar(1.25 + 0.3 * Math.sin(time * 4 + r.userData.ph));
+        for (const p of structAnim.portals) { p.rotation.z = -time * 1.8 * p.userData.dir; p.material.opacity = 0.62 + 0.05 * Math.sin(time * 2 + p.userData.ph); }
+        for (const r of structAnim.rings) r.material.color.copy(r.userData.base).multiplyScalar(1.25 + 0.08 * Math.sin(time * 2 + r.userData.ph));
         for (const m of structAnim.vortex) m.uniforms.time.value = time;
-        structAnim.runes.forEach((m, i) => { m.opacity = 0.55 + 0.4 * (0.5 + 0.5 * Math.sin(time * 2.2 + i * 1.6)); });
+        structAnim.runes.forEach((m, i) => { m.opacity = 0.75 + 0.12 * Math.sin(time * 1.6 + i * 1.6); });
         const R = Sim.STRUCT.GATE_R - 0.3;
         for (const sp of structAnim.sparks) {                     // sparks spiral in, speed up, vanish in the core, start again at the rim
           const a = sp.geo.attributes.position.array;
@@ -30,7 +31,7 @@
       }
       const rampDecks = [];
       function animateRamps(time) {
-        for (const m of rampDecks) { m.emissiveMap.offset.x = -((time * 0.9) % 1); m.emissiveIntensity = (m.userData.glow || 1.05) * (1 + 0.3 * Math.sin(time * 7)); }
+        for (const m of rampDecks) { m.emissiveMap.offset.x = -((time * 0.9) % 1); m.emissiveIntensity = (m.userData.glow || 1.05) * (1 + 0.06 * Math.sin(time * 2.4)); }
       }
       function buildStructs(L, toon, neon, outline, tex, merge) {
         const S = Sim.STRUCT;
@@ -142,7 +143,7 @@
             outline(blockGeo, blk, 0.04); grp.add(blk);
             for (const sd of [-1, 1]) {                              // a frost rune on each face
               const pl = new THREE.Mesh(plateGeo, runeMats[(q + k) % runeMats.length]);
-              pl.position.set(ca * RB, sa * RB, sd * 0.97); pl.rotation.set(0, sd < 0 ? Math.PI : 0, an - Math.PI / 2); grp.add(pl);
+              pl.position.set(ca * RB, sa * RB, sd * (0.95 * blk.scale.z + 0.04)); pl.rotation.set(0, sd < 0 ? Math.PI : 0, an - Math.PI / 2); grp.add(pl);
             }
             if (sa > 0.5 && K.caps !== false) {                      // snow resting on the upper blocks
               const c = new THREE.Mesh(snowCapGeo, snowCapMat); c.scale.set(1.25, 0.42, 1.05);
@@ -158,13 +159,13 @@
           grp.add(new THREE.Mesh(bandGeo, snowCapMat));            // frost lining inside the blocks
           if (K.gate) K.gate({ THREE, still, grp, live, e, S, RB, neon, tex, spike, glowTex, LOW, baseY, anim: structAnim });
           const vm = vortexMat(); vm.uniforms.dir.value = k % 2 ? -1 : 1;
-          live.add(new THREE.Mesh(discGeo, vm)); structAnim.vortex.push(vm);
+          const disc = new THREE.Mesh(discGeo, vm); disc.renderOrder = -4; live.add(disc); structAnim.vortex.push(vm);      // (always before the trails: they never change places)
           // snowflakes spiralling into the vortex
           const NP = LOW ? 24 : 70, pp = new Float32Array(NP * 3), seeds = [];
           for (let i = 0; i < NP; i++) seeds.push({ a: Math.random() * 7, r: Math.random(), s: 0.25 + Math.random() * 0.5, z: (Math.random() - 0.5) * 1.6 });
           const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(pp, 3));
           const pts = new THREE.Points(pgeo, new THREE.PointsMaterial({ map: glowTex, color: new THREE.Color(PORTAL.spark), size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-          pts.frustumCulled = false; live.add(pts); structAnim.sparks.push({ geo: pgeo, seeds, dir: vm.uniforms.dir.value });
+          pts.frustumCulled = false; pts.renderOrder = -3; live.add(pts); structAnim.sparks.push({ geo: pgeo, seeds, dir: vm.uniforms.dir.value });
           if (!LOW) { const lt = new THREE.PointLight(new THREE.Color(PORTAL.arm), 3, 26, 1.6); lt.position.set(0, 0, 2.5); live.add(lt); }   // it lights the ice and the ramp
           for (const sg of [-1, 1]) {                                // ice columns either side, braced to the fence
             const px = e.x - e.nz * sg * (S.GATE_R + 1.2), pz = e.z + e.nx * sg * (S.GATE_R + 1.2);
@@ -191,7 +192,7 @@
           c.fillStyle = '#8affc8'; c.fillRect(0, 0, w, 3); c.fillRect(0, h - 3, w, 3);
         });
         chev.wrapS = THREE.RepeatWrapping; chev.repeat.set(S.PAD_LEN / S.PAD_WID / 1.2, 1);
-        const padMat = new THREE.MeshBasicMaterial({ map: chev, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+        const padMat = new THREE.MeshBasicMaterial({ map: chev, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
         structAnim.pads.push(padMat);
         const padGeo = new THREE.PlaneGeometry(S.PAD_LEN, S.PAD_WID);
         for (const p of L.pads) {
@@ -374,7 +375,7 @@
           for (const { geo, mat } of mergeByMaterial(buildRamp(P))) {
             const im = new THREE.InstancedMesh(geo, mat, list.length);
             list.forEach((e, i) => { q4.setFromAxisAngle(up4, -Math.atan2(e.uz, e.ux)); m4.compose(p4.set(e.x, 0.01, e.z), q4, one); im.setMatrixAt(i, m4); });
-            im.castShadow = !LOW && P.H > 5; im.receiveShadow = true;
+            im.castShadow = !LOW && P.H > 5; im.receiveShadow = true; if (im.castShadow) im.customDepthMaterial = DEPTH;
             im.computeBoundingSphere();
             scene.add(im);
           }
