@@ -54,7 +54,7 @@
     fork: [[946, 150], [1062, 350], [1056, 340], [1094, 420], [1084, 398], [1116, 466]], frontCaliper: [[1018, 402], [1040, 396], [1050, 420], [1046, 478], [1028, 492], [1014, 470]], rearCaliper: [[262, 398], [296, 388], [312, 404], [304, 424], [270, 424]],
   };
   function rig(d) {
-    const b = new K.Bike({ hubs: {} }), m = photo(...d.photo), c = d.col, S = { ...SPORT, ...d.geo }, o = k => m(S[k]);
+    const b = new K.Bike({ hubs: {} }), m = photo(...d.photo), c = d.col, S = { ...SPORT, ...d.geo }, o = k => m(S[k]), has = k => !(d.without || '').split(' ').includes(k);      // (without: 'core engine frame swing pegs shock fork calipers')
     const T = {
       b, m, c,
       // a panel on both sides. look: base colour, or cel() options; o: z, t, b, grid, holes, glow(g)
@@ -69,28 +69,30 @@
       },
     };
     // ---- behind the panels
-    b.add(solid(o('core'), { w: 0.118, b: 14, grid: 110, edge: 26 }), '#101217');
+    if (has('core')) b.add(solid(o('core'), { w: d.coreW || 0.118, b: 14, grid: 110, edge: 26 }), '#101217');
+    if (has('engine')) {
     const e = c.engine || '#4a4038', [cx, cy, cr] = S.clutch, kr = 172 / d.photo[4];
     b.sheet('engine', g => enginePaint(g, S, m, c, kr)); b.add(solid(o('engine'), { w: 0.128, b: 9, grid: 80, edge: 18, pull: 0.3 }), 'engine');
     b.add(both(drum(...m([cx, cy]), cr * kr / 400, 0.12, 0.172, { n: 26, b: 0.012 })), 'engine'); for (const [x, y, r] of S.covers) b.add(both(drum(...m([x, y]), r * kr / 400, 0.12, 0.15, { n: 16, b: 0.008 })), 'engine', { fine: true });
+    }
     // ---- frame, swing arm, foot pegs, shock
-    T.panel('frame', S.frame, { base: c.frame, deep: 9, high: 4, ...(d.frameLook || {}), over: g => { if (d.frameArt) d.frameArt(g, m); for (const p of S.frameScrews) screw(g, ...m(p), 3); } }, { z: on(-0.012, 0.93), t: 0.04, b: 6, glow: d.frameGlow && (g => d.frameGlow(g, m)) });
-    T.panel('swing', S.swing, { base: c.swing, deep: 9, high: 5, over: g => { neon(g, m([[S.swingHole[0][0] + 2, S.swingHole[0][1]], [S.swingHole[1][0], S.swingHole[1][1] + 1]]), 2.6, c.line || c.swing, { halo: 0 }); disc(g, ...m(S.axle), 11, INK); disc(g, ...m(S.axle), 7.5, '#cbd3df'); } }, { z: 0.134, t: 0.036, b: 6, holes: [S.swingHole] });
+    if (has('frame')) T.panel('frame', S.frame, { base: c.frame, deep: 9, high: 4, ...(d.frameLook || {}), over: g => { if (d.frameArt) d.frameArt(g, m); for (const p of S.frameScrews) screw(g, ...m(p), 3); } }, { z: on(-0.012, 0.93), t: 0.04, b: 6, glow: d.frameGlow && (g => d.frameGlow(g, m)) });
+    if (has('swing')) T.panel('swing', S.swing, { base: c.swing, deep: 9, high: 5, over: g => { neon(g, m([[S.swingHole[0][0] + 2, S.swingHole[0][1]], [S.swingHole[1][0], S.swingHole[1][1] + 1]]), 2.6, c.line || c.swing, { halo: 0 }); disc(g, ...m(S.axle), 11, INK); disc(g, ...m(S.axle), 7.5, '#cbd3df'); } }, { z: 0.134, t: 0.036, b: 6, holes: [S.swingHole] });
     const metal = { base: c.plate || '#c9d0db', deep: 5, high: 3 };
-    T.panel('hanger', S.hanger, { ...metal, over: g => { for (const p of S.hangerHoles) disc(g, ...m(p), 3.4, INK); } }, { z: 0.166, t: 0.016, b: 3, fine: true, edge: 10 }); T.panel('bracket', S.bracket, metal, { z: 0.172, t: 0.014, b: 3, fine: true, edge: 10, holes: S.bracketHole && [S.bracketHole] });
+    if (has('pegs')) { T.panel('hanger', S.hanger, { ...metal, over: g => { for (const p of S.hangerHoles) disc(g, ...m(p), 3.4, INK); } }, { z: 0.166, t: 0.016, b: 3, fine: true, edge: 10 }); T.panel('bracket', S.bracket, metal, { z: 0.172, t: 0.014, b: 3, fine: true, edge: 10, holes: S.bracketHole && [S.bracketHole] }); }
     b.add(both(tube([[-100, -228, 0.13], [-100, -228, 0.276]], 0.0145, { n: 8 })), '#aeb7c5', { fine: true });      // (where js/rider.js puts his feet)
     for (const [p, q] of S.stays) b.add(both(tube([[...m(p), 0.088], [...m(q), 0.115]], 0.015, { n: 8 })), c.sub || '#4c5361');
-    b.sheet('spring', g => { g.fillStyle = '#17191f'; g.fillRect(-800, -800, 200, 400); for (let i = -2; i < 14; i++) brush(g, [[-705, -700 + i * 9], [-655, -696 + i * 9]], [5, 5.4, 5], c.spring || '#d99a26'); }); { const [p, q] = S.shock.map(p => m(p)); b.add(tube([[...p, 0], [...q, 0]], 0.036, { n: 14, wrap: [-700, -700, 40] }), 'spring'); b.add(tube([[mix(p[0], q[0], -0.35), mix(p[1], q[1], -0.35), 0], [mix(p[0], q[0], 1.3), mix(p[1], q[1], 1.3), 0]], 0.016, { n: 8 }), '#8d96a6'); }
+    if (has('shock')) { b.sheet('spring', g => { g.fillStyle = '#17191f'; g.fillRect(-800, -800, 200, 400); for (let i = -2; i < 14; i++) brush(g, [[-705, -700 + i * 9], [-655, -696 + i * 9]], [5, 5.4, 5], c.spring || '#d99a26'); }); { const [p, q] = S.shock.map(p => m(p)); b.add(tube([[...p, 0], [...q, 0]], 0.036, { n: 14, wrap: [-700, -700, 40] }), 'spring'); b.add(tube([[mix(p[0], q[0], -0.35), mix(p[1], q[1], -0.35), 0], [mix(p[0], q[0], 1.3), mix(p[1], q[1], 1.3), 0]], 0.016, { n: 8 }), '#8d96a6'); } }
     // ---- fork and brakes
-    const f = o('fork'); b.add(both(tube([[...f[0], 0.1], [...f[1], 0.1]], 0.029, { n: 12 })), c.fork || '#1a1d25'); b.add(both(tube([[...f[2], 0.1], [...f[3], 0.1]], 0.021, { n: 12 })), '#d4dbe6'); b.add(both(tube([[...f[4], 0.1], [...f[5], 0.1]], [0.03, 0.026], { n: 12 })), c.forkLow || c.fork || '#1a1d25');
-    b.add(both(drum(...f[5], 0.034, 0.08, 0.134, { n: 14, b: 0.006 })), '#2b303b');
-    for (const [n, z] of [['frontCaliper', 0.088], ['rearCaliper', 0.1]]) { const q = o(n), x = q.reduce((s, p) => s + p[0] / q.length, 0), y = q.reduce((s, p) => s + p[1] / q.length, 0); T.panel(n, S[n], { base: c.caliper || '#a5762e', deep: 5, high: 3, over: g => { for (const s of [-1, 1]) { const u = x + (n[0] === 'f' ? 0 : s * 9), v = y + (n[0] === 'f' ? s * 17 : 0); disc(g, u, v, 7, INK); disc(g, u, v, 5.2, blend(c.caliper || '#a5762e', '#05060a', 0.35)); disc(g, u - 1, v - 1.4, 2.6, blend(c.caliper || '#a5762e', '#ffffff', 0.4)); } } }, { z, t: 0.03, b: 4, edge: 12 }); }
+    if (has('fork')) { const f = o('fork'); b.add(both(tube([[...f[0], 0.1], [...f[1], 0.1]], 0.029, { n: 12 })), c.fork || '#1a1d25'); b.add(both(tube([[...f[2], 0.1], [...f[3], 0.1]], 0.021, { n: 12 })), '#d4dbe6'); b.add(both(tube([[...f[4], 0.1], [...f[5], 0.1]], [0.03, 0.026], { n: 12 })), c.forkLow || c.fork || '#1a1d25');
+    b.add(both(drum(...f[5], 0.034, 0.08, 0.134, { n: 14, b: 0.006 })), '#2b303b'); }
+    if (has('calipers')) for (const [n, z] of [['frontCaliper', 0.088], ['rearCaliper', 0.1]]) { const q = o(n), x = q.reduce((s, p) => s + p[0] / q.length, 0), y = q.reduce((s, p) => s + p[1] / q.length, 0); T.panel(n, S[n], { base: c.caliper || '#a5762e', deep: 5, high: 3, over: g => { for (const s of [-1, 1]) { const u = x + (n[0] === 'f' ? 0 : s * 9), v = y + (n[0] === 'f' ? s * 17 : 0); disc(g, u, v, 7, INK); disc(g, u, v, 5.2, blend(c.caliper || '#a5762e', '#05060a', 0.35)); disc(g, u - 1, v - 1.4, 2.6, blend(c.caliper || '#a5762e', '#ffffff', 0.4)); } } }, { z, t: 0.03, b: 4, edge: 12 }); }
     // ---- cockpit: where the rider's hands are
     b.add(tube([[184, -458, -0.125], [184, -458, 0.125]], 0.024, { n: 10 }), '#20242c');
     b.add(both(tube([[182, -462, 0.1], [172, -456, 0.17], [160, -448, 0.235]], 0.015, { n: 8 })), '#3a404c', { fine: true }); b.add(both(tube([[160, -448, 0.225], [160, -448, 0.372]], 0.0215, { n: 12 })), c.grip || '#15171c'); b.add(both(tube([[160, -448, 0.366], [160, -448, 0.382]], 0.027, { n: 12 })), c.barEnd || c.line || '#8a93a3', { fine: true });
     b.add(both(tube([[176, -451, 0.2], [191, -447, 0.238], [193, -440, 0.35]], [0.009, 0.0085, 0.007], { n: 6 })), '#9aa4b4', { fine: true });      // levers, a finger's width in front of his knuckles
     b.add(both(tube([[190, -466, 0.16], [222, -474, 0.13], [236, -440, 0.09]], 0.006, { n: 5, smooth: true })), '#0d0f14', { fine: true });                       // cables
-    b.sheet('tyre', (g, box) => tyrePaint(g, box, { spill: d.wheel.neon })); b.sheet('disc', discPaint({ r: 0.186, ...d.wheel.paint })); b.sheet('spoke', d.wheel.spokePaint);
+    b.sheet('tyre', (g, box) => tyrePaint(g, box, { spill: d.wheel.neon === 'you' ? null : d.wheel.neon })); b.sheet('disc', discPaint({ r: 0.186, ...d.wheel.paint })); b.sheet('spoke', d.wheel.spokePaint || (g => { g.fillStyle = '#20242c'; g.fillRect(-200, -200, 400, 400); }));
     d.build(T);
     const wh = d.wheel; wheel(b, 'WheelRear', REAR, { half: 0.092, ...wh, ...wh.rear }); wheel(b, 'WheelFront', FRONT, { half: 0.074, ...wh, ...wh.front });
     return b;
@@ -117,10 +119,10 @@
     const wave = j => { const k = j % 8; return (k > 4 ? 8 - k : k) * 14; };                       // the tread runs forth and back, no seams
     b.add(lathe(full, { n: 48, uv: (i, j) => [wave(j), L[i]] }), 'tyre');
     b.add(lathe([[0.298, h * 0.68], [0.268, h * 0.74], [0.256, h * 0.5], [0.25, 0], [0.256, -h * 0.5], [0.268, -h * 0.74], [0.298, -h * 0.68]], { n: 48 }), o.rim, { crease: 30 });
-    if (o.neon) { const g = o.gaps || 0, n = g || 1; for (let k = 0; k < n; k++) { const w = o.gap || 0.06, a = TAU * k / n + (o.phase || 0) + (g ? w : 0); b.add(both(lathe([[0.274, h * 0.7], [0.277, h * 0.84], [0.291, h * 0.82], [0.294, h * 0.66]], { n: g ? Math.ceil(48 / n) : 48, from: a, to: a + TAU / n - (g ? w * 2 : 0) })), 'neon:' + o.neon); } }
-    o.spokes((m, look, x) => b.add(m, look || 'spoke', x), h);
+    if (o.neon) { const g = o.gaps || 0, n = g || 1; for (let k = 0; k < n; k++) { const w = o.gap || 0.06, a = TAU * k / n + (o.phase || 0) + (g ? w : 0); b.add(both(lathe([[0.274, h * 0.7], [0.277, h * 0.84], [0.291, h * 0.82], [0.294, h * 0.66]], { n: g ? Math.ceil(48 / n) : 48, from: a, to: a + TAU / n - (g ? w * 2 : 0) })), o.neon === 'you' ? 'you' : 'neon:' + o.neon); } }
+    if (o.spokes) o.spokes((m, look, x) => b.add(m, look || 'spoke', x), h);
     if (o.disc) b.add(both(drum(0, 0, o.disc, h * 0.5, h * 0.6, { n: 32, b: 0.001, closed: true })), 'disc', { fine: true });
-    b.add(both(drum(0, 0, 0.05, 0, h * 1.02, { n: 16, b: 0.008 })), 'disc');
+    if (!o.open) b.add(both(drum(0, 0, 0.05, 0, h * 1.02, { n: 16, b: 0.008 })), 'disc');      // (open: a wheel without a hub)
     b.node = 'Body';
   }
   function tyrePaint(g, box, c = {}) {
@@ -569,4 +571,5 @@
   }
 
   window.Designs = { thunder, phoenix, tidal, jade, hazard, mirage, reaper };
+  window.BikeShop = { rig, around, pipes, on, SEC, sil, paper, TANK, SPORT, photo };      // for bikes2.js
 })();

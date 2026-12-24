@@ -424,5 +424,5 @@
   }
 
   window.Outfits = { street: (o = {}) => street(o), bones: (o = {}) => bones(o), shinobi: (o = {}) => shinobi(o), cosmo: (o = {}) => cosmo(o), shogun: (o = {}) => shogun(o) };
-  window.Sew = { top, trousers, tube, gloves, boot, boots, helmet, hard, box, lamella, rays, meet, hose, ribbon, belt, collar, hood, rim, front, both, zip, buckle, strips, area, strap, cotton, folds, bump, HEM, END, WRIST, start, mirrored };
+  window.Sew = { top, trousers, tube, gloves, boot, boots, helmet, hard, box, lamella, rays, meet, hose, ribbon, belt, collar, hood, rim, front, both, zip, buckle, strips, area, strap, cotton, folds, bump, HEM, END, WRIST, start, mirrored, lamp, DOT, kneePlate, G, Y, node, only, yOf, buckle, around };
 })();

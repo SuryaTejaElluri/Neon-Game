@@ -23,6 +23,11 @@
     { id: 'phoenix',  name: 'PHOENIX',   rarity: 'legendary', price: 1500, desc: 'Layers of fire with a tail of golden feathers.' },
     { id: 'mirage',   name: 'MIRAGE',    rarity: 'legendary', price: 1500, desc: 'A shell of holographic pearl on swirling wheels.' },
     { id: 'reaper',   name: 'REAPER',    rarity: 'legendary', price: 1800, desc: 'A skull, a rib cage, and cold fire burning inside.' },
+    { id: 'apex',     name: 'APEX',      rarity: 'rare',      price: 700,  desc: 'Grand Prix racer with wings on its nose and a carbon rear wheel.' },
+    { id: 'mantis',   name: 'MANTIS',    rarity: 'epic',      price: 1000, desc: 'Naked streetfighter in an orange tube frame, four loud pipes.' },
+    { id: 'ion',      name: 'ION',       rarity: 'epic',      price: 1200, desc: 'Electric. Open wheels without hubs and a window right through it.' },
+    { id: 'jet',      name: 'WARBIRD',   rarity: 'legendary', price: 1800, desc: 'Half fighter jet: canopy, tail fins, a burner and a shark grin.' },
+    { id: 'spectra',  name: 'SPECTRA',   rarity: 'legendary', price: 2000, desc: 'A supercar on two wheels. Its paint turns from violet to teal.' },
   ];
   // One main character; players change his look with outfits and caps.
   const riders = [
@@ -56,6 +61,11 @@
     { id: 'shinobi',  name: 'Shinobi',   rarity: 'epic',      price: 800,  desc: 'Ninja in indigo: katana on the back, red scarf in the wind.' },
     { id: 'cosmo',    name: 'Cosmo',     rarity: 'legendary', price: 1200, desc: 'Astronaut suit with a jet pack, hoses and a big round helmet.' },
     { id: 'shogun',   name: 'Shogun',    rarity: 'legendary', price: 1500, desc: 'Red samurai armour, a grinning iron mask and golden horns.' },
+    { id: 'nomad',    name: 'Nomad',     rarity: 'rare',      price: 500,  desc: 'Desert raider: brass goggles, leather straps, a teal scarf in the wind.' },
+    { id: 'ace',      name: 'Ace',       rarity: 'epic',      price: 700,  desc: 'Fighter pilot with an oxygen mask, a map on the knee and a parachute.' },
+    { id: 'hazmat',   name: 'Hazmat',    rarity: 'epic',      price: 800,  desc: 'Yellow rubber suit, gas mask and two tanks that glow in your colour.' },
+    { id: 'mech',     name: 'Mech',      rarity: 'legendary', price: 1500, desc: 'Robot armour: a core in the chest, thrusters and wings on the back.' },
+    { id: 'slayer',   name: 'Dragon Slayer', rarity: 'legendary', price: 1800, desc: 'Dark steel over red dragon scales, spikes, horns and a torn cape.' },
   ];
   // Light-trail looks (drawn by js/trails.js). Cosmetic only: every trail is the same wall in the game.
   // swatch: CSS used for the inventory tile.
