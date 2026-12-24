@@ -116,6 +116,16 @@
       swatch: 'radial-gradient(circle at 50% 0,transparent 11px,#ffcf5a 11px 13px,transparent 13.5px) 0 0/26px 20px,radial-gradient(circle at 50% 0,transparent 11px,#ffcf5a 11px 13px,transparent 13.5px) 13px 10px/26px 20px,linear-gradient(135deg,#0b5a3e,#23c987 45%,#0b5a3e)' },
     { id: 'soulfire',   name: 'Soulfire',     rarity: 'legendary', price: 1200, desc: 'Cold ghost flames with skulls drifting through them.',
       swatch: 'radial-gradient(circle at 44% 46%,#04121c 0 2.4px,transparent 3px),radial-gradient(circle at 56% 46%,#04121c 0 2.4px,transparent 3px),radial-gradient(ellipse 11px 12px at 50% 48%,#eafcff 96%,transparent),radial-gradient(ellipse 30% 80% at 22% 100%,#7ff0ff,transparent),radial-gradient(ellipse 30% 90% at 76% 100%,#5a8bff,transparent),linear-gradient(0deg,#1fc8e8,#0a2a5c 55%,#050a1c)' },
+    { id: 'ink',        name: 'Ink Brush',    rarity: 'rare',      desc: 'One wild brush stroke, black ink over your colour, drops flying off.',
+      swatch: 'radial-gradient(circle at 74% 14%,#0a0a10 0 4px,transparent 5px),radial-gradient(circle at 22% 10%,#3ad1ff 0 3px,transparent 4px),linear-gradient(176deg,transparent 0 20%,#3ad1ff 21% 34%,transparent 35%),repeating-linear-gradient(178deg,#07070c 0 9px,#1b5f8a 9px 10px,#07070c 10px 15px)' },
+    { id: 'icespikes',  name: 'Ice Spikes',   rarity: 'epic',      price: 600, desc: 'A hedge of sharp crystals growing out of the ground.',
+      swatch: 'linear-gradient(68deg,transparent 49%,#e8fbff 50%,#7fd0ff 62%,transparent 63%) 0 100%/34px 90% repeat-x,linear-gradient(-68deg,transparent 49%,#1f7fe0 50%,#0b4fb0 62%,transparent 63%) 14px 100%/34px 100% repeat-x,linear-gradient(0deg,#5fb8f5,#0a1a3a 60%)' },
+    { id: 'hellfire',   name: 'Hellfire',     rarity: 'epic',      price: 700, desc: 'Tall drawn flames with sharp tongues and black smoke.',
+      swatch: 'radial-gradient(ellipse 12% 62% at 18% 100%,#fff6c0,transparent),radial-gradient(ellipse 14% 78% at 48% 100%,#ffd23b,transparent),radial-gradient(ellipse 12% 58% at 80% 100%,#fff0a0,transparent),radial-gradient(ellipse 26% 105% at 30% 100%,#ff5a0a,transparent),radial-gradient(ellipse 26% 95% at 72% 100%,#ff3b0a,transparent),linear-gradient(0deg,#a30d02,#12020a 80%)' },
+    { id: 'storm',      name: 'Thunderstorm', rarity: 'legendary', price: 1200, desc: 'Black clouds lit from inside, lightning shooting out of them.',
+      swatch: 'linear-gradient(112deg,transparent 47%,#fff3b0 49% 51%,transparent 53%),radial-gradient(circle at 48% 55%,rgba(110,110,255,.85),transparent 34%),radial-gradient(circle at 16% 42%,#3a3f66 0 13px,transparent 14px),radial-gradient(circle at 78% 38%,#343a5e 0 15px,transparent 16px),radial-gradient(circle at 50% 30%,#464c78 0 14px,transparent 15px),#0b0c1a' },
+    { id: 'phoenix',    name: 'Phoenix Wing', rarity: 'legendary', price: 1200, desc: 'Burning feathers laid over each other, edged with gold.',
+      swatch: 'radial-gradient(ellipse 9px 24px at 25% 60%,transparent 78%,#ffd86a 80% 98%,transparent),radial-gradient(ellipse 9px 24px at 62% 48%,transparent 78%,#ffd86a 80% 98%,transparent),radial-gradient(ellipse 9px 24px at 25% 60%,#ff7a1a 80%,transparent),radial-gradient(ellipse 9px 24px at 62% 48%,#ff5a10 80%,transparent),linear-gradient(0deg,#8a0f06,#ff9a1f)' },
   ];
   // Kill effects: how your kills look to everyone, on the kill feed card (js/killfeed.js) and in the explosion (KILL_FX in game.html). Cosmetic only.
   const feeds = [
@@ -130,6 +140,11 @@
     { id: 'nebula',   name: 'Nebula',    rarity: 'legendary', price: 900, desc: 'Drifting nebula clouds, twinkling stars and a comet.' },
     { id: 'reaper',   name: 'Soul Reaper', rarity: 'legendary', price: 900, desc: 'Black smoke, a swinging scythe and a skull with burning eyes.' },
     { id: 'fireworks',name: 'Fireworks', rarity: 'legendary', price: 900, desc: 'Rockets bursting in every colour over a night sky.' },
+    { id: 'comic',    name: 'Comic',     rarity: 'epic',      price: 500, desc: 'POW! BAM! BOOM! A comic page explodes where they stood.' },
+    { id: 'thunder',  name: 'Thunder God', rarity: 'epic',    price: 500, desc: 'Lightning strikes them from the sky.' },
+    { id: 'meteor',   name: 'Meteor',    rarity: 'legendary', price: 900, desc: 'A burning rock falls on them and the ground goes up.' },
+    { id: 'blackhole',name: 'Black Hole', rarity: 'legendary', price: 900, desc: 'A black hole opens, swallows everything and closes.' },
+    { id: 'phoenix',  name: 'Phoenix',   rarity: 'legendary', price: 900, desc: 'A bird of fire rises out of the wreck.' },
   ];
   // Daily free spin: 8 wheel segments (clockwise from the top). weight = chance out of the total.
   // Item segments give a random item from that pool; an item you already own turns into Volts (DUPE_VOLTS).

@@ -12,11 +12,18 @@
 (function () {
   'use strict';
   const IDS = ['classic', 'pulse', 'circuit', 'frost', 'rainbow', 'speedlines', 'blaze', 'lightning', 'glitch', 'galaxy', 'sakura',
-               'plasma', 'aurora', 'hex', 'magma', 'prism', 'helix', 'void', 'beat', 'tide', 'toxic', 'dragon', 'soulfire'];
+               'plasma', 'aurora', 'hex', 'magma', 'prism', 'helix', 'void', 'beat', 'tide', 'toxic', 'dragon', 'soulfire',
+               'hellfire', 'icespikes', 'storm', 'ink', 'phoenix'];      // (from hellfire on: ragged looks whose tips stand out above the wall)
 
+  // ragged looks are drawn a little higher than the wall (vY 1 = its real top), so that flames, spikes and feathers can stick out.
+  // The wall itself stays as it is, and in teams, where every trail has to be easy to read, they keep to it too
   const VS = `
     attribute float dist; attribute float side; varying float vD; varying float vY;
-    void main(){ vD = dist; vY = side; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+    void main(){ vD = dist; vY = side; vec3 p = position;
+    #if STYLE >= 23 && SIDE == 0
+      vY *= 1.3; p.y += side * 0.4;
+    #endif
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
 
   const FS = `
     uniform vec3 color; uniform float tail; uniform float head; uniform float time;
@@ -234,6 +241,56 @@
       float gap = step(0.6, abs(fract(s.x * 17.0) - 0.5) * 2.0) * step(s.y, -0.17), bone = smoothstep(0.014, -0.014, skull) * smoothstep(-0.008, 0.014, hole) * (1.0 - gap * 0.75), dark = smoothstep(0.014, -0.014, skull) * (1.0 - bone), vis = smoothstep(-0.25, 0.35, sin(time * 0.8 + r * 40.0)) * step(0.28, r), halo = smoothstep(0.3, 0.0, skull) * vis;
       c = mix(fire, color, base * 0.75) + vec3(0.1, 0.5, 0.7) * halo * 0.35; c = mix(c, vec3(0.9, 1.0, 1.0), bone * vis * 0.92); c = mix(c, vec3(0.0, 0.05, 0.14), dark * vis * 0.9);
       a = smoothstep(0.0, 0.16, m) * 0.88 + base * 0.5 + max(bone, dark) * vis + halo * 0.12;
+    #elif STYLE == 23
+      // hellfire: drawn flames in three layers, sharp tongues bent back by the wind, black smoke in between
+      float x = vD + vY * vY * 0.55, m = -1.0, sm = -1.0;
+      for (int k = 0; k < 3; k++) { float fk = float(k), w = 1.25 - 0.36 * fk, q = x / w + fk * 0.37 + 0.16 * sin(vY * 5.0 - time * 7.0 + vD * 0.9 + fk * 2.0) * vY, i = floor(q), f = abs(fract(q) - 0.5) * 2.0;
+        float h = (0.62 + 0.62 * n2(vec2(i * 5.3 + fk * 17.0, time * (2.1 + fk)))) * (1.0 - 0.12 * fk); m = max(m, h * (1.0 - pow(f, 0.72) * 0.72) - vY); if (k == 0) sm = h * 1.12 * (1.0 - pow(f, 1.1) * 0.6) - vY; }
+      m += (fbm(vec2(vD * 1.9, vY * 2.2 - time * 3.2)) - 0.47) * 0.3;
+      float s0 = smoothstep(-0.015, 0.015, m), s1 = smoothstep(0.055, 0.085, m), s2 = smoothstep(0.2, 0.235, m), s3 = smoothstep(0.38, 0.42, m), s4 = smoothstep(0.62, 0.68, m), smoke = smoothstep(0.0, 0.1, sm) * (1.0 - s0);
+      c = mix(vec3(0.05, 0.0, 0.01), vec3(0.28, 0.0, 0.015), s0); c = mix(c, vec3(0.95, 0.07, 0.01), s1); c = mix(c, vec3(1.0, 0.36, 0.02), s2); c = mix(c, vec3(1.0, 0.76, 0.12), s3); c = mix(c, vec3(1.0, 0.97, 0.72), s4);
+      c = mix(c, color, base * 0.8);
+      a = max(max(s0, smoke * 0.4), base * 0.6);
+    #elif STYLE == 24
+      // ice spikes: a hedge of crystals, light on one side and deep blue on the other, cold mist at its foot
+      float hit = 0.0, lit = 0.0, rim = 0.0, id = 0.0;
+      for (int k = 0; k < 3; k++) { float fk = float(k), w = 0.95 - 0.24 * fk, q = vD / w + fk * 0.41, i = floor(q), r = h1(i * 3.7 + fk * 11.0), r2 = h1(i * 5.9 + fk * 3.0), h = (0.66 + 0.6 * r) * (1.0 - 0.2 * fk), f = (fract(q) - 0.5) * w + (r2 - 0.42) * 0.55 * vY, half_ = w * 0.56 * (1.0 - vY / h), s = smoothstep(-0.012, 0.012, half_ - abs(f));
+        float ridge = (r - 0.5) * 0.3 * half_, l = step(ridge, f); if (s > 0.5) { hit = 1.0; lit = l; rim = max(smoothstep(0.03, 0.008, abs(half_ - abs(f))), smoothstep(0.018, 0.004, abs(f - ridge)) * 0.8); id = r + r2; } }
+      float foot = smoothstep(0.34, 0.1, vY + 0.12 * n2(vec2(vD * 1.4 - time * 0.5, 3.0))), mist = foot * (0.45 + 0.55 * fbm(vec2(vD * 0.8 - time * 0.4, vY * 2.0 + time * 0.2)));
+      float run = pow(0.5 + 0.5 * sin(vD * 0.5 - time * 5.0 + id * 2.0), 14.0), spark = step(0.975, h2(floor(vec2(vD, vY * 1.35) / 0.2) + floor(time * 6.0))) * smoothstep(0.42, 0.05, length(fract(vec2(vD, vY * 1.35) / 0.2) - 0.5)) * hit;
+      vec3 ice = mix(mix(vec3(0.0, 0.05, 0.36), vec3(0.01, 0.24, 0.85), vY), mix(vec3(0.07, 0.5, 0.95), vec3(0.6, 0.92, 1.0), vY), lit);
+      c = mix(ice, color, 0.07) + vec3(0.3, 0.4, 0.45) * run; c = mix(c, vec3(1.0), max(rim * 0.85, spark)); c = mix(c, vec3(0.8, 0.94, 1.0), mist * 0.7 * (1.0 - hit * 0.55)); c = mix(c, color, base * 0.75);
+      a = max(max(hit * (0.86 + rim * 0.14), mist * 0.85), base * 0.7);
+    #elif STYLE == 25
+      // thunderstorm: black clouds rolling over each other, lit from inside, bolts shooting out of their tops
+      float cl = 0.0, up = 0.0, d0 = 0.0, lay = 0.0;
+      for (int k = 0; k < 5; k++) { float fk = float(k), w = 0.98 - 0.1 * fk, x = vD / w + 0.37 * fk - time * (0.1 + 0.07 * fk), i = floor(x), r = h1(i * 2.7 + fk * 13.0), y = 0.9 - 0.19 * fk + 0.2 * (r - 0.5) + 0.02 * sin(time * 1.7 + r * 20.0), rad = w * (0.5 + 0.13 * h1(i * 4.3 + fk)); vec2 q = vec2((fract(x) - 0.5) * w, (vY - y) * 1.35); float d = length(q * vec2(1.0, 1.12)) - rad;
+        if (d < 0.0) { cl = 1.0; up = clamp((q.y - q.x * 0.35) / rad, -1.0, 1.0); d0 = -d; lay = fk; } }
+      cl = max(cl, step(vY, 0.5)); float t = floor(time * 13.0), cell = floor(vD / 6.0), beat = floor(time * 2.6 + cell * 0.37), on = step(0.45, h2(vec2(cell, beat))), flash = on * (0.35 + 0.65 * h1(t + cell * 3.0));
+      float bx = (fract(vD / 6.0) - 0.5) * 6.0 - (h1(cell + beat) - 0.5) * 2.6, zz = (n2(vec2(vY * 6.0, t + cell * 7.0)) - 0.5) * 0.95 + (n2(vec2(vY * 15.0, t * 1.7)) - 0.5) * 0.3, b = abs(bx - zz), fork = abs(bx - zz * 0.6 - (vY - 0.55) * 1.3);
+      float bolt = on * max(smoothstep(0.08, 0.03, b), smoothstep(0.055, 0.02, fork) * step(0.55, vY)), halo = on * smoothstep(1.9, 0.0, b); halo *= halo;
+      float rim = smoothstep(0.075, 0.045, d0) * smoothstep(0.1, 0.35, up), glow = smoothstep(-0.2, 0.9, up);
+      vec3 dark = mix(vec3(0.006, 0.006, 0.02), vec3(0.03, 0.032, 0.085), glow) * (1.15 - lay * 0.13); dark = mix(dark, vec3(0.13, 0.15, 0.36), rim * 0.85);
+      c = dark + (vec3(0.11, 0.1, 0.75) + color * 0.16) * (halo * (0.35 + glow * 1.1 + rim) + flash * 0.07 * glow) * cl; c = mix(c, vec3(1.0, 0.93, 0.5), bolt); c = mix(c, color, base * 0.85);
+      a = max(max(cl * 0.97, bolt), max(halo * 0.3, base * 0.7));
+    #elif STYLE == 26
+      // ink: two strokes of a wide brush, your colour below, black on top. Ragged, dry where the brush lifts, drops flying off
+      float len = vD * 0.5, wob = fbm(vec2(len, 4.0)), hair_ = n2(vec2(vD * 0.16, vY * 30.0)), fine = n2(vec2(vD * 0.3 + 5.0, vY * 75.0)), tooth = 0.2 * (n2(vec2(vD * 4.0, 9.0)) - 0.5) + 0.12 * (n2(vec2(vD * 11.0, 2.0)) - 0.5);
+      float t1 = 0.92 + 0.62 * (wob - 0.47) + tooth, t2 = t1 - 0.1 - 0.42 * n2(vec2(vD * 0.42, 11.0)) - tooth * 1.4, lift = smoothstep(0.38, 0.62, n2(vec2(vD * 0.28 + 3.0, 6.0)));
+      float back = smoothstep(-0.01, 0.015, t1 - vY - 0.16 * hair_ * lift), frontK = smoothstep(-0.008, 0.012, t2 - vY) * smoothstep(0.0, 0.05, vY - 0.07 - 0.09 * n2(vec2(vD * 2.0, 21.0))), dry = smoothstep(0.52, 0.66, hair_ * 0.65 + fine * 0.4) * (0.25 + 0.75 * lift) * smoothstep(0.12, 0.4, vY);
+      vec2 g = vec2(vD + vY * 0.3, vY * 1.35 - 0.1) / 0.5, i = floor(g); float r = h2(i + 3.0), dr = 0.3 * r * step(0.5, r), dl = length((fract(g) - 0.5 - (vec2(h2(i + 9.0), h2(i + 5.0)) - 0.5) * 0.4) * vec2(0.8, 1.0)), sp = smoothstep(dr, dr - 0.05, dl) * step(0.02, dr) * smoothstep(t1 - 0.05, t1 + 0.1, vY) * step(i.y, 2.5), flow = pow(0.5 + 0.5 * sin(vD * 0.35 - time * 6.0), 6.0);
+      vec3 paint = color * (0.62 + 0.38 * hair_) * (0.8 + flow * 0.7) + vec3(1.0) * smoothstep(0.74, 0.9, fine) * 0.22; float blk = frontK * (1.0 - dry);
+      c = mix(paint, vec3(0.002, 0.002, 0.005) + color * 0.02 * hair_, blk); c = mix(c, mix(color, vec3(0.0), step(0.75, r)), sp); c = mix(c, color * (1.0 + flow * 0.4), base * 0.9);
+      a = max(max(back * (0.9 + 0.1 * blk), blk * 0.98), max(sp * 0.95, base));
+    #elif STYLE == 27
+      // phoenix: feathers of fire lying over each other, gold on their edges, the long ones reaching out at the top
+      vec3 fe = vec3(0.0); float al = 0.0;
+      for (int k = 0; k < 4; k++) { float fk = float(k), w = 0.62 - 0.05 * fk, bot = 0.62 - 0.3 * fk, y = vY - bot, x = vD + (0.62 + 0.2 * fk) * y * 1.35 + 0.05 * sin(time * 5.0 + vD * 0.8) * y, q = x / w + fk * 0.5, i = floor(q), r = h1(i * 4.1 + fk * 7.0), len = 0.5 + 0.2 * r - 0.03 * fk, t = y / len, f = (fract(q) - 0.5) * 2.0;
+        float wide = sqrt(clamp(t * 5.0, 0.0, 1.0)) * pow(clamp(1.0 - t, 0.0, 1.0), 0.55) * 1.18, s = smoothstep(-0.03, 0.05, wide - abs(f)) * step(0.0, t);
+        if (s > 0.02) { float sh = smoothstep(0.1, 0.03, abs(f)), barb = 0.5 + 0.5 * sin((t * 9.0 + abs(f) * 2.2) * 6.2831), ed = smoothstep(0.24, 0.07, wide - abs(f)); vec3 fc = mix(vec3(0.32, 0.002, 0.01), vec3(1.0, 0.13, 0.005), smoothstep(0.05, 0.7, t)); fc = mix(fc, vec3(1.0, 0.55, 0.04), smoothstep(0.6, 1.0, t)); fc *= 0.7 + 0.3 * barb; fc = mix(fc, vec3(1.0, 0.7, 0.14), max(ed * 0.9, sh * 0.75)); fe = mix(fe, fc, s); al = max(al, s); } }
+      float run = pow(0.5 + 0.5 * sin(vD * 0.42 - time * 6.5 + vY * 1.6), 10.0), low = smoothstep(0.3, 0.16, vY);
+      c = mix(mix(vec3(0.25, 0.003, 0.008), fe, al), color, base * 0.8) + vec3(1.0, 0.6, 0.2) * run * 0.4 * al;
+      a = max(max(al * 0.97, low * 0.9), base * 0.7);
     #else
       // classic neon
       float flow = 0.9 + 0.1 * sin(vD * 0.7 - time * 18.0);
@@ -285,6 +342,11 @@
       toxic:     { rate: 12, col: [0.7, 1, 0.2],   grav: 9,    up: [1, 3],     spread: 1.2, life: [0.4, 0.8] },
       dragon:    { rate: 11, col: [1, 0.8, 0.35],  grav: 0.3,  up: [0.3, 1.3], spread: 0.8, life: [0.6, 1.1] },
       soulfire:  { rate: 20, col: [0.45, 0.92, 1], grav: -2.2, up: [1, 2.6],   spread: 0.8, life: [0.7, 1.2] },
+      hellfire:  { rate: 24, col: [1, 0.3, 0.05],  grav: -2.8, up: [1.5, 4],   spread: 1.3, life: [0.5, 1] },
+      icespikes: { rate: 14, col: [0.75, 0.93, 1], grav: 3,    up: [0.8, 2.4], spread: 1.2, life: [0.4, 0.8] },
+      storm:     { rate: 11, col: [1, 0.95, 0.6],  grav: 12,   up: [2, 5],     spread: 3.6, life: [0.25, 0.5] },
+      ink:       { rate: 12, col: null,            grav: 10,   up: [1.2, 3.2], spread: 1.6, life: [0.35, 0.7] },
+      phoenix:   { rate: 20, col: [1, 0.72, 0.2],  grav: -0.9, up: [0.6, 2.2], spread: 1.1, life: [0.8, 1.4] },
     },
   };
 })();
