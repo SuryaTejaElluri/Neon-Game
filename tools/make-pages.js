@@ -73,9 +73,9 @@ ${GUIDE_FILES.filter(f => f !== skip).map(f => `<li><a href="${f}">${PAGES.find(
 
 const PAGES = [
 // ------------------------------------------------------------------ power-ups
-{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail and Weapons',
-  desc: 'Everything about the Turbo Trails power-ups and weapons: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, the Homing Rocket and the Sticky Mine.',
-  h1: 'Power-Ups Guide', lead: 'Seven power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b> and <b style="color:#9b7bff">Ghost Trail</b>. Two weapons knock riders out directly: the <b style="color:#ff6a2b">Homing Rocket</b> and the <b style="color:#ff2d55">Sticky Mine</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
+{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, Freeze, Light Wall and Weapons',
+  desc: 'Everything about the Turbo Trails power-ups and weapons: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, Freeze, Light Wall, the Homing Rocket and the Sticky Mine.',
+  h1: 'Power-Ups Guide', lead: 'Nine power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b>, <b style="color:#9b7bff">Ghost Trail</b>, <b style="color:#7fe3ff">Freeze</b> and <b style="color:#ff63d8">Light Wall</b>. Two weapons knock riders out directly: the <b style="color:#ff6a2b">Homing Rocket</b> and the <b style="color:#ff2d55">Sticky Mine</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
   body: `
 <h2>Where power-ups appear</h2>
 <div class="card">
@@ -90,7 +90,7 @@ const PAGES = [
 <li><b>Use it with <kbd>E</kbd>.</b> The power panel at the bottom of the screen shows what you are holding. Press <kbd>E</kbd> to fire it.</li>
 <li><b>Crash and it is gone.</b> A power you have not used is lost when you crash. Holding one forever is a waste.</li>
 <li><b>Not during the spawn shield.</b> For the first 1.5 seconds after you respawn you are protected, but you cannot fire a power until the shield ends.</li>
-<li><b>Everyone sees it.</b> When another rider uses a power, it shows on your screen at once: a Speed rider pulls away, a Jump rider takes off, an Invincible rider glows inside a purple bubble, a Magnet rider sends orange rings rolling in.</li>
+<li><b>Everyone sees it.</b> When another rider uses a power, it shows on your screen at once: a Speed rider pulls away, a Jump rider takes off, an Invincible rider glows inside a purple bubble, a Magnet rider sends orange rings rolling in, a Freeze rider lets a wave of ice roll out.</li>
 </ul>
 
 <h2><span style="color:#ffd60a">Speed</span></h2>
@@ -175,8 +175,30 @@ const PAGES = [
 <p><b>If it is used on you:</b> watch where the rider goes while the badge above them shows the ghost. A trail is always right behind a bike, even when you can't see it.</p>
 </div>
 
+<h2><span style="color:#7fe3ff">Freeze</span></h2>
+<div class="card">
+<p><b>What it does:</b> a wave of ice rolls out all around you, 44 metres in every direction. Every rival it reaches is frozen for almost 3 seconds: slow, and hardly able to turn. Ice crusts over the edge of their screen.</p>
+<p><b>Best uses:</b></p>
+<ul>
+<li><b>Close the box.</b> Freeze a rival, then ride once around them. They can't get out in time.</li>
+<li><b>Stop a chase.</b> Someone right behind you? Freeze them and ride away, or turn across their path.</li>
+</ul>
+<p><b>If it is used on you:</b> the wave rolls along the floor. Be in the air when it arrives (a ramp or Jump will do) or be Invincible, and it does nothing.</p>
+</div>
+
+<h2><span style="color:#ff63d8">Light Wall</span></h2>
+<div class="card">
+<p><b>What it does:</b> a wall of light shoots out behind your back wheel, 26 metres to the left and 26 metres to the right, and stands for 4 and a half seconds. It is a real trail: whoever rides into it is out, and the kill is yours. You ride through it safely.</p>
+<p><b>Best uses:</b></p>
+<ul>
+<li><b>Shake a chaser.</b> A rival on your heels has a wall in front of them, and it is too wide to steer around at the last moment.</li>
+<li><b>Shut a gap.</b> Fire it as you ride through a narrow way out, and nobody follows.</li>
+</ul>
+<p><b>If it is used on you:</b> keep some distance to the bike you hunt, or jump over the wall.</p>
+</div>
+
 <h2>Weapons</h2>
-<p>Weapons come up in the same spots as the power-ups, but trails decide most races: about one item in six is a Sticky Mine, and a Homing Rocket is <b>rare</b>. Expect about one in a whole match, and never at the start of a round. They follow the same rules: you hold one at a time, fire it with <kbd>E</kbd>, and lose it if you crash. A weapon kill counts exactly like a trail kill, bounty and crown included. Invincible and the spawn shield protect you from all of them.</p>
+<p>Weapons come up in the same spots as the power-ups, but trails decide most races: about one item in eight is a Sticky Mine, and a Homing Rocket is <b>rare</b>. Expect about one in a whole match, and never at the start of a round. They follow the same rules: you hold one at a time, fire it with <kbd>E</kbd>, and lose it if you crash. A weapon kill counts exactly like a trail kill, bounty and crown included. Invincible and the spawn shield protect you from all of them.</p>
 
 <h2><span style="color:#ff6a2b">Homing Rocket</span></h2>
 <div class="card">
@@ -201,6 +223,8 @@ const PAGES = [
 <tr><td><b style="color:#36e3ff">Decoy</b></td><td>8 seconds · a copy of you rides off · its trail kills rivals (the kill is yours) · you pass through it safely</td></tr>
 <tr><td><b style="color:#ff9b1c">Magnet</b></td><td>3 seconds · pulls riders within 65 m hard toward your trail · best for close fights</td></tr>
 <tr><td><b style="color:#9b7bff">Ghost Trail</b></td><td>4 seconds · your trail is invisible to everyone else but still kills · best for traps</td></tr>
+<tr><td><b style="color:#7fe3ff">Freeze</b></td><td>Reaches 44 m · rivals are slow and stiff for almost 3 seconds · best before you box someone in</td></tr>
+<tr><td><b style="color:#ff63d8">Light Wall</b></td><td>26 m to each side behind you · stands 4.5 seconds · kills like a trail · best against chasers</td></tr>
 <tr><td><b style="color:#ff6a2b">Homing Rocket</b></td><td>Rare · 1 rocket · lock on, then fire · chases its target and dives in · a sharp turn can shake it</td></tr>
 <tr><td><b style="color:#ff2d55">Sticky Mine</b></td><td>2 mines · stick where they land (or to a rider) · big blast when someone comes close</td></tr>
 </table>
@@ -272,9 +296,9 @@ const PAGES = [
 ` },
 
 // ------------------------------------------------------------------ modes
-{ file: 'game-modes.html', title: 'Game Modes: Quick Play, Teams, Dragon Fight and Rooms',
-  desc: 'How Turbo Trails matches work: Quick Play rounds, Teams with three against three, the Dragon Fight, private rooms with Kills or Timer goals, the Crown, joining a match in progress, and Practice against AI riders.',
-  h1: 'Game Modes', lead: 'Turbo Trails has five ways to play: Quick Play for an instant match, Teams for three against three, the Dragon Fight where everyone rides together, private rooms for playing with friends, and Practice for learning on your own. Here is how each one works.',
+{ file: 'game-modes.html', title: 'Game Modes: Quick Play, Teams, Dragon Fight, Core Heist and Survival',
+  desc: 'How Turbo Trails matches work: Quick Play rounds, Teams with five against five, the Dragon Fight, private rooms with Kills, Timer or Core Heist, the Crown, joining a match in progress, Practice against AI riders and Survival.',
+  h1: 'Game Modes', lead: 'Turbo Trails has many ways to play: Quick Play for an instant match, Teams for five against five, the Dragon Fight where everyone rides together, private rooms for playing with friends (Core Heist included), and Practice for learning on your own or for a run in Survival. Here is how each one works.',
   body: `
 <h2>Quick Play</h2>
 <div class="card">
@@ -283,9 +307,9 @@ const PAGES = [
 <p>Because one crash ends your round, Quick Play rewards careful riding: staying alive matters more than chasing kills.</p>
 </div>
 
-<h2>Teams: three against three</h2>
+<h2>Teams: five against five</h2>
 <div class="card">
-<p>Choose <b>Teams</b> in the lobby and press <b>Play</b>. Six riders, two teams of three, and computer riders take the seats that stay empty. The teams line up face to face, and it is played in rounds: the last team with somebody still riding wins the round, and the first team to win <b>5 rounds</b> wins the match.</p>
+<p>Choose <b>Teams</b> in the lobby and press <b>Play</b>. Ten riders, two teams of five, and computer riders take the seats that stay empty. The teams line up face to face, and it is played in rounds: the last team with somebody still riding wins the round, and the first team to win <b>5 rounds</b> wins the match.</p>
 <p><b>Blue is safe, red is danger.</b> On your screen your own team is always blue and the other team is always red. (They see it the other way round: for them, they are the blue ones.) Every trail keeps its own pattern, only its colour changes, so you never have to guess whose wall is in front of you.</p>
 <div class="grid">
 <div class="card"><b style="color:#5db4ff">&#9670; Your team</b><br>Blue trails are see-through and harmless: ride right through them, your own trail included. Bumping into a teammate does nothing, and neither do their mines and decoys.</div>
@@ -296,17 +320,17 @@ const PAGES = [
 <li><b>Arrows at the edge of the screen</b> show where your teammates are when you can't see them, and how far away.</li>
 <li><b>Powers know the difference:</b> a Homing Rocket only looks for enemies, a Magnet only pulls enemies, and a Trail Cutter leaves your own team's trails standing.</li>
 <li><b>If you crash</b> you watch a teammate until the round is decided.</li>
-<li><b>If somebody leaves,</b> a computer rider takes over after a few seconds, so it stays three against three. If they come back, they get their seat back.</li>
+<li><b>If somebody leaves,</b> a computer rider takes over after a few seconds, so the teams stay even. If they come back, they get their seat back.</li>
 </ul>
-<p>You can play Teams with friends too, or in Practice: switch from <i>Free for all</i> to <i>Teams 3v3</i> when you create the room or start the practice match.</p>
+<p>You can play Teams with friends too, or in Practice: pick <i>Teams</i> when you create the room or start the practice match, and choose how many ride on each side: 3, 4, 5 or 6. The arena grows with the number of riders.</p>
 </div>
 
 <h2>Dragon Fight: everyone together</h2>
 <div class="card">
 <p>Choose <b>Dragon</b> in the lobby and press <b>Play</b>. All six riders are on the same side, and your enemy is a giant dragon that comes down from the sky. Computer riders take the seats that stay empty, so you can always start.</p>
-<p><b>Two weapons, and your trails.</b> The only powers in this mode are the <b>cannon</b> and the <b>rocket</b>. Five spots in the arena hand them out. Turn towards the dragon until the sight sits on it, then press <b>E</b>. You aim at what you look at, so with the mouse you can shoot sideways or back as well. Your trails can't hurt you or your friends, but every trail the dragon runs into hurts it, and it gets shorter with its health.</p>
+<p><b>Two weapons, two powers, and your trails.</b> Five spots in the arena hand out the <b>cannon</b> and the <b>rocket</b>, and now and then <b>Freeze</b> or a <b>Light Wall</b>. Turn towards the dragon until the sight sits on it, then press <b>E</b>. You aim at what you look at, so with the mouse you can shoot sideways or back as well. Your trails can't hurt you or your friends, but every trail the dragon runs into hurts it, and it gets shorter with its health.</p>
 <div class="grid">
-<div class="card"><b>What hurts the dragon</b><br><b>Trail:</b> 120, or 240 for a <b>brave cut</b> right in front of its nose, with a trail less than a second old. <b>Cannon:</b> 30 for each of its three shots. <b>Rocket:</b> 80, and it finds the dragon by itself.</div>
+<div class="card"><b>What hurts the dragon</b><br><b>Trail:</b> 120, or 240 for a <b>brave cut</b> right in front of its nose, with a trail less than a second old. <b>Cannon:</b> 30 for each of its three shots. <b>Rocket:</b> 80, and it finds the dragon by itself. <b>Freeze:</b> 50, and for a few seconds the dragon is slow and can't breathe fire. <b>Light Wall:</b> it counts as a trail, right across its path.</div>
 <div class="card"><b>What hurts you</b><br>Its bite, its long body, its fire, and its dive from the sky. A jump off a ramp takes you over its body.</div>
 </div>
 <ul>
@@ -328,7 +352,7 @@ const PAGES = [
 
 <h2>Private rooms</h2>
 <div class="card">
-<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>. Private rooms are people only: no computer riders are added (except in Teams and in the Dragon Fight, where they take the empty seats).</p>
+<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>, or up to 12 in Teams and Core Heist. Private rooms are people only: no computer riders are added (except in Teams, Core Heist and the Dragon Fight, where they take the empty seats).</p>
 <p>Want more riders? The host can flip the big switch in the room from <b>Friends only</b> to <b>Open to everyone</b>. Quick Play riders can then drop into the empty seats until you switch it back.</p>
 <p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and is in charge during the race too (see below).</p>
 <p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
@@ -336,8 +360,20 @@ const PAGES = [
 <div class="card"><b>Kills</b><br>The first rider to reach the kill target wins. The host chooses 5, 10, 15 or 20 kills.</div>
 <div class="card"><b>Timer</b><br>Ride for a set time: 3, 5 or 10 minutes. The rider with the most kills when the clock reaches zero wins.</div>
 </div>
-<p><b>Teams in your room:</b> switch the room to <i>Teams 3v3</i> and everybody gets a side. Press <b>Join this team</b> to change sides; the host can also move riders, or let two riders change places when a team is full. The kills of all three riders of a team count together, for the kill target as well as on the clock.</p>
+<p><b>Teams in your room:</b> switch the room to <i>Teams</i>, choose 3 to 6 riders a side, and everybody gets a side. Press <b>Join this team</b> to change sides; the host can also move riders, or let two riders change places when a team is full. The kills of all riders of a team count together, for the kill target as well as on the clock.</p>
 <p><b>Joining late:</b> a friend who arrives after the race has started can still join a Kills or Timer match with the room code, as long as there is a free seat. They see the arena exactly as it is and ride in a moment later.</p>
+</div>
+
+<h2>Core Heist: steal their core</h2>
+<div class="card">
+<p>Core Heist is played in your own room: choose <b>With Friends</b>, <b>Create Room</b>, then <b>Core Heist</b>. Two teams of 3 to 6 riders, and computer riders take the empty seats. Each team has a base with a glowing core.</p>
+<ul>
+<li><b>Steal it.</b> Ride into the enemy's base and up to their core. It floats above your bike now, and everybody can see it.</li>
+<li><b>Bring it home.</b> Carry it back to your own base and your team has a point. With a core on board you are a little slower.</li>
+<li><b>Stop the thief.</b> Knock out whoever carries your core and it falls to the floor. Touch it and it is back home at once; the thief's friends can pick it up again too. If nobody comes, it goes home by itself after 14 seconds.</li>
+<li><b>Blue is safe, red is danger,</b> as in Teams. Whoever crashes is back a moment later, near their own base.</li>
+</ul>
+<p>The host picks the goal: the first team with 2, 3 or 5 cores, or the most cores when the clock runs out.</p>
 </div>
 
 <h2>The host is in charge</h2>
@@ -363,7 +399,7 @@ const PAGES = [
 <p><b>Practice</b> is a private match against five computer riders, right in your browser. It is the best place to learn the controls, try the ramps and test each power-up without pressure.</p>
 <ul>
 <li>It plays in rounds, like Quick Play: last rider standing wins the round, first to 5 rounds wins.</li>
-<li>Or choose <i>Teams 3v3</i>: you and two computer riders against three others.</li>
+<li>Or choose <i>Teams</i>: you and your computer teammates against the others, 3 to 6 riders on each side.</li>
 <li>Or choose <i>Dragon</i>: you and five computer riders against the three dragons.</li>
 <li>The arena is extra large (680 metres across), so there is room to experiment.</li>
 <li>If you crash early, the rest of the round plays out faster so you are not left waiting.</li>
@@ -371,17 +407,31 @@ const PAGES = [
 </ul>
 </div>
 
+<h2>Survival: how long can you last?</h2>
+<div class="card">
+<p>You find <b>Survival</b> in Practice. You are alone against wave after wave of computer riders. Knock all of them out with your trail, and the next wave comes with more of them, faster and smarter.</p>
+<ul>
+<li><b>Three hearts.</b> Every crash costs one. When the last one is gone, the run is over.</li>
+<li><b>An upgrade after every wave.</b> Three cards, and you pick one of them: a longer trail, a faster bike, tighter turns, an extra heart, armour, powers that work twice, and more. There are twelve, and good ones can be taken again.</li>
+<li><b>A boss every fifth wave,</b> with hearts of its own and one power it uses over and over. The first one is The Hunter, then comes the Ice Queen.</li>
+</ul>
+<p>Your best wave is kept in your browser. The upgrades count only for this run: outside Survival every bike rides the same.</p>
+</div>
+
 <h2>Starting a race</h2>
 <div class="card">
 <p>When a race starts, a loading screen appears while the game loads every rider's bike and prepares the graphics. The countdown only begins once every player's game is ready, so nobody starts the race still loading. If someone is slow, the ready players see who they are waiting for.</p>
 <p>If your connection drops in the middle of a race, the game reconnects by itself and puts you back in the same room. You ride again after the normal respawn wait.</p>
+<p><b>Closed the browser by mistake?</b> Open the game again within five minutes and it takes you straight back into your match, on your own seat with your points. Until then a computer rider keeps it warm. If you leave with <i>Quit to lobby</i>, the game doesn't bring you back.</p>
 </div>
 
 <h2>Which mode should I play?</h2>
 <table>
 <tr><td><b>New to the game</b></td><td>Start with Practice, then try Quick Play.</td></tr>
 <tr><td><b>Playing with friends</b></td><td>Create a room. Kills for a quick match, Timer for a longer session.</td></tr>
-<tr><td><b>Like to win together</b></td><td>Teams: two friends to rely on, and your own trail can't hurt you.</td></tr>
+<tr><td><b>Like to win together</b></td><td>Teams: four teammates to rely on, and your own trail can't hurt you.</td></tr>
+<tr><td><b>Playing with a big group</b></td><td>Core Heist in your own room, up to six on each side.</td></tr>
+<tr><td><b>On your own, up for a challenge</b></td><td>Survival: how many waves can you beat?</td></tr>
 <tr><td><b>Want an adventure</b></td><td>Dragon Fight: everyone on the same side against something very big.</td></tr>
 <tr><td><b>Want a challenge</b></td><td>Quick Play: one life per round makes every decision count.</td></tr>
 </table>
@@ -566,7 +616,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <li><b>Speed</b> is for attacking: ride next to a rival, fire it, get a bike-length ahead and turn across their path.</li>
 <li><b>Trail Cutter</b> erases the trail right in front of you. You get one use per pick-up, so save it for when you're walled in.</li>
 </ul>
-<p>The <a href="power-ups.html">Power-Ups Guide</a> covers all seven powers and both weapons in detail.</p>
+<p>The <a href="power-ups.html">Power-Ups Guide</a> covers all nine powers and both weapons in detail.</p>
 </div>
 
 <h2>Matches 7 and 8: your first kills</h2>
@@ -582,7 +632,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <h2>Matches 9 and 10: go online</h2>
 <div class="card">
 <p>Choose <b>Quick Play</b> and press <b>Play</b>. You join a public match with other players, and computer riders fill any empty seats. Quick Play is played in rounds: the last rider standing wins the round, and the first to win five rounds wins the match.</p>
-<p>Don't want to stand alone against five? Choose <b>Teams</b> instead: three against three, your team is blue and its trails can't hurt you, not even your own. It's the gentlest way into online races.</p>
+<p>Don't want to stand alone against five? Choose <b>Teams</b> instead: five against five, your team is blue and its trails can't hurt you, not even your own. It's the gentlest way into online races.</p>
 <p>Or ride with everyone instead of against them: in the <b>Dragon Fight</b> all six riders are on the same side, no trail can hurt you, and after a knockout you are back in 4 seconds.</p>
 <p>Real players behave differently from computer riders. They chase, they bait you into corners, and they save their powers. Two habits help straight away:</p>
 <ul>
@@ -709,9 +759,9 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <li><b>Real bikes with real handling.</b> Bikes turn tighter at low speed and wider at high speed, so braking is as important as steering.</li>
 <li><b>A bouncing barrier.</b> The arena edge throws you back instead of ending your round, so a mistake at the edge is punished by position, not by instant defeat.</li>
 <li><b>Height.</b> Ramps throw you into the air over every trail below, and two portals fling you from one side of the arena to the other. The genre has always been flat; Turbo Trails adds a third dimension to the fight.</li>
-<li><b>Powers and weapons.</b> Seven power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
+<li><b>Powers and weapons.</b> Nine power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
 <li><b>Kill cam replays.</b> When you crash, a cinematic replay shows exactly how you were trapped, which makes it much easier to learn.</li>
-<li><b>Instant online play.</b> Quick Play matches, Teams with three against three and a Dragon Fight for six riders together, computer riders filling the empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
+<li><b>Instant online play.</b> Quick Play matches, Teams with five against five and a Dragon Fight for six riders together, computer riders filling the empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
 </ul>
 <p>New to the game? Start with the <a href="beginners-guide.html">Beginner's Guide</a>, or jump straight in.</p>
 </div>
@@ -724,9 +774,44 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>December 25, 2026</h2>
 <div class="card">
+<p><b>Bigger teams, Core Heist and Survival</b></p>
+<ul>
+<li><b>Teams is five against five now.</b> In your own room and in Practice you choose 3 to 6 riders a side, and the arena grows with you.</li>
+<li><b>Core Heist,</b> a new mode for your own room: steal the glowing core from the enemy's base and carry it home, while they try to steal yours.</li>
+<li><b>Survival,</b> new in Practice: wave after wave of riders, three hearts, an upgrade to pick after every wave and a boss every fifth one. How far do you get?</li>
+<li><b>Closed the browser by mistake?</b> Open the game again within five minutes and you are back in your match, points included.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Two new powers</b></p>
+<ul>
+<li><b>Freeze:</b> an ice wave rolls out around you, and rivals close by are slow and stiff for almost 3 seconds. Jump over it!</li>
+<li><b>Light Wall:</b> a wall of light shoots out behind you to both sides. Bad news for anybody on your heels.</li>
+<li>Both work on the dragon as well.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>20 new things for your garage</b></p>
+<ul>
+<li>Five sport bikes that look like nothing before them: <b>Apex</b>, <b>Mantis</b>, <b>Ion</b>, <b>Warbird</b> and <b>Spectra</b>.</li>
+<li>Five outfits: <b>Nomad</b>, <b>Ace</b>, <b>Hazmat</b>, <b>Mech</b> and <b>Dragon Slayer</b>.</li>
+<li>Five light trails with a ragged top edge instead of a straight one: <b>${['ink', 'icespikes', 'hellfire', 'storm'].map(id => proper(Cat.LISTS.trail.find(t => t.id === id).name)).join('</b>, <b>')}</b> and <b>${proper(Cat.LISTS.trail.find(t => t.id === 'phoenix').name)}</b>.</li>
+<li>Five kill effects: <b>${['comic', 'thunder', 'meteor', 'blackhole'].map(id => proper(Cat.LISTS.feed.find(t => t.id === id).name)).join('</b>, <b>')}</b> and <b>${proper(Cat.LISTS.feed.find(t => t.id === 'phoenix').name)}</b>.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Better and smoother</b></p>
+<ul>
+<li>The replay tells you what got you, a ghost trail, a decoy or a light wall for example, and shows it, even if you could not see it in the race.</li>
+<li>Fixed: the Dragon Fight could freeze when one dragon was beaten and the next one came.</li>
+<li>Two new loading screens, a rev counter and a neon sign, and the new outfits in the others.</li>
+<li>Labels and arrows no longer cause a short hiccup in the middle of a race.</li>
+</ul>
+</div>
+<div class="card">
 <p><b>Dragon Fight: cannon, rocket and four new things to do</b></p>
 <ul>
-<li><b>Two weapons.</b> The only powers in the Dragon Fight are now a cannon with three shots and a rocket that finds the dragon. The weapon floats beside your rider and points where you aim. Your trails hurt the dragon as before.</li>
+<li><b>Two weapons.</b> The Dragon Fight now has a cannon with three shots and a rocket that finds the dragon. The weapon floats beside your rider and points where you aim. Your trails hurt the dragon as before.</li>
 <li><b>Weak spot:</b> a patch on its body glows for a few seconds. A rocket there does three times the damage.</li>
 <li><b>Trap and blast:</b> box the dragon in with trails and it is stunned. Cannon shots then do three times the damage.</li>
 <li><b>Into the sky:</b> at half its health it flies up and circles over you. Shoot it down before it dives at one of you.</li>
@@ -1019,7 +1104,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the power-ups and weapons appear, exactly what each one does and when to use it.</div>
 <div class="card"><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div>
 <div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of both maps: arena sizes, the giant middle ramps, the corner ramps, the portals and the barrier.</div>
-<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with three against three, the Dragon Fight, private rooms with Kills or Timer goals, the Crown, and Practice.</div>
+<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with five against five, the Dragon Fight, private rooms with Kills, Timer or Core Heist, the Crown, Practice and Survival.</div>
 <div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
 <div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div>
 <div class="card"><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div>
@@ -1035,7 +1120,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 
 <h2>What is Turbo Trails?</h2>
 <div class="card">
-<p>Turbo Trails is a free 3D light-bike battle game that runs in your web browser, with nothing to download or install. Up to six riders race around a big neon-lit arena, and every bike leaves a glowing wall of light behind it. Ride into any wall and you crash. The goal is to stay alive longer than everyone else, and to steer your rivals into your trail.</p>
+<p>Turbo Trails is a free 3D light-bike battle game that runs in your web browser, with nothing to download or install. Six riders, or up to twelve in team matches, race around a big neon-lit arena, and every bike leaves a glowing wall of light behind it. Ride into any wall and you crash. The goal is to stay alive longer than everyone else, and to steer your rivals into your trail.</p>
 <p>Matches are short and fast. You can play a quick public match against other players and computer riders, create a private room for friends with a four-letter code, or practise offline against five AI riders. Power-ups, giant ramps and a bouncing barrier keep every round different.</p>
 </div>
 <p><a class="play" href="/">Play Turbo Trails now</a></p>
