@@ -1426,6 +1426,7 @@ const mapThumb = id => id === 'random' ? '<div class="thumb random"></div>'
 let mapMode = null, mapChoice = 'harbor';
 // match settings picked in the window: create = new room, start = host starting the race
 const TARGET_OPTS = [5, 10, 15, 20], MINUTE_OPTS = [3, 5, 10];   // kills to win / match minutes (same lists as the server)
+const bestWave = () => { try { return +localStorage.getItem('nr_best_wave') || 0; } catch (e) { return 0; } };
 const SIZE_OPTS = [3, 4, 5, 6], CORE_OPTS = [2, 3, 5];           // riders on a side; cores to steal (Core Heist)
 const ms = { mode: 'score', target: 10, minutes: 5, teams: false, dragon: false, heist: false, survival: false, size: 5, cores: 3 };      // teams: side against side; heist: teams that steal each other's core (own rooms only); survival: alone against waves (practice only); dragon: all against the dragon; else everyone for themselves
 const oneOf = (l, v, d) => (l.includes(v) ? v : d);
@@ -1475,7 +1476,7 @@ function renderMatchSet() {
   $('msWhoSeg').querySelectorAll('button').forEach(b => { const on = isWho(b, ms); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('msModeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === ms.mode));
   $('msOptSeg').innerHTML = (timer ? MINUTE_OPTS : ms.heist ? CORE_OPTS : TARGET_OPTS).map(v => `<button class="${(timer ? ms.minutes : ms.heist ? ms.cores : ms.target) === v ? 'on' : ''}" data-opt="${v}">${timer ? v + ' MIN' : v + (ms.heist ? ' CORES' : ' KILLS')}</button>`).join('');
-  $('msDesc').textContent = mapMode === 'practice' && !ms.dragon ? (ms.survival ? `You alone against wave after wave of riders. Pick an upgrade after every wave. How far do you get?${profile.bestWave ? ` Your best: wave ${profile.bestWave}.` : ''}` : ms.teams ? `You and ${ms.size - 1} computer riders against ${ms.size} others. Blue is your team and can’t hurt you, red is the enemy. First team to win 5 rounds.` : 'You against five computer riders. First to win 5 rounds.') : modeText(ms);
+  $('msDesc').textContent = mapMode === 'practice' && !ms.dragon ? (ms.survival ? `You alone against wave after wave of riders. Pick an upgrade after every wave. How far do you get?${bestWave() ? ` Your best: wave ${bestWave()}.` : ''}` : ms.teams ? `You and ${ms.size - 1} computer riders against ${ms.size} others. Blue is your team and can’t hurt you, red is the enemy. First team to win 5 rounds.` : 'You against five computer riders. First to win 5 rounds.') : modeText(ms);
 }
 $('msWhoSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { Object.assign(ms, whoOf(b)); renderMatchSet(); } });
 $('msModeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) { ms.mode = b.dataset.mode; renderMatchSet(); } });

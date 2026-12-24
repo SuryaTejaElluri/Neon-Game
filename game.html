@@ -176,6 +176,19 @@ body.dgIntro #kc .title::before{content:"";position:absolute;inset:-60px -40vw -
 body.dgIntro #kc .pre{font-size:15px;color:#fff}body.dgIntro #kc .name{font:400 clamp(34px,6.4vw,84px)/1 var(--candy);letter-spacing:.03em;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 34px rgba(0,0,0,.6)}body.dgIntro #kc .post{font-size:16px;letter-spacing:.2em}
 .way.foe{color:#ffd9c2}
 html.heist #wban{top:19%}html.heist #wban .t{font-size:clamp(26px,3.3vw,44px)}html.heist #wban .t .wsv{width:1em;height:1em}html.heist #wban .s{margin-top:5px;font-size:14px;letter-spacing:.08em}
+/* Survival: wave, hearts and upgrades; the three cards after a wave */
+html.survival #wban{top:19%}html.survival #wban .t{font-size:clamp(26px,3.6vw,50px)}html.survival #wban .s{margin-top:5px;font-size:15px;letter-spacing:.08em}html.survival #timer,html.survival #alive{display:none}
+#sv{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,20,.7)}
+#sv b{font:400 30px/1 var(--candy,"Lilita One"),"Segoe UI",sans-serif;letter-spacing:.04em;color:#fff}#sv .ht{font-size:21px;line-height:1;letter-spacing:.12em;color:#ff4d6d;white-space:nowrap}#sv .ht i{font-style:normal;color:rgba(255,255,255,.22)}#sv .ht.lost{animation:svLost .6s ease-out}@keyframes svLost{0%{transform:scale(1.9)}100%{transform:none}}
+#sv .up{display:flex;gap:4px}#sv .up span{position:relative;width:25px;height:25px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 34%,#0a1030);box-shadow:inset 0 0 0 1.5px var(--k)}#sv .up svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#sv .up em{position:absolute;right:-3px;bottom:-4px;min-width:13px;height:13px;border-radius:7px;font:800 9.5px/13px "Segoe UI",sans-serif;text-align:center;color:#0a1030;background:#fff;text-shadow:none}
+#svGot{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:0 0 14px}#svGot span{position:relative;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 40%,#0a1030);box-shadow:inset 0 0 0 2px var(--k)}#svGot svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#svGot em{position:absolute;right:-4px;bottom:-5px;min-width:17px;height:17px;border-radius:9px;font:800 12px/17px "Segoe UI",sans-serif;color:#0a1030;background:#fff}
+body.kcOn #sv{opacity:0}#ov:not(.clear,.hide) ~ #sv{opacity:0}
+#ov .cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+#ov .card{--k:#22d3ff;position:relative;width:min(232px,29vw);min-width:150px;padding:20px 14px 16px;border:0;border-radius:20px;cursor:pointer;color:#fff;font-family:inherit;text-align:center;background:linear-gradient(180deg,color-mix(in srgb,var(--k) 46%,#101a46),#0c1336 72%);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--k) 85%,transparent),0 10px 26px rgba(0,0,20,.5);transition:transform .14s,box-shadow .14s;animation:cardIn .42s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i)*.09s)}
+@keyframes cardIn{from{transform:translateY(60px) scale(.8);opacity:0}}#ov .card:hover,#ov .card:focus-visible{transform:translateY(-7px) scale(1.03);box-shadow:inset 0 0 0 4px #fff,0 16px 34px rgba(0,0,20,.6);outline:0}
+#ov .card svg{display:block;width:74px;height:74px;margin:2px auto 12px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 9px var(--k))}#ov .card h3{margin:0 0 7px;font:400 21px/1.05 var(--candy,"Lilita One"),"Segoe UI",sans-serif;letter-spacing:.03em}#ov .card p{margin:0;font:600 14px/1.35 "Segoe UI",sans-serif;color:#dbe6ff;min-height:38px}
+#ov .card .n{position:absolute;left:10px;top:9px;width:24px;height:24px;border-radius:8px;font:800 14px/24px "Segoe UI",sans-serif;background:rgba(255,255,255,.18)}#ov .card .lv{position:absolute;right:11px;top:11px;display:flex;gap:3px}#ov .card .lv i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.22)}#ov .card .lv i.on{background:var(--k);box-shadow:0 0 6px var(--k)}
+@media (max-width:760px){#ov .card{width:min(420px,88vw);display:grid;grid-template-columns:62px 1fr;gap:0 12px;text-align:left;padding:12px 14px}#ov .card svg{width:54px;height:54px;margin:0;grid-row:span 2}#ov .card h3{font-size:18px;align-self:end}#ov .card p{min-height:0;font-size:13px}#ov .card .n{display:none}}
 /* Core Heist: the score with the state of both cores, and signs that say where to go */
 #hs{position:fixed;left:50%;top:84px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;font:800 12px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.09em}
 #hs .h{--c:#2b9bff;display:flex;align-items:center;gap:10px;min-width:158px;padding:5px 10px;border-radius:11px;color:#fff;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,#081030),rgba(8,16,48,.72));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 80%,transparent)}
@@ -336,6 +349,7 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 <div id="emotes"></div>
 <div id="pullMsg">MAGNET PULL</div>
 <div id="ice"><b>FROZEN</b></div>
+<div id="sv" class="hidden"><b></b><span class="ht"></span><div class="up"></div></div>
 <div id="hs" class="hidden"><div class="h us"><b>0</b><span></span></div><div class="h them"><span></span><b>0</b></div></div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
 <div id="crownMsg"><div class="t"></div><div class="s"></div></div>
@@ -361,6 +375,7 @@ NRLoader.run([
   ...(NRLoader.map === 'harbor' ? [] : ['js/map-kit.js', `js/map-${NRLoader.map}.js`]), ...(new URLSearchParams(location.search).get('room') ? ['js/remote.js'] : []),
   ...(new URLSearchParams(location.search).get('dragon') ? ['js/dragon.js', 'js/dragon-view.js', 'js/dragon-fx.js'] : []),
   ...(new URLSearchParams(location.search).get('heist') ? ['js/heist.js', 'js/heist-view.js'] : []),
+  ...(new URLSearchParams(location.search).get('survival') ? ['js/survival.js'] : []),
 ], () => {
 'use strict';
 const THREE = window.THREE;
@@ -392,7 +407,8 @@ let WIN = 5;
 //   MODE 'dragon': everyone together against a giant dragon (js/dragon.js), three of them one after the other.
 const PARAMS = new URLSearchParams(location.search), DRAGON = !!(PARAMS.get('dragon') && window.NRDragon);
 const HEIST = !!(PARAMS.get('heist') && window.NRHeist);      // Core Heist: teams that steal each other's core (js/heist.js; MODE is 'score' or 'timer' then)
-let MODE = DRAGON ? 'dragon' : 'rounds', matchEnd = 0, respawnAt = 0; if (DRAGON) { WIN = NRDragon.LEVELS.length; document.documentElement.classList.add('dragon'); }
+const SURVIVAL = !DRAGON && !!(PARAMS.get('survival') && window.NRSurvival);      // practice: alone against wave after wave (js/survival.js)
+let MODE = SURVIVAL ? 'survival' : DRAGON ? 'dragon' : 'rounds', matchEnd = 0, respawnAt = 0; if (DRAGON) { WIN = NRDragon.LEVELS.length; document.documentElement.classList.add('dragon'); }
 const respawnMode = () => MODE !== 'rounds';
 // Teams (3 to 6 on a side, in any of these): on your screen your own side is always blue and the other one always red; they see it the other
 // way round. Nothing blue can hurt you: trails (your own too), bikes, mines (js/sim.js mates). Everything that takes a rider's colour
@@ -418,7 +434,7 @@ const ONLINE = !!ROOM;
 // arena half-size (metres): bigger for more riders (AI included). Practice and Quick Play are always 6.
 // arena half-size: online = by rider count (the server uses the same rule); practice = an extra-big arena
 const PRACTICE_HALF = 340;
-const HALF = DRAGON ? NRDragon.RULES.HALF : ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : (MATCH && MATCH.size || 3) * 2) : PRACTICE_HALF;
+const HALF = DRAGON ? NRDragon.RULES.HALF : ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : (MATCH && MATCH.size || 3) * 2) : SURVIVAL ? NRSurvival.RULES.HALF : PRACTICE_HALF;
 // ---------------- The race clock. The host of an online race can pause it for everyone: then this clock stands still, and
 // with it everything timed by it: riders, trails, shots, respawns, the match clock, the kill cam. Buttons, emotes and the
 // connection run on. The server's clock stands still for just as long, so afterwards it all goes on where it was.
@@ -431,9 +447,10 @@ function practiceRoster() {
   const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), outfit: C.validOutfit(PROFILE.outfit), trail: C.validTrail(PROFILE.trail), feed: C.validFeed(PROFILE.feed), kind: 'you' }];
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
-  const all = !DRAGON && PARAMS.get('teams') ? P_SIDE * 2 : 6;
+  const all = SURVIVAL ? 1 + NRSurvival.RULES.RIDERS : !DRAGON && PARAMS.get('teams') ? P_SIDE * 2 : 6;
   while (list.length < all) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift() || NR.PALETTE[ai % 6], bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
   if (DRAGON) list.forEach(r => { r.team = 0; });
+  else if (SURVIVAL) list.forEach((r, i) => { r.team = i ? 1 : 0; });
   else if (PARAMS.get('teams')) list.forEach((r, i) => { r.team = i < P_SIDE ? 0 : 1; });      // you and computer riders against as many others
   return teamUp(list, 0);
 }
@@ -1175,6 +1192,7 @@ const W_COL = { rocket: '#ff6a2b', mine: '#ff2d55', cannon: '#2fd9ff' };
 const W_SVG = {
   rocket: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l3-3.5h9.5L21 12l-3.5 3.5H8z" fill="#ffe3d2" stroke="#ff6a2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8.5L6.5 5M8.5 15.5l-2 3.5" stroke="#ff6a2b" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="12" r="1.8" fill="#ffb020"/></svg>',
   cannon: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h9v6H2z" fill="#f3f5ff" stroke="#1b2a55" stroke-width="1.3" stroke-linejoin="round"/><path d="M11 10h7v4h-7z" fill="#2a3050" stroke="#1b2a55" stroke-width="1.3"/><path d="M12.500 8.600v6.800M15.500 8.600v6.800" stroke="#2fd9ff" stroke-width="1.900" stroke-linecap="round"/><circle cx="20" cy="12" r="3" fill="#d8feff" stroke="#2fd9ff" stroke-width="1.600"/><path d="M3 17.500h6" stroke="#ff7a1c" stroke-width="2" stroke-linecap="round"/></svg>',
+  waveSign: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c3.300-4 6.700-4 10 0s6.700 4 10 0M2 17c3.300-4 6.700-4 10 0s6.700 4 10 0" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/></svg>', bossSign: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.500 4L12 5l4.500 7L21 8l-2 11H5z" fill="#ffd24a" stroke="#a8670a" stroke-width="1.400" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.800" fill="#e8344a"/></svg>',
   coreUs: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.200" fill="#fff"/><circle cx="12" cy="12" r="6.800" fill="none" stroke="#2b9bff" stroke-width="3"/><ellipse cx="12" cy="12" rx="11" ry="4.200" fill="none" stroke="#bfe2ff" stroke-width="1.900" transform="rotate(-28 12 12)"/></svg>', coreThem: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.200" fill="#fff"/><circle cx="12" cy="12" r="6.800" fill="none" stroke="#ff2a3c" stroke-width="3"/><ellipse cx="12" cy="12" rx="11" ry="4.200" fill="none" stroke="#ffc4c9" stroke-width="1.900" transform="rotate(-28 12 12)"/></svg>',
   // (the dragon: its bite, its body, its fire, its dive)
   bite: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.500l6-4.500L6.500 1.500 12 5c5 .5 8.500 3 10 6l-6.500 1 2 1.500-3 .5 1.500 2-4-.5c-.5 2.500-2.500 4.500-6 5.500 1.500-2 1.500-4 .5-5.500z" fill="#ff8a1e" stroke="#5a1400" stroke-width="1.200" stroke-linejoin="round"/><circle cx="12.500" cy="8.500" r="1.300" fill="#fff"/></svg>',
@@ -2103,13 +2121,14 @@ function startRound() {
   Sim.startRound(world);
   setSpots(null); world.spots = spots;                // (teams: the computer riders ride for them)
   resetVisualsForRound();
-  if (DRAGON) dragonStart(player.score + 1);
+  if (DRAGON) dragonStart(player.score + 1); if (SURVIVAL) waveStart();
   camTarget = state === 'demo' ? bikes[1] : player;
   if (state === 'demo') return;
-  beginCountdown(DRAGON ? DG.R.INTRO_MS : 3000);
+  beginCountdown(DRAGON ? DG.R.INTRO_MS : SURVIVAL && SV.run.wave > 1 ? 2000 : 3000);
 }
 function newMatch() {
-  bikes.forEach(b => { b.score = 0; if (DRAGON) b.kills = b.hits = 0; });
+  if (SURVIVAL) surviveNew();
+  bikes.forEach(b => { b.score = 0; if (DRAGON || SURVIVAL) b.kills = b.hits = 0; });
   setHud(true);
   state = 'starting';
   startRound();
@@ -2124,7 +2143,7 @@ function restartMatch() {
   newMatch();
 }
 function updateOutBar() {
-  const show = !ONLINE && state === 'play' && player && !player.alive && !respawnAt && !kc.active && !kc.pending;
+  const show = !ONLINE && !SURVIVAL && state === 'play' && player && !player.alive && !respawnAt && !kc.active && !kc.pending;
   const el = $('outBar'); el.classList.toggle('hidden', !show); el.classList.toggle('ff', !!skipping);
   if (show) el.querySelector('.go').firstChild.textContent = skipping ? 'SKIPPING ▶▶ ' : 'SKIP ROUND ';
 }
@@ -2205,7 +2224,7 @@ const teamTitle = (team, what) => (team === MY_TEAM ? `<h2 style="color:${BLUE}"
 // the first time the riders line up: what the colours mean
 let teamsTold = false;
 function tellTeams() {
-  if (!TEAMS || teamsTold) return; teamsTold = true;
+  if (!TEAMS || SURVIVAL || teamsTold) return; teamsTold = true;
   const el = $('crownMsg'), m = (foe, c, t) => `<span style="color:${c};white-space:nowrap"><i class="mk${foe ? ' foe' : ''}" style="--c:${c};width:24px;height:24px;vertical-align:-2px;margin-right:9px"></i>${t}</span>`;
   el.querySelector('.t').innerHTML = m(0, BLUE, 'YOUR TEAM') + '<span style="display:inline-block;width:38px"></span>' + m(1, RED, 'ENEMY');
   el.querySelector('.s').textContent = HEIST ? 'Steal the red core and carry it to your blue base.' : 'Blue can’t hurt you. Red knocks you out.';
@@ -2314,7 +2333,8 @@ function keyInput() {
 }
 // by: id of the rider whose trail / bike it was (-1: unknown); how: 'trail', 'own', 'ghost' (laid invisibly), 'decoy', 'wall', 'bike', a weapon, or what the dragon did
 function crash(b, x, z, by = -1, how = 'trail') {
-  how = how || 'trail'; if (b === player && state === 'play') { killCamQueue(by, how, x, z, b.ry || 0); if (DRAGON) $('crownMsg').classList.remove('on'); }
+  how = how || 'trail'; if (SURVIVAL && state === 'play' && savedByArmour(b)) return;
+  if (b === player && state === 'play') { killCamQueue(by, how, x, z, b.ry || 0); if (DRAGON) $('crownMsg').classList.remove('on'); }
   b.alive = false;
   b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = b.fx.stealth = b.fx.ice = 0;      // powers are lost when you crash
   b.model.root.visible = false;
@@ -2326,10 +2346,11 @@ function crash(b, x, z, by = -1, how = 'trail') {
 }
 // practice: credit the kill (whose trail it was) and show it in the kill feed, like online
 function practiceKill(victim, by, how) {
+  if (SURVIVAL) { if (victim.alive) return; surviveKill(victim, by); }
   const killer = by >= 0 ? bikes.find(o => o.id === by && o !== victim) : null;
-  const bty = killer ? Sim.bountyOf(victim.streak || 0) : 0;
+  const bty = killer && !SURVIVAL ? Sim.bountyOf(victim.streak || 0) : 0;
   victim.streak = 0;
-  if (killer) { killer.kills = (killer.kills || 0) + 1 + bty; killer.streak = (killer.streak || 0) + 1; if (killer.streak === Sim.BOUNTY.AT || killer.streak === Sim.BOUNTY.BIG) bountyNews(killer); }
+  if (killer) { killer.kills = (killer.kills || 0) + 1 + bty; killer.streak = (killer.streak || 0) + 1; if (!SURVIVAL && (killer.streak === Sim.BOUNTY.AT || killer.streak === Sim.BOUNTY.BIG)) bountyNews(killer); }
   killFeed(victim, killer, true, 1 + bty, false, bty, how);
   if (killer) {
     if (killer === player) for (const key of NRDaily.knockout(dayKo, how, player.streak, dayFirst, performance.now())) dayAdd(key);
@@ -2352,7 +2373,7 @@ function tickPractice() {
     if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the barrier / a ramp lip
     if (b === player && !demo) { nearTick(); dayRide(b, jumps, warps); }
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
-    if (k >= 0) gotPower(b, k);
+    if (k >= 0) { gotPower(b, k); if (SURVIVAL && b === player && !WPN[b.pw]) b.pwUses = SV.gear.uses; }
     if (b.pw && (b !== player || demo)) {                                // (not during a spawn shield: then it fires once that ends)
       if (WPN[b.pw]) {                                                   // weapons: the AI waits for a good moment
         const f = (DRAGON ? DG.D : Sim).aiWeapon(world, b, TICK), t = b.pw;
@@ -2363,7 +2384,7 @@ function tickPractice() {
       }
     }
   }
-  for (const k of Sim.powerTick(spots, TICK)) showSpot(k);
+  for (const k of Sim.powerTick(spots, TICK * (SURVIVAL ? SV.gear.supply : 1))) showSpot(k);
   decoyTick(TICK);
   weaponStep(true);                                                     // rockets, mines
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
@@ -2376,6 +2397,7 @@ function tickPractice() {
   }
   roundTime += TICK;
   if (DRAGON) return dragonTick();
+  if (SURVIVAL) return survivalTick();
   let alive = 0; for (const b of bikes) if (b.alive) alive++;
   if (TEAMS && alive) alive = 1 + (bikes.some(b => b.alive && mate(b)) && bikes.some(b => b.alive && !mate(b)));      // sides with someone left
   if (alive <= 1 || (skipping && roundTime - skipping > 60)) endRound();   // a skipped round that goes on and on: call it a draw
@@ -2395,7 +2417,7 @@ function closeCall() {
   near.combo = now - near.lastT < 3500 ? Math.min(9, near.combo + 1) : 1;
   near.lastT = now;
   me.fx.near = Sim.NEAR.DUR;
-  if (ONLINE) send({ t: 'near' }); else dayAdd('near');
+  if (ONLINE) send({ t: 'near' }); else dayAdd('near'); if (SURVIVAL) dared();
   const el = $('near');
   el.querySelector('i').textContent = near.combo > 1 ? 'x' + near.combo : '';
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
@@ -2459,6 +2481,77 @@ function predictedHit(me) {
     }
   }
   return best <= 1 ? { x: ax + (bx - ax) * best, z: az + (bz - az) * best, by } : null;
+}
+
+// ======================================================================
+// Survival: you alone against wave after wave (rules: js/survival.js). Everything happens on this page
+// ======================================================================
+const SV = !SURVIVAL ? null : (() => { document.documentElement.classList.add('survival'); let best = 0; try { best = +localStorage.getItem('nr_best_wave') || 0; } catch (e) {} return { run: null, gear: null, best, armour: 0, dares: 0, picks: null, over: false, key: '' }; })();
+const UP_SVG = (() => { const p = {
+  trail: '<path d="M2 18c5-9 9 3 13-5 1.500-3 3.500-5 7-6"/><circle cx="21" cy="7" r="1.600"/>', pace: '<path d="M13 2L4.500 13.500H11L10 22l8.500-11.500H12z"/>', grip: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.500"/><path d="M12 3v5.500M12 15.500V21M3 12h5.500M15.500 12H21"/>', heart: '<path d="M12 21C5 15.500 2.500 12 2.500 8.500a5 5 0 0 1 9.500-2 5 5 0 0 1 9.500 2C21.500 12 19 15.500 12 21z"/>',
+  supply: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', heavy: '<path d="M5 9h14l2.500 11h-19z"/><circle cx="12" cy="6" r="3"/>', start: '<path d="M4 9h16v11H4zM9 9V6a3 3 0 0 1 6 0v3M9 14h6"/>', chain: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M12 6.500L9.500 4M12 6.500L14.500 4M12 17.500L9.500 20M12 17.500l2.500 2.500"/>',
+  armour: '<path d="M12 2l8.500 3v6.500c0 5-3.500 8.500-8.500 10.500-5-2-8.500-5.500-8.500-10.500V5z"/><path d="M8.500 11.500l2.500 2.500 4.500-5"/>', uses: '<path d="M4 12a8 8 0 0 1 14-5.300L20.500 9M20.500 3.500V9H15M20 12a8 8 0 0 1-14 5.300L3.500 15M3.500 20.500V15H9"/>', dare: '<path d="M3 20L10 4M21 20L14 4"/><path d="M12 20v-4M12 12v-2"/>', last: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.800 2.800M16.200 16.200L19 19M19 5l-2.800 2.800M7.800 16.200L5 19"/>',
+}; return Object.fromEntries(Object.entries(p).map(([k, v]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`])); })();
+function surviveNew() { SV.run = NRSurvival.create(); SV.gear = NRSurvival.gear(SV.run); SV.over = false; SV.picks = null; SV.dares = 0; skipping = 0; }
+// who rides in this wave, how good they are, and where they stand: you in the south, they in a half circle around you
+function waveStart() {
+  const R = SV.run, W = NRSurvival.wave(R.wave), G = SV.gear, H = HALF; SV.wave = W; SV.armour = G.armour; SV.picks = null; let k = 0;
+  const pool = bikes.slice(1).sort(() => Math.random() - .5).slice(0, W.riders);
+  for (const b of bikes) {
+    b.inWave = b === player || pool.includes(b); b.boss = false; b.hearts = 0; b.back = 0; b.trailLife = b.grip = undefined; b.pace = 1; b.model.root.scale.setScalar(1);
+    if (!b.inWave) { b.alive = false; b.n = b.tail = 0; b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.model.root.visible = false; b.ribbon.reset(); continue; }
+    if (b === player) { b.trailLife = G.trail; b.pace = G.pace; b.grip = G.grip; Sim.respawn(world, b, 0, H * .62, Math.PI / 2, b.n); b.safe = 0; if (G.start) { const l = PW.TYPES.filter(t => !WPN[t] && t !== 'cutter'); Sim.givePower(b, l[Math.floor(Math.random() * l.length)]); b.pwUses = G.uses; } }
+    else {
+      const boss = W.boss && k === 0, a = Math.PI * (.18 + .64 * (pool.length < 2 ? .5 : k / (pool.length - 1))), r = H * .74, x = Math.cos(a) * r, z = H * .3 - Math.sin(a) * r; k++;
+      Sim.respawn(world, b, x, z, Math.atan2(-(H * .5 - z), -x), b.n); b.safe = 0; b.pace = W.pace * G.heavy * (boss ? 1.05 : 1); b.chaos = W.chaos * (.7 + Math.random() * .6); b.aggro = Math.min(1, W.aggro * (.75 + Math.random() * .5)); b.baseName = b.baseName || b.name; b.name = b.baseName;
+      if (boss) { b.boss = true; b.hearts = W.boss.hearts; b.name = W.boss.name; b.chaos = 1.5; b.aggro = 1; b.model.root.scale.setScalar(1.28); Sim.givePower(b, W.boss.power); }
+    }
+    b.ribbon.reset(); b.model.root.visible = true; b.rx = b.x; b.rz = b.z; b.rh = b.h;
+  }
+  $('sv').classList.remove('hidden'); renderBoard(true);
+  dragonBanner(W.boss ? `WAVE ${R.wave}: ${W.boss.name}` : `WAVE ${R.wave}`, W.boss ? `A boss with ${W.boss.hearts} lives. Its favourite power: ${POWER_STYLE[W.boss.power].name}` : R.wave === 1 ? 'Knock them all out with your trail' : `${W.riders} riders. Knock them all out`, W.boss ? '#ffb52e' : RED, W.boss ? 'bossSign' : 'waveSign');
+}
+function savedByArmour(b) {
+  if (b !== player || !(SV.armour > 0)) return false; SV.armour--; b.alive = true; b.fx.ghost = Math.max(b.fx.ghost, 2.2); b.safe = 0; b.nx = undefined; puff(b.rx, b.rz, '#b77bff', b.ry || 0, 70, 13, 8, .7, 9); camShake = Math.max(camShake, .8); sTone(300, 1300, .3, .16, 'triangle'); dragonBanner('ARMOUR!', SV.armour ? 'It holds one more crash' : 'That one didn’t count. It is used up for this wave', '#b77bff', 'coreUs'); return true;
+}
+// somebody is out: you (a heart), or one of them
+function surviveKill(b, by) {
+  if (b === player) {
+    SV.run.hearts--; const h = $('sv').querySelector('.ht'); h.classList.remove('lost'); void h.offsetWidth; h.classList.add('lost');
+    if (SV.run.hearts > 0) { b.back = world.time + NRSurvival.RULES.BACK; respawnAt = raceClock() + NRSurvival.RULES.BACK * 1000; if (SV.gear.last) shockFrom(b, 40); } return;
+  }
+  if (by === player.id) { SV.run.knockouts++; if (SV.gear.chain) shockFrom(b, SV.gear.chain, true); }
+  if (b.boss && --b.hearts > 0) { b.back = world.time + 1.5; news(`<span style="color:${RED}">${esc(b.name)}</span> has ${b.hearts} ${b.hearts === 1 ? 'life' : 'lives'} left`); }
+}
+function shockFrom(b, R, quiet) { const y = b.gy || 0; PFX.wave(b.x, y, b.z, R); for (const o of bikes) if (o !== player && o.alive && o.inWave && Math.hypot(o.x - b.x, o.z - b.z) < R) frozenNow(o, player); if (!quiet) sNoise(.5, .4, 4800, 900, 'highpass', .8); }
+function dared() { if (SV.gear.dare && ++SV.dares % 3 === 0 && !player.pw) { const l = PW.TYPES.filter(t => !WPN[t]); Sim.givePower(player, l[Math.floor(Math.random() * l.length)]); player.pwUses = SV.gear.uses; beep(1040, .18); news('Daredevil: a power for your courage'); } }
+function survivalTick() {
+  if (world.goal) world.goal = null; let left = 0;
+  for (const b of bikes) {
+    if (!b.inWave) continue; if (!b.alive && b.back && world.time >= b.back) { b.back = 0; const s = Sim.respawnSpot(world, b); if (s) { rideIn(b, s.x, s.z, s.h, b.n); if (b.boss) { b.model.root.scale.setScalar(1.28); Sim.givePower(b, SV.wave.boss.power); } } }
+    if (b !== player && (b.alive || b.back)) left++;
+  }
+  if (++compactTick % 300 === 0) Sim.compact(world);
+  if (!left && (player.alive || SV.run.hearts > 0)) { state = 'roundover'; SV.won = true; roundTimer = performance.now() + 1500; dragonBanner(`WAVE ${SV.run.wave} CLEARED!`, player.alive ? 'Pick an upgrade' : 'Just in time', '#7dff6a', 'waveSign'); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .16), i * 90)); if (SV.run.wave > 2) dayAdd('round'); }
+  else if (!player.alive && SV.run.hearts <= 0) { state = 'roundover'; SV.won = false; roundTimer = performance.now() + 900; if (kc.endAt) roundTimer = Math.max(roundTimer, performance.now() + kc.endAt - raceClock() + 300); }
+}
+function waveOver(now) {                               // (every picture, from the moment the wave is over)
+  if (SV.picks || SV.over) return; if (kc.active || kc.pending) { roundTimer = now + 100; return; } setEngine(0, false); respawnAt = 0; $('respawn').classList.add('hidden');
+  if (SV.won) {
+    SV.picks = NRSurvival.offer(SV.run); if (!SV.picks.length) { SV.picks = null; SV.run.wave++; state = 'starting'; return startRound(); } releaseMouse();      // (nothing left to choose)
+    overlay(`<h2>WAVE ${SV.run.wave} CLEARED</h2><div class="sub">Choose one. It stays for the rest of this run.</div><div class="cards">${SV.picks.map((u, i) => `<button class="card" data-act="pick" data-i="${i}" style="--k:${u.hex};--i:${i}"><span class="n">${i + 1}</span>${u.max > 1 && u.max < 9 ? `<span class="lv">${Array.from({ length: u.max }, (_, k) => `<i class="${k < u.level ? 'on' : ''}"></i>`).join('')}</span>` : ''}${UP_SVG[u.id]}<h3>${u.name}</h3><p>${u.say}</p></button>`).join('')}</div>`);
+    return;
+  }
+  SV.over = true; state = 'matchover'; releaseMouse(); const n = SV.run.wave, rec = n > SV.best; if (rec) { SV.best = n; try { localStorage.setItem('nr_best_wave', n); } catch (e) {} }
+  dayAdd('match'); if (n > 10) dayAdd('win'); if (dayTally) dayTally.flush(); player.score = n; savePractice(n > 10);
+  const got = Object.entries(SV.run.have).map(([id, l]) => { const u = NRSurvival.UPGRADES.find(q => q.id === id); return `<span style="--k:${u.hex}">${UP_SVG[id]}${l > 1 ? `<em>${l}</em>` : ''}</span>`; }).join('');
+  overlay(`<h2>${rec ? 'NEW RECORD!' : 'IT WAS TOO MUCH'}</h2><div class="sub"><b style="font-size:1.5em;color:#ffd24a">You reached wave ${n}</b><br>${SV.run.knockouts} knockout${SV.run.knockouts === 1 ? '' : 's'} · your best: wave ${SV.best}</div>${got ? `<div id="svGot">${got}</div>` : ''}${dayBox()}<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`);
+}
+function pickUpgrade(i) { const u = SV.picks && SV.picks[i]; if (!u) return; NRSurvival.take(SV.run, u.id); SV.gear = NRSurvival.gear(SV.run); SV.picks = null; SV.run.wave++; beep(880, .1); setTimeout(() => beep(1320, .18), 80); state = 'starting'; SV.key = ''; startRound(); }
+function surviveHud() {
+  const R = SV.run; if (!R) return; const key = [R.wave, R.hearts, JSON.stringify(R.have), SV.armour].join('|'); if (key === SV.key) return; SV.key = key; const el = $('sv'); el.querySelector('b').textContent = 'WAVE ' + R.wave;
+  const n = Math.max(NRSurvival.RULES.HEARTS, R.hearts); el.querySelector('.ht').innerHTML = '♥'.repeat(Math.max(0, R.hearts)) + `<i>${'♥'.repeat(Math.max(0, n - Math.max(0, R.hearts)))}</i>`;
+  el.querySelector('.up').innerHTML = Object.entries(R.have).map(([id, l]) => { const u = NRSurvival.UPGRADES.find(q => q.id === id); return `<span style="--k:${u.hex}">${UP_SVG[id]}${l > 1 ? `<em>${l}</em>` : ''}</span>`; }).join('');
 }
 
 // ======================================================================
@@ -3823,7 +3916,7 @@ function setHud(on) {
 }
 let boardKey = '';
 function renderBoard(force) {
-  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join() + '|' + crownIdx + (HEIST && world.heist ? '|' + world.heist.score + '|' + HS.got : '');
+  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd') + (SURVIVAL ? (b.inWave ? 1 : 0) + ':' + (b.hearts || 0) + (b.back ? 1 : 0) : '')).join() + '|' + crownIdx + (HEIST && world.heist ? '|' + world.heist.score + '|' + HS.got : '');
   if (!force && key === boardKey) return;
   boardKey = key;
   // rank · colour · name · kills (crosshair column) [· rounds won (trophy column)]
@@ -3836,6 +3929,11 @@ function renderBoard(force) {
   if (DRAGON) {                                      // who has hit the dragon how often
     boardEl.innerHTML = `<div class="hd"><span class="nm">YOUR TEAM</span><span class="c" title="Damage to the dragon">${I.kills}</span></div>` + [...bikes].sort((a, b) => b.kills - a.kills).map(row).join('');
     aliveEl.textContent = ''; placeFeed(); return;
+  }
+  if (SURVIVAL) {                                    // just you, and whoever is left of this wave
+    const foes = bikes.filter(b => b !== player && b.inWave);
+    boardEl.innerHTML = `<div class="tm us"><i class="mk"></i>YOU<b>${player.kills}</b></div><div class="tm them"><i class="mk foe"></i>WAVE ${SV.run ? SV.run.wave : 1}<b>${foes.filter(b => b.alive || b.back).length}</b></div>` + foes.map(b => `<div class="row${b.alive || b.back ? '' : ' dead'}"><span class="nm">${b.boss ? CROWN_SVG : ''}${esc(b.name)}</span>${b.boss ? `<span class="c kl">${'♥'.repeat(Math.max(0, b.hearts))}</span>` : ''}</div>`).join('');
+    aliveEl.textContent = `SURVIVAL · BEST WAVE ${SV.best || '–'}`; placeFeed(); return;
   }
   if (TEAMS) {                                       // two blocks, each with its score: rounds won, or the kills of all three together
     const side = us => bikes.filter(b => mate(b) === us).sort((a, b) => b.kills - a.kills), us = side(true), them = side(false);
@@ -4000,6 +4098,7 @@ ov.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   initAudio(); a.blur();
   if (a.dataset.act === 'play') newMatch();
+  else if (a.dataset.act === 'pick') pickUpgrade(+a.dataset.i);
   else if (a.dataset.act === 'menu') goToLobby();
   else if (a.dataset.act === 'resume') resume();
   else if (a.dataset.act === 'stop') confirmStop();
@@ -4020,16 +4119,17 @@ addEventListener('keydown', e => {
   initAudio();
   if (e.code === 'KeyE') { firePower(); return; }
   if (e.code === 'KeyV' && !settingsOpen()) { switchView(); return; }
-  if (/^Digit[1-4]$/.test(e.code) && !settingsOpen()) { sendEmote(+e.code[5] - 1); return; }
+  if (/^Digit[1-4]$/.test(e.code) && !settingsOpen() && !(SURVIVAL && SV.picks)) { sendEmote(+e.code[5] - 1); return; }
   if (e.code === 'Escape' && settingsOpen()) { closeSettings(); return; }
   if (e.code === 'Space' && kc.active) { killCamStop(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(true); return; }
   if (ONLINE) return;
   if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
   if (state === 'matchover' && e.code === 'Enter') newMatch();
-  if (state === 'roundover' && e.code === 'Enter') startRound();
-  if (!ONLINE && e.code === 'Enter' && state === 'play' && player && !player.alive) skipRound();
-  if (!ONLINE && e.code === 'KeyR' && !settingsOpen() && player && !player.alive && state === 'play') restartMatch();
+  if (state === 'roundover' && e.code === 'Enter' && !SURVIVAL) startRound();
+  if (SURVIVAL && /^(Digit|Numpad)[1-3]$/.test(e.code) && SV.picks) { pickUpgrade(+e.code.slice(-1) - 1); return; }
+  if (!ONLINE && !SURVIVAL && e.code === 'Enter' && state === 'play' && player && !player.alive) skipRound();
+  if (!ONLINE && !SURVIVAL && e.code === 'KeyR' && !settingsOpen() && player && !player.alive && state === 'play') restartMatch();
 });
 addEventListener('keyup', e => { held[e.code] = false; });
 // ---------------- Mouse look
@@ -4129,7 +4229,7 @@ function picture(real) {
   const running = (state === 'play' || state === 'demo') && !netDown && !frozenAt;     // reconnecting: your bike waits
   if (running) {
     acc += dt;
-    const out = !ONLINE && state === 'play' && !player.alive && !respawnAt && !kc.active && !kc.pending;
+    const out = !ONLINE && !SURVIVAL && state === 'play' && !player.alive && !respawnAt && !kc.active && !kc.pending;
     const ff = out ? (skipping ? 30 : 2) : 1;   // practice: speed up once you're out (after the kill cam); SKIP races to the end
     let guard = 0;
     tickMs = now - acc * 1000;                                            // time of the first tick due this frame
@@ -4140,10 +4240,10 @@ function picture(real) {
       if (++guard > 6) { acc = 0; break; }
     }
   }
-  if (!ONLINE && state === 'roundover' && now >= roundTimer) startRound();
+  if (!ONLINE && state === 'roundover' && now >= roundTimer) SURVIVAL ? waveOver(now) : startRound();
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
-  decoyVisuals(running ? acc / TICK : 1, dt, now / 1000); if (!kc.active) wallVisuals(raceClock(), now / 1000); PFX.frame(dt); coldVisuals(dt); if (HEIST) heistTick(dt, now / 1000);
+  decoyVisuals(running ? acc / TICK : 1, dt, now / 1000); if (!kc.active) wallVisuals(raceClock(), now / 1000); PFX.frame(dt); coldVisuals(dt); if (HEIST) heistTick(dt, now / 1000); if (SURVIVAL) surviveHud();
   if (DRAGON) { dragonTitle(introLeft() > .05 && state === 'countdown'); dragonVisuals(running && !ONLINE ? acc / TICK : 1, dt, now / 1000); gunsTick(dt); }
   animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
   shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt * fxRate); POPS.move(dt);
@@ -4223,7 +4323,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, kill(i, by = -1, how) { const b = bikes[i]; crash(b, b.x, b.z, by, how); practiceKill(b, by, how); }, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
   give: t => { if (player) Sim.givePower(player, t); }, get lock() { return { ...lock }; }, get shots() { return world.shots || []; }, fire: () => firePower(), get rcam() { return rcam.on; }, get dg() { return DG; } };
 
 // The lobby (index.html) is a separate page; arriving here means "race now".

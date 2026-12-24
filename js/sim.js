@@ -415,7 +415,7 @@
   function advance(w, dt) {
     w.time += dt;
     const cutoff = w.time - C.TRAIL_LIFE;
-    for (const b of w.bikes) while (b.tail < b.n - 1 && b.pt[b.tail + 1] <= cutoff) b.tail++;
+    for (const b of w.bikes) { const c = b.trailLife ? w.time - b.trailLife : cutoff; while (b.tail < b.n - 1 && b.pt[b.tail + 1] <= c) b.tail++; }      // (trailLife, pace, grip: Survival's upgrades)
     if (w.decoys) for (const d of w.decoys) if (d) while (d.tail < d.n - 1 && d.pt[d.tail + 1] <= cutoff) d.tail++;
     if (w.walls) for (const d of w.walls) if (d && d.alive && w.time - d.born >= PW.WALL.LIFE) { d.alive = false; d.tail = d.n; }
   }
@@ -687,12 +687,12 @@
     b.boosting = fast;                                  // no boost key any more: only the speed power
     const near = !fast && !input.brake && b.fx.near > 0;      // close-call burst
     const cold = b.fx.ice > 0;                           // an ice wave got him (Freeze)
-    const slow = b.load ? 0.93 : 1;                      // Core Heist: he carries a core (js/heist.js RULES.LOAD)
+    const slow = (b.load ? 0.93 : 1) * (b.pace || 1);                      // Core Heist: he carries a core (js/heist.js RULES.LOAD)
     const target = slow * (cold ? PW.ICE.SPEED : fast ? PW.SUPER : input.brake ? C.MINS : near ? NEAR.SPEED : input.accel ? C.MAXS : C.CRUISE);
     const up = (fast ? C.ACC * 2.2 : near ? C.ACC * 1.8 : C.ACC) * T, down = (cold ? 60 : input.brake ? C.DEC * 2 : C.DEC) * T;
     b.speed += Math.max(-down, Math.min(up, target - b.speed));
     const k = Math.max(0, Math.min(1, (b.speed - C.MINS) / (PW.SUPER - C.MINS)));
-    b.h -= b.steer * (2.8 - 1.0 * k) * (cold ? PW.ICE.TURN : 1) * T;             // tighter turns at low speed
+    b.h -= b.steer * (2.8 - 1.0 * k) * (cold ? PW.ICE.TURN : 1) * (b.grip || 1) * T;             // tighter turns at low speed
     if (!passing(b)) magnetPull(w, b, T);
 
     // The nose's way this tick starts where it ended the last one. (Not where it would be with the new heading: a turn swings
