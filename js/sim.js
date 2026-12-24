@@ -36,7 +36,7 @@
   //   stealth: Ghost Trail: for 4 seconds the trail you lay is invisible on everyone else's screen (it is
   //            still a real wall); the trail points get b.hid[g] = 1 (drawing only)
   const PW = {
-    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'rocket', 'mine'],
+    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'rocket', 'mine', 'cannon'],
     // The order a spot hands them out. This is a game about trails: the powers that make a trail stronger (magnet, decoy, stealth) come
     // twice as often as the others. A mine is one in six. The three spots are 5 apart in it, so they never offer the same thing at
     // the start of a round (the same item is always 6 apart), and every round starts somewhere else.
@@ -50,7 +50,7 @@
     DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
     CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5 },      // a strip 34 m long, 9 m wide
     MAG: { R: 65, RATE: 1.7 },
-    SUPER: 64, JUMP_H: 4.2, JUMP_BIG: 7.8,      // (JUMP_BIG: in the dragon fight a jump takes you over its body)
+    SUPER: 64, JUMP_H: 4.2,
     SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
   };
   // Near miss: skim past a rival's trail without touching it and you get a short burst of speed.
@@ -890,15 +890,16 @@
     if (b.isFall) return b.jumpBase * (1 - p * p);                      // off a ramp's side: falling
     return (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * p) + (b.jumpBase || 0) * (1 - p);
   }
-  // power spots down the middle, spaced with the arena size
-  function powerSpots(half) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d]]; }   // the middle one sits in the gap between the ramp lips
+  // power spots down the middle, spaced with the arena size. more: one more on each side (the dragon fight)
+  function powerSpots(half, more) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d], ...(more ? [[-d, 0], [d, 0]] : [])]; }   // the middle one sits in the gap between the ramp lips
   const between = ([a, b]) => a + Math.random() * (b - a);
   // was: the spots of the round before: this one starts with other things, and the wait for the next rocket goes on
-  // list: other powers than usual, in the order they come (the dragon fight; no rockets then)
+  // list: other powers than usual, in the order they come, and five spots (the dragon fight, js/dragon.js)
   function createPowers(half, was, list) {
-    const L = list || PW.CYCLE, turn = was ? (was.turn || 0) + 1 : 0, spots = powerSpots(half).map(([x, z], k) => { const ci = (k * 5 + turn * 7) % L.length; return { x, z, ci, type: L[ci], active: true, timer: 0 }; });
+    const L = list || PW.CYCLE, turn = was ? (was.turn || 0) + 1 : 0, spots = powerSpots(half, !!list).map(([x, z], k) => { const ci = (k * 5 + turn * 7) % L.length; return { x, z, ci, type: L[ci], active: true, timer: 0 }; });
     spots.list = L; spots.turn = turn; spots.rocketIn = was && was.rocketIn !== undefined ? was.rocketIn : between(PW.ROCKET.FIRST); return spots;
   }
+  const backIn = spots => (spots.list && spots.list.back) || PW.RESPAWN;      // so long until a spot has something again (s)
   // Count down empty spots; returns the indexes that just came back (with the next power type).
   function powerTick(spots, dt) {
     const back = []; spots.rocketIn -= dt;
@@ -921,7 +922,7 @@
       const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz;
       const t = L > 0 ? Math.max(0, Math.min(1, ((s.x - x0) * dx + (s.z - z0) * dz) / L)) : 0;
       if (Math.hypot(x0 + dx * t - s.x, z0 + dz * t - s.z) < PW.RADIUS) {
-        s.active = false; s.timer = PW.RESPAWN; givePower(b, s.type); return k;
+        s.active = false; s.timer = backIn(spots); givePower(b, s.type); return k;
       }
     }
     return -1;
@@ -938,7 +939,7 @@
     if (t === 'jump') {
       // already in the air (a ramp jump): carry on from the current height instead of dropping down
       const y0 = jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-      b.fx.jump = d; b.jumpDur = d; b.jumpH = w && w.dragon ? PW.JUMP_BIG : PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
+      b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
     } else b.fx[t] = PW.DUR[t];
     return t;
   }
@@ -954,10 +955,12 @@
   //           goes off STUCK s later. On the ground it arms after ARM s and blows up FUSE s after anyone
   //           comes within TRIG m (you too). BLAST: everyone that close is knocked out.
   // Blasts burn a hole of HOLE m in every trail near them. Invincible and the spawn shield protect you.
+  //   cannon: only in the dragon fight. There both weapons aim and fly by rules of their own (js/dragon.js), just USES and CD are from here
   const WPN = {
     rocket: { USES: 1, CD: 0.3, SPEED: 86, ACC: 70, TURN: 2.6, LIFE: 7, CRUISE: 3.4, POP: 5.5, DIVE: 26, HIT: 2.3, BLAST: 5.5, HOLE: 5,
               LOCK_T: 0.7, LOCK_R: 200, LOCK_CONE: 0.5, SEEK_CONE: 0.9, SEEK_R: 170, BOOST: 0.4 },
     mine:   { USES: 2, CD: 0.5, BACK: 14, UP: 8, ARM: 0.7, TRIG: 5, FUSE: 0.08, STUCK: 1.5, BLAST: 8, HOLE: 6, LIFE: 30, MAX: 3, R: 0.45 },
+    cannon: { USES: 3, CD: 0.42 },
   };
   const TRAIL_TOP = 1.6;                                  // shots lower than this hit trails
   const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1232,5 +1235,5 @@
     return out;
   }
 
-  return { mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, backIn, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

@@ -611,7 +611,7 @@ function handle(client, msg) {
       if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play' || frozen(race)) return;
       const b = race.world.bikes[client.raceIdx];
       const by = Number.isInteger(msg.by) && msg.by >= 0 && msg.by < race.roster.length ? msg.by : -1;
-      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire'].includes(msg.w) ? msg.w : 'bite') : undefined);
+      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire', 'slam'].includes(msg.w) ? msg.w : 'bite') : undefined);
       if (race.dragon) checkRoundEnd(room);
       break;
     }
@@ -650,7 +650,7 @@ function thaw(race) { race.lost += Date.now() - race.pausedAt; race.pausedAt = r
 function restartMatch(room) {
   const race = room.race; if (race.phase === 'waiting' || race.phase === 'matchover') return;
   if (race.pausedAt) thaw(race);
-  for (const l of [race.scores, race.kills, race.streak]) l.fill(0);
+  for (const l of [race.scores, race.kills, race.streak]) l.fill(0); race.hits = [];
   race.crown = -1; race.endsAt = 0; race.world.bikes.forEach(b => { b.ko = null; });
   raceSend(room, { t: 'again' });
   beginRound(room);
@@ -702,7 +702,7 @@ function saveResults(room, extra) {
     const score = (sides ? sides[r.team] : pts[i]) || 0, place = sides ? (hasWon(race, i, extra) || extra.team < 0 ? 1 : 2) : 1 + pts.filter(x => x > score).length;
     const result = hasWon(race, i, extra) ? 'win' : (sides ? extra.team < 0 : extra.winner < 0 && race.custom && place === 1) ? 'draw' : 'loss';
     handleApi.recordMatch(userId, {
-      mode, map: race.map, result, place, players: race.roster.length, score, kills: race.kills[i] || 0,
+      mode, map: race.map, result, place, players: race.roster.length, score, kills: (race.dragon ? race.hits[i] : race.kills[i]) || 0,
       details: { bike: r.bike, rider: r.rider, humans: humans.length, room: room.code, final: sides || pts },
     }).catch(err => console.error('Could not save match:', err.message));
   });
@@ -733,7 +733,8 @@ function startRace(room, fillAI) {
     duration: mode === 'timer' ? (room.minutes || 5) * 60000 : 0, endsAt: 0,
     map: Cat.resolveMap(room.map), phase: 'waiting', round: 0,
     scores: roster.map(() => 0),                                  // Quick Play: rounds won per rider
-    kills: roster.map(() => 0), respawnAt: roster.map(() => 0), spots: Sim.createPowers(world.HALF, null, room.dragon ? Dragon.POWERS : undefined),
+    kills: roster.map(() => 0), hits: [],                         // (dragon fight: kills = damage done, hits = how often)
+    respawnAt: roster.map(() => 0), spots: Sim.createPowers(world.HALF, null, room.dragon ? Dragon.POWERS : undefined),
     crown: -1,                                                    // Kills / Timer: index of the rider wearing the crown (-1: nobody yet)
     streak: roster.map(() => 0),                                  // kills in a row without crashing (bounty: Sim.bountyOf)
     daily: new Map(),                                             // rider index -> their challenge counter
@@ -1044,7 +1045,7 @@ function usePower(room, i, msg) {
   }
   raceSend(room, out);
 }
-// ---------------- weapons (rocket, plasma, mine): the server flies every shot and decides every hit
+// ---------------- weapons: the server flies every shot and decides every hit (in the dragon fight by the rules of js/dragon.js)
 const r2 = v => Math.round(v * 100) / 100;
 function fireShot(room, i, type, msg) {
   const race = room.race, w = race.world, b = w.bikes[i];
@@ -1053,8 +1054,12 @@ function fireShot(room, i, type, msg) {
   let x = num(msg && msg.x), z = num(msg && msg.z), h = num(msg && msg.h);
   if (!(Math.hypot(x - b.x, z - b.z) < 30) || isNaN(h)) { x = b.x; z = b.z; h = b.h; }
   const s = Math.max(Sim.C.MINS, Math.min(Sim.PW.SUPER, num(msg && msg.s) || b.speed));
-  const tgt = msg && Number.isInteger(msg.tgt) ? msg.tgt : -1;
   const y = Sim.rampY(w, x, z) + (Sim.jumpY(b) || 0);
+  if (race.dragon) {                                             // which way he aims (a), and at what part of it (u, w: the weak spot): his own page says
+    const a = isNaN(num(msg && msg.a)) ? h : msg.a, u = num(msg && msg.u) >= 0 ? Math.min(1, msg.u) : -1, sh = Dr.fireWeapon(w, b, type, { x, z, h, s, y, yaw: a, u, weak: !!(msg && msg.w) && u >= 0 });
+    if (sh) raceSend(room, { t: 'shot', r: race.round, i, id: sh.id, q: msg && Number.isInteger(msg.q) ? msg.q : undefined, type, x: r2(x), z: r2(z), h: Math.round(h * 1000) / 1000, s: r2(s), y: r2(y), a: Math.round(a * 1000) / 1000, u, w: sh.weak ? 1 : undefined, left: b.pw === type ? b.pwUses : 0 }); return;
+  }
+  const tgt = msg && Number.isInteger(msg.tgt) ? msg.tgt : -1;
   const sh = Sim.fireWeapon(w, b, type, { x, z, h, s, y, tgt });
   if (!sh) return;
   raceSend(room, { t: 'shot', r: race.round, i, id: sh.id, q: msg && Number.isInteger(msg.q) ? msg.q : undefined, type,
@@ -1062,6 +1067,7 @@ function fireShot(room, i, type, msg) {
 }
 function weaponEvents(room, evs) {
   const race = room.race, w = race.world;
+  if (race.dragon) { for (const e of evs) if (e.e === 'boom') raceSend(room, { t: 'boom', r: race.round, id: e.id, type: e.type, x: r2(e.x), y: r2(e.y), z: r2(e.z), why: e.why, o: e.own }); return dragonEvents(room, evs.filter(e => e.e !== 'boom')); }
   for (const e of evs) {
     if (e.e === 'boom') {
       raceSend(room, { t: 'boom', r: race.round, id: e.id, type: e.type, x: r2(e.x), y: r2(e.y), z: r2(e.z), why: e.why, k: e.kills, d: e.direct, o: e.own, cut: e.holes || undefined });
@@ -1080,6 +1086,7 @@ function finish(room, phase, extra) {
   const race = room.race;
   race.phase = phase;
   race.phaseEnd = raceNow(race) + (phase === 'matchover' ? 5000 : 3000);    // the results stay up 5 s, then everyone goes back together
+  if (race.dragon && extra.team === 0) race.phaseEnd = raceNow(race) + Dragon.RULES.AFTER_MS + (phase === 'matchover' ? 4500 : 0);      // (a dragon is down: its last blow is shown once more)
   if (phase === 'matchover') {
     saveResults(room, extra);
     const pts = race.custom ? race.kills : race.scores;
@@ -1138,13 +1145,14 @@ function checkTeams(room, decide) {
 const dragonView = race => (race.dragon ? { lv: race.world.dragon ? race.world.dragon.lv : 1, lives: race.lives, now: race.world.dragon && race.phase === 'play' ? { ...Dr.pack(race.world.dragon, Dragon.MAXN), ms: raceNow(race) } : undefined } : undefined);
 function dragonEvents(room, evs) {
   const race = room.race; if (!evs.length) return; let down = false;
-  for (const e of evs) { if (e.e === 'hit' && race.roster[e.by]) race.kills[e.by] += e.n; if (e.e === 'down') down = true; for (const k of ['x', 'y', 'z']) if (e[k] !== undefined) e[k] = r2(e[k]); }
+  for (const e of evs) { if (e.e === 'hit' && race.roster[e.by]) { race.kills[e.by] += e.n; race.hits[e.by] = (race.hits[e.by] || 0) + 1; } if (e.e === 'down') down = true; for (const k of ['x', 'y', 'z']) if (e[k] !== undefined) e[k] = r2(e[k]); }
   raceSend(room, { t: 'dg', r: race.round, ev: evs, kills: evs.some(e => e.e === 'hit') ? race.kills : undefined });
   if (down) { race.scores = race.scores.map(s => s + 1); race.roster.forEach((r, i) => count(room, i, 'round')); finish(room, race.scores[0] >= race.win ? 'matchover' : 'roundover', { team: 0, winner: bestOf(race, 0) }); }
 }
 function dragonTick(room, tickT) {
   const race = room.race, w = race.world, d = w.dragon; if (!d) return;
-  dragonEvents(room, Dr.tick(w, Sim.C.TICK)); Dr.remember(d, tickT); if (race.phase !== 'play') return;
+  const ev = Dr.tick(w, Sim.C.TICK); dragonEvents(room, ev); Dr.remember(d, tickT); if (race.phase !== 'play') return;
+  for (const e of ev) if (e.e === 'slam') w.bikes.forEach((b, i) => { if (race.roster[i].kind === 'ai' && Dr.slammed(w, e, b, Sim.bikeY(w, b))) markDead(room, i, b.x, b.z, -1, 'slam'); });      // (it came down: the red circle)
   w.bikes.forEach((b, i) => { if (race.roster[i].kind !== 'ai' || !b.alive || Sim.shielded(b)) return; const how = Dr.touch(d, b.x, Sim.bikeY(w, b), b.z); if (how) markDead(room, i, b.x, b.z, -1, how); });
 }
 // no lives left: the dragon wins
@@ -1163,7 +1171,7 @@ function snapshot(room) {
       in: b.aiSteer, m: Sim.driveOf(b, { accel: !b.aiBrake, brake: b.aiBrake }), j: Sim.flightOf(b), ps: Sim.passing(b) ? 1 : 0, f, p, y: Sim.airOf(b, f) });
   });
   // ms = the moment this tick belongs to (ticks that run late in a catch-up burst keep their own times)
-  const rk = (race.world.shots || []).filter(q => q.type === 'rocket' && !q.dead).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), Math.round(q.h * 1000) / 1000, r2(q.s), q.tgt]);
+  const rk = (race.dragon ? [] : race.world.shots || []).filter(q => q.type === 'rocket' && !q.dead).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), Math.round(q.h * 1000) / 1000, r2(q.s), q.tgt]);
   const msg = { t: 'snap', r: race.round, ms: Math.round(raceNow(race) - race.acc * 1000), b: out, rk: rk.length ? rk : undefined, dg: race.dragon && race.world.dragon ? Dr.pack(race.world.dragon) : undefined }; let bytes = null;
   for (const c of raceSockets(room)) {                           // (a page that can't keep up skips some, see sendPose)
     const miss = c.snapMiss || (c.snapMiss = { r: 0, f: {} });
@@ -1243,15 +1251,15 @@ function raceTick(room) {
           if (b.pw && !(b.safe > 0)) {                               // an AI holding a power (picked up during its spawn shield)
             if (!Sim.WPN[b.pw]) usePower(room, i);
             else {
-              const f = Sim.aiWeapon(w, b, T);
-              const lk = b.pw === 'rocket' && b.lockT > 0.15 ? b.lockOn : -1;      // a rocket locking on: warn whoever it is
+              const f = (race.dragon ? Dr : Sim).aiWeapon(w, b, T);
+              const lk = b.pw === 'rocket' && b.lockT > 0.15 && !race.dragon ? b.lockOn : -1;      // a rocket locking on: warn whoever it is
               if (lk !== (b.lkSent === undefined ? -1 : b.lkSent)) { b.lkSent = lk; raceSend(room, { t: 'lock', r: race.round, i, k: lk }); }
-              if (f) { b.lkSent = -1; usePower(room, i, { x: b.x, z: b.z, h: b.h, s: b.speed, tgt: f.tgt }); }
+              if (f) { b.lkSent = -1; usePower(room, i, { x: b.x, z: b.z, h: b.h, s: b.speed, tgt: f.tgt, a: f.yaw, u: f.u, w: f.weak }); }
             }
           }
         }
       });
-      if (race.phase === 'play' && w.shots && w.shots.length) weaponEvents(room, Sim.weaponTick(w, T));
+      if (race.phase === 'play' && w.shots && w.shots.length) weaponEvents(room, (race.dragon ? Dr : Sim).weaponTick(w, T));
       if (race.phase !== 'play') break;
       // AI bikes touching anyone
       for (let i = 0; i < w.bikes.length; i++) for (let j = i + 1; j < w.bikes.length; j++) {

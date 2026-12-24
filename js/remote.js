@@ -131,9 +131,9 @@
       beast(D, FALL) {
         const R = { clk: { off: null, win: [], n: 0 }, trip: 0, t: null, m: null, ox: 0, oy: 0, oz: 0, oh: 0 }, EX = 40, p = {}, q = {};
         const at = (m, ms, out, way) => {
-          let x = m.x, y = m.y, z = m.z, h = m.h, left = Math.max(0, ms) / 1000, n = 0, far = 0; const v = m.m === 2;      // (2: it leaps)
+          let x = m.x, y = m.y, z = m.z, h = m.h, left = Math.max(0, ms) / 1000, n = 0, far = 0; const v = m.m === 2 || m.m === 13, up = m.m > 8;      // (js/dragon.js MODES: 2 it leaps, 13 it falls, 9 to 12 it flies)
           if (way) { way[0] = x; way[1] = y; way[2] = z; n = 1; }
-          for (let t = 0; left > 1e-6; ) { const s = Math.min(T, left); left -= s; t += s; h += m.tr * s; x += Math.cos(h) * m.s * s; z -= Math.sin(h) * m.s * s; y += (v ? m.v - FALL * t : m.v * Math.max(0, 1 - t * 4)) * s; far += m.s * s; if (way && far > 0.8 && n < EX) { far = 0; way[n * 3] = x; way[n * 3 + 1] = y; way[n * 3 + 2] = z; n++; } }
+          for (let t = 0; left > 1e-6; ) { const s = Math.min(T, left); left -= s; t += s; h += m.tr * s; x += Math.cos(h) * m.s * s; z -= Math.sin(h) * m.s * s; y += (v ? m.v - FALL * t : up ? m.v : m.v * Math.max(0, 1 - t * 4)) * s; far += m.s * s; if (way && far > 0.8 && n < EX) { far = 0; way[n * 3] = x; way[n * 3 + 1] = y; way[n * 3 + 2] = z; n++; } }
           const E = world.HALF - 7; out.x = Math.max(-E, Math.min(E, x)); out.y = Math.max(1.5, y); out.z = Math.max(-E, Math.min(E, z)); out.h = h; out.n = n; return out;
         };
         const age = now => (R.t === null ? 0 : Math.max(0, Math.min(AHEAD, Math.min(now - R.t, SILENT) + R.trip))), way = new Float32Array(EX * 3);

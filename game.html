@@ -151,18 +151,22 @@ html.teams #ov h2{font-size:clamp(22px,3.6vw,40px)}
 #dg .dn{display:flex;align-items:center;justify-content:center;gap:10px;font:400 clamp(15px,1.7vw,23px)/1 var(--candy);letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 12px rgba(0,0,0,.5)}
 #dg .dn b{font-weight:400}
 #dg .lv{display:flex;gap:5px}#dg .lv i{width:11px;height:11px;transform:rotate(45deg);border:2px solid #fff;border-radius:2px;opacity:.55}#dg .lv i.on{background:var(--a);opacity:1}#dg .lv i.won{background:#fff;opacity:1}
-#dg .bar{display:flex;gap:3px;margin-top:7px;padding:4px;border-radius:9px;background:rgba(10,14,32,.82);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.35)}
-#dg .bar i{flex:1;height:15px;border-radius:3px;background:linear-gradient(180deg,color-mix(in srgb,var(--a) 70%,#fff),var(--a) 45%,var(--b));transition:background .3s,opacity .3s,transform .3s}
-#dg .bar i.off{opacity:.16;background:#fff;transform:scaleY(.5)}
+#dg .bar{position:relative;height:24px;margin-top:7px;border-radius:9px;overflow:hidden;background:rgba(10,14,32,.86);box-shadow:0 0 0 2px rgba(255,255,255,.88),0 4px 14px rgba(0,0,0,.35);--p:1}
+#dg .bar i{position:absolute;inset:4px;border-radius:5px;transform-origin:left}
+#dg .bar .fill{background:linear-gradient(180deg,color-mix(in srgb,var(--a) 62%,#fff),var(--a) 45%,var(--b));transform:scaleX(var(--p));transition:transform .12s ease-out}
+#dg .bar .lag{background:#fff;opacity:.92;transform:scaleX(var(--p));transition:transform .55s .35s cubic-bezier(.4,0,.3,1)}
+#dg .bar .tick{border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),rgba(10,14,32,.5) calc(10% - 2px) 10%)}
+#dg .bar .half{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-46%);fill:#fff;stroke:#0a0e20;stroke-width:1.6;paint-order:stroke}
+#dg .bar.low .half{opacity:.3}
 #dg.hit .bar{animation:dgHit .5s ease-out}
 @keyframes dgHit{0%{transform:translateX(-9px) scale(1.04);background:#fff}25%{transform:translateX(8px)}50%{transform:translateX(-5px)}75%{transform:translateX(3px)}100%{transform:none}}
 #dg .st{position:relative;display:inline-block;min-height:24px;margin-top:7px;padding:4px 14px 5px;border-radius:8px;overflow:hidden;font:800 clamp(11px,1.05vw,14px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.09em;color:#fff;background:rgba(10,14,32,.62);text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #dg .st:has(span:empty){visibility:hidden}
 #dg .st.bad{background:#d3202c}#dg .st.win{background:#e09a10}
-#dg .st.go{background:#17803a}#dg .st.go::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(100%*var(--w,0));background:#8dffb0}
+#dg .st.sky{background:#1769d6}#dg .st.go{background:#17803a}#dg .st:is(.go,.sky)::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(100%*var(--w,0));background:#8dffb0}#dg .st.sky::after{background:#bfe0ff}
 #dg .lf{position:absolute;right:0;top:-3px;display:flex;align-items:center;gap:5px;padding:3px 9px 4px 7px;border-radius:9px;background:rgba(10,14,32,.72);font:400 clamp(15px,1.5vw,20px)/1 var(--candy)}
 #dg .lf svg{width:1em;height:1em;fill:#ff4d6a;stroke:#fff;stroke-width:1.5}#dg .lf b{font-weight:400}#dg .lf.low{background:#d3202c}#dg .lf.low svg{fill:#fff}
-html.dragon #crownMsg{width:max-content;max-width:min(94vw,900px)}html.dragon #crownMsg .t{font-size:clamp(19px,2.6vw,30px)}html.dragon #crownMsg .s{font-size:clamp(12px,1.3vw,15px)}
+html.dragon #wban{top:15%}html.dragon #wban .t{font-size:clamp(26px,3.3vw,44px)}html.dragon #wban .t .wsv{width:1em;height:1em}html.dragon #wban .s{margin-top:5px;font-size:14px;letter-spacing:.08em}html.dragon #crownMsg{width:max-content;max-width:min(94vw,900px)}html.dragon #crownMsg .t{font-size:clamp(19px,2.6vw,30px)}html.dragon #crownMsg .s{font-size:clamp(12px,1.3vw,15px)}
 @media (max-width:760px) and (orientation:portrait){html.dragon #dg{left:12px;right:72px;width:auto;transform:none}html.dragon #board{top:96px}html.dragon #fps{top:auto;bottom:4px;right:auto;left:12px;padding:3px 8px;font-size:11px}html.dragon #speedo{left:24vw}html.dragon #pwr{left:30vw}html.dragon #crownMsg{top:35%}}
 body.kcOn #dg{opacity:0;transition:opacity .25s}body.dgIntro #kc .skip{display:none}
 body.dgIntro #kc .title{bottom:calc(11vh + 5vh)}
@@ -232,7 +236,7 @@ body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidde
 #kc .fade{position:absolute;inset:0;background:#000;opacity:0}
 body.kcOn #board,body.kcOn #timer,body.kcOn #alive,body.kcOn #mini,body.kcOn #feed,body.kcOn #speedo,body.kcOn #pwr,body.kcOn #help,
 body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn #ov.clear,body.kcOn #rush,
-body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcOn #rcam,body.kcOn #wban{opacity:0!important;transition:opacity .25s}
+body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcOn #rcam,body.kcOn #wban{opacity:0!important;transition:opacity .25s}
 /* weapons: lock-on reticle, threat warnings, kill banner, rocket cam */
 #lockRet{position:fixed;left:0;top:0;width:120px;height:120px;color:#ffb020;pointer-events:none;filter:drop-shadow(0 0 6px currentColor);transition:color .15s}
 #lockRet svg{width:100%;height:100%;display:block}
@@ -258,6 +262,19 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 #rcam.miss .msg{text-shadow:0 0 12px #8aa0c8,0 2px 0 rgba(0,0,0,.5)}
 @keyframes rcBlink{50%{opacity:.35}}
 #rcam.dragon{border-color:#ffae1f;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 22px rgba(255,150,30,.5)}#rcam.dragon .lab{color:#ffc24a}
+/* dragon fight: what you aim at, the weak spot's sign, how much a hit took */
+#sight{position:fixed;left:0;top:0;color:#fff;pointer-events:none;will-change:transform}
+#sight svg{position:absolute;left:-50px;top:-50px;width:100px;height:100px;display:block;overflow:visible;will-change:transform}#sight .d{color:#0a1030;opacity:.75}#sight.on{color:#ff9a2e}#sight.weak{color:#b6ff3a}#sight.stun{color:#5fe6ff}
+#sight b{position:absolute;left:0;top:0;padding:3px 9px 4px;border-radius:7px;font:400 14px/1 var(--candy);letter-spacing:.05em;white-space:nowrap;color:#fff;background:rgba(10,14,32,.72)}
+#sight.weak b{color:#122400;background:#b6ff3a}#sight.stun b{color:#062230;background:#5fe6ff}#sight.on:not(.weak,.stun) b{background:#e0641a}
+#sight .pips{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:4px}#sight .pips u{width:15px;height:7px;border-radius:4px;background:#7df3ff;box-shadow:0 0 0 1.5px #0a1030}
+#weak{position:fixed;left:0;top:0;display:flex;align-items:center;gap:7px;padding:5px 7px 5px 11px;border-radius:9px;font:400 16px/1 var(--candy);letter-spacing:.05em;color:#122400;background:#b6ff3a;box-shadow:0 0 0 2px #17300a,0 0 20px rgba(160,255,60,.75);pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap;will-change:transform}
+#weak.on{opacity:1}#weak::after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-top-color:#b6ff3a;border-bottom:0}#weak b{font-weight:400}#weak i{min-width:20px;padding:3px 4px;border-radius:6px;text-align:center;font-style:normal;color:#fff;background:#17300a}
+#dmg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#dmg div{position:absolute;left:0;top:0;opacity:0;text-align:center;font:400 30px/1 var(--candy);color:#fff;-webkit-text-stroke:5px #1a1230;paint-order:stroke fill;will-change:transform}
+#dmg b{font-weight:400}#dmg small{display:block;margin-top:2px;font-size:.52em;letter-spacing:.04em}
+#dmg .me{font-size:46px;color:#ffe27a}#dmg .crit{color:#fff2a8}#dmg .weak{color:#c8ff5a}#dmg .stun{color:#8cf0ff}#dmg .me.crit{font-size:66px}
+@media (max-width:760px){#dmg .me{font-size:34px}#dmg .me.crit{font-size:46px}#weak{font-size:13px}#sight b{font-size:12px}}
 #wflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff;mix-blend-mode:screen}
 .kfw .ex.wp .wsv{width:20px;height:20px;vertical-align:-5px}
 #pwr .lk{color:#ff2e3e;text-shadow:0 0 8px rgba(255,46,62,.8)}
@@ -309,6 +326,9 @@ body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcO
 <div id="crownMsg"><div class="t"></div><div class="s"></div></div>
 <div id="dayMsg" aria-live="polite"></div>
 <div id="lockRet" class="hidden"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 28V4h24M72 4h24v24M96 72v24H72M28 96H4V72" fill="none" stroke="currentColor" stroke-width="6"/><path d="M50 40l10 10-10 10-10-10z" fill="currentColor"/></svg><b>LOCKING</b></div>
+<div id="dmg"></div>
+<div id="weak"><b>WEAK SPOT</b><i></i></div>
+<div id="sight" class="hidden"></div>
 <div id="tEdge"></div>
 <div id="tArrow"></div>
 <div id="threat" class="hidden"></div>
@@ -324,7 +344,7 @@ NRLoader.run([
   'js/maps.js', 'js/course.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
   // only what this race needs: its own map (Frozen Harbor is in js/maps.js), and the code for other riders if there are any
   ...(NRLoader.map === 'harbor' ? [] : ['js/map-kit.js', `js/map-${NRLoader.map}.js`]), ...(new URLSearchParams(location.search).get('room') ? ['js/remote.js'] : []),
-  ...(new URLSearchParams(location.search).get('dragon') ? ['js/dragon.js', 'js/dragon-view.js'] : []),
+  ...(new URLSearchParams(location.search).get('dragon') ? ['js/dragon.js', 'js/dragon-view.js', 'js/dragon-fx.js'] : []),
 ], () => {
 'use strict';
 const THREE = window.THREE;
@@ -823,10 +843,11 @@ const POWER_STYLE = {
   stealth: { color: '#cdb8ff', name: 'GHOST TRAIL', icon: '👻' },
   rocket: { color: '#ff6a2b', name: 'HOMING ROCKET', icon: '🚀' },
   mine: { color: '#ff2d55', name: 'STICKY MINE', icon: '✹' },
+  cannon: { color: '#2fd9ff', name: 'CANNON', icon: '💥' },      // (only in the dragon fight)
 };
 // Icon textures drawn once (bolt / double arrow / shield) so they look the same on every PC
 const powerTex = {};
-for (const type of PW.TYPES) {
+for (const type of PW.TYPES) if (type !== 'cannon') {
   powerTex[type] = canvasTex(128, 128, (g, W) => {
     const c = POWER_STYLE[type].color;
     g.fillStyle = 'rgba(10,20,40,.55)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
@@ -863,7 +884,7 @@ for (const type of PW.TYPES) {
            g.fillStyle = 'rgba(10,20,40,.6)'; g.beginPath(); g.arc(64, 62, 14, 0, 7); g.fill(); }
   });
 }
-const spot3d = Sim.powerSpots(HALF).map(([x, z]) => {
+const spot3d = Sim.powerSpots(HALF, DRAGON).map(([x, z]) => {
   const grp = new THREE.Group(); grp.position.set(x, 0, z);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   const ring = new THREE.Mesh(new THREE.RingGeometry(PW.RADIUS - 0.5, PW.RADIUS, 40), ringMat);
@@ -877,12 +898,18 @@ const spot3d = Sim.powerSpots(HALF).map(([x, z]) => {
   return { grp, ring, ringMat, beamMat, icon };
 });
 const POWERS = DRAGON ? NRDragon.POWERS : undefined;
+// the weapons, shots and explosions of the dragon fight (js/dragon-fx.js)
+const FX = !DRAGON ? null : (() => {
+  const c = new THREE.Color(MAP_LOOK.dust || '#eaf4ff'), hex = (to, k) => '#' + c.clone().lerp(new THREE.Color(to), k).getHexString(), F = NRDragonFx.create(THREE, scene, { low: LOW, glowTex, dust: [hex('#ffffff', .6), hex('#ffffff', .1), hex('#1b2347', .42)] });
+  return F;
+})();
 let spots = Sim.createPowers(HALF, null, POWERS);
 function showSpot(k) {
   const s = spots[k], v = spot3d[k], col = new THREE.Color(POWER_STYLE[s.type].color);
   v.ringMat.color.copy(col); v.beamMat.color.copy(col);
-  v.icon.material.map = powerTex[s.type]; v.icon.material.needsUpdate = true;
-  v.icon.visible = s.active; v.beamMat.opacity = s.active ? .16 : 0; v.ringMat.opacity = s.active ? .8 : .18;
+  if (DRAGON) v.icon.visible = false;      // (the weapon itself lies there, see animateSpots)
+  else { v.icon.material.map = powerTex[s.type]; v.icon.material.needsUpdate = true; v.icon.visible = s.active; }
+  v.beamMat.opacity = s.active ? .16 : 0; v.ringMat.opacity = s.active ? .8 : .18;
 }
 function setSpots(list) {                       // from the server: [{type, active}]
   spots = Sim.createPowers(HALF, spots, POWERS);
@@ -893,7 +920,7 @@ setSpots(null);
 function animateSpots(time) {
   spot3d.forEach((v, k) => {
     if (!spots[k].active) return;
-    v.icon.position.y = 2.6 + Math.sin(time * 2.4 + k) * 0.35;
+    v.icon.position.y = 2.6 + Math.sin(time * 2.4 + k) * 0.35; if (DRAGON && Math.hypot(camPos.x - spots[k].x, camPos.z - spots[k].z) > 6.5) FX.lay(spots[k].type, spots[k].x, v.icon.position.y, spots[k].z, time * 1.3 + k, 0.24, 1.9);      // (not right in front of the camera)
     v.ring.rotation.z = time * 0.8;
   });
 }
@@ -904,7 +931,7 @@ function ghostBubble() {
   m.position.y = 1; m.visible = false; m.renderOrder = 2; return m;
 }
 function gotPower(b, k) {                        // b picked up the power at spot k
-  spots[k].active = false; spots[k].timer = PW.RESPAWN; showSpot(k);
+  spots[k].active = false; spots[k].timer = Sim.backIn(spots); showSpot(k); if (DRAGON) FX.star(spots[k].x, 2.6, spots[k].z, 7, POWER_STYLE[spots[k].type].color, .22);
   if (b === player) { beep(1040, .18); dayAdd('power'); }
 }
 function firePower() {                            // E key: use the power you're holding
@@ -1075,13 +1102,15 @@ function magnetVisuals(b, time) {
 // server's 'boom' / 'stick' / 'trig' messages say what really happened.
 // ======================================================================
 const WPN = Sim.WPN;
-const W_COL = { rocket: '#ff6a2b', mine: '#ff2d55' };
+const W_COL = { rocket: '#ff6a2b', mine: '#ff2d55', cannon: '#2fd9ff' };
 const W_SVG = {
   rocket: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l3-3.5h9.5L21 12l-3.5 3.5H8z" fill="#ffe3d2" stroke="#ff6a2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8.5L6.5 5M8.5 15.5l-2 3.5" stroke="#ff6a2b" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="12" r="1.8" fill="#ffb020"/></svg>',
-  // (the dragon: its bite, its body, its fire)
+  cannon: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h9v6H2z" fill="#f3f5ff" stroke="#1b2a55" stroke-width="1.3" stroke-linejoin="round"/><path d="M11 10h7v4h-7z" fill="#2a3050" stroke="#1b2a55" stroke-width="1.3"/><path d="M12.500 8.600v6.800M15.500 8.600v6.800" stroke="#2fd9ff" stroke-width="1.900" stroke-linecap="round"/><circle cx="20" cy="12" r="3" fill="#d8feff" stroke="#2fd9ff" stroke-width="1.600"/><path d="M3 17.500h6" stroke="#ff7a1c" stroke-width="2" stroke-linecap="round"/></svg>',
+  // (the dragon: its bite, its body, its fire, its dive)
   bite: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.500l6-4.500L6.500 1.500 12 5c5 .5 8.500 3 10 6l-6.500 1 2 1.500-3 .5 1.500 2-4-.5c-.5 2.500-2.500 4.500-6 5.500 1.500-2 1.500-4 .5-5.500z" fill="#ff8a1e" stroke="#5a1400" stroke-width="1.200" stroke-linejoin="round"/><circle cx="12.500" cy="8.500" r="1.300" fill="#fff"/></svg>',
   body: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#5a1400" stroke-width="6.500" stroke-linecap="round"/><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#ff8a1e" stroke-width="4" stroke-linecap="round"/></svg>',
   fire: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c1 4 6 6.500 6 12.500A6.500 6.500 0 0 1 12 22a6.500 6.500 0 0 1-6-8.500c0-2 1-3.500 2-4.500 0 2 .8 3 1.800 3C11.500 9 10 5.500 12 1z" fill="#ff6a1e" stroke="#5a1400" stroke-width="1.200"/><path d="M12 20.500a3 3 0 0 1-3-3.200c0-2 2-2.600 2.600-4.800 1.700 1.400 3.400 2.800 3.400 5a3 3 0 0 1-3 3z" fill="#ffd34a"/></svg>',
+  slam: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v11" stroke="#5a1400" stroke-width="6" stroke-linecap="round"/><path d="M12 1v11" stroke="#ff8a1e" stroke-width="3.500" stroke-linecap="round"/><path d="M5.500 9.500L12 17l6.500-7.500z" fill="#ff8a1e" stroke="#5a1400" stroke-width="1.300" stroke-linejoin="round"/><path d="M2 20.500h20M4.500 17l-2-1.500M19.500 17l2-1.500" stroke="#ff3a2c" stroke-width="2.200" stroke-linecap="round"/></svg>',
   mine: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v3M4.5 8l2.6 1.5M19.5 8l-2.6 1.5" stroke="#ff2d55" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="14" r="6.5" fill="#2a2f45" stroke="#ff2d55" stroke-width="2"/><circle cx="12" cy="14" r="2.3" fill="#ff2d55"/></svg>',
 };
 // where rider o is on THIS screen (remote riders online: where they are drawn)
@@ -1139,17 +1168,17 @@ function buildVis(type) {
   }
   return v;
 }
-function makeVis(s) { const v = buildVis(s.type); shotGroup.add(v.g); shotVis.set(s.id, v); return v; }
+function makeVis(s) { const v = DRAGON ? FX.shot(s.type, shotGroup) : buildVis(s.type); shotGroup.add(v.g); shotVis.set(s.id, v); return v; }
 function dropVis(id) {
   const v = shotVis.get(id); if (!v) return;
-  shotGroup.remove(v.g); shotVis.delete(id);
+  shotVis.delete(id); if (DRAGON) return FX.drop(v); shotGroup.remove(v.g);
   v.g.traverse(o => { if (o.material && !SHARED_MAT.has(o.material)) o.material.dispose(); });
 }
 function clearShots() {
   for (const id of [...shotVis.keys()]) dropVis(id);
   if (world.shots) world.shots.length = 0;
   localBooms.clear(); idAlias.clear(); lockers.clear();
-  rcamStop(); lock.k = -1; lock.t = 0; lock.sent = -1;
+  rcamStop(); lock.k = -1; lock.t = 0; lock.sent = -1; if (DRAGON) { FX.clear(); sight.a = null; popsClear(); }
 }
 
 // ---------------- particles straight into the shared particle cloud (no random offsets, own velocity)
@@ -1199,6 +1228,7 @@ function screenFlash(v, hex = '#fff') {
   void el.offsetWidth; el.style.transition = 'opacity .5s ease-out'; el.style.opacity = '0';
 }
 function boomFx(type, x, y, z, why, own) {
+  if (DRAGON) return gunBoom(type, x, y, z, why);
   const big = true, R = type === 'mine' ? 6.5 : 5;
   const b = BOOMS.find(q => q.t >= q.dur) || newBoom();
   const col = type === 'mine' ? '#ff5a3a' : '#ff8a2e';
@@ -1245,6 +1275,7 @@ function animateBooms(dt) {
 // ---------------- firing (any rider; yours from firePower). o: { x, z, h, s, y, tgt, ah, id }
 let shotSeqLocal = 0;
 function fireWeaponLocal(b, type, o) {
+  if (DRAGON) return gunFire(b, type, o);
   const s = Sim.fireWeapon(world, b, type, o); if (!s) return null;
   s.ox = s.x; s.oy = s.y; s.oz = s.z;
   notePower(b, type);
@@ -1261,6 +1292,7 @@ function fireWeaponLocal(b, type, o) {
   return s;
 }
 function fireMyWeapon() {
+  if (DRAGON) return fireGun();
   const me = player, type = me.pw, x = me.x, z = me.z, h = me.h, s = me.speed, y = Sim.rampY(world, x, z) + Sim.jumpY(me);
   const tgt = type === 'rocket' && lock.k >= 0 && lock.t >= WPN.rocket.LOCK_T ? lock.k : -1;
   if (!Sim.usePower(me, world)) return;                       // between two shots
@@ -1275,11 +1307,13 @@ function fireMyWeapon() {
 // ---------------- moving the shots each tick
 const localBooms = new Map(), idAlias = new Map();   // online: shots that burst on our screen first; server id -> our id
 function weaponEvent(e, judged) {
+  if (DRAGON && e.e !== 'boom') return dragonEvent(e);
   if (e.e === 'boom') {
     const own = bikes[e.own];
     boomFx(e.type, e.x, e.y, e.z, e.why, own);
-    rcamImpact(e.id, e.why, e.kills && e.kills.length, e);
+    rcamImpact(e.id, e.why, DRAGON ? +(e.why === 'dragon') : e.kills && e.kills.length, e);
     if (!judged) { localBooms.set(e.id, { x: e.x, z: e.z, t: performance.now() }); return; }
+    if (DRAGON) return;
     if (e.holes) showCuts(e.holes);
     const victims = e.kills.map(k => bikes[k]).filter(v => v && v.alive);
     for (const v of victims) { crash(v, v.x, v.z, e.own, e.type); if (state !== 'demo') practiceKill(v, e.own, e.type); }
@@ -1291,7 +1325,7 @@ function weaponEvent(e, judged) {
 function weaponStep(judge) {
   const shots = world.shots; if (!shots || !shots.length) return;
   for (const s of shots) { s.ox = s.x; s.oy = s.y; s.oz = s.z; }
-  const ev = Sim.weaponTick(world, TICK, judge ? undefined : { judge: false, pos: seenPos });
+  const ev = (DRAGON ? DG.D : Sim).weaponTick(world, TICK, judge ? undefined : { judge: false, pos: seenPos });
   for (const e of ev) weaponEvent(e, judge);
 }
 function stickFx(s, to) {
@@ -1314,6 +1348,7 @@ function shotVisuals(alpha, dt, time) {
     const ride = s.type === 'mine' && s.st === 'rider' ? bikes[s.to] : s.latch !== undefined ? bikes[s.latch] : null;
     if (ride && ride.alive) { x = ride.rx; y = (ride.ry || 0) + (s.type === 'mine' ? 1.15 : 0.9); z = ride.rz; }
     else { const k = s.ox === undefined ? 1 : alpha; x = s.ox + (s.x - s.ox) * k; y = s.oy + (s.y - s.oy) * k; z = s.oz + (s.z - s.oz) * k; }
+    if (DRAGON) { gunFly(s, v, x, y, z, dt); continue; }
     v.g.position.set(x, y, z); v.x = x; v.y = y; v.z = z;
     if (s.type === 'rocket') {
       const pitch = Math.atan2(s.vy || 0, s.s || 1);
@@ -1439,11 +1474,12 @@ function killConfirm(type, victims, e) {
 // ---------------- Rocket cam: a picture-in-picture view riding behind your rocket until it hits
 const rcam = { on: false, id: null, until: 0, cam: new THREE.PerspectiveCamera(60, 16 / 9, 0.4, 3000), p: new THREE.Vector3(), l: new THREE.Vector3(), snap: true, boom: null, last: null };
 function rcamStart(s) {
-  if (LOW) return;
+  if (LOW || (DRAGON && (gfxNow === 'low' || dcam.slow > 1))) return;
   rcam.on = true; rcam.id = s.id; rcam.until = 0; rcam.snap = true; rcam.boom = null;
   const el = $('rcam'); el.classList.remove('hidden', 'hit', 'miss'); el.querySelector('.msg').textContent = '';
   const T = s.tgt >= 0 ? bikes[s.tgt] : null;
-  el.querySelector('.tg').innerHTML = T ? `→ <span style="color:${T.color}">${esc(T.name)}</span>` : 'SEEKING…';
+  el.querySelector('.tg').innerHTML = T ? `→ <span style="color:${T.color}">${esc(T.name)}</span>` : DRAGON ? '' : 'SEEKING…';
+  if (DRAGON) { dcam.on = false; dcam.off = 0; el.classList.remove('dragon'); el.querySelector('.lab').textContent = '● ROCKET CAM'; rcam.cam.fov = 58; rcam.cam.updateProjectionMatrix(); }
 }
 function rcamStop() { rcam.on = false; rcam.id = null; const el = $('rcam'); if (el) el.classList.add('hidden'); }
 function rcamImpact(id, why, kills, e) {
@@ -1451,7 +1487,7 @@ function rcamImpact(id, why, kills, e) {
   const el = $('rcam'), m = el.querySelector('.msg');
   const hit = kills > 0 || why === 'hit';
   if (!rcam.until || hit) {
-    m.textContent = hit ? 'TARGET DOWN' : why === 'latch' ? 'IMPACT' : why === 'trail' ? 'BLOCKED BY A TRAIL' : why === 'fuel' ? 'OUT OF FUEL' : 'MISSED';
+    m.textContent = hit ? (DRAGON ? 'HIT' : 'TARGET DOWN') : why === 'latch' ? 'IMPACT' : why === 'trail' ? 'BLOCKED BY A TRAIL' : why === 'fuel' ? 'OUT OF FUEL' : 'MISSED';
     el.classList.toggle('hit', hit || why === 'latch'); el.classList.toggle('miss', !hit && why !== 'latch');
   }
   if (!rcam.until) { rcam.until = raceClock() + 1200; rcam.boom = { x: e.x, y: e.y, z: e.z }; }
@@ -1465,10 +1501,11 @@ function rcamTick(dt) {
     tmpV.set(v.x - dx * 8 - dz * 2.2, v.y + 2.6, v.z - dz * 8 + dx * 2.2);      // behind, above and a little to the side (out of the exhaust)
     let lx = v.x + dx * 14, ly = v.y, lz = v.z + dz * 14;
     const T = s.tgt >= 0 ? bikes[s.tgt] : null;
+    if (DRAGON && s.u >= 0) { const q = DG.D.place(DG.V.seen, s.u, aimP); lx += (q.x - lx) * 0.5; ly += (q.y - ly) * 0.5; lz += (q.z - lz) * 0.5; }
     if (T && T.alive) { lx += (T.rx - lx) * 0.45; ly += ((T.ry || 0) + 1 - ly) * 0.45; lz += (T.rz - lz) * 0.45; }
     rcam.last = { x: v.x, y: v.y, z: v.z };
     tmpL.set(lx, ly, lz);
-    const tg = $('rcam').querySelector('.tg'), want = T ? `→ <span style="color:${T.color}">${esc(T.name)}</span>` : 'SEEKING…';
+    const tg = $('rcam').querySelector('.tg'), want = T ? `→ <span style="color:${T.color}">${esc(T.name)}</span>` : DRAGON ? (s.weak ? '<span style="color:#c8ff5a">WEAK SPOT</span>' : Math.round(Math.hypot(lx - v.x, lz - v.z)) + ' m') : 'SEEKING…';
     if (tg.innerHTML !== want) tg.innerHTML = want;
   } else if (rcam.boom) { tmpL.set(rcam.boom.x, rcam.boom.y, rcam.boom.z); tmpV.copy(rcam.p); }
   else { rcamStop(); return; }
@@ -1501,14 +1538,14 @@ function netShot(m) {
     return;
   }
   b.pwUses = m.left; if (!m.left) b.pw = null;
-  fireWeaponLocal(b, m.type, { id: m.id, x: m.x, z: m.z, h: m.h, s: m.s, y: m.y, tgt: m.tgt });
+  fireWeaponLocal(b, m.type, { id: m.id, x: m.x, z: m.z, h: m.h, s: m.s, y: m.y, tgt: m.tgt, yaw: m.a, u: m.u, weak: m.w, late: true });
 }
 function netBoom(m) {
   const s = findShot(m.id), lb = localBooms.get(m.id) || localBooms.get(idAlias.get(m.id));
   if (s) world.shots.splice(world.shots.indexOf(s), 1);
-  const shown = !s && lb && Math.hypot(lb.x - m.x, lb.z - m.z) < 12;
+  const shown = !s && lb && Math.hypot(lb.x - m.x, lb.z - m.z) < (DRAGON ? 40 : 12);
   if (!shown) boomFx(m.type, m.x, m.y, m.z, m.why, bikes[m.o]);
-  rcamImpact(m.id, m.why, (m.k || []).length, m);
+  rcamImpact(m.id, m.why, DRAGON ? +(m.why === 'dragon') : (m.k || []).length, m); if (DRAGON) return;
   const P = WPN[m.type];
   if (P && P.HOLE && m.y < 5) { const res = Sim.holeAt(world, m.x, m.z, null, P.HOLE); if (res) showCuts(res); }
   serverCuts(m.cut);
@@ -1535,7 +1572,7 @@ function netRockets(list) {                             // the server's rockets 
 }
 
 // ---------------- the kill cam replays the shots too
-const KC_SH = 12, W_TYPES = ['rocket', 'mine'];
+const KC_SH = 12, W_TYPES = ['rocket', DRAGON ? 'cannon' : 'mine'];
 function kcRecordShots(f) {
   const d = f.sh || (f.sh = new Float32Array(KC_SH * 6)); let n = 0;
   for (const s of world.shots || []) {
@@ -1543,23 +1580,23 @@ function kcRecordShots(f) {
     const v = shotVis.get(s.id); if (!v) continue;
     const o = n * 6;
     d[o] = W_TYPES.indexOf(s.type); d[o + 1] = v.x; d[o + 2] = v.y; d[o + 3] = v.z; d[o + 4] = s.h;
-    d[o + 5] = s.type === 'rocket' ? Math.atan2(s.vy || 0, s.s || 1) : s.st === 'trig' || s.st === 'rider' ? 2 : s.armed ? 1 : 0;
+    d[o + 5] = DRAGON ? s.pitch : s.type === 'rocket' ? Math.atan2(s.vy || 0, s.s || 1) : s.st === 'trig' || s.st === 'rider' ? 2 : s.armed ? 1 : 0;
     n++;
   }
   f.ns = n;
 }
-const kcPool = { rocket: [], mine: [] };
+const kcPool = { rocket: [], mine: [], cannon: [] };
 newBoom();                                          // (warm-up: see newBoom)
-for (const t of W_TYPES) { const v = buildVis(t); v.g.position.y = -60; kcShotGroup.add(v.g); kcPool[t].push(v); }
-function kcDrawShots(f, time) {
-  const used = { rocket: 0, mine: 0 };
+for (const t of W_TYPES) { const v = DRAGON ? FX.shot(t, kcShotGroup) : buildVis(t); v.g.position.y = -60; kcShotGroup.add(v.g); kcPool[t].push(v); }
+function kcDrawShots(f, time, dt = 0) {                  // dt: the dragon fight's last blow (they leave their smoke once more)
+  const used = { rocket: 0, mine: 0, cannon: 0 };
   for (let k = 0; k < (f.ns || 0); k++) {
     const o = k * 6, type = W_TYPES[f.sh[o]]; if (!type) continue;
     const pool = kcPool[type];
     let v = pool[used[type]];
-    if (!v) { v = buildVis(type); kcShotGroup.add(v.g); pool.push(v); }
+    if (!v) { v = DRAGON ? FX.shot(type, kcShotGroup) : buildVis(type); kcShotGroup.add(v.g); pool.push(v); }
     used[type]++;
-    v.g.visible = true; v.g.position.set(f.sh[o + 1], f.sh[o + 2], f.sh[o + 3]);
+    v.g.visible = true; v.g.position.set(f.sh[o + 1], f.sh[o + 2], f.sh[o + 3]); if (DRAGON) { FX.fly(v, f.sh[o + 1], f.sh[o + 2], f.sh[o + 3], f.sh[o + 4], f.sh[o + 5], true, dt, !dt); continue; }
     if (type === 'rocket') { v.g.rotation.set(0, f.sh[o + 4], 0); v.body.rotation.z = f.sh[o + 5]; v.flame.scale.set(1.05 + 0.25 * Math.sin(time * 43), 1, 1); }
     else { const st = f.sh[o + 5], on = st === 2 || Math.sin(time * 12) > 0; v.dome.material.color.set(on ? '#ff2a3a' : '#4a0c14'); v.glow.material.opacity = on ? 1 : 0.15; v.ring.material.opacity = st === 1 ? 0.25 : 0; }
   }
@@ -1876,8 +1913,9 @@ async function warmRush() {
 async function warmUp() {
   NRLoader.set(0.8, 'Warming up the engine'); await NRLoader.frame();
   await Promise.race([openAudio(), new Promise(r => setTimeout(r, 2500))]);
+  const cool = DRAGON ? FX.warm() : null;
   await NR.warmUp(THREE, renderer, scene, camera, NRLoader.frame, [...Object.values(powerTex), cutTex, glowTex, ...POPS.ready(bikes.map(b => b.feedFx))]);
-  await warmRush();
+  if (cool) cool(); await warmRush();
   await feedDone();
   NRLoader.set(0.95, 'Ready');
 }
@@ -1940,6 +1978,7 @@ function news(html) {
   setTimeout(() => el.remove(), 5000);
 }
 function resetVisualsForRound() {
+  if (DRAGON) { blow.then = null; blow.at = 0; }
   killCamStop(); clearDecoys(); clearShots();
   for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
@@ -1996,7 +2035,7 @@ function startRound() {
   beginCountdown(DRAGON ? DG.R.INTRO_MS : 3000);
 }
 function newMatch() {
-  bikes.forEach(b => { b.score = 0; if (DRAGON) b.kills = 0; });
+  bikes.forEach(b => { b.score = 0; if (DRAGON) b.kills = b.hits = 0; });
   setHud(true);
   state = 'starting';
   startRound();
@@ -2063,7 +2102,7 @@ function backCountdown(sec) {
 function savePractice(won) {
   fetch('/api/matches', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ result: won ? 'win' : 'loss', place: TEAMS ? (won ? 1 : 2) : 1 + bikes.filter(b => b.score > player.score).length,
-                           score: player.score, kills: player.kills || 0, map: MAP_ID, bike: PROFILE.bike, rider: PROFILE.rider }) }).catch(() => {});
+                           score: player.score, kills: (DRAGON ? player.hits : player.kills) || 0, map: MAP_ID, bike: PROFILE.bike, rider: PROFILE.rider }) }).catch(() => {});
 }
 // team: which side won (teams only, -1: nobody); w is its best rider then
 function showResult(w, over, team) {
@@ -2242,8 +2281,8 @@ function tickPractice() {
     if (k >= 0) gotPower(b, k);
     if (b.pw && (b !== player || demo)) {                                // (not during a spawn shield: then it fires once that ends)
       if (WPN[b.pw]) {                                                   // weapons: the AI waits for a good moment
-        const f = Sim.aiWeapon(world, b, TICK), t = b.pw;
-        if (f && Sim.usePower(b, world)) fireWeaponLocal(b, t, { x: b.x, z: b.z, h: b.h, s: b.speed, y: Sim.bikeY(world, b), tgt: f.tgt });
+        const f = (DRAGON ? DG.D : Sim).aiWeapon(world, b, TICK), t = b.pw;
+        if (f && Sim.usePower(b, world)) fireWeaponLocal(b, t, { x: b.x, z: b.z, h: b.h, s: b.speed, y: Sim.bikeY(world, b), tgt: f.tgt, yaw: f.yaw, u: f.u, weak: f.weak });
       } else {
         const x = b.x, z = b.z, h = b.h, t = Sim.usePower(b, world);
         if (t) powerFired(b, t, { x, z, h, s: b.speed, ds: randomSteer() });
@@ -2293,7 +2332,7 @@ function closeCall() {
 // Online: only YOUR bike is simulated here (instant controls). Everyone else arrives from the server.
 let round = 0, stTick = 0, lastSent = 1, serverPlaying = false, compactTick = 0;
 const pings = [];
-let tickMs = 0, pingMs = 0, pingLow = 0;          // game-clock time of the tick being simulated (sent with our state)
+let calmAt = 0, tickMs = 0, pingMs = 0, pingLow = 0;          // game-clock time of the tick being simulated (sent with our state)
 const r3 = v => Math.round(v * 1000) / 1000;
 function tickOnline() {
   const me = player, wasAlive = me.alive;
@@ -2349,17 +2388,20 @@ function predictedHit(me) {
 }
 
 // ======================================================================
-// Dragon fight: everyone together against one giant dragon. Its rules (and how it moves): js/dragon.js, its looks: js/dragon-view.js.
+// Dragon fight: everyone together against one giant dragon. Its rules (and how it moves): js/dragon.js, its looks: js/dragon-view.js, the two
+// weapons and the explosions: js/dragon-fx.js.
 // Practice: this page plays it. Online the server does; here it is shown where it is right now (js/remote.js), and this page
 // decides, as with other bikes, whether it got YOU.
 // ======================================================================
 const DG = !DRAGON ? null : (() => {
   const D = NRDragon.create(Sim), V = NRDragonView.create(THREE, scene, { low: LOW, glowTex, D, emit: emitP });
-  return { D, V, R: NRDragon.RULES, net: ONLINE ? REMOTE.beast(D, NRDragon.FALL) : null, lives: 0, back: [], rider: { id: -9, name: '', color: '#ffae1f', feedFx: 'inferno' }, near: false, boomT: 0, told: false, title: false, start: lv => dragonStart(lv), event: e => dragonEvent(e), boomFx: (...a) => boomFx(...a) };      // (start, event, boomFx: for tests, ?debug)
+  return { D, V, R: NRDragon.RULES, net: ONLINE ? REMOTE.beast(D, NRDragon.FALL) : null, lives: 0, back: [], rider: { id: -9, name: '', color: '#ffae1f', feedFx: 'inferno' }, near: false, boomT: 0, told: false, title: false, last: null, weakK: 0, start: lv => dragonStart(lv), event: e => dragonEvent(e), boomFx: (...a) => boomFx(...a) };      // (start, event, boomFx: for tests, ?debug)
 })();
+const aimP = { x: 0, y: 0, z: 0 };
 const dragonName = lv => NRDragon.LEVELS[Math.max(0, Math.min(WIN, lv) - 1)].name;
 function dragonStart(lv, lives) {
-  if (DG.net) DG.net.gone(); DG.D.start(world, lv); DG.V.level(lv); DG.V.reset(); DG.lives = lives === undefined ? DG.R.LIVES : lives; DG.back.length = 0; DG.near = false;
+  if (DG.net) DG.net.gone(); DG.D.start(world, lv); DG.V.level(lv); DG.V.reset(); DG.lives = lives === undefined ? DG.R.LIVES : lives; DG.back.length = 0; DG.near = false; DG.last = null; DG.weakK = skyK = 0; LB.n = 0; if (!LB.ring.length) LB.ring = Array.from({ length: 170 }, () => ({ t: 0, nb: 0, crown: -1, d: new Float32Array(KC_MAXB * KC_STRIDE) }));
+  { const f = DG.V.look.fire, c = new THREE.Color(f[0]).lerp(new THREE.Color(f[1]), .55); FX.beast([f[0], '#' + c.getHexString(), f[1], f[2]]); }
   filmStop(); DG.rider.name = dragonName(lv); DG.rider.color = DG.V.look.fire[1]; $('dg').classList.remove('hidden'); dragonHud();
 }
 function rideIn(b, x, z, h, g) {                       // a rider comes back
@@ -2371,13 +2413,12 @@ function rideIn(b, x, z, h, g) {                       // a rider comes back
 // practice, every tick: the dragon moves, somebody runs into it or comes back
 function dragonTick() {
   const d = world.dragon, D = DG.D; if (++compactTick % 300 === 0) Sim.compact(world);      // (long rounds: keep the collision grid small)
-  for (const e of D.tick(world, TICK)) dragonEvent(e);
+  const out = (b, how) => { DG.lives--; DG.back[b.id] = world.time + DG.R.BACK_MS / 1000; if (b === player) respawnAt = raceClock() + DG.R.BACK_MS; crash(b, b.x, b.z, -1, how); killFeed(b, DG.rider, true, 1, false, 0, how); };
+  for (const e of D.tick(world, TICK)) { dragonEvent(e); if (e.e === 'slam') for (const b of bikes) if (D.slammed(world, e, b, Sim.bikeY(world, b))) out(b, 'slam'); }
   for (const b of bikes) {
     if (!b.alive) { if (DG.back[b.id] && world.time >= DG.back[b.id]) { DG.back[b.id] = 0; const s = D.spot(world, b); rideIn(b, s.x, s.z, s.h, b.n); } continue; }
     if (Sim.shielded(b)) continue;
-    const how = D.touch(d, b.x, Sim.bikeY(world, b), b.z);
-    if (how) { DG.lives--; DG.back[b.id] = world.time + DG.R.BACK_MS / 1000; if (b === player) respawnAt = raceClock() + DG.R.BACK_MS; crash(b, b.x, b.z, -1, how); killFeed(b, DG.rider, true, 1, false, 0, how); }
-    else if (b === player) dragonNear(d.gap);
+    const how = D.touch(d, b.x, Sim.bikeY(world, b), b.z); if (how) out(b, how); else if (b === player) dragonNear(d.gap);
   }
   if (d.mode === 'dead') endRound(true);
   else if (d.mode !== 'dying' && DG.lives <= 0) endRound(false);
@@ -2386,36 +2427,63 @@ function dragonTick() {
 function dragonNear(gap) {
   if (gap > 2.6) DG.near = false; else if (gap < 1.4 && !DG.near) { DG.near = true; closeCall(); }
 }
-// What it does, on every screen. (online: `kills` says who has hit it how often)
+// What it does, on every screen. (online: `kills` says who has done how much damage)
 function dragonEvent(e) {
-  const d = world.dragon, V = DG.V, k = e.x === undefined ? 1 : nearCam(e.x, e.z, 260);
-  if (skipping) { if (e.holes) showCuts(e.holes); if (e.e === 'hit' && bikes[e.by]) bikes[e.by].kills += e.n; if (e.e === 'down') V.show(false); return; }      // (practice, thirty times as fast: no sounds, no films)
-  if (e.e === 'hit') {
-    const b = bikes[e.by], n = V.mouth;
-    if (b && !ONLINE) b.kills += e.n;
-    if (e.holes) { if (ONLINE) serverCuts(e.holes); else showCuts(e.holes); }
-    V.hit(); roar(.35 + .65 * k, .9, 1.25); boom(.3 + .4 * k); sphereBurst(e.x, e.y, e.z, [...V.look.fire, b ? b.color : '#fff'], LOW ? 60 : 150, 8, 34, 1, 16, .3); shockRing(e.x, e.z, b ? b.color : '#fff', 13);
-    camShake = Math.max(camShake, .9 * k * k); $('dg').classList.remove('hit'); void $('dg').offsetWidth; $('dg').classList.add('hit');
-    if (b) dragonFeed(b, e.n);
-    if (b === player) { dragonBanner(e.hp <= 0 ? 'THE LAST BLOW!' : e.n > 1 ? 'BRAVE CUT! ×2' : 'DRAGON HIT!', e.hp <= 0 ? 'The dragon falls' : (e.n > 1 ? 'Right in front of its nose. ' : '') + `${e.hp} more to go`, player.color); beep(880, .1); setTimeout(() => beep(1320, .2), 90); if (e.hp > 0) slowMo(.5, .45); }
-  } else if (e.e === 'leap') { sNoise(.9, .3 * k, 260, 1500, 'bandpass', .9); dustRing(e.x, e.z, 26); }
-  else if (e.e === 'land') { boom(.34 * k); sNoise(.7, .3 * k, 700, 90); dustRing(e.x, e.z, 44); camShake = Math.max(camShake, .7 * k * k); }
+  const d = world.dragon, V = DG.V, k = e.x === undefined ? 1 : nearCam(e.x, e.z, 260), floor = e.x === undefined ? 0 : Sim.rampY(world, e.x, e.z);
+  if (e.e === 'hit' && !ONLINE && bikes[e.by]) { const b = bikes[e.by]; b.kills += e.n; b.hits = (b.hits || 0) + 1; }
+  if (e.e === 'dying') DG.last = { by: e.by, w: e.w, x: e.x, y: e.y, z: e.z, t: raceClock() };
+  if (skipping) { if (e.holes) showCuts(e.holes); if (e.e === 'down') V.show(false); return; }      // (practice, thirty times as fast: no sounds, no films)
+  if (e.e === 'hit') dragonHurt(e, k, floor);
+  else if (e.e === 'leap') { sNoise(.9, .3 * k, 260, 1500, 'bandpass', .9); FX.dust(e.x, floor, e.z, 9, 13, 1.5); }
+  else if (e.e === 'land') { boom(.34 * k); sNoise(.7, .3 * k, 700, 90); FX.dust(e.x, floor, e.z, 14, 20, 2); camShake = Math.max(camShake, .7 * k * k); }
   else if (e.e === 'dash') roar(.3 * k, .45, 1.5);
   else if (e.e === 'warn') { sNoise(1, .34 * k, 180, 900, 'bandpass', 1.4); sTone(60, 150, 1, .14 * k, 'sawtooth'); }
   else if (e.e === 'fire') { sNoise(1.8, .95 * k, 520, 1700, 'lowpass', .6); sNoise(1.7, .45 * k, 2400, 700, 'bandpass', .7); roar(.55 * k, 1.5, .8); camShake = Math.max(camShake, .5 * k * k); }
   else if (e.e === 'burn') { if (ONLINE) serverCuts(e.holes); else showCuts(e.holes); }
+  else if (e.e === 'weak') { sTone(1480, 1480, .5, .07); setTimeout(() => sTone(1976, 1976, .7, .06), 110); }
+  else if (e.e === 'stun') dragonDown(e, k, floor);
+  else if (e.e === 'rise') { roar(.95, 1.9, 1.05); sNoise(1.8, .5, 160, 1900, 'bandpass', .8); FX.dust(e.x, floor, e.z, 20, 22, 2.6); shockRing(e.x, e.z, V.look.fire[1], 30); camShake = Math.max(camShake, .8 * k * k); dragonBanner('IT TAKES TO THE SKY', 'Shoot it down before it dives at you', V.look.fire[1], 'cannon'); }
+  else if (e.e === 'aim') { roar(.7, .9, 1.45); if (Math.hypot(player.x - e.x, player.z - e.z) < 60) camShake = Math.max(camShake, .3); }
+  else if (e.e === 'dive') { sTone(1500, 190, .95, .13); sNoise(1, .5, 300, 2600, 'bandpass', .7); }
+  else if (e.e === 'slam') {
+    boom(.9 * k + .06); sNoise(1.8, .7 * k, 1100, 45, 'lowpass', .7); sTone(74, 24, 1.1, .6 * k); FX.dust(e.x, floor, e.z, 26, 30, 3.2); FX.crack(e.x, floor, e.z, 15); FX.star(e.x, floor + 3, e.z, 34, '#ffd9a0', .2); shockRing(e.x, e.z, '#ff5a2e', 46); shockRing(e.x, e.z, '#ffd9a0', 30); camShake = Math.max(camShake, 1.5 * k * k);
+    if (e.holes) { if (ONLINE) serverCuts(e.holes); else showCuts(e.holes); }
+    if (ONLINE && player.alive && DG.D.slammed(world, e, player, Sim.bikeY(world, player))) { const x = player.x, z = player.z; crash(player, x, z, -1, 'slam'); send({ t: 'crash', r: round, x, z, by: -1, w: 'slam' }); }
+  } else if (e.e === 'shotdown') { const b = bikes[e.by]; roar(1.1, 1.8, 1.25); sTone(900, 120, 1.7, .12); FX.blast('beast', e.x, e.y, e.z, 5, 9); FX.star(e.x, e.y, e.z, 26, '#fff', .2); dragonBanner('SHOT DOWN!', b ? `<span style="color:${b.color}">${b === player ? 'You' : esc(b.name)}</span> brought it down` : '', '#ffd24a', 'rocket'); if (b === player) slowMo(.7, .35); }
   else if (e.e === 'dying') { roar(1.35, 2.8, .75); slowMo(1.3, .3); filmStart(); }
   else if (e.e === 'down') {
-    boom(.8); sNoise(2.4, .6, 1600, 60); screenFlash(.55, '#fff3dc'); camShake = Math.max(camShake, 1.4 * k); V.show(false);
-    for (let i = 0; i < 5; i++) sphereBurst(e.x + rand(-9, 9), e.y + rand(0, 8), e.z + rand(-9, 9), [...V.look.fire, '#ffffff'], LOW ? 60 : 170, 10, 42, 1.6, 9, .3);
-    for (let i = 0; i < 3; i++) shockRing(e.x, e.z, V.look.fire[i], 24 + i * 16, !i);
+    boom(.8); sNoise(2.4, .6, 1600, 60); screenFlash(.45, '#fff3dc'); camShake = Math.max(camShake, 1.4 * k); V.show(false);
+    FX.blast('beast', e.x, e.y, e.z, 9, 12, floor); for (let i = 0; i < 4; i++) FX.blast('beast', e.x + rand(-9, 9), e.y + rand(-2, 8), e.z + rand(-9, 9), rand(4, 6), 5, floor); FX.star(e.x, e.y, e.z, 60, '#ffffff', .3); FX.dust(e.x, floor, e.z, 18, 34, 3);
+    sphereBurst(e.x, e.y, e.z, [...V.look.fire, '#ffffff'], LOW ? 120 : 420, 10, 46, 1.6, 9, .3); for (let i = 0; i < 3; i++) shockRing(e.x, e.z, V.look.fire[i], 24 + i * 16);
   }
 }
-const dustRing = (x, z, n) => { const y = Sim.rampY(world, x, z); for (let i = 0; i < (LOW ? n / 2 : n); i++) { const a = rand(0, 6.283), v = rand(9, 20); emitP(x + Math.cos(a) * 3, y + .4, z + Math.sin(a) * 3, MAP_LOOK.dust || '#eaf4ff', Math.cos(a) * v, rand(1, 5), Math.sin(a) * v, rand(.4, .9), 7); } };
-function shockRing(x, z, hex, R, ball) {                  // (ball: with a ball of fire in its middle)
-  const b = BOOMS.find(q => q.t >= q.dur) || newBoom(); b.t = 0; b.dur = 1; b.R = R / 3; b.big = true; b.fire.material.color.set(hex); b.ring.material.color.set(hex);
-  b.fire.position.set(x, 2, z); b.core.position.set(x, 2, z); b.ring.position.set(x, Sim.rampY(world, x, z) + .1, z); b.ring.visible = true; b.fire.visible = b.core.visible = !!ball;
+// it was hit. What with: e.w, a good one: e.c ('brave' right in front of its nose, 'weak' a rocket on the weak spot, 'stun' a cannon shot while it lies there)
+const CRIT = { brave: 'BRAVE CUT ×2', weak: 'WEAK SPOT ×3', stun: 'BLAST ×3' };
+function dragonHurt(e, k, floor) {
+  const b = bikes[e.by], V = DG.V, mine = b === player, trail = e.w === 'trail', bar = $('dg');
+  if (e.holes) { if (ONLINE) serverCuts(e.holes); else showCuts(e.holes); }
+  V.hit(trail || e.c ? 1 : e.w === 'rocket' ? .8 : .45); if (trail || e.c || e.w === 'rocket') { bar.classList.remove('hit'); void bar.offsetWidth; bar.classList.add('hit'); } dmgPop(e, b);
+  if (trail) {
+    roar(.35 + .65 * k, .9, 1.25); boom(.3 + .4 * k); sphereBurst(e.x, e.y, e.z, [...V.look.fire, b ? b.color : '#fff'], LOW ? 40 : 110, 8, 34, 1, 16, .3); FX.blast('beast', e.x, e.y, e.z, e.c ? 5 : 3.6, e.c ? 9 : 6, floor); FX.star(e.x, e.y + 1, e.z, e.c ? 24 : 16, '#fff6d8', .18); shockRing(e.x, e.z, b ? b.color : '#fff', 13); camShake = Math.max(camShake, .9 * k * k);
+  } else if (e.c === 'weak') { roar(.5 + .5 * k, 1, 1.4); boom(.45 * k); sTone(520, 1560, .35, .12 * k, 'triangle'); FX.blast('crit', e.x, e.y, e.z, 6.4, 11, floor); FX.star(e.x, e.y, e.z, 34, '#e4ff9a', .26); FX.ring(e.x, e.y, e.z, 0, 1, 0, 1, 19, .7, '#b6ff3a', 1, .2); camShake = Math.max(camShake, 1.1 * k * k); }
+  else if (e.c === 'stun') { boom(.25 * k); sTone(300, 900, .2, .1 * k, 'triangle'); FX.blast('plasma', e.x, e.y, e.z, 2.7, 6, floor); FX.star(e.x, e.y, e.z, 20, '#c9fbff', .2); for (let i = 0; i < 3; i++) FX.arc(e.x, e.y, e.z, e.x + rand(-9, 9), e.y + rand(-2, 5), e.z + rand(-9, 9), '#6fe4ff', .3, 1.4); }
+  else if (e.w === 'rocket') roar(.4 * k, .6, 1.35);
+  if (b && (e.w !== 'cannon' || e.c)) dragonFeed(b, e);
+  if (!mine || e.hp <= 0) { if (mine) dragonBanner('THE LAST BLOW!', 'The dragon falls', player.color, e.w === 'trail' ? 'bite' : e.w); return; }
+  if (trail || e.c === 'weak') { dragonBanner(trail ? (e.c ? 'BRAVE CUT! ×2' : 'DRAGON HIT!') : 'WEAK SPOT! ×3', trail && e.c ? 'Right in front of its nose' : `${e.n} damage`, trail ? player.color : '#9dff2e', trail ? 'bite' : 'rocket'); beep(880, .1); setTimeout(() => beep(1320, .2), 90); slowMo(trail ? .5 : .7, trail ? .45 : .35); }
+  else if (e.c) beep(1320, .09);
 }
+// it goes down: boxed in (e.ends: how far away the trails around it are), or out of the sky (e.big)
+function dragonDown(e, k, floor) {
+  camShake = Math.max(camShake, (e.big ? 1.6 : .7) * k * k);
+  if (e.big) { boom(.9 * k + .1); sNoise(2, .7 * k, 1000, 40, 'lowpass', .7); sTone(66, 22, 1.3, .6 * k); FX.dust(e.x, floor, e.z, 28, 26, 3.4); FX.crack(e.x, floor, e.z, 17); shockRing(e.x, e.z, '#ffd9a0', 42); }
+  else {                                               // lightning from the ring of trails: the trap snaps shut
+    const n = e.ends.length; for (let i = 0; i < n; i++) if (e.ends[i] > 0) { const a = e.h + i / n * 6.2832, x = e.x + Math.cos(a) * e.ends[i], z = e.z - Math.sin(a) * e.ends[i]; FX.arc(x, .8, z, e.x + rand(-2, 2), e.y + rand(0, 2), e.z + rand(-2, 2), i % 2 ? '#7fe8ff' : '#fff2a0', rand(.5, .95), 2.2, rand(0, .15)); }
+    FX.ring(e.x, .4, e.z, 0, 1, 0, 40, 4, .5, '#8ff0ff', 1, .12); FX.star(e.x, e.y + 1, e.z, 26, '#d8fbff', .2); sTone(52, 46, .9, .3 * k + .05, 'sawtooth'); for (let i = 0; i < 6; i++) setTimeout(() => sNoise(.07, (.3 * k + .05) * Math.random(), 6000, 2200, 'bandpass', 2.5), i * 90); roar(.6 * k, 1.2, .7);
+  }
+  dragonBanner(e.big ? 'IT IS DOWN!' : 'TRAPPED!', 'Cannon shots hit three times as hard now', '#6fe4ff', 'cannon');
+}
+const shockRing = (x, z, hex, R) => FX.ring(x, Sim.rampY(world, x, z) + .35, z, 0, 1, 0, 1, R, .75, hex, 1, .13);
 // its voice: two rough tones and a breath of noise, all shaking at the same quick beat. high: 1 = as deep as the gold one
 function roar(vol, len, high = 1) {
   if (!actx || vol < .02) return; const t = actx.currentTime, out = actx.createGain(), lp = actx.createBiquadFilter(), shake = actx.createOscillator(), depth = actx.createGain(), am = actx.createGain(), amD = actx.createGain();
@@ -2426,27 +2494,110 @@ function roar(vol, len, high = 1) {
   { const n = actx.createBufferSource(), q = actx.createGain(), bp = actx.createBiquadFilter(); n.buffer = nbuf(); n.loop = true; bp.type = 'bandpass'; bp.Q.value = .7; bp.frequency.setValueAtTime(900 * high, t); bp.frequency.exponentialRampToValueAtTime(260, t + len); q.gain.value = .9; n.connect(bp).connect(q).connect(am); n.start(t); n.stop(t + len + .05); }
   am.connect(lp).connect(out).connect(master); shake.start(t); shake.stop(t + len + .05);
 }
-function dragonBanner(t, s, hex) {
-  const el = $('wban'); el.style.setProperty('--c', hex); el.innerHTML = `<div class="t">${W_SVG.bite}<span>${t}</span></div><div class="s">${s}</div>`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+function dragonBanner(t, s, hex, sign = 'bite') {
+  const el = $('wban'); el.style.setProperty('--c', hex); el.innerHTML = `<div class="t">${W_SVG[sign]}<span>${t}</span></div><div class="s">${s}</div>`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
-function dragonFeed(b, n) { killFeed(DG.rider, b, true, 1, false, 0, 'trail', n > 1 ? '<span class="ex">×2</span>' : ''); }
+function dragonFeed(b, e) { killFeed(DG.rider, b, true, 1, false, 0, e.w, e.c ? `<span class="ex">×${e.c === 'brave' ? 2 : 3}</span>` : ''); }
+// ---------------- how much a hit took: a number that jumps out of the dragon
+const pops = [];
+function dmgPop(e, b) {
+  const box = $('dmg'); if (b !== player && (e.n < 60 || pops.filter(q => q.on && !q.mine).length >= 3)) return; let p = pops.find(q => !q.on); if (!p) { if (pops.length >= 9) return; p = { el: document.createElement('div') }; box.appendChild(p.el); pops.push(p); }
+  p.on = true; p.t = 0; p.x = e.x; p.y = e.y + 2.4; p.z = e.z; p.dx = rand(-34, 34); p.mine = b === player; p.el.className = (p.mine ? 'me' : '') + (e.c ? ' crit ' + e.c : ''); p.el.style.setProperty('--c', b ? b.color : '#fff'); p.el.innerHTML = `<b>${e.n}</b>${e.c ? `<small>${CRIT[e.c]}</small>` : ''}`;
+}
+function popsTick(dt) {
+  for (const p of pops) {
+    if (!p.on) continue; p.t += dt; const life = p.mine ? 1.15 : .8, q = p.t < life && !kc.active ? toScreen(p.x, p.y, p.z) : null; if (!q) { p.on = p.t < life; p.el.style.opacity = 0; continue; }
+    const u = p.t / life, s = (u < .12 ? .5 + 6 * u : 1.22 - .22 * smooth(.12, .3, u)) * (p.mine ? 1 : .72); p.el.style.opacity = (p.mine ? 1 : .75) * (1 - smooth(.7, 1, u)); p.el.style.transform = `translate(${(q.x + p.dx * u).toFixed(1)}px,${(q.y - 74 * (1 - (1 - u) * (1 - u))).toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`;
+  }
+}
+function popsClear() { for (const p of pops) { p.on = false; p.el.style.opacity = 0; } }
+
+// ---------------- the two weapons. What you look at is what you aim at: straight ahead, or where the mouse turns the camera
+const sight = { a: null, t: 0, x: 0, y: 0, type: '', on: false, key: '' }, SIGHT = {
+  cannon: '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="d" d="M50 6v22M50 72v22M6 50h22M72 50h22M80 50a30 30 0 1 1-60 0 30 30 0 1 1 60 0" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M50 6v22M50 72v22M6 50h22M72 50h22M80 50a30 30 0 1 1-60 0 30 30 0 1 1 60 0" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round"/><circle cx="50" cy="50" r="4.500" fill="currentColor"/></svg><i class="pips"></i>',
+  rocket: '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="d" d="M6 30V6h24M70 6h24v24M94 70v24H70M30 94H6V70" fill="none" stroke="currentColor" stroke-width="11"/><path d="M6 30V6h24M70 6h24v24M94 70v24H70M30 94H6V70" fill="none" stroke="currentColor" stroke-width="6"/><path d="M50 40l10 10-10 10-10-10z" fill="currentColor"/></svg>',
+};
+function aimTick(dt) {
+  const el = $('sight'), me = player, type = me && me.pw, G = type && NRDragon.GUNS[type], d = world.dragon, on = !!(G && d && state === 'play' && me.alive && !kc.active && !kc.pending && !film.on);
+  if (on !== sight.on) { sight.on = on; el.classList.toggle('hidden', !on); sight.t = 0; if (!on) sight.a = null; } if (!on) return;
+  if (type !== sight.type) { sight.type = type; el.innerHTML = SIGHT[type] + '<b></b>'; sight.key = ''; sight.half = 0; sight.a = null; }
+  const yaw = me.rh + look.yaw, y = (me.ry || 0) + 1.9, was = sight.a, a = DG.D.aim(d, type, me.rx, y, me.rz, yaw, was); if (!a || !was || was.weak !== a.weak) sight.t = 0; else sight.t += dt; sight.a = a; const wall = !!a && type === 'cannon' && !DG.D.clear(world, me.rx, y, me.rz, a.x, a.y, a.z);
+  const fresh = !was !== !a, p = a ? DG.D.place(DG.V.seen, a.u, aimP) : null, s = p ? toScreen(p.x, p.y, p.z) : toScreen(me.rx + Math.cos(yaw) * 70, y + 2, me.rz - Math.sin(yaw) * 70); if (!s) { el.style.opacity = 0; return; }
+  const q = fresh ? 1 : 1 - Math.exp(-dt * 20); sight.x += (s.x - sight.x) * q; sight.y += (s.y - sight.y) * q;
+  const ready = !!a && !wall && (type === 'cannon' || sight.t >= G.LOCK), stun = type === 'cannon' && d.mode === 'stun', close = type === 'rocket' && a && !ready ? 1 - sight.t / G.LOCK : 0, size = (a ? Math.max(58, Math.min(120, 5200 / a.q)) : 54) * (1 + close * .9);
+  el.style.opacity = a ? 1 : .55; el.style.transform = `translate(${sight.x.toFixed(1)}px,${sight.y.toFixed(1)}px)`; el.firstChild.style.transform = `scale(${(size / 100).toFixed(2)}) rotate(${(type === 'rocket' ? (ready ? 45 : close * 120) : a ? sight.t * 40 % 90 : 0).toFixed(0)}deg)`;
+  const half = Math.round(size / 8) * 4; if (half !== sight.half) { sight.half = half; el.lastChild.style.transform = `translate(-50%,${half + 7}px)`; const q = el.querySelector('.pips'); if (q) q.style.transform = `translate(${half + 7}px,-50%)`; }
+  const key = [ready, wall, a && a.weak, stun, me.pwUses, a ? Math.round(a.q / 5) * 5 : 0].join(); if (key === sight.key) return; sight.key = key;
+  el.className = (ready ? 'on' : a ? '' : 'none') + (a && a.weak ? ' weak' : '') + (stun && a && !wall ? ' stun' : ''); el.lastChild.textContent = !a ? 'AIM AT THE DRAGON' : wall ? 'RAMP IN THE WAY' : a.weak ? (ready ? 'WEAK SPOT ×3' : 'LOCKING ON') : stun ? 'BLAST ×3' : type === 'rocket' ? (ready ? 'LOCKED' : 'LOCKING ON') : Math.round(a.q / 5) * 5 + ' m';
+  const pips = el.querySelector('.pips'); if (pips) pips.innerHTML = '<u></u>'.repeat(Math.max(0, me.pwUses || 0));
+}
+// the weapon beside every rider who has one: yours points where you aim, the others' at the dragon
+function gunsTick(dt) {
+  const d = world.dragon, G = NRDragon.GUNS; if (kc.active) return;
+  for (const b of bikes) {
+    const type = b.alive && b.model.root.visible && G[b.pw] && (state === 'play' || state === 'countdown') ? b.pw : null; let yaw = b.rh + (b === player ? look.yaw : 0), pitch = .05;
+    if (type && d && d.mode !== 'dead') {
+      const a = b === player ? sight.a : { u: .12 }; if (a) { const p = DG.D.place(DG.V.seen, a.u, aimP), dx = p.x - b.rx, dz = p.z - b.rz, y = Math.atan2(-dz, dx); if (b === player || Math.abs(NRDragon.angle(y - b.rh)) < 2.3) { yaw = y; pitch = Math.max(-.3, Math.min(1.2, Math.atan2(p.y - (b.ry || 0) - 1.9, Math.hypot(dx, dz)))); } }
+    }
+    FX.hold(b.id, type, b.rx, b.ry || 0, b.rz, b.rh, b.model.lean.rotation.x, yaw, pitch, dt);
+  }
+}
+function fireGun() {
+  const me = player, type = me.pw, G = NRDragon.GUNS[type], a = sight.a, ready = a && (type === 'cannon' || sight.t >= G.LOCK), x = me.x, z = me.z, y = Sim.bikeY(world, me), h = me.h, s = me.speed;
+  if (!G || !Sim.usePower(me, world)) return; dayAdd('use-' + type);                       // (between two shots: nothing)
+  const q = ++shotSeqLocal, o = { x, z, h, s, y, yaw: a ? Math.atan2(-(a.z - z), a.x - x) : h + look.yaw, u: ready ? r3(a.u) : -1, weak: !!(ready && a.weak) }; if (ONLINE) o.id = -q;      // (ours until the server numbers it: 'shot')
+  gunFire(me, type, o); if (ONLINE) send({ t: 'use', x: r3(x), z: r3(z), h: r3(h), s: r3(s), a: r3(o.yaw), u: o.u, w: o.weak ? 1 : 0, q }); sight.t = 0;
+}
+// a shot, by whoever (o: see js/dragon.js fireWeapon). late: it was fired somewhere else, half a ping ago
+function gunFire(b, type, o) {
+  const s = DG.D.fireWeapon(world, b, type, o); if (!s) return null; if (o.late) { const n = Math.min(12, Math.round(((pingMs || 80) / 2 + 15) / 1000 / TICK)); for (let i = 0; i < n && !s.dead; i++) { s.age += TICK; if (type === 'cannon') { s.x += s.ux * s.s * TICK; s.y += s.uy * s.s * TICK; s.z += s.uz * s.s * TICK; } else if (s.age < NRDragon.GUNS.rocket.POP) { s.x += Math.cos(s.vh) * s.s * TICK; s.z -= Math.sin(s.vh) * s.s * TICK; } } }
+  s.ox = s.x; s.oy = s.y; s.oz = s.z; notePower(b, type); FX.kick(b.id); if (skipping) return s; const mine = b === player, k = mine ? 1 : nearCam(o.x, o.z, 140);
+  if (type === 'cannon') {
+    FX.muzzle('cannon', s.x, s.y, s.z, s.h, s.pitch); sNoise(.09, .42 * k, 9000, 2500, 'highpass'); sTone(1500, 120, .24, .17 * k, 'sawtooth'); sTone(150, 36, .42, .5 * k); sNoise(.6, .2 * k, 1500, 160); b.squash = Math.max(b.squash || 0, .5);
+    if (mine) { camShake = Math.max(camShake, .42); fovKick = Math.max(fovKick, 6); }
+  } else { sTone(260, 150, .12, .2 * k, 'triangle'); sNoise(.14, .16 * k, 2400, 500, 'bandpass', 1.2); if (mine) rcamStart(s); }      // (thrown out: it lights up a moment later, gunFly)
+  return s;
+}
+function gunFly(s, v, x, y, z, dt) {
+  const lit = s.type !== 'rocket' || s.age >= NRDragon.GUNS.rocket.POP; FX.fly(v, x, y, z, s.h, s.pitch, lit, dt);
+  if (lit && !v.lit && s.type === 'rocket') { v.lit = true; const mine = s.own === player.id, k = mine ? 1 : nearCam(x, z, 140); FX.muzzle('rocket', x, y, z, s.h, s.pitch); sNoise(1.3, .5 * k, 380, 3400, 'bandpass', 1); sNoise(.8, .3 * k, 900, 120); sTone(150, 48, .8, .26 * k, 'sawtooth'); if (mine) { camShake = Math.max(camShake, .6); fovKick = Math.max(fovKick, 10); } }
+}
+// it bursts. (What it did to the dragon is a message of its own: dragonHurt)
+function gunBoom(type, x, y, z, why) {
+  const on = why === 'dragon', k = nearCam(x, z, 170), rocket = type === 'rocket', floor = Sim.rampY(world, x, z), hex = rocket ? '#ff8a2e' : W_COL.cannon; if (skipping) return;
+  if (!rocket && !on) { FX.blast('plasma', x, y, z, 1.4, 3, floor); FX.star(x, y, z, 8, '#bff8ff', .14); sNoise(.25, .22 * k, 4200, 500, 'bandpass', 1.1); return; }
+  FX.blast(rocket ? 'fire' : 'plasma', x, y, z, rocket ? 4.3 : 2.2, rocket ? 9 : 5, floor); FX.star(x, y, z, rocket ? 24 : 13, rocket ? '#fff0c4' : '#d4fbff', rocket ? .2 : .15);
+  { const dx = camPos.x - x, dy = camPos.y - y, dz = camPos.z - z, L = Math.hypot(dx, dy, dz) || 1; FX.ring(x, y, z, dx / L, dy / L, dz / L, 1, rocket ? 13 : 6.5, rocket ? .55 : .4, hex, 1, .24); }
+  sphereBurst(x, y, z, rocket ? ['#ffffff', '#fff2b0', '#ffb347', '#ff6a2b'] : ['#ffffff', '#b8fdff', W_COL.cannon], (rocket ? 90 : 34) * (LOW ? .5 : 1), rocket ? 12 : 8, rocket ? 40 : 26, rocket ? .9 : .5, 18); if (rocket && y < 9) { shockRing(x, z, '#ffd29a', 17); FX.dust(x, floor, z, 9, 17, 1.7); }
+  boomLight.position.set(x, y + 2, z); boomLight.color.set(rocket ? '#ffa040' : '#7ff0ff'); boomLight.intensity = Math.max(boomLight.intensity, rocket ? 95 : 42); camShake = Math.max(camShake, (rocket ? 1.2 : .45) * k * k);
+  if (rocket) { boom(.55 * k + .05); sNoise(1.7, .5 * k, 2400, 80, 'lowpass', .7); sTone(88, 27, .95, .5 * k); setTimeout(() => sNoise(1.1, .18 * k, 900, 120, 'lowpass'), 90); } else { boom(.16 * k); sNoise(.42, .34 * k, 4200, 260); sTone(330, 46, .34, .26 * k, 'square'); }
+}
 // ---------------- every picture: where it is, its explosions at the end, what the bar says
+let skyK = 0;                                          // 0..1: it is in the air, the camera looks up
 function dragonVisuals(alpha, dt, time) {
   const d = world.dragon, V = DG.V; if (!d) return;
   if (state === 'countdown') { DG.D.fly(world, (countdownEnd - raceClock()) / 1000); alpha = 1; } else if (DG.net) DG.net.frame(d, dt, time * 1000);
-  if (kc.active) return; V.setScale(innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))); V.update(d, alpha, dt, time);
+  { const up = state === 'play' && (d.mode === 'rise' || d.mode === 'sky' || d.mode === 'aim'); skyK += ((up ? 1 : 0) - skyK) * (1 - Math.exp(-dt * (up ? 2.2 : 4))); }
+  if (kc.active) { FX.dizzy(false, 0, 0, 0, 1); FX.weak(0); FX.mark(null); return; } V.setScale(innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))); V.update(d, alpha, dt, time);
   if (d.mode === 'fire') { boomLight.position.copy(V.mouth); boomLight.color.set(V.look.fire[1]); boomLight.intensity = Math.max(boomLight.intensity, 60); }
-  if (d.mode === 'dying') for (DG.boomT += dt * 7; DG.boomT >= 1; DG.boomT--) { const S = V.seen.S, i = (Math.random() * Math.max(2, V.seen.sn * d.len / NRDragon.SP / V.seen.sn | 0)) * 3; const x = S[i], y = S[i + 1], z = S[i + 2]; sphereBurst(x, y, z, V.look.fire, LOW ? 14 : 40, 6, 22, .8, 10, .2); shockRing(x, z, V.look.fire[1], 9, y < 9); boom(.22 * nearCam(x, z, 240)); }
+  // the weak spot, the stars round its head, the red circle
+  const lit = state === 'play' && d.weakT > 0; DG.weakK += ((lit ? 1 : 0) - DG.weakK) * (1 - Math.exp(-dt * (lit ? 7 : 12))); { const p = DG.D.place(V.seen, d.weakU, aimP); FX.weak(DG.weakK, p.x, p.y, p.z); V.weak(DG.weakK, d.weakU * d.len); }
+  const S = V.seen.S; FX.dizzy(state === 'play' && d.mode === 'stun' && d.t < d.stunFor - .3, S[0] + Math.cos(V.seen.h) * 1.5, S[1], S[2] - Math.sin(V.seen.h) * 1.5, dt);
+  FX.mark(state === 'play' ? d.mark : null, d.mark ? Sim.rampY(world, d.mark.x, d.mark.z) : 0, d.mode === 'aim' ? d.t / NRDragon.AIR.WARN * .75 : .75 + d.t * .4);
+  if (d.mode === 'fall' && Math.random() < dt * (LOW ? 14 : 34)) { const i = (Math.random() * 14 | 0) * 3; FX.puff('fire', S[i] + rand(-1, 1), S[i + 1] + 1, S[i + 2] + rand(-1, 1), rand(-3, 3), rand(3, 9), rand(-3, 3), rand(1, 1.9), rand(.8, 1.4), { rise: 4 }); }
+  if (d.mode === 'stun' && Math.random() < dt * (LOW ? 5 : 12)) { const i = (Math.random() * Math.min(30, V.seen.sn - 4) | 0) * 3; FX.arc(S[i], S[i + 1] + 2, S[i + 2], S[i + 9] + rand(-1, 1), S[i + 10] + rand(1.4, 3), S[i + 11] + rand(-1, 1), '#8fefff', .22, .9); }
+  if (d.mode === 'dying') for (DG.boomT += dt * 7; DG.boomT >= 1; DG.boomT--) { const i = (Math.random() * Math.max(2, V.seen.sn * d.len / NRDragon.SP / V.seen.sn | 0)) * 3; const x = S[i], y = S[i + 1], z = S[i + 2]; FX.blast('beast', x, y, z, rand(2.2, 3.8), 4); sphereBurst(x, y, z, V.look.fire, LOW ? 10 : 24, 6, 22, .8, 10, .2); if (y < 9) shockRing(x, z, V.look.fire[1], 9); boom(.22 * nearCam(x, z, 240)); }
 }
 // how much it is breathing down your neck: 0..1 (behind you, and near)
 let behindK = 0;
-function dragonNearness(b) { const d = world.dragon; if (!d || !b.alive || d.mode === 'dead' || d.mode === 'dying' || state !== 'play') return { q: 1e9, back: 0 }; const dx = DG.V.seen.S[0] - b.rx, dz = DG.V.seen.S[2] - b.rz, q = Math.hypot(dx, dz) || 1; return { q, back: -(dx * Math.cos(b.rh) - dz * Math.sin(b.rh)) / q }; }
+function dragonNearness(b) { const d = world.dragon; if (!d || !b.alive || d.mode === 'dead' || d.mode === 'dying' || d.mode === 'stun' || NRDragon.UP[d.mode] || state !== 'play') return { q: 1e9, back: 0 }; const dx = DG.V.seen.S[0] - b.rx, dz = DG.V.seen.S[2] - b.rz, q = Math.hypot(dx, dz) || 1; return { q, back: -(dx * Math.cos(b.rh) - dz * Math.sin(b.rh)) / q }; }
 function dragonBehind(b, dt) { const n = dragonNearness(b), want = smooth(62, 24, n.q) * smooth(.1, .75, n.back); behindK += (want - behindK) * (1 - Math.exp(-dt * 2.2)); return behindK; }
-// Dragon cam: a small second picture from in front of you: you, and what is coming after you. (High graphics; the rocket cam's window. It costs a
-// second look at the arena: a device that has trouble with that does without it, see frame())
-function dragonCamOff() { dcam.on = rcam.on = false; $('rcam').classList.add('hidden'); }
+// Dragon cam: a small second picture from in front of you: you, and what is coming after you. (High graphics; the rocket cam's window, and your
+// rocket goes first. It costs a second look at the arena: a device that has trouble with that does without it, see frame())
+function dragonCamOff() { dcam.on = false; if (rcam.id !== null) return rcamStop(); rcam.on = false; $('rcam').classList.add('hidden'); }
 const dcam = { on: false, off: 0, slow: 0, p: new THREE.Vector3(), l: new THREE.Vector3() };
 function dragonCam(dt) {
+  if (rcam.id !== null) { if (dcam.slow > 1 || !player.alive || film.on) return dragonCamOff(); return rcamTick(dt); }
   if (LOW || gfxNow === 'low' || dcam.slow > 1) return dcam.on ? dragonCamOff() : undefined; const me = player, n = me && me.alive && camTarget === me && !kc.active && !kc.pending ? dragonNearness(me) : { q: 1e9, back: 0 }, S = DG.V.seen.S, near = n.q < (dcam.on ? 125 : 105) && n.back > (dcam.on ? .05 : .3);
   if (near) dcam.off = .5; else dcam.off -= dt; const on = dcam.off > 0 && n.q < 1e8, el = $('rcam');
   if (on !== dcam.on) { dcam.on = rcam.on = on; el.classList.toggle('hidden', !on); el.className = 'dragon' + (on ? '' : ' hidden'); el.querySelector('.lab').textContent = '● DRAGON CAM'; el.querySelector('.msg').textContent = ''; rcam.snap = true; }
@@ -2462,38 +2613,46 @@ function dragonHud() {
   const d = world.dragon, el = $('dg'); if (!d) return; const B = dragonBits;
   if (B.k !== d.lv + '/' + d.max) {
     B.k = d.lv + '/' + d.max; B.hp = -1; B.lives = -1; B.say = ''; const L = NRDragonView.LOOKS[d.lv - 1]; el.style.setProperty('--a', L.fire[1]); el.style.setProperty('--b', d.lv === 3 ? L.fire[2] : L.low);
-    el.innerHTML = `<div class="dn"><b>${dragonName(d.lv)}</b><span class="lv">${[1, 2, 3].map(i => `<i class="${i < d.lv ? 'won' : i === d.lv ? 'on' : ''}"></i>`).join('')}</span></div><div class="bar">${'<i></i>'.repeat(d.max)}</div><div class="st"><span></span></div><div class="lf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 7.800 2 4.800 4.300 2.700 7 2.700c2 0 3.800 1 5 2.900 1.200-1.900 3-2.900 5-2.900 2.700 0 5 2.100 5 5.100 0 4.200-3 7.700-10 13.200z"/></svg><b></b></div>`;
+    el.innerHTML = `<div class="dn"><b>${dragonName(d.lv)}</b><span class="lv">${[1, 2, 3].map(i => `<i class="${i < d.lv ? 'won' : i === d.lv ? 'on' : ''}"></i>`).join('')}</span></div><div class="bar"><i class="lag"></i><i class="fill"></i><i class="tick"></i><svg class="half" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C9 7 5 5 1 5c2 2 2 4 5 5-2 1-3 1-3 1 3 3 6 3 9 7 3-4 6-4 9-7 0 0-1 0-3-1 3-1 3-3 5-5-4 0-8 2-11 9z"/></svg></div><div class="st"><span></span></div><div class="lf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 7.800 2 4.800 4.300 2.700 7 2.700c2 0 3.800 1 5 2.900 1.200-1.900 3-2.900 5-2.900 2.700 0 5 2.100 5 5.100 0 4.200-3 7.700-10 13.200z"/></svg><b></b></div>`;
     [B.bar, B.st, B.lf] = [el.querySelector('.bar'), el.querySelector('.st'), el.querySelector('.lf')];
   }
-  if (B.hp !== d.hp) { B.hp = d.hp; [...B.bar.children].forEach((e, i) => e.classList.toggle('off', i >= d.hp)); }
+  if (B.hp !== d.hp) { B.hp = d.hp; B.bar.style.setProperty('--p', (d.hp / d.max).toFixed(4)); B.bar.classList.toggle('low', d.hp <= d.max / 2); }
   if (B.lives !== DG.lives) { B.lives = DG.lives; B.lf.querySelector('b').textContent = Math.max(0, DG.lives); B.lf.title = 'Lives of your team'; B.lf.classList.toggle('low', DG.lives <= 3); }
   // what it is up to: that tells you what to do
-  const t = d.tgt >= Sim.DEC ? null : bikes[d.tgt], me = player.alive && player === t; let say, cls = '', w = 0;
+  const t = bikes[d.tgt], me = player.alive && player === t, gun = NRDragon.GUNS[player.pw]; let say, cls = '', w = 0;
   if (d.mode === 'intro') say = '';
   else if (d.mode === 'dying' || d.mode === 'dead') { say = 'THE DRAGON FALLS!'; cls = 'win'; }
   else if (d.mode === 'warn' || d.mode === 'fire') { say = 'FIRE! STAY OUT OF THE RED'; cls = 'bad'; }
+  else if (d.mode === 'aim' || d.mode === 'dive') { say = 'IT DIVES! GET OUT OF THE RED CIRCLE'; cls = 'bad'; }
+  else if (d.mode === 'stun') { say = player.pw === 'cannon' ? 'IT IS STUNNED: SHOOT! CANNON ×3' : 'IT IS STUNNED: CANNON ×3'; cls = 'go'; w = 1 - d.t / (d.stunFor || 1); }
+  else if (d.mode === 'rise') { say = 'IT TAKES TO THE SKY'; cls = 'bad'; }
+  else if (d.mode === 'sky') { const s = NRDragon.LEVELS[d.lv - 1].sky; say = `SHOOT IT DOWN! ${Math.max(1, d.sky)} HIT${d.sky > 1 ? 'S' : ''} TO GO`; cls = 'sky'; w = d.skyT / s[0]; }
+  else if (d.mode === 'fall') { say = 'SHOT DOWN!'; cls = 'win'; }
   else if (d.mode === 'leap' || d.mode === 'hurt') { say = d.forced || d.mode === 'hurt' ? 'HIT! IT GETS AWAY' : 'IT LEAPS OVER YOUR TRAIL'; }
+  else if (d.cage >= .62) { say = 'ALMOST TRAPPED: CLOSE THE RING!'; cls = 'go'; w = d.cage; }
+  else if (d.weakT > 0 && gun && player.pw === 'rocket') { say = 'WEAK SPOT: ROCKET ×3'; cls = 'go'; w = d.weakT / NRDragon.LEVELS[d.lv - 1].weak[0]; }
   else if (d.rest > 0) { say = 'IT IS TIRED: CUT IT OFF!'; cls = 'go'; w = d.rest / (d.restMax || 4); }
-  else if (d.held) { say = 'THE MAGNET HOLDS IT'; cls = 'go'; }
-  else if (d.tgt >= Sim.DEC) say = 'IT GOES AFTER A DECOY';
   else { say = me ? 'IT IS AFTER YOU' : t ? 'IT IS AFTER ' + t.name.toUpperCase() : ''; cls = me ? 'bad' : ''; }
   if (say !== B.say || cls !== B.cls) { B.say = say; B.cls = cls; B.st.className = 'st ' + cls; B.st.firstChild.textContent = say; }
-  const p = Math.round(w * 40) / 40; if (p !== B.w) { B.w = p; B.st.style.setProperty('--w', p); }
+  const p = Math.round(Math.max(0, w) * 40) / 40; if (p !== B.w) { B.w = p; B.st.style.setProperty('--w', p); }
 }
-// an arrow at the edge of the picture when it is somewhere you can't see
+// an arrow at the edge of the picture when it is somewhere you can't see, and the name of the weak spot
 function dragonWay(playing) {
   const d = world.dragon, S = DG.V.seen.S; let el = DG.way; if (!d) return;
+  { const w = $('weak'), p = playing && d.weakT > .15 && !kc.active && !film.on && !(sight.a && sight.a.weak) ? DG.D.place(DG.V.seen, d.weakU, aimP) : null, s = p ? toScreen(p.x, p.y + 4.2, p.z) : null, on = !!s && s.x > 0 && s.x < innerWidth && s.y > 60 && s.y < innerHeight; if (on !== w._on) { w._on = on; w.classList.toggle('on', on); } if (on) { w.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`; const t = Math.ceil(d.weakT); if (t !== w._t) { w._t = t; w.lastChild.textContent = t; } } }
   if (!el) { el = DG.way = document.createElement('div'); el.className = 'way foe'; el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12L20 2v20z" fill="#ff5a1f" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span></span>'; $('ways').appendChild(el); }
   const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), a = playing && !dcam.on && d.mode !== 'dead' && d.mode !== 'intro' ? screenAngle(S[0], S[1], S[2]) : 0, on = Math.abs(a) > half * .98;
   if (on !== el._on) { el._on = on; el.classList.toggle('on', on); } if (!on) return;
-  const right = a > 0, behind = Math.min(1, (Math.abs(a) - half) / (Math.PI - half)), y = innerHeight * (.42 + .16 * behind); if (right !== el._r) { el._r = right; el.classList.toggle('r', right); }
-  el.style.transform = `translate(${right ? innerWidth - 14 : y < wayBox.y + $('feed').childElementCount * 38 ? wayBox.x : 14}px,${(right ? Math.min(y, wayBox.map) : y).toFixed(1)}px) translate(${right ? '-100%' : '0'},-50%)`; el.firstChild.style.transform = `rotate(${(right ? 180 + behind * 70 : behind * -70).toFixed(0)}deg)`;
+  const right = a > 0, behind = Math.min(1, (Math.abs(a) - half) / (Math.PI - half)), y = innerHeight * (.42 + .16 * behind), low = rcam.on && innerWidth > 760 ? innerHeight - 250 - Math.min(340, innerWidth * .28) * .5625 : wayBox.map; if (right !== el._r) { el._r = right; el.classList.toggle('r', right); }
+  el.style.transform = `translate(${right ? innerWidth - 14 : y < wayBox.y + $('feed').childElementCount * 38 ? wayBox.x : 14}px,${(right ? Math.min(y, low) : y).toFixed(1)}px) translate(${right ? '-100%' : '0'},-50%)`; el.firstChild.style.transform = `rotate(${(right ? 180 + behind * 70 : behind * -70).toFixed(0)}deg)`;
   const m = Math.round(Math.hypot(S[0] - camTarget.rx, S[2] - camTarget.rz) / 5) * 5; if (m !== el._m) { el._m = m; el.lastChild.innerHTML = `Dragon<small>${m} m</small>`; }
 }
 function dragonOnMap(c, sc) {
   const d = world.dragon, S = DG.V.seen.S, n = Math.min(DG.V.seen.sn, Math.ceil((d ? d.len : 0) / NRDragon.SP)); if (!d || d.mode === 'dead' || n < 3) return;
-  mctx.strokeStyle = DG.V.look.fire[1]; mctx.lineCap = 'round'; mctx.globalAlpha = 1;
+  if (d.mark) { mctx.fillStyle = 'rgba(255,40,40,.45)'; mctx.strokeStyle = '#ff3030'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(c + d.mark.x * sc, c + d.mark.z * sc, NRDragon.AIR.SLAM * sc, 0, 7); mctx.fill(); mctx.stroke(); }
+  mctx.strokeStyle = DG.V.look.fire[1]; mctx.lineCap = 'round'; mctx.globalAlpha = NRDragon.UP[d.mode] ? .6 : 1;
   for (const [w, a, b] of [[2, .6, 1], [4, .3, .64], [5.5, 0, .34]]) { mctx.lineWidth = w; mctx.beginPath(); for (let i = Math.floor(n * a); i <= Math.min(n - 1, Math.ceil(n * b)); i += 2) { const x = c + S[i * 3] * sc, y = c + S[i * 3 + 2] * sc; i <= Math.floor(n * a) + 1 && i % 2 === Math.floor(n * a) % 2 && i === Math.floor(n * a) ? mctx.moveTo(x, y) : mctx.lineTo(x, y); } mctx.stroke(); }
+  mctx.globalAlpha = 1; if (d.weakT > 0) { const p = DG.D.place(DG.V.seen, d.weakU, aimP); mctx.fillStyle = '#b6ff3a'; mctx.beginPath(); mctx.arc(c + p.x * sc, c + p.z * sc, 4, 0, 7); mctx.fill(); }
   const x = c + S[0] * sc, y = c + S[2] * sc; mctx.save(); mctx.translate(x, y); mctx.rotate(-DG.V.seen.h); mctx.fillStyle = DG.V.look.fire[2]; mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(11, 0); mctx.lineTo(-6, -7.5); mctx.lineTo(-3, 0); mctx.lineTo(-6, 7.5); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore(); mctx.lineCap = 'butt';
 }
 // ---------------- before a round: it comes down from the sky, filmed from the riders' side; its name stands in the picture (the kill cam's title)
@@ -2501,12 +2660,12 @@ const introLeft = () => (state === 'countdown' && world.dragon && world.dragon.w
 function dragonTitle(on) {
   if (on === DG.title) return; DG.title = on; const lv = world.dragon ? world.dragon.lv : 1;
   if (on) {
-    kcEl.querySelector('.pre').textContent = `DRAGON ${lv} OF ${WIN}`; kcEl.querySelector('.name').innerHTML = `<span style="color:${DG.V.look.fire[1]}">${dragonName(lv)}</span>`; kcEl.querySelector('.rule').style.background = DG.V.look.fire[1]; kcEl.querySelector('.post').textContent = lv === 1 ? 'MAKE IT RUN INTO YOUR TRAIL' : lv === 2 ? 'FASTER AND ANGRIER' : 'THE LAST ONE';
+    kcEl.querySelector('.pre').textContent = `DRAGON ${lv} OF ${WIN}`; kcEl.querySelector('.name').innerHTML = `<span style="color:${DG.V.look.fire[1]}">${dragonName(lv)}</span>`; kcEl.querySelector('.rule').style.background = DG.V.look.fire[1]; kcEl.querySelector('.post').textContent = lv === 1 ? 'TRAILS, CANNON, ROCKET: BRING IT DOWN' : lv === 2 ? 'FASTER AND ANGRIER' : 'THE LAST ONE';
     kcFade.style.opacity = '0'; kcEl.classList.remove('hidden'); document.body.classList.add('kcOn', 'dgIntro'); requestAnimationFrame(() => kcEl.classList.add('on')); roar(.75, 2.2, .85);
   } else { document.body.classList.remove('dgIntro'); if (!kc.active && !kc.pending) kcRelease(); kcSnap = true; dragonTell(); }
 }
 function dragonTell() {                                // the first time: what to do
-  if (DG.told) return; DG.told = true; const el = $('crownMsg'); el.querySelector('.t').textContent = 'MAKE IT RUN INTO YOUR TRAIL'; el.querySelector('.s').textContent = 'Your trails can’t hurt you, only the dragon. Stay clear of its head, its body and its fire.';
+  if (DG.told) return; DG.told = true; const el = $('crownMsg'); el.querySelector('.t').textContent = 'SHOOT IT, AND CUT IT OFF'; el.querySelector('.s').textContent = 'Pick up a cannon or a rocket, turn towards the dragon and press E. Your trails hurt it too, and never you.';
   el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 6500);
 }
 // ---------------- its end, filmed: nothing can hurt you any more, so the picture goes to the dragon until it has burst
@@ -2530,18 +2689,66 @@ function dragonIntroCam(left) {
   camPos.set(52 - 16 * u, 5 + 5 * u, 74 - 30 * u); camLook.set(78 + (S[0] - 78) * .55, 16 + (S[1] - 16) * .72, -69 + (S[2] + 69) * .55); camera.position.copy(camPos); camera.lookAt(camLook); if (camera.fov !== 54) { camera.fov = 54; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position); MAP.aim(38, -40); kcSnap = true;
 }
+// ---------------- Its last blow once more, in slow motion: first beside the shot (or in front of its jaws), then from the side where it strikes.
+// The last seconds are kept in a list of their own: the kill cam's stands still while you are out. It plays with the kill cam's tools.
+const LB = { ring: [], head: 0, n: 0, lastT: 0 };
+const blow = { on: false, at: 0, then: null, r: 0, hit: false, P: new THREE.Vector3(), pos: new THREE.Vector3(), to: new THREE.Vector3(), cut: 0, FROM: 1.35, TO: .5 };
+function blowKeep(now) {                                // every picture of the fight, until a moment after the last blow
+  if (state !== 'play' || frozenAt || now - LB.lastT < 15 || (DG.last && now > DG.last.t + 620)) return; LB.lastT = now;
+  const s = LB.ring[LB.head]; LB.head = (LB.head + 1) % LB.ring.length; LB.n = Math.min(LB.ring.length, LB.n + 1); kcKeep(s, now);
+}
+const blowReady = () => !!DG.last && LB.n > 40 && SET.get().killCam && DG.last.t - LB.ring[(LB.head - LB.n + LB.ring.length) % LB.ring.length].t > 500;
+// how fast it plays, r seconds before (-) or after (+) the blow
+const blowRate = r => (r < -.75 ? .95 : r < -.16 ? .95 - .73 * smooth(-.75, -.16, r) : r < .1 ? .22 : .22 + .22 * smooth(.1, .4, r));
+function blowStart() {
+  const L = DG.last; killCamStop(); hideOverlay(); filmStop(); FX.clear(); FX.root.visible = true; for (let i = 0; i < PMAX; i++) { pLife[i] = 0; pPos[i * 3 + 1] = -999; }
+  kcSrc = LB; kc.active = blow.on = true; kc.deadline = Infinity; blow.hit = false; blow.r = -Math.min(blow.FROM, (L.t - kcFrame(0).t) / 1000 - .05); blow.first = true; const b = bikes[L.by], el = kcEl;
+  el.querySelector('.pre').textContent = 'THE LAST BLOW'; el.querySelector('.name').innerHTML = b ? `<span style="color:${b.color}">${b === player ? 'YOU' : esc(b.name).toUpperCase()}</span>` : dragonName(world.dragon.lv); el.querySelector('.rule').style.background = b ? b.color : DG.V.look.fire[1]; el.querySelector('.post').textContent = L.w === 'rocket' ? 'WITH A ROCKET' : L.w === 'cannon' ? 'WITH THE CANNON' : 'WITH A TRAIL';
+  el.classList.remove('hidden'); document.body.classList.add('kcOn'); kcFade.style.transition = 'none'; kcFade.style.opacity = '1'; requestAnimationFrame(() => el.classList.add('on')); for (const o of bikes) o.ribbon.mesh.visible = false; points.visible = true; shotGroup.visible = false; kcShotGroup.visible = true; sNoise(1.4, .22, 90, 420, 'lowpass');
+  // where the second camera stands: beside the place where it strikes, inside the arena, not inside the dragon, and with the way there in view
+  const dgF = kcFind(L.t - 5).a.dg, S = dgF && dgF.S, n = dgF ? dgF.sn : 0, E = HALF - 5, far = L.w === 'rocket' ? 25 : L.w === 'cannon' ? 20 : 17; let best = -1e9; const s0 = blowAt(L.t - 420); let ax = s0.x - L.x, az = s0.z - L.z, nx = 0, nz = 0; { const l = Math.hypot(ax, az) || 1; ax /= l; az /= l; let q = 1e9; for (let j = 0; j < n; j++) { const dx = L.x - S[j * 3], dz = L.z - S[j * 3 + 2], e = Math.hypot(dx, L.y - S[j * 3 + 1], dz); if (e < q) { q = e; nx = dx; nz = dz; } } const m = Math.hypot(nx, nz); if (L.w === 'trail' || m < .5) { nx = ax; nz = az; } else { nx /= m; nz /= m; } }
+  for (let i = 0; i < 24; i++) for (const k of [1, .78]) { const a = i / 24 * 6.2832, x = L.x + Math.cos(a) * far * k, z = L.z + Math.sin(a) * far * k, y = Math.max(2.2 + Sim.rampY(world, x, z), L.y > 14 ? L.y - 5 : 3.4); if (Math.abs(x) > E || Math.abs(z) > E) continue; let q = 1e9; for (let j = 0; j < n; j += 2) q = Math.min(q, Math.hypot(S[j * 3] - x, S[j * 3 + 1] - y, S[j * 3 + 2] - z));
+    const c = Math.cos(a) * ax + Math.sin(a) * az, out = Math.cos(a) * nx + Math.sin(a) * nz, v = (L.w === 'trail' ? -Math.abs(c - .3) * 3 : -Math.abs(out - .72) * 4 - Math.max(0, Math.abs(c) - .6) * 3) - Math.max(0, 11 - q) * .7 - (Sim.nearRamp(world, x, z, 2) && L.y < 12 ? 4 : 0) + (k === 1 ? .2 : 0); if (v > best) { best = v; blow.P.set(x, y, z); } }
+}
+// what the first camera follows at time t: the shot, or before it was fired the rider, or its head
+function blowAt(t) {
+  const L = DG.last, { a, b, f } = kcFind(t); if (L.w !== 'trail') {
+    let best = null, bq = 1e9; const left = (L.t - t) / 1000 * (L.w === 'rocket' ? 95 : NRDragon.GUNS.cannon.SPEED); for (let k = 0; k < (a.ns || 0); k++) { const o = k * 6; if (W_TYPES[a.sh[o]] !== L.w) continue; const q = Math.abs(Math.hypot(a.sh[o + 1] - L.x, a.sh[o + 2] - L.y, a.sh[o + 3] - L.z) - Math.max(0, left)); if (q < bq) { bq = q; best = o; } }
+    if (best !== null) { const s = a.sh, o = best, n = b.sh && b.ns > best / 6 && W_TYPES[b.sh[o]] === L.w ? b.sh : s, j = Math.hypot(n[o + 1] - s[o + 1], n[o + 3] - s[o + 3]) < 12 ? f : 0; return { x: s[o + 1] + (n[o + 1] - s[o + 1]) * j, y: s[o + 2] + (n[o + 2] - s[o + 2]) * j, z: s[o + 3] + (n[o + 3] - s[o + 3]) * j, h: s[o + 4], p: s[o + 5], shot: true }; }
+    if (bikes[L.by] && t < L.t) { const p = kcPoseAt(L.by, t); if (p.ok && p.vis) return { x: p.x, y: (p.y || 0) + 1.2, z: p.z, h: Math.atan2(-(L.z - p.z), L.x - p.x), p: 0 }; }
+  } else if (a.dg && a.dg.S) { const S = a.dg.S, n = b.dg && b.dg.S ? b.dg.S : S; return { x: S[0] + (n[0] - S[0]) * f, y: S[1] + (n[1] - S[1]) * f, z: S[2] + (n[2] - S[2]) * f, h: a.dg.h, p: 0, head: true }; }
+  return { x: L.x, y: L.y, z: L.z, h: 0, p: 0 };
+}
+function blowTick(dt, now) {
+  if (!blow.on) { if (blow.at && now >= blow.at) { blow.at = 0; if (blowReady()) blowStart(); else blowEnd(); } else if (blow.at && now > blow.at - 260) { if (kcEl.classList.contains('hidden')) { kcEl.classList.remove('hidden'); kcFade.style.transition = 'none'; } kcFade.style.opacity = String(smooth(blow.at - 260, blow.at - 20, now)); } return; }
+  const L = DG.last, rate = blowRate(blow.r), end = blow.TO; if (state !== 'paused') blow.r = Math.min(end + .2, blow.r + dt * rate); const r = blow.r, t = L.t + r * 1000, { a, b, f } = kcFind(Math.min(t, L.t + 600)); fxRate = state === 'paused' ? 0 : rate;
+  kcFade.style.opacity = String(Math.max(blow.first ? 1 - smooth(-blow.FROM, -blow.FROM + .24, r) : 0, smooth(end - .02, end + .16, r))); if (r >= end + .17) return killCamStop();
+  kcShow(a, b, f, dt * rate, null); DG.V.replay(a.dg, b.dg, f, now / 1000); if (blow.hit) { for (const w of W_TYPES) for (const v of kcPool[w]) v.g.visible = false; } else kcDrawShots(a, now / 1000, dt * rate);
+  if (r >= 0 && !blow.hit) { blow.hit = true; const k = camShake; if (L.w === 'trail') { FX.blast('beast', L.x, L.y, L.z, 5, 9, 0); sphereBurst(L.x, L.y, L.z, [...DG.V.look.fire, '#ffffff'], LOW ? 60 : 160, 8, 36, 1, 14, .3); FX.star(L.x, L.y, L.z, 26, '#fff', .16); shockRing(L.x, L.z, '#ffffff', 14); } else { gunBoom(L.w, L.x, L.y, L.z, 'dragon'); FX.star(L.x, L.y, L.z, 30, '#fff', .14); } DG.V.hit(1); boom(.7); sTone(60, 24, 1.6, .5); camShake = Math.max(k, .5); }
+  // the cameras
+  const q = blowAt(t), c = Math.cos(q.p || 0), dx = Math.cos(q.h) * c, dy = Math.sin(q.p || 0), dz = -Math.sin(q.h) * c, near = r > (L.w === 'trail' ? -.5 : -.36);
+  if (!near) {
+    if (q.head) { kc.camP.set(q.x + dx * 15 - dz * 8, 2.1, q.z + dz * 15 + dx * 8); kc.camL.set(q.x, q.y + .4, q.z); kc.fov = 46; }
+    else { const back = q.shot ? 8.5 : 6.5; tmpV.set(q.x - dx * back - dz * 2.4, Math.max(1.4, q.y - dy * back + 1.7), q.z - dz * back + dx * 2.4); tmpL.set(q.x + dx * 16, q.y + dy * 16, q.z + dz * 16); if (blow.first) { blow.pos.copy(tmpV); blow.to.copy(tmpL); } blow.pos.lerp(tmpV, 1 - Math.exp(-dt * 13)); blow.to.lerp(tmpL, 1 - Math.exp(-dt * 10)); kc.camP.copy(blow.pos); kc.camL.copy(blow.to); kc.fov = 60; }
+  } else {                                               // it looks at the place where it strikes, a little towards the shot that comes flying in
+    const u = smooth(-.36, .5, r), l = Math.hypot(q.x - L.x, q.y - L.y, q.z - L.z) || 1, w = Math.min(1, 6 / l) * (1 - smooth(-.12, .02, r)); kc.camP.copy(blow.P).lerp(tmpV.set(L.x, L.y, L.z), .16 * u); kc.camL.set(L.x + (q.x - L.x) * w, L.y + (q.y - L.y) * w, L.z + (q.z - L.z) * w); kc.fov = 52 - 11 * u;
+  }
+  blow.first = blow.first && r < -blow.FROM + .3;
+}
+function blowEnd() { fxRate = 1; const f = blow.then; blow.on = false; blow.at = 0; blow.then = null; kcSrc = null; if (f) f(); }
 // ---------------- the end of a round. won: this dragon is beaten; over: that was the match
 function dragonResult(won, over) {
-  $('crownMsg').classList.remove('on'); renderBoard(true); setEngine(0, false); menuOpen = false; respawnAt = 0; $('respawn').classList.add('hidden'); if (over) killCamStop();
-  const n = player.score, best = [...bikes].sort((a, b) => b.kills - a.kills)[0], most = best && best.kills ? `<div class="sub">Most hits: <b style="color:${best.color}">${best === player ? 'You' : esc(best.name)}</b>, ${best.kills}</div>` : '', c = DG.V.look.fire[1];
-  if (!over) {
-    state = 'roundover'; roundTimer = performance.now() + 3600; if (won) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .22), i * 120));
-    return overlay(`<h2 style="color:${c}">THE ${dragonName(n)} IS DOWN!</h2><div class="sub">Next: the ${dragonName(n + 1).toLowerCase().replace(/\b\w/g, q => q.toUpperCase())}</div>`, true);
-  }
-  state = 'matchover'; releaseMouse(); if (!ONLINE) savePractice(won); else backCountdown(5);
+  $('crownMsg').classList.remove('on'); renderBoard(true); setEngine(0, false); menuOpen = false; respawnAt = 0; $('respawn').classList.add('hidden'); state = over ? 'matchover' : 'roundover'; if (over) releaseMouse();
+  if (!over) roundTimer = performance.now() + DG.R.AFTER_MS; DG.endAt = performance.now() + (won ? DG.R.AFTER_MS + 4500 : 5000); if (over && !ONLINE) savePractice(won); const n = player.score, show = () => dragonSays(won, over, n);
+  if (won) { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .22), i * 120)); blow.then = show; blow.at = raceClock() + 1250; } else { killCamStop(); show(); }      // (first its last blow once more)
+}
+function dragonSays(won, over, n) {
+  const best = [...bikes].sort((a, b) => b.kills - a.kills)[0], most = best && best.kills ? `<div class="sub">Most damage: <b style="color:${best.color}">${best === player ? 'You' : esc(best.name)}</b>, ${best.kills}</div>` : '', c = DG.V.look.fire[1];
+  if (!over) return overlay(`<h2 style="color:${c}">THE ${dragonName(n)} IS DOWN!</h2><div class="sub">Next: the ${dragonName(n + 1).toLowerCase().replace(/\b\w/g, q => q.toUpperCase())}</div>`, true);
+  const left = Math.max(2, (DG.endAt - performance.now()) / 1000); if (ONLINE) backCountdown(left);
   if (won) for (let i = 0; i < 9; i++) setTimeout(() => { if (state !== 'matchover') return; const a = Math.atan2(camLook.z - camPos.z, camLook.x - camPos.x) + rand(-.55, .55), r = rand(26, 52); fxBurst(camPos.x + Math.cos(a) * r, camPos.z + Math.sin(a) * r, rand(5, 15), KILL_FX.fireworks); boom(.12); }, 300 + i * 420);
   overlay((won ? `<h2 style="color:#ffd24a">ALL ${WIN} DRAGONS BEATEN!</h2>` : `<h2 style="color:${c}">THE ${dragonName(n + 1)} WINS</h2><div class="sub">${n ? `You beat ${n} of ${WIN} dragons.` : 'Your team has no lives left.'}</div>`) + most + dayBox() + (ONLINE
-    ? '<div class="sub" id="backIn">Everyone goes back to the room in 5…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>'
+    ? `<div class="sub" id="backIn">Everyone goes back to the room in ${Math.ceil(left)}…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>`
     : `<button class="btn" data-act="play">${won ? 'PLAY AGAIN' : 'TRY AGAIN'}</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
 }
 
@@ -2753,8 +2960,8 @@ function onNet(m) {
       break;
     case 'daily': dayUpdate(m); break;           // your daily challenges: on arrival, when one is finished, after each round
     case 'pong': {                               // real network round trip. Next to the FPS: the middle one of the last five
-      if (typeof m.c !== 'number') break;         // (a single late answer is no slow connection)
-      pings.push(performance.now() - m.c); if (pings.length > 12) pings.shift();
+      if (typeof m.c !== 'number' || m.c < calmAt) break;      // (sent while the page was still loading: that says nothing about the line)
+      pings.push(performance.now() - m.c); if (pings.length > 12) pings.shift();      // (a single late answer is no slow connection)
       pingMs = Math.max(1, Math.round(pings.slice(-5).sort((a, b) => a - b)[Math.min(4, pings.length - 1) >> 1]));
       pingLow = Math.max(1, Math.round(Math.min(...pings)));      // the quickest one: how long the way really is (js/remote.js, and the server's referee)
       break;
@@ -2807,7 +3014,7 @@ function onNet(m) {
       b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
-        b.fx.jump = d; b.jumpDur = d; b.jumpH = DRAGON ? PW.JUMP_BIG : PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
+        b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
       } else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
       if (m.type !== 'cutter' && m.type !== 'decoy' && m.type !== 'magnet') notePower(b, m.type);
@@ -3057,7 +3264,9 @@ function replayRibbon(live) { const r = new Ribbon(null, null, live.mat); r.mesh
 function kcRecord(now) {
   if (now - kcLastT < 15) return;                    // at most ~60 frames a second, whatever the frame rate
   kcLastT = now;
-  const s = kcRing[kcHead]; kcHead = (kcHead + 1) % KC_REC; kcCount = Math.min(KC_REC, kcCount + 1);
+  const s = kcRing[kcHead]; kcHead = (kcHead + 1) % KC_REC; kcCount = Math.min(KC_REC, kcCount + 1); kcKeep(s, now);
+}
+function kcKeep(s, now) {                               // the arena as it looks in this picture
   s.t = now; s.nb = Math.min(bikes.length, KC_MAXB); s.crown = crownIdx;
   const d = s.d;
   for (let i = 0; i < s.nb; i++) {
@@ -3072,11 +3281,12 @@ function kcRecord(now) {
   }
   kcRecordShots(s); if (DRAGON) DG.V.record(s.dg || (s.dg = {}));
 }
-const kcFrame = k => kcRing[(kcHead - kcCount + k + KC_REC) % KC_REC];   // k = 0: oldest kept frame
+let kcSrc = null;                                    // (the dragon fight's last blow plays from a list of its own: LB)
+const kcFrame = k => (kcSrc ? kcSrc.ring[(kcSrc.head - kcSrc.n + k + kcSrc.ring.length) % kcSrc.ring.length] : kcRing[(kcHead - kcCount + k + KC_REC) % KC_REC]);   // k = 0: oldest kept frame
 // frames either side of time t
 function kcFind(t) {
   let a = kcFrame(0), b = a;
-  for (let k = 0; k < kcCount; k++) { const f = kcFrame(k); if (f.t <= t) { a = f; b = f; } else { b = f; break; } }
+  for (let k = 0, n = kcSrc ? kcSrc.n : kcCount; k < n; k++) { const f = kcFrame(k); if (f.t <= t) { a = f; b = f; } else { b = f; break; } }
   return { a, b, f: b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 0 };
 }
 // bike i at time t (ms), smoothly between recorded frames
@@ -3180,7 +3390,7 @@ function killCamStart() {
   const k = kc.killer, el = kcEl;
   const name = (b, t) => `<span style="color:${b.color}">${t}</span>`;
   let pre, main, post = '';
-  const WHY = { rocket: 'BLOWN UP BY', mine: 'MINED BY' }, BY = DRAGON && { bite: 'BITTEN BY', body: 'CRUSHED BY', fire: 'BURNED BY' }[kc.how];
+  const WHY = { rocket: 'BLOWN UP BY', mine: 'MINED BY' }, BY = DRAGON && { bite: 'BITTEN BY', body: 'CRUSHED BY', fire: 'BURNED BY', slam: 'FLATTENED BY' }[kc.how];
   if (BY) { pre = BY; main = name(DG.rider, 'THE ' + DG.rider.name); }
   else if (k && WHY[kc.how]) { pre = WHY[kc.how]; main = name(k, esc(k.name).toUpperCase()); }
   else if (kc.self && WHY[kc.how]) { pre = 'CAUGHT IN'; main = name(kc.victim, kc.how === 'mine' ? 'YOUR OWN MINE' : 'YOUR OWN BLAST'); }
@@ -3195,7 +3405,7 @@ function killCamStart() {
   el.classList.add('on');
   for (const b of bikes) b.ribbon.mesh.visible = false;
   points.visible = false;                            // the real explosion already played; the replay makes its own
-  shotGroup.visible = false; kcShotGroup.visible = true;
+  shotGroup.visible = false; kcShotGroup.visible = true; if (DRAGON) FX.root.visible = false;
   kcDirect();
 }
 function killCamStop() {
@@ -3208,7 +3418,7 @@ function killCamStop() {
     if (!b.alive) { b.model.root.visible = false; b.model.bubble.visible = false; }
   }
   points.visible = true;
-  shotGroup.visible = true; kcShotGroup.visible = false;
+  shotGroup.visible = true; kcShotGroup.visible = false; if (DRAGON) { FX.root.visible = true; if (blow.on) { DG.V.show(false); blowEnd(); } }
   kcSnap = true;                                     // the live camera jumps straight to its place (under the fade)
   kcRelease();
 }
@@ -3236,6 +3446,7 @@ function kcDrawRibbon(b, d, o) {
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const kcV = {}, kcV2 = {}, kcK = {};
 function killCamTick(dt, now) {
+  if (DRAGON) { blowTick(dt, now); if (blow.on) return; }
   if (kc.pending) {                                  // dip to black over the explosion
     const e = now - kc.tc;
     if (e > 100) {
@@ -3263,11 +3474,25 @@ function killCamTick(dt, now) {
   const { a, b: nb, f } = kcFind(t);
   const newFrame = a !== kc.fi; kc.fi = a;
   const spin = dt * (kc.r < kc.win ? 1 - (1 - kc.q) * smooth(kc.win - kc.slow - 0.25, kc.win - kc.slow + 0.05, kc.r) : 0);
+  kcShow(a, nb, f, spin, kc.boomed ? kc.victim : null, newFrame);
+  placeCrown(a.crown >= 0 && a.crown < bikes.length ? bikes[a.crown] : null, now / 1000);
+  if (DRAGON) DG.V.replay(a.dg, nb.dg, f, now / 1000);
+  if (kc.boomed) { for (const t of W_TYPES) for (const v of kcPool[t]) v.g.visible = false; } else kcDrawShots(a, now / 1000);
+  // the impact: a fresh explosion when the replay reaches it
+  if (kc.r >= kc.win && !kc.boomed) {
+    kc.boomed = true; points.visible = true;
+    burst(kc.cx, kc.cz, kc.victim.color, kc.cy, kc.killer && kc.killer !== kc.victim ? kc.killer.feedFx : ''); camShake = Math.max(camShake, 0.35); boom(0.3);
+    if (WPN[kc.how]) boomFx(kc.how, kc.cx, (kc.cy || 0) + 1, kc.cz, 'hit', kc.killer);
+  }
+  kcShot(t);
+}
+// all riders and their trails as they were between the kept pictures a and nb (f: 0..1). gone: he isn't there any more
+function kcShow(a, nb, f, spin, gone, newFrame = true) {
   for (let i = 0; i < bikes.length; i++) {
     const b = bikes[i], m = b.model;
     if (i >= a.nb) { m.root.visible = false; b.ribbon.mesh.visible = false; if (b.rr) b.rr.mesh.visible = false; continue; }
     const d = a.d, o = i * KC_STRIDE, d2 = i < nb.nb ? nb.d : d;
-    m.root.visible = d[o + 1] > 0 && !(kc.boomed && b === kc.victim);
+    m.root.visible = d[o + 1] > 0 && b !== gone;
     m.root.position.set(d[o + 2] + (d2[o + 2] - d[o + 2]) * f, d[o + 3] + (d2[o + 3] - d[o + 3]) * f, d[o + 4] + (d2[o + 4] - d[o + 4]) * f);
     m.root.rotation.y = lerpAngle(d[o + 5], d2[o + 5], f);
     m.lean.rotation.x = d[o + 6] + (d2[o + 6] - d[o + 6]) * f; m.flip.rotation.z = d[o + 7];
@@ -3279,16 +3504,6 @@ function killCamTick(dt, now) {
     const n = Math.min(Math.round(d[o + 9]), b.n);   // the live trail set these this frame: put the replay's back
     if (n > 0) { const u = b.ribbon.mat.uniforms; u.tail.value = b.pd[Math.max(0, Math.min(Math.round(d[o + 10]), n - 1))]; u.head.value = d[o + 13]; }
   }
-  placeCrown(a.crown >= 0 && a.crown < bikes.length ? bikes[a.crown] : null, now / 1000);
-  if (DRAGON) DG.V.replay(a.dg, nb.dg, f, now / 1000);
-  if (kc.boomed) { for (const t of W_TYPES) for (const v of kcPool[t]) v.g.visible = false; } else kcDrawShots(a, now / 1000);
-  // the impact: a fresh explosion when the replay reaches it
-  if (kc.r >= kc.win && !kc.boomed) {
-    kc.boomed = true; points.visible = true;
-    burst(kc.cx, kc.cz, kc.victim.color, kc.cy, kc.killer && kc.killer !== kc.victim ? kc.killer.feedFx : ''); camShake = Math.max(camShake, 0.35); boom(0.3);
-    if (WPN[kc.how]) boomFx(kc.how, kc.cx, (kc.cy || 0) + 1, kc.cz, 'hit', kc.killer);
-  }
-  kcShot(t);
 }
 // the camera for replay time t
 function kcShot(t) {
@@ -3391,11 +3606,11 @@ function updateCamera(dt) {
     if (b._crx !== undefined && Math.hypot(b.rx - b._crx, b.rz - b._crz) > 20) kcSnap = true;   // through a warp gate
     b._crx = b.rx; b._crz = b.rz;
     const wide = DRAGON ? dragonBehind(b, dt) : 0, back = (6.4 + b.speed * 0.06) * look.zoom * (DRAGON ? 1.15 + 0.95 * wide : 1);
-    const elev = 0.32 + look.pitch + 0.13 * wide;                         // camera elevation angle
+    const elev = 0.32 + look.pitch + 0.13 * wide - (DRAGON ? 0.2 * skyK : 0);      // camera elevation angle (the dragon in the air: from lower down, looking up)
     const horiz = back * Math.cos(elev), up = 0.6 + back * Math.sin(elev);
     const by = b.alive ? (b.gy || 0) + 0.7 * (b.jy || 0) : 0;   // follow the bike up ramps and jumps
     tmpV.set(b.rx - fx * horiz, Math.max(0.6, up) + by, b.rz - fz * horiz);
-    tmpL.set(b.rx + fx * 7, 1.1 + by, b.rz + fz * 7);
+    tmpL.set(b.rx + fx * 7, 1.1 + by + (DRAGON ? 3.6 * skyK : 0), b.rz + fz * 7);
     rate = idle ? 7 : 22; fov = 60 + Math.max(0, b.speed - CRUISE) * 0.55 + rush.k * 10 + fovKick;   // speed power: wider view; firing: a kick
     fovKick *= Math.exp(-dt * 5);
   }
@@ -3460,7 +3675,7 @@ function renderBoard(force) {
   const head = `<div class="hd"><span class="nm">RIDERS</span><span class="c" title="Kills">${I.kills}</span>${rounds ? `<span class="c" title="Rounds won">${I.wins}</span>` : ''}</div>`;
   const roomTxt = ONLINE ? ` · ROOM ${ROOM}` : ' · PRACTICE';
   if (DRAGON) {                                      // who has hit the dragon how often
-    boardEl.innerHTML = `<div class="hd"><span class="nm">YOUR TEAM</span><span class="c" title="Hits on the dragon">${I.kills}</span></div>` + [...bikes].sort((a, b) => b.kills - a.kills).map(row).join('');
+    boardEl.innerHTML = `<div class="hd"><span class="nm">YOUR TEAM</span><span class="c" title="Damage to the dragon">${I.kills}</span></div>` + [...bikes].sort((a, b) => b.kills - a.kills).map(row).join('');
     aliveEl.textContent = ''; placeFeed(); return;
   }
   if (TEAMS) {                                       // two blocks, each with its score: rounds won, or the kills of all three together
@@ -3507,7 +3722,7 @@ function updateHud() {
 }
 // Power slot above the speedometer: what you hold (press E) or what's running (with a time bar)
 let pwrKey = '';
-const DRAGON_USE = { magnet: 'pulls the dragon to you, and it can’t leap', stealth: 'the dragon can’t see your trail', decoy: 'draws the dragon away', jump: 'over its body', ghost: 'ride right through it', speed: 'get in front of it' };
+const DRAGON_USE = { cannon: 'three shots. Three times the damage while it is stunned', rocket: 'finds the dragon. Three times the damage on the weak spot' };
 function updatePowerHud() {
   const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0);
   const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state;
@@ -3519,9 +3734,9 @@ function updatePowerHud() {
     lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> <span class="bar"><i style="width:${Math.round(100 * f[act] / PW.DUR[act])}%;background:${st.color}"></i></span>`;
   } else if (p.pw) {
     const st = POWER_STYLE[p.pw];
-    el.className = 'panel'; ic.textContent = st.icon; ic.style.background = st.color + '55';
+    el.className = 'panel'; if (DRAGON) ic.innerHTML = W_SVG[p.pw] || ''; else ic.textContent = st.icon; ic.style.background = st.color + '55';
     const uses = WPN[p.pw] && p.pwUses > 1 ? ` ×${p.pwUses}` : '';
-    const hint = p.pw !== 'rocket' ? ' · PRESS <kbd>E</kbd>' : lock.state === 2 ? ' · <b class="lk">LOCKED</b> · PRESS <kbd>E</kbd>' : lock.state === 1 ? ' · LOCKING ON…' : ' · AIM AT A RIDER';
+    const hint = DRAGON || p.pw !== 'rocket' ? ' · PRESS <kbd>E</kbd>' : lock.state === 2 ? ' · <b class="lk">LOCKED</b> · PRESS <kbd>E</kbd>' : lock.state === 1 ? ' · LOCKING ON…' : ' · AIM AT A RIDER';
     lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}` + (DRAGON ? `<small>${DRAGON_USE[p.pw] || ''}</small>` : '');
   } else { el.className = 'panel none'; ic.textContent = ''; ic.style.background = ''; lbl.textContent = 'NO POWER'; }
 }
@@ -3665,7 +3880,7 @@ const locked = () => document.pointerLockElement === canvasEl;
 function inGame() { return state === 'play' || state === 'countdown'; }
 canvasEl.addEventListener('mousedown', e => {
   if (!inGame()) return;
-  initAudio();
+  initAudio(); if (DRAGON && locked() && e.button === 0 && player && NRDragon.GUNS[player.pw]) { firePower(); return; }      // (dragon fight: once the mouse is caught, a click fires)
   look.dragging = true;
   if (!locked() && canvasEl.requestPointerLock) {
     try { const p = canvasEl.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
@@ -3706,6 +3921,7 @@ function fitPicture() {
 // ======================================================================
 // Main loop: fixed 60 Hz simulation + interpolated rendering
 // ======================================================================
+let fxRate = 1;                          // how fast explosions and sparks go (slower in the replay of a dragon's last blow)
 let last = performance.now(), acc = 0, frames = 0, fpsT = last, workSum = 0;
 let MAX_PR = gfxMaxPR(SET.get().graphics), clkSent = -1e9;
 const fpsGate = SET.limiter();
@@ -3725,7 +3941,7 @@ function keepPace(fps, work) {
 }
 function frame(real) {
   if (!fpsGate(real) && !newSize) { requestAnimationFrame(frame); return; }
-  if (NRLoader.active()) { last = real; requestAnimationFrame(frame); return; }   // loading screen up: nothing to draw yet
+  if (NRLoader.active()) { last = calmAt = real; requestAnimationFrame(frame); return; }   // loading screen up: nothing to draw yet
   const t0 = performance.now();
   let dt = (real - last) / 1000; last = real;
   if (dt > 0.1) dt = 0.1;
@@ -3760,18 +3976,18 @@ function frame(real) {
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
-  if (DRAGON) { dragonTitle(introLeft() > .05 && state === 'countdown'); dragonVisuals(running && !ONLINE ? acc / TICK : 1, dt, now / 1000); }
+  if (DRAGON) { dragonTitle(introLeft() > .05 && state === 'countdown'); dragonVisuals(running && !ONLINE ? acc / TICK : 1, dt, now / 1000); gunsTick(dt); }
   animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
-  shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt); POPS.move(dt);
+  shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt * fxRate); POPS.move(dt);
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
-  if (state === 'play' && !frozenAt && !kc.active && !kc.pending) kcRecord(now);
+  if (state === 'play' && !frozenAt && !kc.active && !kc.pending) kcRecord(now); if (DRAGON) blowKeep(now);
   killCamTick(dt, now);
-  updateParticles(dt);
-  animateSpots(now / 1000);
+  updateParticles(dt * fxRate);
+  animateSpots(now / 1000); if (DRAGON) FX.update(dt * fxRate);
   updateRush(dt);
   updateTags(); updateEmotes(); updateOutBar(); dayTick(now);
   updateCamera(look0);
-  lockTick(dt); threatTick(dt, now / 1000); DRAGON ? dragonCam(dt) : rcamTick(dt);
+  if (DRAGON) { aimTick(dt); popsTick(dt); dragonCam(dt); } else { lockTick(dt); threatTick(dt, now / 1000); rcamTick(dt); }
   MAP.update(dt, now / 1000, camera);
   fitPicture();
   renderer.render(scene, camera);
@@ -3785,7 +4001,7 @@ function frame(real) {
     const fps = Math.round(frames * 1000 / (real - fpsT)), work = workSum / frames;
     fpsEl.textContent = `${fps} FPS · ${work.toFixed(1)} ms` + (ONLINE && pingMs ? ` · PING ${pingMs} ms` : '');
     window.__perf = { fps, msPerFrame: +work.toFixed(2), pixelRatio };
-    if (dcam.on && work > 9) dcam.slow++;                               // (twice a second too long: no Dragon cam any more)
+    if ((dcam.on || (DRAGON && rcam.on)) && work > 9) dcam.slow++;      // (twice a second too long: no second picture any more)
     if (fps > 15 && !document.hidden && running) keepPace(fps, work);      // (under 15: a tab in the background, not a slow device)
     frames = 0; workSum = 0; fpsT = real;
   }

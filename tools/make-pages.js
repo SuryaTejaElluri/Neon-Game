@@ -304,25 +304,25 @@ const PAGES = [
 <h2>Dragon Fight: everyone together</h2>
 <div class="card">
 <p>Choose <b>Dragon</b> in the lobby and press <b>Play</b>. All six riders are on the same side, and your enemy is a giant dragon that comes down from the sky. Computer riders take the seats that stay empty, so you can always start.</p>
-<p><b>Your trails are the weapon.</b> They can't hurt you or your friends, but every trail the dragon runs into costs it a piece of its health and a piece of its tail. Weave them right across its way.</p>
+<p><b>Two weapons, and your trails.</b> The only powers in this mode are the <b>cannon</b> and the <b>rocket</b>. Five spots in the arena hand them out. Turn towards the dragon until the sight sits on it, then press <b>E</b>. You aim at what you look at, so with the mouse you can shoot sideways or back as well. Your trails can't hurt you or your friends, but every trail the dragon runs into hurts it, and it gets shorter with its health.</p>
 <div class="grid">
-<div class="card"><b>What hurts the dragon</b><br>Any trail its head runs into. Cross right in front of its nose, so that the trail is less than a second old, and it is a <b>brave cut</b>: that counts twice.</div>
-<div class="card"><b>What hurts you</b><br>Its bite, its long body and its fire. Jumps and a shield save you from all three.</div>
+<div class="card"><b>What hurts the dragon</b><br><b>Trail:</b> 120, or 240 for a <b>brave cut</b> right in front of its nose, with a trail less than a second old. <b>Cannon:</b> 30 for each of its three shots. <b>Rocket:</b> 80, and it finds the dragon by itself.</div>
+<div class="card"><b>What hurts you</b><br>Its bite, its long body, its fire, and its dive from the sky. A jump off a ramp takes you over its body.</div>
 </div>
 <ul>
 <li><b>It leaps.</b> A trail it sees in time, it leaps over. After that it is <b>tired</b> for a few seconds and can't leap: the bar at the top turns green. That is the moment to cut it off.</li>
 <li><b>It breathes fire.</b> First it throws its head up and a red fan lights up on the floor. You have one second to get out. The fire reaches 46 metres and burns trails away too.</li>
 <li><b>It shoots forward to bite</b> when it is close behind you. At full speed (hold <b>W</b>) you get away.</li>
-<li><b>The Dragon cam,</b> a small picture on the right, shows you what is coming after you (with High graphics).</li>
+<li><b>The Dragon cam,</b> a small picture on the right, shows you what is coming after you, and the flight of your own rocket (with High graphics).</li>
 </ul>
-<p><b>How a match is won:</b> beat three dragons, one after the other. The <b>Golden Dragon</b> takes 12 hits, the <b>Ice Dragon</b> 14 and the <b>Shadow Dragon</b> 17, and each one is faster than the last. For every dragon your team has <b>10 lives</b>, and 2 more for each further person who rides with you. Every knockout costs one, and whoever is knocked out is back after 4 seconds. When the lives are gone, the dragon wins.</p>
-<p><b>Powers do something extra here:</b></p>
+<p><b>Three moments that decide the fight:</b></p>
 <ul>
-<li><b>Magnet:</b> the dragon comes after you and can't leap for 3 seconds.</li>
-<li><b>Ghost Trail:</b> the dragon can't see your trail, so it won't leap over it.</li>
-<li><b>Decoy:</b> draws the dragon away from your team.</li>
-<li><b>Speed, Jump and Invincible:</b> get in front of it, over it or right through it.</li>
+<li><b>The weak spot.</b> Now and then a patch on its body glows green for about five seconds. A rocket there does <b>three times</b> the damage. Hold your aim on it until the sight says <i>Weak spot</i>.</li>
+<li><b>Trap and blast.</b> Box the dragon in with trails on all sides and it is <b>stunned</b> for a few seconds. Now every cannon shot does <b>three times</b> the damage.</li>
+<li><b>The sky.</b> At half its health the dragon flies up and circles over the arena, where no trail reaches it. All weapon spots fill up at once: shoot it down together. If you do, it crashes and lies there stunned. If time runs out, it dives at one of you. The red circle shows where: get out of it.</li>
 </ul>
+<p>The last blow of every fight is shown once more in slow motion, whoever lands it.</p>
+<p><b>How a match is won:</b> beat three dragons, one after the other. The <b>Golden Dragon</b> has 2300 health, the <b>Ice Dragon</b> 2900 and the <b>Shadow Dragon</b> 3400, and each one is faster than the last. For every dragon your team has <b>10 lives</b>, and 2 more for each further person who rides with you. Every knockout costs one, and whoever is knocked out is back after 4 seconds. When the lives are gone, the dragon wins.</p>
 <p>You can fight the dragon with friends, or in Practice: pick <i>Dragon</i> when you create the room or start the practice match. Friends can come in with the code while the fight is on.</p>
 </div>
 
@@ -722,6 +722,18 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 25, 2026</h2>
+<div class="card">
+<p><b>Dragon Fight: cannon, rocket and four new things to do</b></p>
+<ul>
+<li><b>Two weapons.</b> The only powers in the Dragon Fight are now a cannon with three shots and a rocket that finds the dragon. The weapon floats beside your rider and points where you aim. Your trails hurt the dragon as before.</li>
+<li><b>Weak spot:</b> a patch on its body glows for a few seconds. A rocket there does three times the damage.</li>
+<li><b>Trap and blast:</b> box the dragon in with trails and it is stunned. Cannon shots then do three times the damage.</li>
+<li><b>Into the sky:</b> at half its health it flies up and circles over you. Shoot it down before it dives at one of you.</li>
+<li><b>The last blow</b> is shown once more in slow motion, filmed from beside it.</li>
+<li>New explosions, smoke and sounds, and numbers that show how much each hit took.</li>
+</ul>
+</div>
 <h2>December 24, 2026</h2>
 <div class="card">
 <p><b>New: the Dragon Fight</b></p>
@@ -730,7 +742,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <li><b>Your trails are the weapon.</b> They can't hurt you or your friends, but every trail the dragon runs into costs it health and a piece of its tail. Cross right in front of its nose and it counts twice.</li>
 <li>It leaps over trails it sees coming, breathes fire that burns trails away, and shoots forward to bite. After a leap it is tired: cut it off then!</li>
 <li>Three dragons in a row: gold, ice and shadow, each one faster. Your team shares its lives: every knockout costs one, and when they are gone, the dragon wins.</li>
-<li>Magnet, Decoy and Ghost Trail do something extra against the dragon, and a small Dragon cam shows you what is coming after you.</li>
+<li>A small Dragon cam shows you what is coming after you.</li>
 <li>Play it with friends, with other players in a public room, or in Practice with computer riders.</li>
 </ul>
 </div>

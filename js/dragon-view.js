@@ -6,6 +6,7 @@
 //   V.update(d, alpha, dt, time)      every picture. alpha: how far between the last two steps (practice), 1 online
 //   V.show(on)
 //   V.mouth                           where its mouth is (Vector3), V.tail: the tip of its tail
+//   V.hit(k)                          it was hit (k: how hard, 0..1), V.weak(k, m): its weak spot glows, m metres behind its head
 //   V.record(f) / V.replay(a, b, k, time)   the kill cam keeps and replays it (f, a, b: plain objects, record fills them in)
 // The whole body is ONE mesh. It lies along the dragon's spine (the way its head took), and the graphics card bends it: every
 // picture only sends the 84 points of that line. Scales are a painted texture, everything else has one of a few flat colours, in
@@ -99,7 +100,7 @@
         for (let r = 0; r < 18; r++) for (let k = -1; k < 5; k++) { const y = r * 16 - 6, x = k * 64 + (r % 2) * 32; if (y > h * .54) continue; q.lineWidth = 5; q.strokeStyle = L.dark; q.beginPath(); q.arc(x + 20, y + 8, 27, -1.25, 1.25); q.stroke(); q.lineWidth = 3; q.strokeStyle = L.lite; q.beginPath(); q.arc(x + 14, y + 8, 27, -.9, .9); q.stroke(); }
         q.strokeStyle = L.rib; q.lineWidth = 6; for (let x = 0; x < w; x += 64) { q.beginPath(); q.moveTo(x, h * .575); q.quadraticCurveTo(x + 18, h * .75, x, h * .925); q.stroke(); }
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; });
-      const U = { spineT: { value: lineTex }, len: { value: 90 }, last: { value: 60 }, time: { value: 0 }, pal: { value: Array.from({ length: 7 }, () => new THREE.Vector4()) }, glow: { value: 1 }, skin: { value: .4 }, hot: { value: new THREE.Vector3() }, sway: { value: 0 } };
+      const U = { spineT: { value: lineTex }, len: { value: 90 }, last: { value: 60 }, time: { value: 0 }, pal: { value: Array.from({ length: 7 }, () => new THREE.Vector4()) }, glow: { value: 1 }, skin: { value: .4 }, hot: { value: new THREE.Vector3() }, sway: { value: 0 }, weak: { value: new THREE.Vector2(0, 0) } };
       const BEND = `uniform sampler2D spineT; uniform float len, last, time; attribute float aS, aM;
         vec3 pt(int i){ return texelFetch(spineT, ivec2(clamp(i, 0, ${MAXN - 1}), 0), 0).xyz; }
         vec3 sp(float k){ int i = int(k); float f = k - float(i), g = 1.0 - f, f2 = f * f, f3 = f2 * f; return (pt(i - 1) * g * g * g + pt(i) * (4.0 - 6.0 * f2 + 3.0 * f3) + pt(i + 1) * (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) + pt(i + 2) * f3) / 6.0; }
@@ -115,12 +116,12 @@
         const M = new THREE.MeshToonMaterial({ gradientMap: steps, map: bent ? skins[0] : null });
         M.onBeforeCompile = s => {
           for (const k in U) s.uniforms[k] = U[k];
-          s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aPal; varying vec4 vPal; uniform vec4 pal[7]; uniform float skin; ${bent ? 'attribute float aV; ' + BEND : SWAY + SWING}`)
-            .replace('#include <uv_vertex>', `#include <uv_vertex>\nvPal = aPal < -0.5 ? vec4(1.0, 1.0, 1.0, -1.0 - skin) : pal[int(aPal + 0.5)];${bent ? '\nvMapUv = vec2((aS * len + aM) / 2.8, aV);' : ''}`)
+          s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aPal; varying vec4 vPal; uniform vec4 pal[7]; uniform float skin; ${bent ? 'attribute float aV; varying float vM; ' + BEND : SWAY + SWING}`)
+            .replace('#include <uv_vertex>', `#include <uv_vertex>\nvPal = aPal < -0.5 ? vec4(1.0, 1.0, 1.0, -1.0 - skin) : pal[int(aPal + 0.5)];${bent ? '\nvM = aS * len + aM; vMapUv = vec2(vM / 2.8, aV);' : ''}`)
             .replace('#include <beginnormal_vertex>', bent ? 'vec3 bentP, objectNormal; bend(bentP, objectNormal);' : 'vec3 objectNormal = vec3(normal);').replace('#include <begin_vertex>', bent ? 'vec3 transformed = bentP;' : 'vec3 transformed = swing(position);');
-          s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPal; uniform float glow; uniform vec3 hot;')
+          s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vPal; uniform float glow; uniform vec3 hot;${bent ? ' varying float vM; uniform vec2 weak; uniform float time;' : ''}`)
             .replace('#include <map_fragment>', bent ? 'diffuseColor.rgb = vPal.a < -0.5 ? texture2D(map, vMapUv).rgb : vPal.rgb;' : 'diffuseColor.rgb = vPal.rgb;')
-            .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * (vPal.a < -0.5 ? -1.0 - vPal.a : vPal.a) * glow + hot;');
+            .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * (vPal.a < -0.5 ? -1.0 - vPal.a : vPal.a) * glow + hot;' + (bent ? ' { float w = weak.y * (1.0 - smoothstep(3.4, 5.6, abs(vM - weak.x))), q = 0.5 + 0.5 * sin(vM * 2.6 - time * 8.0); vec3 c = mix(vec3(0.22, 0.8, 0.03), vec3(0.86, 1.0, 0.42), q); diffuseColor.rgb = mix(diffuseColor.rgb, c, w * 0.9); totalEmissiveRadiance = mix(totalEmissiveRadiance, c * 1.15, w); }' : ''));
         };
         M.customProgramCacheKey = () => 'dragon' + (bent ? 1 : 0); return M;
       }
@@ -186,10 +187,10 @@
         const k = alpha; seen.x = d.x0 + (d.x - d.x0) * k; seen.y = d.y0 + (d.y - d.y0) * k; seen.z = d.z0 + (d.z - d.z0) * k; seen.h = d.h0 + R.angle(d.h - d.h0) * k;
         seen.px = d.px; seen.py = d.py; seen.pz = d.pz; seen.n = d.n; seen.len = d.len; seen.ex = d.ex; seen.exN = d.exN; D.spine(seen);
         const S = seen.S, M = d.mode, climb = Math.atan2(S[1] - S[10], Math.hypot(S[0] - S[9], S[2] - S[11]) + .3), breath = Math.sin(time * 2.1), tired = M === 'hunt' && d.rest > 0;
-        const pitch = M === 'warn' ? .5 : M === 'fire' ? -.2 : M === 'hurt' ? .62 : M === 'dying' ? .5 + .3 * Math.sin(time * 9) : climb * .85 + (tired ? -.1 : 0) + .04 * breath;
-        ease('pitch', pitch, M === 'hurt' ? 14 : 8, dt); ease('roll', Math.max(-.5, Math.min(.5, -(d.tr || 0) * .34)), 5, dt);
-        ease('jaw', M === 'fire' ? 1 : M === 'hurt' || M === 'dying' ? 1.05 : M === 'warn' ? .3 + .6 * d.t : d.dash > 0 ? 1.05 : M === 'leap' ? .6 : M === 'intro' ? .55 + .4 * Math.sin(time * 1.7) : tired ? .5 + .16 * Math.sin(time * 9) : .24 + .1 * breath, 13, dt);
-        const angry = d.rage ? .5 + .5 * Math.sin(time * 7) : 0; ease('glow', M === 'warn' ? 1.9 : M === 'fire' ? 1.6 : tired ? .3 : 1.05 + angry * .5, 7, dt); ease('power', M === 'fire' && d.t < R.FIRE - .2 ? 1 : 0, M === 'fire' ? 16 : 7, dt);
+        const pitch = M === 'stun' ? -.16 + .05 * Math.sin(time * 5) : M === 'aim' ? -.42 : M === 'fall' ? .3 + .4 * Math.sin(time * 6) : M === 'warn' ? .5 : M === 'fire' ? -.2 : M === 'hurt' ? .62 : M === 'dying' ? .5 + .3 * Math.sin(time * 9) : climb * .85 + (tired ? -.1 : 0) + .04 * breath;
+        ease('pitch', pitch, M === 'hurt' ? 14 : 8, dt); ease('roll', M === 'stun' ? .3 + .1 * Math.sin(time * 3.3) : M === 'fall' ? 1.1 * Math.sin(time * 4.2) : Math.max(-.5, Math.min(.5, -(d.tr || 0) * .34)), 5, dt);
+        ease('jaw', M === 'fire' ? 1 : M === 'hurt' || M === 'dying' || M === 'dive' || M === 'fall' || M === 'rise' ? 1.05 : M === 'stun' ? .62 + .1 * Math.sin(time * 2.6) : M === 'aim' ? .4 + .5 * d.t : M === 'warn' ? .3 + .6 * d.t : d.dash > 0 ? 1.05 : M === 'leap' ? .6 : M === 'intro' ? .55 + .4 * Math.sin(time * 1.7) : tired ? .5 + .16 * Math.sin(time * 9) : .24 + .1 * breath, 13, dt);
+        const angry = d.rage ? .5 + .5 * Math.sin(time * 7) : 0; ease('glow', M === 'stun' ? .28 : M === 'aim' || M === 'dive' ? 1.8 : M === 'warn' ? 1.9 : M === 'fire' ? 1.6 : tired ? .3 : 1.05 + angry * .5, 7, dt); ease('power', M === 'fire' && d.t < R.FIRE - .2 ? 1 : 0, M === 'fire' ? 16 : 7, dt);
         flash = Math.max(0, flash - dt * 2.6); shake *= Math.exp(-dt * 6); const w = M === 'dying' ? .25 + .75 * Math.pow(Math.min(1, d.t / R.DYING), 2) * (.6 + .4 * Math.sin(time * 26)) : flash * flash; tmp.set(look.fire[1]); { const e = w * .75, z = w * w * .35; U.hot.value.set(tmp.r * e + z + angry * .22, tmp.g * e + z, tmp.b * e + z); }
         now.sn = seen.sn; now.h = seen.h; now.len = d.len; now.pitch = P.pitch; now.roll = P.roll; now.jaw = P.jaw; now.power = P.power; now.reach = M === 'fire' ? R.FLAME * Math.min(1, d.t / .35) : now.reach; now.warn = M === 'warn' ? Math.min(1, d.t / R.WARN) : 0; now.glow = P.glow;
         root.visible = true; pose(now, time); effects(d, dt, time);
@@ -204,12 +205,12 @@
       }
       level(1);
       return {
-        root, mouth, tail, seen, level, update, get look() { return look; }, show(on) { root.visible = on; }, hit() { flash = 1; shake = 1.6; },
-        reset() { flash = shake = 0; P.pitch = P.roll = P.power = 0; P.glow = 1; now.reach = 0; },
-        record(f) { f.on = root.visible; if (!f.S) f.S = new Float32Array(MAXN * 3); f.S.set(seen.S); for (const k of ['sn', 'h', 'len', 'pitch', 'roll', 'jaw', 'power', 'reach', 'warn', 'glow']) f[k] = now[k]; },
+        root, mouth, tail, seen, level, update, get look() { return look; }, show(on) { root.visible = on; }, hit(k = 1) { flash = Math.max(flash, k); shake = Math.max(shake, 1.6 * k); }, weak(k, m) { U.weak.value.set(m, k); },
+        reset() { flash = shake = 0; U.weak.value.y = 0; P.pitch = P.roll = P.power = 0; P.glow = 1; now.reach = 0; },
+        record(f) { f.on = root.visible; if (!f.S) f.S = new Float32Array(MAXN * 3); f.S.set(seen.S); for (const k of ['sn', 'h', 'len', 'pitch', 'roll', 'jaw', 'power', 'reach', 'warn', 'glow']) f[k] = now[k]; const e = U.hot.value, w = U.weak.value; f.hx = e.x; f.hy = e.y; f.hz = e.z; f.wm = w.x; f.wk = w.y; },
         // the kill cam, between two kept pictures a and b (k: 0..1)
         replay(a, b, k, time) {
-          root.visible = !!(a && a.on); if (!root.visible) return; if (!b || !b.on || b.sn !== a.sn) b = a;
+          root.visible = !!(a && a.on); if (!root.visible) return; if (!b || !b.on || b.sn !== a.sn) b = a; U.hot.value.set(a.hx, a.hy, a.hz); U.weak.value.set(a.wm, a.wk);
           for (const q of ['len', 'pitch', 'roll', 'jaw', 'power', 'reach', 'warn', 'glow']) past[q] = a[q] + (b[q] - a[q]) * k; past.h = a.h + R.angle(b.h - a.h) * k; past.sn = a.sn; for (let i = 0; i < a.sn * 3; i++) past.S[i] = a.S[i] + (b.S[i] - a.S[i]) * k;
           pose(past, time);
         },

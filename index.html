@@ -770,7 +770,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <h2>Ways to play</h2>
 <p><b>Quick Play</b> drops you into a public match with other players, with computer riders filling any empty seats. It's played in rounds: the last rider standing wins the round, and the first to five rounds wins the match.</p>
 <p><b>Teams</b> is three against three. On your screen your own team is always blue and the enemy is always red: you ride right through blue trails, even your own, while a red one knocks you out. The last team with a rider left wins the round, and the first team to five rounds wins the match.</p>
-<p><b>Dragon Fight</b> puts all six riders on the same side against a giant dragon. Here trails can't hurt you. They hurt the dragon: every one it runs into costs it health and a piece of its tail. It leaps, bites and breathes fire, your team shares its lives, and three dragons in a row are a win.</p>
+<p><b>Dragon Fight</b> puts all six riders on the same side against a giant dragon. Shoot it with the cannon and the rocket, and make it run into your trails, which can't hurt you here. Its weak spot glows now and then, trails all around it stun it, and at half its health it flies up and has to be shot down before it dives. Your team shares its lives, and three dragons in a row are a win.</p>
 <p><b>With Friends</b> lets you create a room and gives you a four-letter code to share, or join a friend's room with theirs. Rooms play <b>Kills</b> (first to a kill target wins) or <b>Timer</b> (the most kills when the clock runs out wins), and riders come back a moment after they crash. The leader wears a crown that's worth extra kills to whoever takes it, and a rider on a streak of three kills or more gets a bounty on their head.</p>
 <p><b>Practice</b> puts you against five computer riders, in a team with two of them or against the dragon, in an extra-large arena on the map you choose, so you can learn the ramps, portals and powers at your own pace.</p>
 
@@ -1517,7 +1517,7 @@ $('copy').onclick = () => {
 
 // ---------------- Match format (custom rooms; only the host can change it)
 function modeText(o) {
-  if (o.dragon) return 'Everyone together against a giant dragon. Your trails can’t hurt you: make the dragon run into them. Beat three dragons in a row. Computer riders take the empty seats.';
+  if (o.dragon) return 'Everyone together against a giant dragon. Shoot it with the cannon and the rocket, and make it run into your trails (they can’t hurt you). Beat three dragons in a row. Computer riders take the empty seats.';
   if (o.teams) return `Your team is blue and can’t hurt you, the enemy is red. ${o.mode === 'timer' ? `The team with the most kills after ${o.minutes} minutes wins.` : `The first team to ${o.target} kills wins.`} Computer riders take the empty seats until a friend joins with the code.`;
   return o.mode === 'timer'
     ? `Everyone for themselves. Respawn after you crash. Most kills after ${o.minutes} minutes wins. Friends can join with the code mid-match.`

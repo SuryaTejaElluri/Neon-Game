@@ -83,7 +83,7 @@
     'Your trail is your weapon: ride in front of a rival and let them hit it.',
     'In <b>TEAMS</b> blue is safe and red is danger: the trails of your own side can\'t hurt you.',
     'In <b>TEAMS</b> two can close a circle faster than one: ride round a rival from both sides.',
-    'In the <b>DRAGON FIGHT</b> your trails are the only thing that hurts the dragon. Make it run into one.',
+    'In the <b>DRAGON FIGHT</b> everyone rides together. Shoot the dragon with cannon and rocket, and cut it off with your trail.',
   ];
   // before a dragon fight: only what helps there
   const DRAGON_TIPS = [
@@ -91,9 +91,11 @@
     'Cross right in front of its nose: a <b>brave cut</b> counts twice.',
     'When it is after you, hold <b>W</b>. At full speed you get away from its bite.',
     'A <b>red fan</b> on the floor shows where its fire will go. Get out of it at once.',
-    'It can\'t see a <b>GHOST TRAIL</b>, so it won\'t leap over it.',
-    'The <b>MAGNET</b> pulls the dragon to you and keeps it on the floor for 3 seconds.',
-    'A <b>DECOY</b> draws the dragon away from your team.',
+    'A green patch glows on its body? That is its <b>WEAK SPOT</b>. A rocket there does three times the damage.',
+    'Ride a ring around the dragon with your trails. When it is <b>boxed in</b>, it is stunned, and the cannon hits three times as hard.',
+    'At half its health it <b>takes to the sky</b>. Everybody shoot: if it isn\'t down in time, it dives at one of you.',
+    'A <b>red circle</b> on the floor? The dragon comes down right there. Ride out of it!',
+    'You aim at what you look at. Turn the camera with the <b>mouse</b> to shoot sideways or back.',
     'Your own trails and those of your team can\'t hurt you. Weave them right across its way.',
     'Your team shares its <b>lives</b>, and every knockout costs one. When they are gone, the dragon wins.',
     'Every hit makes the dragon <b>shorter</b>. Its body is as dangerous as its head.',
