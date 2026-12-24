@@ -20,6 +20,7 @@ const zlib = require('zlib');
 
 const Sim = require('../js/sim.js');               // same physics the browsers run
 const Dragon = require('../js/dragon.js'), Dr = Dragon.create(Sim);      // the dragon fight
+const Heist = require('../js/heist.js'), He = Heist.create(Sim);         // Core Heist
 const Cat = require('../js/catalog.js');           // bikes + riders players can pick
 const handleApi = require('./auth.js');            // accounts: sign up / sign in / Google / saved profile
 const Daily = require('./daily.js');               // daily challenges: saves progress, pays the Volts
@@ -27,7 +28,7 @@ const { knockout } = require('../js/daily.js');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = path.resolve(__dirname, '..');
-const MAX_PLAYERS = 6;
+const MAX_PLAYERS = 6;                                         // (everyone for themselves, or against the dragon; teams: roomMax)
 const PALETTE = ['#1e8cff', '#ff3b30', '#ffd60a', '#2fd158', '#b25cff', '#ff9500'];
 
 // ---------------------------------------------------------------- static files
@@ -179,11 +180,14 @@ handleApi.setLiveStats(() => {
 //   mode 'score': the first rider to reach `target` kills wins.
 //   mode 'timer': the rider with the most kills when the clock runs out wins (a tie is a draw).
 // Quick Play rooms stay free-for-all rounds (last rider standing, no respawn) with AI riders filling the empty seats.
-// Teams (room.teams): 3 against 3, in both kinds of room. AI riders fill both sides up. The kills of a side count together; in
+// Teams (room.teams): 5 against 5 in Quick Play, 3 to 6 on a side (room.size) in your own room. AI riders fill both sides up. The kills of a side count together; in
 // rounds the last side with someone left wins. Nothing of your own side can hurt you, your own trail included (js/sim.js mates).
 // Dragon fight (room.dragon): everyone together against a giant dragon (js/dragon.js), in both kinds of room; AI riders take the empty
 // seats. Three dragons one after the other are a match. Every knockout costs the team one of its lives; when they are gone, it's lost.
-const TARGET_OPTS = [5, 10, 15, 20], MINUTE_OPTS = [3, 5, 10];
+// Core Heist (room.heist, own rooms only): teams again; each steals the other one's core and carries it home (js/heist.js).
+const TARGET_OPTS = [5, 10, 15, 20], MINUTE_OPTS = [3, 5, 10], SIZE_OPTS = [3, 4, 5, 6], CORE_OPTS = Heist.RULES.TARGETS;
+const SIDE = 5;                                                 // Quick Play
+const roomMax = room => (room.teams ? 2 * (room.size || SIDE) : MAX_PLAYERS);
 const RESPAWN_MS = 2500;
 let nextId = 1;
 const cleanUid = u => (/^[a-z0-9]{8,32}$/i.test(String(u || '')) ? String(u) : null);
@@ -202,7 +206,7 @@ const ID_KEY = crypto.randomBytes(32);
 const publicId = uid => crypto.createHmac('sha256', ID_KEY).update(String(uid)).digest('hex').slice(0, 16);
 const publicRider = ({ userId, id, was, ...r }) => ({ id: r.kind === 'ai' ? id : publicId(id), ...r });   // a roster entry as the race pages see it
 function roomView(room) {
-  return { code: room.code, hostId: publicId(room.hostId), isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: MAX_PLAYERS,
+  return { code: room.code, hostId: publicId(room.hostId), isPublic: room.isPublic, custom: !!room.custom, state: room.state, max: roomMax(room), size: room.teams ? room.size || SIDE : undefined, heist: room.heist ? true : undefined, cores: room.cores || 3,
            mode: room.custom ? room.mode || 'score' : 'rounds', target: room.target || 10, minutes: room.minutes || 5,
            map: room.map || 'harbor', teams: !!room.teams, dragon: room.dragon ? true : undefined,
            players: room.players.map(p => ({ id: publicId(p.id), team: room.teams ? p.team : undefined, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, outfit: p.outfit, trail: p.trail, feed: p.feed, away: !!p.away })),
@@ -212,10 +216,10 @@ function newCustomRoom(client, msg) {
   // the Create Room window picks the match mode and map up front (the host can still change them in the room)
   return { code: makeCode(), hostId: client.uid, isPublic: !!msg.isPublic, custom: true, mode: msg.mode === 'timer' ? 'timer' : 'score',
            target: TARGET_OPTS.includes(msg.target) ? msg.target : 10, minutes: MINUTE_OPTS.includes(msg.minutes) ? msg.minutes : 5,
-           state: 'lobby', players: [], map: cleanMap(msg.map), teams: !!msg.teams && !msg.dragon, dragon: !!msg.dragon };
+           state: 'lobby', players: [], map: cleanMap(msg.map), teams: (!!msg.teams || !!msg.heist) && !msg.dragon, dragon: !!msg.dragon, heist: !!msg.heist && !msg.dragon,
+           size: SIZE_OPTS.includes(msg.size) ? msg.size : SIDE, cores: CORE_OPTS.includes(msg.cores) ? msg.cores : 3 };
 }
-// Teams: everyone sits on a side (0 or 1), at most three on each. Whoever has none yet gets the emptier one.
-const SIDE_MAX = MAX_PLAYERS / 2;
+// Teams: everyone sits on a side (0 or 1), at most roomMax / 2 on each. Whoever has none yet gets the emptier one.
 const sideSize = (room, t) => room.players.filter(p => p.team === t).length;
 function seatTeams(room) {
   if (room.teams) for (const p of room.players) if (p.team !== 0 && p.team !== 1) p.team = sideSize(room, 0) <= sideSize(room, 1) ? 0 : 1;
@@ -234,7 +238,7 @@ function addToRoom(client, room, preferColor) {
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
     const used = new Set(room.players.map(p => p.color));
-    const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c));
+    const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c)) || PALETTE[room.players.length % PALETTE.length];      // (more than six in a room: teams, where the side gives the colour)
     room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, outfit: client.outfit, trail: client.trail, feed: client.feed, away: false });
   }
   seatTeams(room);
@@ -254,8 +258,9 @@ function leaveRoom(client, explicit) {
     const p = room.players.find(p => p.id === client.uid); if (p) p.away = true;
     room.touched = Date.now();
     saveDaily(room, client.raceIdx);
-    // a racer closed the race page: their bike is out for this round
+    // a racer closed the race page: their bike is out for this round. If nobody else is there, the race falls asleep and waits for them
     const race = room.race;
+    if (race && client.raceIdx !== undefined && sleep(room, client.uid)) return;
     if (race && client.raceIdx !== undefined && (race.phase === 'play' || race.phase === 'countdown')) {
       const b = race.world.bikes[client.raceIdx]; if (b && b.alive) markDead(room, client.raceIdx, b.x, b.z, -1, race.dragon ? 'left' : undefined);
     }
@@ -330,6 +335,7 @@ function handle(client, msg) {
       if (msg.trail !== undefined) client.trail = Cat.validTrail(msg.trail);
       if (msg.feed !== undefined) client.feed = Cat.validFeed(msg.feed);
       wsSend(client.socket, { t: 'welcome', id: publicId(client.uid) });   // how this player appears in room messages
+      if (msg.fresh && !client.room) { const room = lostRace(client.uid); if (room) { wsSend(client.socket, { t: 'resume', room: roomView(room), fillAI: !room.custom || !!room.teams || !!room.dragon, map: room.race.map, half: room.race.world.HALF }); break; } }      // (the browser was closed in the middle of a race)
       if (client.room) {                              // name changed while in a room
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
         if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.outfit = client.outfit; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
@@ -351,7 +357,7 @@ function handle(client, msg) {
       const live = canJoinLive(room);                // a custom match that's running: you can drop in
       if (!seated) {
         if (room.state !== 'lobby' && !live) return msg.rejoin ? wsSend(client.socket, { t: 'left', why: 'Your room started a new race without you.' }) : err('That room is racing right now. Try again in a moment.');
-        if (room.players.length >= MAX_PLAYERS) return err('That room is full.');
+        if (room.players.length >= roomMax(room)) return err('That room is full.');
       }
       if (client.room !== room.code) {
         if (client.room) leaveRoom(client, true);
@@ -363,7 +369,7 @@ function handle(client, msg) {
     }
     case 'quick': {                                   // join an open public room, or open a new one
       if (client.room) leaveRoom(client, true);
-      const open = [...rooms.values()].filter(r => r.isPublic && !!r.teams === !!msg.teams && !!r.dragon === !!msg.dragon && r.state === 'lobby' && r.players.length < MAX_PLAYERS && !(r.removed && r.removed.has(client.uid)))
+      const open = [...rooms.values()].filter(r => r.isPublic && !!r.teams === !!msg.teams && !!r.dragon === !!msg.dragon && !r.heist && r.state === 'lobby' && r.players.length < roomMax(r) && !(r.removed && r.removed.has(client.uid)))
                                      .sort((a, b) => b.players.length - a.players.length)[0];
       if (open) addToRoom(client, open, client.color);
       else {
@@ -386,8 +392,15 @@ function handle(client, msg) {
       if (msg.mode === 'score' || msg.mode === 'timer') room.mode = msg.mode;
       if (TARGET_OPTS.includes(msg.target)) room.target = msg.target;
       if (MINUTE_OPTS.includes(msg.minutes)) room.minutes = msg.minutes;
-      if (typeof msg.teams === 'boolean') { room.teams = msg.teams; if (room.teams) room.dragon = false; seatTeams(room); }
-      if (typeof msg.dragon === 'boolean') { room.dragon = msg.dragon; if (room.dragon) room.teams = false; }
+      if (CORE_OPTS.includes(msg.cores)) room.cores = msg.cores;
+      const next = { teams: room.teams, dragon: room.dragon, heist: room.heist, size: SIZE_OPTS.includes(msg.size) ? msg.size : room.size || SIDE };
+      if (typeof msg.teams === 'boolean') { next.teams = msg.teams; next.heist = false; if (next.teams) next.dragon = false; }
+      if (typeof msg.dragon === 'boolean') { next.dragon = msg.dragon; if (next.dragon) next.teams = next.heist = false; }
+      if (typeof msg.heist === 'boolean') { next.heist = msg.heist && !next.dragon; if (next.heist) next.teams = true; }
+      const seats = next.teams ? 2 * next.size : MAX_PLAYERS;
+      if (room.players.length > seats) { sendRoom(room); return err(`You are ${room.players.length} riders: too many for that. There is room for ${seats}.`); }
+      Object.assign(room, next); seatTeams(room);
+      if (room.teams) for (const t of [0, 1]) while (sideSize(room, t) > room.size) room.players.filter(p => p.team === t).pop().team = 1 - t;      // (smaller teams: whoever is too many moves over)
       sendRoom(room); break;
     }
     case 'team': {                                    // change sides: yourself, or (the host) someone else
@@ -395,7 +408,7 @@ function handle(client, msg) {
       const p = room.players.find(p => (msg.id === undefined || msg.id === publicId(client.uid) ? p.id === client.uid : room.hostId === client.uid && publicId(p.id) === msg.id)); if (!p) return;
       const q = msg.with !== undefined && room.hostId === client.uid ? room.players.find(o => publicId(o.id) === msg.with) : null;      // the host: two riders change places
       if (q) { if (q.team === p.team) return; q.team = p.team; }
-      else if (sideSize(room, 1 - p.team) >= SIDE_MAX) return err('That team is full.');
+      else if (sideSize(room, 1 - p.team) >= roomMax(room) / 2) return err('That team is full.');
       p.team = 1 - p.team; sendRoom(room); break;
     }
     case 'start': {
@@ -462,12 +475,14 @@ function handle(client, msg) {
       if (!client.loading) race.connected.add(client.uid);
       if (client.userId && !race.roster[idx].userId) race.roster[idx].userId = client.userId;
       dailyOf(room, idx);                            // sends this rider today's challenges
-      wsSend(client.socket, { t: 'race-info', roster: race.roster.map(publicRider), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round, teams: race.teams ? 1 : undefined,
+      wsSend(client.socket, { t: 'race-info', roster: race.roster.map(publicRider), half: race.world.HALF, you: idx, host: room.hostId === client.uid, scores: race.scores, round: race.round, teams: race.teams ? 1 : undefined, heist: race.heist ? 1 : undefined, hs: race.heist && race.world.heist ? He.pack(race.world) : undefined, got: race.heist ? race.cores : undefined,
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS, streak: race.streak,
         dg: dragonView(race), left: race.endsAt ? Math.max(0, race.endsAt - raceNow(race)) : null, pause: pauseView(race), dur: race.duration, spots: spotView(race),
         // where everyone is right now (and their live trail), so a rider coming in mid-match sees the arena as it is
+        back: race.asleep ? 1 : undefined,
         bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail), y: Sim.airOf(b, b.tail) })) : null,
         mines: (race.world.shots || []).filter(q => q.type === 'mine' && q.st === 'set').map(q => ({ id: q.id, o: q.own, x: r2(q.x), y: r2(q.y), z: r2(q.z), a: q.armed ? 1 : 0 })) });
+      if (race.asleep) { race.lastHuman = Date.now(); if (!client.loading) wake(room, idx); break; }      // (it waited for him)
       if (race.phase === 'play' || race.phase === 'countdown') {
         const b = race.world.bikes[idx];
         if (late) { b.alive = false; race.respawnAt[idx] = raceNow(race) + 1200; }   // new rider: in after a moment
@@ -482,7 +497,14 @@ function handle(client, msg) {
       if (!race || !client.loading) return;
       client.loading = false;
       race.connected.add(client.uid);
+      if (race.asleep) { wake(room, client.raceIdx); break; }
       maybeBeginRace(room);
+      break;
+    }
+    case 'quit': {                                   // QUIT TO LOBBY: he means it. Nobody else in there: the race is over
+      const room = rooms.get(client.room), race = room && room.race; if (!race || client.raceIdx === undefined) return;
+      (race.quit || (race.quit = new Set())).add(client.uid);
+      if (!raceSockets(room).some(c => c !== client && c.uid !== client.uid)) { endRace(room); waitForReturn(room); sendRoom(room); }
       break;
     }
     case 'st': {                                     // a player's own bike state + new trail points
@@ -627,6 +649,30 @@ function handle(client, msg) {
 // The host can stop it. Then all of that stands still, and later goes on exactly where it was.
 const raceNow = race => (race.pausedAt || Date.now()) - race.lost;
 const PAUSE_MAX = { friends: 10 * 60000, quick: 2 * 60000 };   // then the race goes on by itself (Quick Play: strangers are waiting)
+// ---------------- Somebody closed the browser by mistake. If he was the only person in the race, it stands still until he is back (ASLEEP_MS at
+// most) and goes on exactly where it was. Opening the game brings him back into his match ('resume', see 'hello'), unless he has
+// left it with the button ('quit').
+const ASLEEP_MS = 5 * 60000;
+function sleep(room, uid) {
+  const race = room.race, now = Date.now();
+  if (!['countdown', 'play', 'roundover'].includes(race.phase) || (race.quit && race.quit.has(uid)) || raceSockets(room).length) return false;
+  race.asleep = now; if (!race.pausedAt) race.pausedAt = now; race.pausedBy = -1; race.pauseEnd = now + ASLEEP_MS; race.resumeAt = 0; race.hostGone = 0; return true;
+}
+function wake(room, i) {
+  const race = room.race, w = race.world, b = w.bikes[i]; race.asleep = 0;
+  if (race.phase === 'countdown') { thaw(race); race.round--; return beginRound(room); }
+  if (race.phase === 'play' && b.alive) {                         // his bike stands where he left it: from there on, with a shield for a moment
+    const g = b.n, r3 = v => Math.round(v * 1000) / 1000; Sim.respawn(w, b, b.x, b.z, b.h, g); b.passUntil = raceNow(race) + Sim.PW.SAFE * 1000 + 250; race.sent[i] = g; b.snx = undefined;
+    raceSend(room, { t: 'respawn', r: race.round, i, x: r3(b.x), z: r3(b.z), h: r3(b.h), g });
+  }
+  resumeRace(room);
+}
+// the match this player fell out of, if there is one
+function lostRace(uid) {
+  if (socketsOf(uid).some(c => c.raceIdx !== undefined)) return null;
+  for (const room of rooms.values()) { const race = room.race; if (race && race.phase !== 'matchover' && !(race.quit && race.quit.has(uid)) && room.players.some(p => p.id === uid) && race.roster.some(r => r.id === uid || r.was === uid)) return room; }
+  return null;
+}
 const RESUME_MS = 3000, HOST_GONE_MS = 8000;                   // 3, 2, 1 before it goes on; so long it waits for a host who is gone
 const REMOVED = 'The host removed you from the room.';
 // stopped, and nothing more on its way from before (their pages hear of it a moment later than we do)
@@ -672,7 +718,7 @@ function riderGone(room, i, removed) {
   if (b && b.alive && (race.phase === 'play' || race.phase === 'countdown')) markDead(room, i, b.x, b.z, -1, race.dragon ? 'left' : undefined);
 }
 
-const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
+const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet', 'Rogue', 'Pixel', 'Titan', 'Luna', 'Dash', 'Onyx'];
 const WIN = 5, SNAP_EVERY = 2;                       // snapshot every 2 ticks = 30 Hz
 
 // the account behind a rider (any of their sockets), so finished matches go into their history
@@ -693,8 +739,8 @@ function count(room, i, key, n) { const d = dailyOf(room, i); if (d) d.add(key, 
 function saveDaily(room, i) { if (room.race) for (const [k, d] of room.race.daily) if (i === undefined || i === k) d.flush(); }
 function saveResults(room, extra) {
   const race = room.race, humans = race.roster.filter(r => r.kind === 'human');
-  const mode = race.dragon ? 'dragon' : race.teams ? (race.custom ? 'team-' + race.mode : 'teams') : race.custom ? 'room-' + race.mode : 'quick';
-  const pts = race.custom ? race.kills : race.scores, sides = race.dragon ? [race.scores[0] || 0, 0] : race.teams ? (race.custom ? teamKills(race) : [0, 1].map(t => race.scores[race.roster.findIndex(r => r.team === t)] || 0)) : null;      // custom rooms are scored by kills, Quick Play by rounds won
+  const mode = race.dragon ? 'dragon' : race.heist ? 'heist-' + race.mode : race.teams ? (race.custom ? 'team-' + race.mode : 'teams') : race.custom ? 'room-' + race.mode : 'quick';
+  const pts = race.custom ? race.kills : race.scores, sides = race.dragon ? [race.scores[0] || 0, 0] : race.heist ? race.world.heist.score.slice() : race.teams ? (race.custom ? teamKills(race) : [0, 1].map(t => race.scores[race.roster.findIndex(r => r.team === t)] || 0)) : null;      // custom rooms are scored by kills, Quick Play by rounds won
   race.roster.forEach((r, i) => {
     if (r.kind !== 'human') return;
     const userId = r.userId || accountOf(r.id);
@@ -717,19 +763,20 @@ function startRace(room, fillAI) {
     const usedC = new Set(roster.map(r => r.color));
     const free = PALETTE.filter(c => !usedC.has(c));
     let n = 0;
-    while (roster.length < MAX_PLAYERS) {
-      const team = room.dragon ? 0 : room.teams ? (roster.filter(r => r.team === 0).length < SIDE_MAX ? 0 : 1) : undefined;
-      roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift(), bike: Cat.randomBike(), rider: Cat.randomRider(), ...Cat.randomClothes(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai', team });
+    const max = roomMax(room); while (roster.length < max) {
+      const team = room.dragon ? 0 : room.teams ? (roster.filter(r => r.team === 0).length < max / 2 ? 0 : 1) : undefined;
+      roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift() || PALETTE[n % PALETTE.length], bike: Cat.randomBike(), rider: Cat.randomRider(), ...Cat.randomClothes(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai', team });
     }
   }
   const world = Sim.createWorld(room.dragon ? Dragon.RULES.HALF : Sim.arenaHalf(roster.length));   // bigger arena for more riders
   roster.forEach((r, i) => world.bikes.push(Sim.newBike(i, r)));
+  world.endless = room.dragon || custom;                          // (riders come back: nobody has to hurry)
   const mode = room.dragon ? 'dragon' : custom ? (room.mode === 'timer' ? 'timer' : 'score') : 'rounds';
   room.state = 'racing';
   room.race = {
-    roster, world, custom, mode, teams: !!room.teams || !!room.dragon, dragon: !!room.dragon, lives: 0, goneAt: [],      // (dragon: one side, all seats taken like in teams)
+    roster, world, custom, mode, teams: !!room.teams || !!room.dragon, dragon: !!room.dragon, heist: !!room.heist && !!room.teams, lives: 0, goneAt: [], cores: [],      // (cores: who brought how many home. dragon: one side, all seats taken like in teams)
     respawn: mode !== 'rounds',                                   // score / timer: back in after a crash
-    win: mode === 'score' ? (room.target || 10) : mode === 'rounds' ? WIN : mode === 'dragon' ? Dragon.LEVELS.length : 0,   // kills to win / rounds to win
+    win: mode === 'score' ? (room.heist && room.teams ? room.cores || 3 : room.target || 10) : mode === 'rounds' ? WIN : mode === 'dragon' ? Dragon.LEVELS.length : 0,   // kills to win / rounds to win
     duration: mode === 'timer' ? (room.minutes || 5) * 60000 : 0, endsAt: 0,
     map: Cat.resolveMap(room.map), phase: 'waiting', round: 0,
     scores: roster.map(() => 0),                                  // Quick Play: rounds won per rider
@@ -758,7 +805,7 @@ function takeSeat(room, i, r) {
   if (r.kind === 'ai' && !b.alive && race.respawn && race.phase === 'play') race.respawnAt[i] = raceNow(race) + 1000;
   raceSend(room, { t: 'seat', i, r: publicRider(race.roster[i]), out: b.alive ? 0 : 1 });
 }
-// Somebody left a team match: after a moment (he may be back) an AI rider takes over, so that it stays 3 against 3
+// Somebody left a team match: after a moment (he may be back) an AI rider takes over, so that both sides stay complete
 const STAND_IN_MS = 7000;
 function standIns(room, now) {
   const race = room.race;
@@ -774,7 +821,7 @@ function standIns(room, now) {
 // a custom match that is running and still has room: people with the code can join it
 function canJoinLive(room) {
   const race = room.race;
-  return !!(room.custom && race && race.respawn && race.phase !== 'matchover' && (race.teams ? race.roster.some(r => r.kind === 'ai') : race.roster.length < MAX_PLAYERS));
+  return !!(room.custom && race && race.respawn && race.phase !== 'matchover' && (race.teams ? race.roster.some(r => r.kind === 'ai') : race.roster.length < roomMax(room)));
 }
 // A rider joining a running match: a new bike at the end of the roster (arena size stays as it is).
 // Everyone already racing gets told, so their page builds the new bike.
@@ -885,6 +932,7 @@ function beginRound(room) {
   const out = race.roster.map((r, i) => i).filter(i => race.roster[i].kind === 'human' && !raceSockets(room).some(c => c.uid === race.roster[i].id));
   for (const i of out) { race.world.bikes[i].alive = false; if (race.respawn) race.respawnAt[i] = raceNow(race); }
   race.spots = race.world.spots = Sim.createPowers(race.world.HALF, race.spots, race.dragon ? Dragon.POWERS : undefined);
+  if (race.heist) He.start(race.world);
   if (race.dragon) { Dr.start(race.world, 1 + (race.scores[0] || 0)); race.lives = Dragon.RULES.LIVES + Dragon.RULES.MORE * Math.max(0, race.roster.filter(r => r.kind === 'human').length - 1); }
   const lead = race.dragon ? Dragon.RULES.INTRO_MS : 3000;      // 3, 2, 1 (the dragon comes down from the sky first)
   race.allOut = 0;
@@ -892,14 +940,14 @@ function beginRound(room) {
   race.hist = race.roster.map(() => []);
   race.firstOut = false;
   race.phase = 'countdown'; race.phaseEnd = raceNow(race) + lead;
-  raceSend(room, { t: 'round', round: race.round, in: lead, dg: race.dragon ? { lv: race.world.dragon.lv, lives: race.lives } : undefined, scores: race.scores, kills: race.kills, dur: race.duration, spots: spotView(race), crown: race.crown, out: out.length ? out : undefined });
+  raceSend(room, { t: 'round', round: race.round, in: lead, dg: race.dragon ? { lv: race.world.dragon.lv, lives: race.lives } : undefined, scores: race.scores, kills: race.kills, dur: race.duration, spots: spotView(race), crown: race.crown, out: out.length ? out : undefined, hs: race.heist ? He.pack(race.world) : undefined });
 }
 // ---------------- the Crown (Kills and Timer rooms)
 // The rider with the most kills wears a crown (the first kill of the match gives it out). Knocking out the
 // crown holder is worth CROWN_KILLS kills and hands the crown straight to whoever did it. After that,
 // a rider who gets more kills than the holder takes it over. A tie keeps it where it is.
 const CROWN_KILLS = 3;
-function crownOn(race) { return race.mode === 'score' || race.mode === 'timer'; }
+function crownOn(race) { return !race.heist && (race.mode === 'score' || race.mode === 'timer'); }
 function updateCrown(room, killer, victim) {
   const race = room.race;
   if (!crownOn(race)) return;
@@ -994,7 +1042,7 @@ function doRespawns(room) {
   w.bikes.forEach((b, i) => {
     if (b.alive || !race.respawnAt[i] || now < race.respawnAt[i] || !riderOnline(room, i)) return;
     race.respawnAt[i] = 0;
-    const s = race.dragon ? Dr.spot(w, b) : Sim.respawnSpot(w, b), g = b.n;
+    const s = race.dragon ? Dr.spot(w, b) : race.heist ? He.spot(w, b) : Sim.respawnSpot(w, b), g = b.n;
     Sim.respawn(w, b, s.x, s.z, s.h, g);
     // spawn shield: starts on their PC when this message gets there and ends there; its last update
     // then takes the trip back. So it can last up to one ping longer here (their 'ps' says when it really ended).
@@ -1133,7 +1181,7 @@ function checkRoundEnd(room) {
 function checkTeams(room, decide) {
   const race = room.race, over = (t, phase = 'matchover') => finish(room, phase, { team: t, winner: t >= 0 ? bestOf(race, t) : -1 });
   if (race.respawn) {
-    const k = teamKills(race);
+    const k = race.heist ? race.world.heist.score : teamKills(race);
     if (race.mode === 'timer') { if (race.endsAt && raceNow(race) >= race.endsAt) over(k[0] === k[1] ? -1 : k[0] > k[1] ? 0 : 1); }
     else if (Math.max(...k) >= race.win) over(k[0] > k[1] ? 0 : 1);
     return;
@@ -1200,6 +1248,7 @@ function raceTick(room) {
   // nobody left watching -> close the race, room goes back to the lobby
   const here = raceSockets(room);
   if (here.length) race.lastHuman = real;
+  else if (race.asleep) { if (real - race.asleep > ASLEEP_MS) { endRace(room); waitForReturn(room); } return; }
   else if (real - race.lastHuman > 15000 && race.phase !== 'waiting') { endRace(room); return; }
 
   if (race.phase === 'waiting') { maybeBeginRace(room); return; }
@@ -1277,6 +1326,7 @@ function raceTick(room) {
         }
       }
       if (race.dragon) dragonTick(room, tickT);
+      if (race.heist) { const ev = He.tick(w, T); if (ev.length) { for (const e of ev) { e.x = r2(e.x); e.z = r2(e.z); if (e.e === 'score') race.cores[e.i] = (race.cores[e.i] || 0) + 1; } raceSend(room, { t: 'core', r: race.round, ev, hs: He.pack(w), got: race.cores }); } }
       race.ticks++;
       if (race.ticks % SNAP_EVERY === 0) snapshot(room);
       checkRoundEnd(room);

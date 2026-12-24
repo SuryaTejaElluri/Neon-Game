@@ -144,6 +144,8 @@ body.kcOn :is(#tags,#ways){display:none}
 #board .tm b{margin-left:auto;width:30px;text-align:center;font-size:18px;letter-spacing:0;color:#fff}
 #board .tm.us{--c:#2b9bff;--t:#bfe2ff}#board .tm.them{--c:#ff2a3c;--t:#ffc4c9;margin-top:3px}
 #board .tm .mk{width:12px;height:12px}
+#board.many{font-size:11.5px;padding-bottom:3px}#board.many .row{padding:1.5px 10px;line-height:1.15}#board.many .row .c.kl{font-size:12.5px}#board.many .tm{padding:4px 10px 3px}#board.many .tm b{font-size:16px}
+#board .gem{display:flex;gap:2px}#board .gem i{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffd24a 45%,#d98a00);box-shadow:0 0 5px #ffc53d}
 html.teams #ov h2{font-size:clamp(22px,3.6vw,40px)}
 #ov h2 .mk{width:.62em;height:.62em;margin-right:.28em;vertical-align:.02em}
 /* dragon fight: its health on top, what it is up to right below, the lives of your team beside it */
@@ -173,6 +175,15 @@ body.dgIntro #kc .title{bottom:calc(11vh + 5vh)}
 body.dgIntro #kc .title::before{content:"";position:absolute;inset:-60px -40vw -60px -10vw;z-index:-1;background:linear-gradient(90deg,rgba(6,6,22,.82),rgba(6,6,22,.55) 45%,transparent 78%);-webkit-mask:linear-gradient(transparent,#000 45%,#000 70%,transparent);mask:linear-gradient(transparent,#000 45%,#000 70%,transparent)}
 body.dgIntro #kc .pre{font-size:15px;color:#fff}body.dgIntro #kc .name{font:400 clamp(34px,6.4vw,84px)/1 var(--candy);letter-spacing:.03em;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 34px rgba(0,0,0,.6)}body.dgIntro #kc .post{font-size:16px;letter-spacing:.2em}
 .way.foe{color:#ffd9c2}
+html.heist #wban{top:19%}html.heist #wban .t{font-size:clamp(26px,3.3vw,44px)}html.heist #wban .t .wsv{width:1em;height:1em}html.heist #wban .s{margin-top:5px;font-size:14px;letter-spacing:.08em}
+/* Core Heist: the score with the state of both cores, and signs that say where to go */
+#hs{position:fixed;left:50%;top:84px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none;font:800 12px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.09em}
+#hs .h{--c:#2b9bff;display:flex;align-items:center;gap:10px;min-width:158px;padding:5px 10px;border-radius:11px;color:#fff;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,#081030),rgba(8,16,48,.72));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 80%,transparent)}
+#hs .them{--c:#ff2a3c;justify-content:flex-end;background:linear-gradient(270deg,color-mix(in srgb,var(--c) 62%,#300812),rgba(48,8,18,.72))}#hs b{font:400 26px/1 var(--candy,"Lilita One"),"Segoe UI",sans-serif;letter-spacing:0}#hs .alarm{animation:hsBlink .45s steps(2) infinite}
+@keyframes hsBlink{50%{color:#ffe27a;filter:brightness(1.5)}}body.kcOn #hs{opacity:0}
+.sign{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;transition:opacity .15s;font:900 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000;white-space:nowrap;will-change:transform}
+.sign.on{opacity:1}.sign i{width:25px;height:25px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 8%,var(--c) 52%,color-mix(in srgb,var(--c) 45%,#000));box-shadow:0 0 0 2.5px #fff,0 0 14px var(--c)}.sign.hot i{animation:signPulse .5s ease-in-out infinite alternate}@keyframes signPulse{to{transform:scale(1.28)}}.sign small{font:700 12px/1 "Segoe UI",sans-serif;opacity:.9}
+@media (max-width:760px){#hs{top:76px;font-size:10px}#hs .h{min-width:112px;padding:4px 8px}#hs b{font-size:20px}}
 body.dgFilm::before,body.dgFilm::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:1;animation:kfIn .3s ease-out}body.dgFilm::before{top:0}body.dgFilm::after{bottom:0}body.dgFilm #dg{z-index:2}
 body.dgFilm :is(#board,#mini,#speedo,#pwr,#tags,#ways,#feed,#fps,#respawn,#crownMsg,#near,#rush,#help){opacity:0!important}
 #pwr .lbl small{display:block;margin-top:1px;font-size:11.5px;font-weight:600;letter-spacing:.02em;opacity:.85}
@@ -203,7 +214,7 @@ body.kcOn #viewMsg{opacity:0}
 #dayMsg.on{opacity:1;transform:none}
 #dayMsg .dc{box-shadow:0 5px 0 #b5e0c0,0 14px 26px rgba(0,20,60,.3)}
 body.kcOn #dayMsg{opacity:0}
-#ov:not(.clear,.hide) ~ :is(#crownMsg,#wban,#pwr,#sight,#weak,#dmg,#tags,#ways,#emotes,#near,#pullMsg,#ice,#rcam,#lockRet){opacity:0!important}body:has(#ov:not(.clear,.hide)) #speedo{visibility:hidden}      /* a menu or the results are open: no banners across them */
+#ov:not(.clear,.hide) ~ :is(#hs,#crownMsg,#wban,#pwr,#sight,#weak,#dmg,#tags,#ways,#emotes,#near,#pullMsg,#ice,#rcam,#lockRet){opacity:0!important}body:has(#ov:not(.clear,.hide)) #speedo{visibility:hidden}      /* a menu or the results are open: no banners across them */
 .daybox{width:min(580px,calc(100vw - 32px));margin-bottom:12px;padding:12px 12px 14px;border-radius:22px;background:#fff;box-shadow:0 8px 0 var(--cEdge),0 18px 36px rgba(0,20,60,.3)}
 body.paused canvas.gl{filter:saturate(.5) brightness(.8)}
 body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidden}
@@ -325,6 +336,7 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 <div id="emotes"></div>
 <div id="pullMsg">MAGNET PULL</div>
 <div id="ice"><b>FROZEN</b></div>
+<div id="hs" class="hidden"><div class="h us"><b>0</b><span></span></div><div class="h them"><span></span><b>0</b></div></div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
 <div id="crownMsg"><div class="t"></div><div class="s"></div></div>
 <div id="dayMsg" aria-live="polite"></div>
@@ -348,6 +360,7 @@ NRLoader.run([
   // only what this race needs: its own map (Frozen Harbor is in js/maps.js), and the code for other riders if there are any
   ...(NRLoader.map === 'harbor' ? [] : ['js/map-kit.js', `js/map-${NRLoader.map}.js`]), ...(new URLSearchParams(location.search).get('room') ? ['js/remote.js'] : []),
   ...(new URLSearchParams(location.search).get('dragon') ? ['js/dragon.js', 'js/dragon-view.js', 'js/dragon-fx.js'] : []),
+  ...(new URLSearchParams(location.search).get('heist') ? ['js/heist.js', 'js/heist-view.js'] : []),
 ], () => {
 'use strict';
 const THREE = window.THREE;
@@ -378,9 +391,10 @@ let WIN = 5;
 //   MODE 'timer' : respawn after crashing; most kills when the clock hits 0 wins.
 //   MODE 'dragon': everyone together against a giant dragon (js/dragon.js), three of them one after the other.
 const PARAMS = new URLSearchParams(location.search), DRAGON = !!(PARAMS.get('dragon') && window.NRDragon);
+const HEIST = !!(PARAMS.get('heist') && window.NRHeist);      // Core Heist: teams that steal each other's core (js/heist.js; MODE is 'score' or 'timer' then)
 let MODE = DRAGON ? 'dragon' : 'rounds', matchEnd = 0, respawnAt = 0; if (DRAGON) { WIN = NRDragon.LEVELS.length; document.documentElement.classList.add('dragon'); }
 const respawnMode = () => MODE !== 'rounds';
-// Teams (3 against 3, in any of these): on your screen your own side is always blue and the other one always red; they see it the other
+// Teams (3 to 6 on a side, in any of these): on your screen your own side is always blue and the other one always red; they see it the other
 // way round. Nothing blue can hurt you: trails (your own too), bikes, mines (js/sim.js mates). Everything that takes a rider's colour
 // (trail, suit, name, map, sparks) gets it from here; who has which team comes with the roster.
 let TEAMS = false, MY_TEAM = 0;
@@ -404,21 +418,23 @@ const ONLINE = !!ROOM;
 // arena half-size (metres): bigger for more riders (AI included). Practice and Quick Play are always 6.
 // arena half-size: online = by rider count (the server uses the same rule); practice = an extra-big arena
 const PRACTICE_HALF = 340;
-const HALF = DRAGON ? NRDragon.RULES.HALF : ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : 6) : PRACTICE_HALF;
+const HALF = DRAGON ? NRDragon.RULES.HALF : ONLINE ? (MATCH && MATCH.half) || Sim.arenaHalf(MATCH && !MATCH.fillAI ? MATCH.players.length : (MATCH && MATCH.size || 3) * 2) : PRACTICE_HALF;
 // ---------------- The race clock. The host of an online race can pause it for everyone: then this clock stands still, and
 // with it everything timed by it: riders, trails, shots, respawns, the match clock, the kill cam. Buttons, emotes and the
 // connection run on. The server's clock stands still for just as long, so afterwards it all goes on where it was.
 let frozenAt = 0, lostMs = 0;        // since when it stands (0: it runs); how long it has stood so far
 const raceClock = (t = performance.now()) => (frozenAt || t) - lostMs;
-const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet'];
+const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet', 'Rogue', 'Pixel', 'Titan', 'Luna', 'Dash', 'Onyx'];
+const P_SIDE = Math.max(3, Math.min(6, +PARAMS.get('teams') || 5));      // practice in teams: so many on a side
 function practiceRoster() {
   const C = window.NRCatalog;
   const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), outfit: C.validOutfit(PROFILE.outfit), trail: C.validTrail(PROFILE.trail), feed: C.validFeed(PROFILE.feed), kind: 'you' }];
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
-  while (list.length < 6) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift(), bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
+  const all = !DRAGON && PARAMS.get('teams') ? P_SIDE * 2 : 6;
+  while (list.length < all) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift() || NR.PALETTE[ai % 6], bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
   if (DRAGON) list.forEach(r => { r.team = 0; });
-  else if (PARAMS.get('teams')) list.forEach((r, i) => { r.team = i < 3 ? 0 : 1; });      // you and two computer riders against three
+  else if (PARAMS.get('teams')) list.forEach((r, i) => { r.team = i < P_SIDE ? 0 : 1; });      // you and computer riders against as many others
   return teamUp(list, 0);
 }
 
@@ -1159,6 +1175,7 @@ const W_COL = { rocket: '#ff6a2b', mine: '#ff2d55', cannon: '#2fd9ff' };
 const W_SVG = {
   rocket: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l3-3.5h9.5L21 12l-3.5 3.5H8z" fill="#ffe3d2" stroke="#ff6a2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8.5L6.5 5M8.5 15.5l-2 3.5" stroke="#ff6a2b" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="12" r="1.8" fill="#ffb020"/></svg>',
   cannon: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h9v6H2z" fill="#f3f5ff" stroke="#1b2a55" stroke-width="1.3" stroke-linejoin="round"/><path d="M11 10h7v4h-7z" fill="#2a3050" stroke="#1b2a55" stroke-width="1.3"/><path d="M12.500 8.600v6.800M15.500 8.600v6.800" stroke="#2fd9ff" stroke-width="1.900" stroke-linecap="round"/><circle cx="20" cy="12" r="3" fill="#d8feff" stroke="#2fd9ff" stroke-width="1.600"/><path d="M3 17.500h6" stroke="#ff7a1c" stroke-width="2" stroke-linecap="round"/></svg>',
+  coreUs: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.200" fill="#fff"/><circle cx="12" cy="12" r="6.800" fill="none" stroke="#2b9bff" stroke-width="3"/><ellipse cx="12" cy="12" rx="11" ry="4.200" fill="none" stroke="#bfe2ff" stroke-width="1.900" transform="rotate(-28 12 12)"/></svg>', coreThem: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.200" fill="#fff"/><circle cx="12" cy="12" r="6.800" fill="none" stroke="#ff2a3c" stroke-width="3"/><ellipse cx="12" cy="12" rx="11" ry="4.200" fill="none" stroke="#ffc4c9" stroke-width="1.900" transform="rotate(-28 12 12)"/></svg>',
   // (the dragon: its bite, its body, its fire, its dive)
   bite: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.500l6-4.500L6.500 1.500 12 5c5 .5 8.500 3 10 6l-6.500 1 2 1.500-3 .5 1.500 2-4-.5c-.5 2.500-2.500 4.500-6 5.500 1.500-2 1.500-4 .5-5.500z" fill="#ff8a1e" stroke="#5a1400" stroke-width="1.200" stroke-linejoin="round"/><circle cx="12.500" cy="8.500" r="1.300" fill="#fff"/></svg>',
   body: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#5a1400" stroke-width="6.500" stroke-linecap="round"/><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#ff8a1e" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -1970,7 +1987,7 @@ async function warmRush() {
 async function warmUp() {
   NRLoader.set(0.8, 'Warming up the engine'); await NRLoader.frame();
   await Promise.race([openAudio(), new Promise(r => setTimeout(r, 2500))]);
-  const cool = DRAGON ? FX.warm() : null;
+  const cool = DRAGON ? FX.warm() : null; if (HEIST) { if (!world.heist) HS.H.start(world); heistLook(); }
   await NR.warmUp(THREE, renderer, scene, camera, NRLoader.frame, [...Object.values(powerTex), cutTex, glowTex, ...POPS.ready(bikes.map(b => b.feedFx))]);
   if (cool) cool(); await warmRush();
   await feedDone();
@@ -2142,7 +2159,7 @@ function endRound(won) {                               // won: against the drago
 }
 // ---------------- shared
 let leaving = false;
-function goToLobby() { if (leaving) return; leaving = true; if (sock) try { sock.close(); } catch (e) {} location.href = 'index.html'; }
+function goToLobby() { if (leaving) return; leaving = true; if (ONLINE && state !== 'matchover') send({ t: 'quit' }); if (sock) try { sock.close(); } catch (e) {} location.href = 'index.html'; }
 // online match over: the results stay up, then everyone goes back to the room together (the server says
 // when with 'tolobby'; this count is a fallback in case that message never arrives)
 let backTimer = 0;
@@ -2174,7 +2191,7 @@ function showResult(w, over, team) {
     releaseMouse();
     if (!ONLINE) savePractice(TEAMS ? team === MY_TEAM : w === player);
     else backCountdown(5);
-    overlay((TEAMS ? teamTitle(team, 'MATCH') + (w ? `<div class="sub">Best rider: <b style="color:${w.color}">${esc(w.name)}</b>, ${w.kills} knockout${w.kills === 1 ? '' : 's'}</div>` : '') : w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + dayBox() + (ONLINE
+    overlay((TEAMS ? teamTitle(team, 'MATCH') + (w ? `<div class="sub">${HEIST && world.heist ? `Cores: ${world.heist.score[MY_TEAM]} to ${world.heist.score[1 - MY_TEAM]}. ` : ''}Best rider: <b style="color:${w.color}">${esc(w.name)}</b>, ${w.kills} knockout${w.kills === 1 ? '' : 's'}</div>` : '') : w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`) + dayBox() + (ONLINE
       ? `<div class="sub" id="backIn">Everyone goes back to the room in 5…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>`
       : `<button class="btn" data-act="play">PLAY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`));
   } else {
@@ -2191,7 +2208,7 @@ function tellTeams() {
   if (!TEAMS || teamsTold) return; teamsTold = true;
   const el = $('crownMsg'), m = (foe, c, t) => `<span style="color:${c};white-space:nowrap"><i class="mk${foe ? ' foe' : ''}" style="--c:${c};width:24px;height:24px;vertical-align:-2px;margin-right:9px"></i>${t}</span>`;
   el.querySelector('.t').innerHTML = m(0, BLUE, 'YOUR TEAM') + '<span style="display:inline-block;width:38px"></span>' + m(1, RED, 'ENEMY');
-  el.querySelector('.s').textContent = 'Blue can’t hurt you. Red knocks you out.';
+  el.querySelector('.s').textContent = HEIST ? 'Steal the red core and carry it to your blue base.' : 'Blue can’t hurt you. Red knocks you out.';
   el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function onlineMenu() {
@@ -2442,6 +2459,67 @@ function predictedHit(me) {
     }
   }
   return best <= 1 ? { x: ax + (bx - ax) * best, z: az + (bz - az) * best, by } : null;
+}
+
+// ======================================================================
+// Core Heist: each team steals the other one's core and carries it home. Its rules: js/heist.js (the server plays them), its looks:
+// js/heist-view.js. Here: what you see and hear of it
+// ======================================================================
+const HS = !HEIST ? null : (() => {
+  const H = NRHeist.create(Sim), hex = t => (sideOf(t) === 1 ? BLUE : RED);
+  document.documentElement.classList.add('heist'); return { H, hex, got: [], V: null, signs: [], key: '' };
+})();
+const heistCore = t => world.heist.cores[t];
+// where core t is on this screen
+function coreSpot(t) {
+  const c = heistCore(t), b = c.st === 'carried' ? bikes[c.by] : null; if (kc.active && c.st !== 'home') return { st: 'off' };
+  if (b) return { st: 'carried', x: b.rx, y: (b.ry || 0) + 3.35, z: b.rz, left: 0 }; return { st: c.st, x: c.x, y: c.st === 'home' ? 2.7 : 1.7 + Sim.rampY(world, c.x, c.z), z: c.z, left: c.left };
+}
+function heistLook() { if (!HS.V) HS.V = NRHeistView.create(THREE, scene, { bases: [0, 1].map(t => HS.H.base(world, t)), colors: [0, 1].map(HS.hex), home: NRHeist.RULES.HOME, down: NRHeist.RULES.DOWN, glowTex, low: LOW }); }
+function heistTick(dt, now) {
+  if (!world.heist) return; const h = world.heist, us = MY_TEAM, them = 1 - us;
+  heistLook();
+  for (const c of h.cores) if (c.st === 'down') c.left = Math.max(0, c.left - (frozenAt ? 0 : dt));
+  HS.V.frame(now, dt, [coreSpot(0), coreSpot(1)]);
+  const el = $('hs'), on = state === 'play' || state === 'countdown'; el.classList.toggle('hidden', !on); if (!on) { for (const s of HS.signs) s.classList.remove('on'); return; }
+  const word = c => (c.st === 'home' ? 'CORE SAFE' : c.st === 'carried' ? 'CORE STOLEN!' : `CORE DROPPED ${Math.ceil(c.left)}`), key = [h.score, word(h.cores[0]), word(h.cores[1])].join('|');
+  if (key !== HS.key) { HS.key = key; for (const [cls, t] of [['us', us], ['them', them]]) { const q = el.querySelector('.' + cls); q.querySelector('b').textContent = h.score[t]; const s = q.querySelector('span'); s.textContent = word(h.cores[t]); s.classList.toggle('alarm', cls === 'us' && h.cores[t].st !== 'home'); } }
+  // where to go: home with it, or to their core; and to ours when it is not where it belongs
+  const mine = h.cores[us], theirs = h.cores[them], home = HS.H.base(world, us), me = camTarget, list = [];
+  if (theirs.st === 'carried' && theirs.by === me.id) list.push({ x: home.x, y: 5.5, z: home.z, t: 'BRING IT HOME', c: BLUE, hot: true });
+  else { const s = coreSpot(them); list.push({ ...s, y: (s.y || 0) + 1.6, t: theirs.st === 'home' ? 'STEAL THIS CORE' : theirs.st === 'down' ? 'PICK IT UP!' : 'PROTECT ' + esc(bikes[theirs.by].name).toUpperCase(), c: RED, hot: theirs.st === 'down' }); }
+  if (mine.st !== 'home') { const s = coreSpot(us); list.push({ ...s, y: (s.y || 0) + 1.6, t: mine.st === 'down' ? 'SAVE YOUR CORE!' : 'STOP ' + esc(bikes[mine.by].name).toUpperCase(), c: BLUE, hot: true }); }
+  for (let k = 0; k < 2; k++) heistSign(k, state === 'play' && !kc.active ? list[k] : null);
+}
+// a sign over a spot; if that is outside the picture, at its edge
+function heistSign(k, q) {
+  let el = HS.signs[k]; if (!el) { if (!q) return; el = HS.signs[k] = document.createElement('div'); el.className = 'sign'; el.innerHTML = '<span></span><i></i><small></small>'; $('ways').appendChild(el); }
+  const on = !!q && q.x !== undefined; if (on !== el._on) { el._on = on; el.classList.toggle('on', on); } if (!on) return;
+  if (q.t !== el._t) { el._t = q.t; el.firstChild.innerHTML = q.t; el.style.setProperty('--c', q.c); } if (q.hot !== el._h) { el._h = q.hot; el.classList.toggle('hot', !!q.hot); }
+  tagV.set(q.x, q.y, q.z).applyMatrix4(camera.matrixWorldInverse); const back = tagV.z > -1, a = Math.atan2(tagV.x, -tagV.z); let x, y;
+  if (!back) { tagV.applyMatrix4(camera.projectionMatrix); x = (tagV.x + 1) / 2 * innerWidth; y = (1 - tagV.y) / 2 * innerHeight; } else { x = a > 0 ? 1e5 : -1e5; y = innerHeight * 0.5; }
+  const L = 74, X = Math.max(L, Math.min(innerWidth - L, x)), Y = Math.max(150, Math.min(innerHeight - 190, y)); const m = Math.round(Math.hypot(q.x - camTarget.rx, q.z - camTarget.rz) / 5) * 5; if (m !== el._m) { el._m = m; el.lastChild.textContent = m + ' m'; }
+  const near = m < 25 ? Math.max(0.25, m / 25) : 1; el.style.opacity = near < 1 ? near : ''; el.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`;
+}
+function heistNews(m) {
+  if (m.ev.length) $('crownMsg').classList.remove('on');
+  HS.H.unpack(world, m.hs); HS.got = m.got || HS.got; const us = MY_TEAM, sc = world.heist.score;
+  for (const e of m.ev) {
+    const b = e.i >= 0 ? bikes[e.i] : null, ours = e.c === us, me = b === player, name = b ? `<span style="color:${b.color}">${esc(b.name)}</span>` : '', y = Sim.rampY(world, e.x, e.z), near = Math.max(.25, 1 - Math.hypot(camPos.x - e.x, camPos.z - e.z) / 260);
+    if (e.e === 'take') { HS.V && HS.V.pop(e.x, y, e.z, HS.hex(e.c), 16); if (ours) { sTone(880, 440, .18, .16, 'square'); setTimeout(() => sTone(880, 440, .22, .16, 'square'), 210); dragonBanner('YOUR CORE IS STOLEN!', `Stop ${name}`, RED, 'coreUs'); } else { sTone(520, 1040, .25, .16, 'triangle'); setTimeout(() => sTone(780, 1560, .3, .14, 'triangle'), 120); dragonBanner(me ? 'YOU HAVE THE CORE!' : 'YOUR TEAM HAS THE CORE!', me ? 'Carry it to your base. You are a little slower now' : `Protect ${name}`, BLUE, 'coreThem'); } }
+    else if (e.e === 'drop') { sTone(700, 180, .4, .14 * near + .05, 'triangle'); dragonBanner(ours ? 'YOUR CORE IS FREE!' : 'THE CORE IS DOWN!', ours ? 'Touch it and it goes home' : 'Pick it up again, quick', ours ? BLUE : '#ffd24a', ours ? 'coreUs' : 'coreThem'); }
+    else if (e.e === 'back') { HS.V && HS.V.pop(e.x, y, e.z, HS.hex(e.c), 18); sTone(660, 990, .22, .12, 'sine'); if (ours && b) dragonBanner('YOUR CORE IS SAFE', me ? 'You saved it' : `${name} saved it`, BLUE, 'coreUs'); else news(ours ? 'Your core is back home' : 'Their core is back home'); }
+    else if (e.e === 'score') {
+      const won = !ours; HS.V && [16, 30, 46].forEach((R, i) => setTimeout(() => HS.V.pop(e.x, y, e.z, won ? BLUE : RED, R), i * 130)); if (b) burst(e.x, e.z, won ? BLUE : RED, y + 1); boom(.4 * near + .1); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => sTone(won ? f : f * .6, won ? f : f * .5, .22, .16, won ? 'triangle' : 'sawtooth'), i * 95));
+      dragonBanner(won ? (me ? 'YOU BROUGHT IT HOME!' : 'CORE CAPTURED!') : 'THEY GOT YOUR CORE', `${won && !me ? `${name} · ` : ''}${sc[us]} : ${sc[1 - us]}`, won ? BLUE : RED, won ? 'coreThem' : 'coreUs'); if (me) { slowMo(.5, .45); dayAdd('core'); }
+    }
+  }
+  renderBoard(true);
+}
+function heistOnMap(c, sc) {
+  if (!world.heist) return;
+  for (const t of [0, 1]) { const q = HS.H.base(world, t), hex = HS.hex(t); mctx.strokeStyle = hex; mctx.fillStyle = hex; mctx.lineWidth = 2; mctx.globalAlpha = .28; mctx.beginPath(); mctx.arc(c + q.x * sc, c + q.z * sc, 9, 0, 7); mctx.fill(); mctx.globalAlpha = 1; mctx.stroke(); }
+  for (const t of [0, 1]) { const s = coreSpot(t); if (s.st === 'off') continue; mctx.fillStyle = '#fff'; mctx.strokeStyle = HS.hex(t); mctx.lineWidth = 3; mctx.beginPath(); mctx.arc(c + s.x * sc, c + s.z * sc, s.st === 'home' ? 3.5 : 4.5 + Math.sin(performance.now() / 90), 0, 7); mctx.fill(); mctx.stroke(); }
 }
 
 // ======================================================================
@@ -2911,6 +2989,7 @@ function onNet(m) {
   switch (m.t) {
     case 'race-info': {
       if (!!m.dg !== DRAGON && !leaving) { leaving = true; const q = new URLSearchParams(location.search); m.dg ? q.set('dragon', 1) : q.delete('dragon'); location.replace('game.html?' + q); return; }
+      if (!!m.heist !== HEIST && !leaving) { leaving = true; const q = new URLSearchParams(location.search); m.heist ? q.set('heist', 1) : q.delete('heist'); location.replace('game.html?' + q); return; }
       m.roster = teamUp(m.roster, m.you);
       if (m.half && m.half !== HALF) console.warn('Arena size differs from the server:', m.half, HALF);
       if (!netReady) {
@@ -2931,7 +3010,7 @@ function onNet(m) {
       MODE = m.mode || 'rounds'; setKills(m);
       CROWN_KILLS = m.crownKills || CROWN_KILLS; crownIdx = m.crown === undefined ? -1 : m.crown;
       if (MODE === 'timer' && m.left != null) matchEnd = raceClock() + m.left;
-      setSpots(m.spots);
+      setSpots(m.spots); if (HEIST && m.hs) { HS.H.unpack(world, m.hs); HS.got = m.got || []; }
       if (m.streak) bikes.forEach((b, i) => { b.streak = m.streak[i] || 0; });
       setHud(true); hostHelp();
       if (m.phase === 'waiting') { state = 'waiting'; overlay('<h2>WAITING FOR RIDERS…</h2>', true); NRLoader.set(0.97, 'Waiting for the other riders'); }
@@ -2939,9 +3018,9 @@ function onNet(m) {
         state = 'matchover'; releaseMouse(); NRLoader.done('Ready');
         overlay('<h2>MATCH OVER</h2><div class="sub">Back in the lobby the host can start a rematch.</div><button class="btn" data-act="menu">BACK TO LOBBY</button>');
       }
-      else if (respawnMode() && m.bikes) {       // joined a running match: see everyone where they are, ride in after a moment
+      else if ((respawnMode() || (m.back && m.phase === 'play')) && m.bikes) {       // joined a running match (or came back to your own, m.back): see everyone where they are, ride in after a moment
         if (DRAGON && m.dg) { dragonStart(m.dg.lv, m.dg.lives); DG.D.go(world); DG.net.born(world.dragon); if (m.dg.now) { DG.D.adopt(world.dragon, m.dg.now); DG.net.got(world.dragon, m.dg.now, m.dg.now.ms); } DG.told = true; }
-        joinRunning(m.bikes);
+        joinRunning(m.bikes); if (!respawnMode() && !m.bikes[m.you].a) respawnAt = 0;
         netMines(m.mines);
       }
       else {                                    // joined in the middle of a round: ride from the next one
@@ -2983,7 +3062,7 @@ function onNet(m) {
       respawnAt = 0; $('respawn').classList.add('hidden');
       Sim.startRound(world);
       setSpots(m.spots);
-      resetVisualsForRound(); if (DRAGON && m.dg) dragonStart(m.dg.lv, m.dg.lives);
+      resetVisualsForRound(); if (DRAGON && m.dg) dragonStart(m.dg.lv, m.dg.lives); if (HEIST) { HS.got = []; HS.H.start(world); if (m.hs) HS.H.unpack(world, m.hs); }
       for (const i of m.out || []) if (bikes[i]) { bikes[i].alive = false; bikes[i].model.root.visible = false; }      // riders who left sit it out
       for (const b of bikes) if (b !== player) REMOTE.born(b, b.kind === 'ai');
       camTarget = player; lastSent = 1; stTick = 0; serverPlaying = false;
@@ -3087,6 +3166,7 @@ function onNet(m) {
     case 'gone': { const s = m.r === round && findShot(m.id); if (s) world.shots.splice(world.shots.indexOf(s), 1); break; }
     case 'seek': { const s = m.r === round && findShot(m.id); if (s) s.tgt = m.tgt; break; }
     case 'lock': if (m.r === round) { if (m.k === player.id) lockers.add(m.i); else lockers.delete(m.i); } break;
+    case 'core': if (m.r === round && HEIST) heistNews(m); break;      // Core Heist: somebody took, dropped, saved or brought home a core
     case 'xcut': {                               // someone rode through a trail and burned a hole in it
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b) break;
@@ -3310,7 +3390,7 @@ function drawRush(dt, ending) {
 // a small "director" so the wall, you and (if close) the rider who got you are all in view, easing into
 // slow motion for the impact. The race carries on underneath: the replay only moves the bike models,
 // swaps each trail for a copy (b.rr), moves the crown and drives the camera.
-const KC_REC = 260, KC_MAXB = 8, KC_STRIDE = 18 + PRED_MAX * 5;
+const KC_REC = 260, KC_MAXB = 12, KC_STRIDE = 18 + PRED_MAX * 5;
 const kcRing = Array.from({ length: KC_REC }, () => ({ t: 0, nb: 0, crown: -1, d: new Float32Array(KC_MAXB * KC_STRIDE) }));
 let kcHead = 0, kcCount = 0, kcLastT = 0, kcSnap = false, kcFreeze = false;   // kcFreeze: testing only (?debug)
 const kc = { active: false, pending: 0, endAt: 0, tc: 0, r: 0, hold: 0, holdT: 0, win: 0, slow: 0, q: 1, victim: null, killer: null,
@@ -3743,7 +3823,7 @@ function setHud(on) {
 }
 let boardKey = '';
 function renderBoard(force) {
-  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join() + '|' + crownIdx;
+  const key = bikes.map(b => b.score + ':' + b.kills + (b.alive ? 'a' : 'd')).join() + '|' + crownIdx + (HEIST && world.heist ? '|' + world.heist.score + '|' + HS.got : '');
   if (!force && key === boardKey) return;
   boardKey = key;
   // rank · colour · name · kills (crosshair column) [· rounds won (trophy column)]
@@ -3759,11 +3839,11 @@ function renderBoard(force) {
   }
   if (TEAMS) {                                       // two blocks, each with its score: rounds won, or the kills of all three together
     const side = us => bikes.filter(b => mate(b) === us).sort((a, b) => b.kills - a.kills), us = side(true), them = side(false);
-    const block = (l, me, title) => `<div class="tm ${me ? 'us' : 'them'}"><i class="mk${me ? '' : ' foe'}"></i>${title}<b>${rounds ? (l[0] ? l[0].score : 0) : l.reduce((a, b) => a + b.kills, 0)}</b></div>`
-      + l.map(b => `<div class="row${b.alive ? '' : ' dead'}${b === player ? ' me' : ''}"><span class="nm">${b.id === crownIdx ? CROWN_SVG : ''}${esc(b.name)}${b === player ? '<span class="you">YOU</span>' : ''}</span><span class="c kl">${b.kills}</span></div>`).join('');
-    boardEl.innerHTML = block(us, true, 'YOUR TEAM') + block(them, false, 'ENEMIES');
+    const block = (l, me, title) => `<div class="tm ${me ? 'us' : 'them'}"><i class="mk${me ? '' : ' foe'}"></i>${title}<b>${HEIST ? (world.heist && l[0] ? world.heist.score[l[0].team] : 0) : rounds ? (l[0] ? l[0].score : 0) : l.reduce((a, b) => a + b.kills, 0)}</b></div>`
+      + l.map(b => `<div class="row${b.alive ? '' : ' dead'}${b === player ? ' me' : ''}"><span class="nm">${b.id === crownIdx ? CROWN_SVG : ''}${esc(b.name)}${b === player ? '<span class="you">YOU</span>' : ''}</span>${HEIST && HS.got[b.id] ? `<span class="gem">${'<i></i>'.repeat(Math.min(5, HS.got[b.id]))}</span>` : ''}<span class="c kl">${b.kills}</span></div>`).join('');
+    boardEl.classList.toggle('many', bikes.length > 6); boardEl.innerHTML = block(us, true, 'YOUR TEAM') + block(them, false, 'ENEMIES');
     const n = l => l.filter(b => b.alive).length;
-    aliveEl.textContent = (rounds ? `${n(us)} AGAINST ${n(them)} · FIRST TEAM TO WIN ${WIN} ROUNDS` : MODE === 'timer' ? 'THE TEAM WITH MOST KILLS WINS' : `FIRST TEAM TO ${WIN} KILLS`) + roomTxt;
+    aliveEl.textContent = (HEIST ? (MODE === 'timer' ? 'THE TEAM WITH MOST CORES WINS' : `FIRST TEAM TO STEAL ${WIN} CORES`) : rounds ? `${n(us)} AGAINST ${n(them)} · FIRST TEAM TO WIN ${WIN} ROUNDS` : MODE === 'timer' ? 'THE TEAM WITH MOST KILLS WINS' : `FIRST TEAM TO ${WIN} KILLS`) + roomTxt;
     placeFeed(); return;
   }
   if (!rounds) {
@@ -3878,7 +3958,7 @@ function drawMini() {
     if (b.alive && Math.hypot(b.x - qx, b.z - qz) < Sim.STRUCT.GAP + 6) mctx.lineTo(c + b.x * sc, c + b.z * sc);
     mctx.stroke();
   }
-  mctx.globalAlpha = 1; if (DRAGON) dragonOnMap(c, sc);
+  mctx.globalAlpha = 1; if (DRAGON) dragonOnMap(c, sc); if (HEIST) heistOnMap(c, sc);
   spots.forEach(s => {                           // power spots
     if (!s.active) return;
     mctx.fillStyle = POWER_STYLE[s.type].color;
@@ -4063,7 +4143,7 @@ function picture(real) {
   if (!ONLINE && state === 'roundover' && now >= roundTimer) startRound();
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
-  decoyVisuals(running ? acc / TICK : 1, dt, now / 1000); if (!kc.active) wallVisuals(raceClock(), now / 1000); PFX.frame(dt); coldVisuals(dt);
+  decoyVisuals(running ? acc / TICK : 1, dt, now / 1000); if (!kc.active) wallVisuals(raceClock(), now / 1000); PFX.frame(dt); coldVisuals(dt); if (HEIST) heistTick(dt, now / 1000);
   if (DRAGON) { dragonTitle(introLeft() > .05 && state === 'countdown'); dragonVisuals(running && !ONLINE ? acc / TICK : 1, dt, now / 1000); gunsTick(dt); }
   animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
   shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt * fxRate); POPS.move(dt);

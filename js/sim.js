@@ -90,7 +90,7 @@
 
   // ---------------------------------------------------------------- arena size + layout
   // Bigger arena for more riders (all riders count, AI included).
-  function arenaHalf(n) { return n <= 3 ? 212 : n === 4 ? 246 : 280; }   // 70% bigger than the first arenas (125 / 145 / 165)
+  function arenaHalf(n) { return n <= 3 ? 212 : n === 4 ? 246 : n <= 6 ? 280 : n <= 8 ? 290 : n <= 10 ? 300 : 316; }   // (up to six against six)
   // Fixed, mirror-symmetric layout from the arena size alone, so the server and every browser
   // build the same one without sending it. Blocks are solid (crash like the arena wall).
   //   block: { x, z, a (angle), hl (half length), hw (half width), h (height), kind }
@@ -534,12 +534,13 @@
 
   // ---------------------------------------------------------------- round setup
   // seat (teams): his place in the start line of his team. The two lines stand face to face, far apart
-  const LINE = [0, -55, 55, -110, 110, 27];
-  function spawn(w, b, i, N, seat) {
+  // (one next to the other, `n` in the line: the bigger the team, the closer)
+  const lineAt = (k, n) => ((k % 2 ? -1 : 1) * Math.ceil(k / 2) + (n % 2 ? 0 : 0.5)) * (n <= 3 ? 55 : n === 4 ? 48 : n === 5 ? 44 : 38);
+  function spawn(w, b, i, N, seat, n) {
     const a = Math.PI / 2 + (i / N) * Math.PI * 2, r = w.HALF * 0.48;
     b.x = Math.cos(a) * r; b.z = Math.sin(a) * r;
     b.h = -(a + Math.PI / 2) + 0.35;               // roughly tangential, angled slightly inward
-    if (seat !== undefined) { const side = b.team ? -1 : 1; b.x = LINE[seat % 6] * side; b.z = w.HALF * 0.62 * side; b.h = Math.PI / 2 * side; }
+    if (seat !== undefined) { const side = b.team ? -1 : 1; b.x = lineAt(seat, n) * side; b.z = w.HALF * 0.62 * side; b.h = Math.PI / 2 * side; }
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0; b.cut = null; b.hid = null;
@@ -558,7 +559,8 @@
     clearGrid(w); w.decoys = []; w.walls = []; w.shots = [];
     w.time = 0;
     const line = [0, 0];                           // (it follows from the roster alone: the same on every machine)
-    w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length, b.team === undefined ? undefined : line[b.team ? 1 : 0]++));
+    const size = [0, 1].map(t => w.bikes.filter(b => b.team !== undefined && (b.team ? 1 : 0) === t).length);
+    w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length, b.team === undefined ? undefined : line[b.team ? 1 : 0]++, size[b.team ? 1 : 0]));
   }
   // Respawn modes: choose a safe, open spot (the server decides, then tells everyone).
   function respawnSpot(w, b) {
@@ -610,7 +612,7 @@
     return bad;
   }
   function aiThink(w, b, target) {
-    const look = 90, team = b.team !== undefined, chaos = b.chaos + (team ? Math.max(0, w.time - 50) * 0.7 : 0);      // (teams: they get reckless after a while, so a round comes to its end)
+    const look = 90, team = b.team !== undefined, chaos = b.chaos + (team && !w.endless ? Math.max(0, w.time - 50) * 0.7 : 0), goal = w.goal ? w.goal(w, b) : null;      // (teams: they get reckless after a while, so a round comes to its end. endless: riders come back, there is no round to end; goal: a place to be, js/heist.js)
     const front = ray(w, b, b.x, b.z, b.h, look);
     const offs = [-1.25, -0.7, -0.32, -0.12, 0, 0.12, 0.32, 0.7, 1.25];
     let bestScore = -1e9, bestOff = 0;
@@ -626,8 +628,9 @@
       const tx = b.x + Math.cos(b.h + o) * 20, tz = b.z - Math.sin(b.h + o) * 20;
       score -= Math.max(0, Math.max(Math.abs(tx), Math.abs(tz)) - (w.HALF - 40)) * 0.8;
       if (team) score -= crowd(w, b, b.h + o) * 60;
+      if (goal) { const a = Math.atan2(-(goal.z - b.z), goal.x - b.x) - (b.h + o); score += goal.w * Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / 1.3); }
       if (gift) { const a = Math.atan2(-(gift.z - b.z), gift.x - b.x) - (b.h + o); score += 26 * Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) / 0.6); }
-      if (target && target.alive && target !== b && d > 25) {           // try to cut in front of the target
+      if (target && target.alive && target !== b && d > 25 && !(goal && goal.w > 25)) {           // try to cut in front of the target
         let cx = target.x + Math.cos(target.h) * 18, cz = target.z - Math.sin(target.h) * 18;
         // teams: coming from far away he rides towards them; if they come towards him he aims beside them, to turn in behind
         const facing = team && Math.cos(target.h - b.h) < -0.5, D = Math.hypot(cx - b.x, cz - b.z);
@@ -684,7 +687,8 @@
     b.boosting = fast;                                  // no boost key any more: only the speed power
     const near = !fast && !input.brake && b.fx.near > 0;      // close-call burst
     const cold = b.fx.ice > 0;                           // an ice wave got him (Freeze)
-    const target = cold ? PW.ICE.SPEED : fast ? PW.SUPER : input.brake ? C.MINS : near ? NEAR.SPEED : input.accel ? C.MAXS : C.CRUISE;
+    const slow = b.load ? 0.93 : 1;                      // Core Heist: he carries a core (js/heist.js RULES.LOAD)
+    const target = slow * (cold ? PW.ICE.SPEED : fast ? PW.SUPER : input.brake ? C.MINS : near ? NEAR.SPEED : input.accel ? C.MAXS : C.CRUISE);
     const up = (fast ? C.ACC * 2.2 : near ? C.ACC * 1.8 : C.ACC) * T, down = (cold ? 60 : input.brake ? C.DEC * 2 : C.DEC) * T;
     b.speed += Math.max(-down, Math.min(up, target - b.speed));
     const k = Math.max(0, Math.min(1, (b.speed - C.MINS) / (PW.SUPER - C.MINS)));

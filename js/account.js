@@ -177,7 +177,7 @@
       NRAccount.apply = d => { if (d.inventory) setInventory(d.inventory); if (d.stats) setStats(d.stats); };
       NRAccount.signedIn = () => !!user;
       NRAccount.openSignIn = () => open();
-      const MODE = { quick: 'Quick Play', teams: 'Teams', 'team-score': 'Teams · kills', 'team-timer': 'Teams · timed', 'team-rounds': 'Teams · rounds', 'room-score': 'Friends · kills', 'room-timer': 'Friends · timed', practice: 'Practice', dragon: 'Dragon Fight' };
+      const MODE = { quick: 'Quick Play', teams: 'Teams', 'team-score': 'Teams · kills', 'team-timer': 'Teams · timed', 'team-rounds': 'Teams · rounds', 'heist-score': 'Core Heist', 'heist-timer': 'Core Heist · timed', 'room-score': 'Friends · kills', 'room-timer': 'Friends · timed', practice: 'Practice', dragon: 'Dragon Fight' };
       const RES = { win: 'WIN', loss: 'LOSS', draw: 'DRAW' };
       const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       async function openHistory() {
@@ -190,7 +190,7 @@
             const when = new Date(m.played_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const map = C && m.map ? C.map(m.map).name : '';
             const bike = C && m.details && m.details.bike === C.validBike(m.details.bike) ? C.bike(m.details.bike).name : '';      // nothing for a bike that is no longer in the game
-            const place = m.mode === 'dragon' ? `${m.score | 0} of 3 dragons` : /^team/.test(m.mode) ? '3 against 3' : m.place ? `#${m.place} of ${m.players}` : `${m.players} riders`;
+            const place = m.mode === 'dragon' ? `${m.score | 0} of 3 dragons` : /^(team|heist)/.test(m.mode) ? `${Math.round(m.players / 2)} against ${Math.round(m.players / 2)}` : m.place ? `#${m.place} of ${m.players}` : `${m.players} riders`;
             return `<div class="row"><div class="res ${esc(m.result)}">${RES[m.result] || esc(m.result)}</div>
               <div><b>${esc(MODE[m.mode] || m.mode)}</b>${map ? ' · ' + esc(map) : ''}<div class="meta">${esc(when)}${bike ? ' · ' + esc(bike) : ''}</div></div>
               <div class="meta" style="text-align:right">${esc(place)}<br>${m.mode === 'dragon' ? `hits ${m.kills | 0}` : `score ${m.score | 0} · kills ${m.kills | 0}`}</div></div>`;

@@ -53,13 +53,14 @@
   function lineUp() {
     const m = match(), ps = m && m.players || [], mine = m && m.teams && (ps.find(p => p.id === m.you) || {}).team;
     if (m ? m.teams : args.get('teams')) {                     // teams: your side in blue, then the other one in red
-      const side = us => { const l = (m ? ps.filter(p => (p.team === mine) === us) : us ? [{ name: me.name }] : []).map(p => ({ name: p.name, color: us ? '#2b9bff' : '#ff2a3c', you: !m || p.id === m.you })); while (l.length < 3) l.push({ name: '', color: us ? '#2b9bff' : '#ff2a3c' }); return l; };
+      const side = us => { const l = (m ? ps.filter(p => (p.team === mine) === us) : us ? [{ name: me.name }] : []).map(p => ({ name: p.name, color: us ? '#2b9bff' : '#ff2a3c', you: !m || p.id === m.you })); while (l.length < size) l.push({ name: '', color: us ? '#2b9bff' : '#ff2a3c' }); return l; }, size = m ? m.size || 5 : +args.get('teams') || 5;
       return [...side(true), ...side(false)];
     }
     if (m ? m.dragon : args.get('dragon')) { const l = (m ? m.players || [] : [{ name: me.name, color: COLOR }]).map(p => ({ name: p.name, color: p.color, you: !m || p.id === m.you })); while (l.length < 6) l.push({ name: '', color: '#ff9a1c' }); return l; }      // all against the dragon
     const list = m && m.players ? m.players.map(p => ({ name: p.name, color: p.color, you: p.id === m.you })) : args.get('room') ? [] : [{ name: me.name, color: COLOR, you: true }];
     while (list.length < (m && !m.fillAI ? 2 : 6)) list.push({ name: '', color: '#3a4a9a' }); return list;
   }
+  const sides = m => { const n = (m ? m.size : +args.get('teams')) || 5; return n + ' against ' + n; };
   const TIPS = [
     'Grab <b>JUMP</b> to hop clean over a trail that is about to box you in.',
     '<b>INVINCIBLE</b> lets you ride straight through trails for 4 seconds.',
@@ -82,6 +83,10 @@
     'Brake with <b>S</b> to make a tighter turn.',
     'Your trail is your weapon: ride in front of a rival and let them hit it.',
     'In <b>TEAMS</b> blue is safe and red is danger: the trails of your own side can\'t hurt you.',
+    'An <b>ICE WAVE</b> (Freeze) makes everyone near you slow and stiff. Jump over it, or be invincible.',
+    'Somebody on your heels? A <b>LIGHT WALL</b> shoots out behind you, to both sides.',
+    'In <b>CORE HEIST</b> whoever carries a core is slower. Ride beside your thief and keep the others off.',
+    'Your core lies on the ground? Touch it and it goes home at once.',
     'In <b>TEAMS</b> two can close a circle faster than one: ride round a rival from both sides.',
     'In the <b>DRAGON FIGHT</b> everyone rides together. Shoot the dragon with cannon and rocket, and cut it off with your trail.',
   ];
@@ -107,9 +112,10 @@
   function raceLine() {
     const m = match();
     if (page !== 'race') return 'Light bikes, glowing trails, one winner';
-    if (!m) return args.get('room') ? 'Up to six riders, one winner' : args.get('dragon') ? 'Everyone together against a giant dragon' : args.get('teams') ? '3 against 3 · first team to win 5 rounds' : 'You against five computer riders';
+    if (!m) return args.get('room') ? 'Up to six riders, one winner' : args.get('dragon') ? 'Everyone together against a giant dragon' : args.get('survival') ? 'You alone, wave after wave' : args.get('teams') ? sides() + ' · first team to win 5 rounds' : 'You against five computer riders';
     if (m.dragon) return 'Everyone together against a giant dragon';
-    if (m.teams) return '3 against 3 · ' + (m.mode === 'timer' ? `the team with most kills in ${m.minutes} minutes` : m.mode === 'score' ? `first team to ${m.target} kills` : 'first team to win 5 rounds');
+    if (m.heist) return `Core Heist · ${sides(m)} · ` + (m.mode === 'timer' ? `most cores in ${m.minutes} minutes` : `first team to steal ${m.cores} cores`);
+    if (m.teams) return sides(m) + ' · ' + (m.mode === 'timer' ? `the team with most kills in ${m.minutes} minutes` : m.mode === 'score' ? `first team to ${m.target} kills` : 'first team to win 5 rounds');
     const n = m.players ? m.players.length : 0, who = m.quick ? 'Quick Play' : n > 1 ? n + ' friends in the room' : 'Custom room';
     return who + ' · ' + (m.mode === 'timer' ? `most kills in ${m.minutes} minutes` : m.mode === 'score' ? `first to ${m.target} kills` : 'first to win 5 rounds');
   }
@@ -330,6 +336,11 @@ ${logo}${txt}${pct()}<div class="l-bar"><i></i></div>${tip}`;
 #nrLoad .l-tip{left:40u;right:40u;bottom:22u;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nrLoad .l-line{left:0;right:0;bottom:0;height:10u;background:#1a2350}
 #nrLoad .l-line i{inset:0;transform-origin:0 0;transform:scaleX(var(--p));transition:transform 1.4s cubic-bezier(.14,.7,.2,1);background:linear-gradient(90deg,#22d3ff,#fff)}
+/* more than six (teams): two rows, your side on top */
+#nrLoad .two{flex-wrap:wrap;gap:4u;top:62u}#nrLoad .two .l-pn{flex:0 0 calc(100%/var(--cols) - 5u);height:calc(50% - 2u)}
+#nrLoad .two :is(.l-dark,.l-lit){height:calc(50H - 22u);width:calc((50H - 22u)*.66);margin-left:calc((50H - 22u)*-.36);bottom:auto;top:-6u}#nrLoad .two .l-low{height:120u}#nrLoad .two .l-nm{font-size:22u;bottom:30u}#nrLoad .two .l-is{font-size:12u;bottom:14u}#nrLoad .two .l-pn:nth-child(n+7) .l-low,#nrLoad .two .l-low{background:linear-gradient(0deg,rgba(5,7,26,.92) 24%,transparent)}
+#nrLoad:has(.two) .l-tip{bottom:14u;text-shadow:0 0 6px #000,0 1px 3px #000}#nrLoad:not(.tall) .two .b2 .l-nm{bottom:62u}#nrLoad:not(.tall) .two .b2 .l-is{bottom:46u}
+#nrLoad.tall .two{flex-direction:row}#nrLoad.tall .two .l-pn{flex:0 0 calc(50% - 2u);height:calc(100%/var(--cols) - 3u)}#nrLoad.tall .two :is(.l-dark,.l-lit){height:30H;width:calc(30H*.66);top:-2H;left:70%}
 #nrLoad.go{background:transparent}
 #nrLoad.go .l-pn{--z:106%;animation:lLift .44s cubic-bezier(.6,0,.85,.4) calc(var(--i)*.03s) both}#nrLoad.go .l-pn:nth-child(even){--z:-106%}
 @keyframes lLift{to{transform:translateY(var(--z)) skewX(-7deg)}}
@@ -348,8 +359,9 @@ ${logo}${txt}${pct()}<div class="l-bar"><i></i></div>${tip}`;
 #nrLoad.tall .l-tip{bottom:11u;height:45u;left:16u;right:96u;text-align:left;white-space:normal;font-size:max(11.5px,13u);line-height:1.25}
 #nrLoad.tall.go .l-pn{animation-name:lAway}`,
       who: () => (page === 'race' ? crew || lineUp() : CREW.map(([id, name, color]) => ({ id, name, color }))),
-      row: list => list.map((r, i) => `<div class="l-pn${r.you ? ' you' : ''}" style="--i:${i};--s:${i % 6};--k:${r.color}"><i></i><i></i><div class="l-up"><div class="l-dark"></div><div class="l-lit">${r.id ? img(A + 'crew-' + r.id + '.webp' + V) : ''}</div><div class="l-low"></div><div class="l-nm"></div><div class="l-is">${page === 'race' ? 'LOADING …' : ''}</div></div></div>`).join(''),
-      html() { return `<div class="l-row">${this.row(this.who())}</div>
+      cols: (list, row) => { row.classList.toggle('two', list.length > 6); row.style.setProperty('--cols', Math.ceil(list.length / 2)); },
+      row: list => list.map((r, i) => `<div class="l-pn${r.you ? ' you' : ''}${list.length > 6 && i >= list.length / 2 ? ' b2' : ''}" style="--i:${i};--s:${i % 6};--k:${r.color}"><i></i><i></i><div class="l-up"><div class="l-dark"></div><div class="l-lit">${r.id ? img(A + 'crew-' + r.id + '.webp' + V) : ''}</div><div class="l-low"></div><div class="l-nm"></div><div class="l-is">${page === 'race' ? 'LOADING …' : ''}</div></div></div>`).join(''),
+      html() { const l = this.who(); return `<div class="l-row${l.length > 6 ? ' two' : ''}" style="--cols:${Math.ceil(l.length / 2)}">${this.row(l)}</div>
 <div class="l-top">${page === 'race' ? MAPS[MAP].name + ' <span>·</span> THE RIDERS' : 'WHO WILL <span>YOU</span> BE?'}</div>${logo}${txt}${pct()}${tip}<div class="l-line"><i></i></div>`; },
       up(root) { const l = this.who(); root.querySelectorAll('.l-nm').forEach((e, i) => { if (l[i]) e.textContent = l[i].you ? 'YOU' : l[i].name; }); },
       paint(p, root) { if (page !== 'race') root.querySelectorAll('.l-pn').forEach((e, i) => { if (p >= 0.1 + i * 0.145) e.classList.add('lit'); }); },
@@ -560,7 +572,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
   // who rides is known now: names and colours (the panels stay where they are, unless there are more or fewer of them)
   function names() {
     if (kind !== 'crew' || !root) return; const row = q('.l-row'), all = [...row.children];
-    if (all.length !== crew.length) row.innerHTML = SCREENS.crew.row(crew); else all.forEach((e, i) => { e.style.setProperty('--k', crew[i].color); e.classList.toggle('you', !!crew[i].you); });
+    SCREENS.crew.cols(crew, row); if (all.length !== crew.length) row.innerHTML = SCREENS.crew.row(crew); else all.forEach((e, i) => { e.style.setProperty('--k', crew[i].color); e.classList.toggle('you', !!crew[i].you); });
     SCREENS.crew.up(root);
   }
   function remove() { clearInterval(tipTimer); if (root) root.remove(); root = null; closing = null; }
