@@ -56,7 +56,9 @@
     AFTER_MS: 7200,                  // after a dragon is down: its last blow once more in slow motion, then the next one comes
   };
   // What hurts it how much. BRAVE: a trail laid right in front of its nose. CRIT: a rocket on the weak spot, a cannon shot while it is stunned
-  const HURTS = { trail: 120, cannon: 30, rocket: 80, BRAVE: 2, CRIT: 3 };
+  const HURTS = { trail: 120, cannon: 30, rocket: 80, freeze: 50, BRAVE: 2, CRIT: 3 };
+  // Freeze: so long it is slow and stiff and cannot leap (s), and how much of its speed and its turning is left. Light Wall: a trail like any other
+  const ICE = { T: 3.4, SPEED: 0.5, TURN: 0.6, FAR: 56 };
   // The two weapons (how many shots, how quickly one after the other: js/sim.js WPN). FAR: how far they reach (m), CONE: how far off the way you look
   // they still find it (radians), TURN: how sharply a shot follows it (radians/s), SKY: for how many hits it counts while the dragon is in the air
   const GUNS = {
@@ -130,7 +132,7 @@
       lv = clamp(lv | 0, 1, LEVELS.length);
       const P = LEVELS[lv - 1], d = {
         lv, hp: P.hp, max: P.hp, x: 0, y: 0, z: 0, h: 0, s: SKY.SPEED, tr: 0, vy: 0, mode: 'intro', t: 0, clock: 0, tgt: -1, tgtT: 0, mad: -1, madT: 0,
-        rest: 0, fireIn: 6, dash: 0, dashIn: 4, safe: 0, len: P.len[1], px: [], py: [], pz: [], pd: [], n: 0, odo: 0, S: new Float32Array(MAXN * 3), sn: 0, ex: null, exN: 0, x0: 0, y0: 0, z0: 0, h0: 0, burnT: 0, past: [],
+        rest: 0, ice: 0, fireIn: 6, dash: 0, dashIn: 4, safe: 0, len: P.len[1], px: [], py: [], pz: [], pd: [], n: 0, odo: 0, S: new Float32Array(MAXN * 3), sn: 0, ex: null, exN: 0, x0: 0, y0: 0, z0: 0, h0: 0, burnT: 0, past: [],
         weakU: 0.3, weakT: 0, weakIn: 7, cage: 0, cageT: 0, cageIn: 3, stunFor: 0, big: false, flown: false, sky: 0, skyT: 0, cx: 0, cz: 0, round: 1, mark: null,
       };
       // from the landing place back up: east of the big ramp, looking at the riders in the south
@@ -219,17 +221,22 @@
     const inReach = (w, d) => w.bikes.some(b => { if (!b.alive || Sim.shielded(b)) return false; const dx = b.x - d.x, dz = b.z - d.z, q = Math.hypot(dx, dz); return q > 13 && q < 42 && Math.abs(angle(Math.atan2(-dz, dx) - d.h)) < 0.5; });
     function leap(d, forced, ev) { d.mode = 'leap'; d.t = 0; d.vy = forced ? FLEE : LEAP; d.forced = forced; ev.push({ e: 'leap', x: d.x, y: d.y, z: d.z }); }
     function breathe(d, ev) { d.mode = 'warn'; d.t = 0; d.dash = 0; ev.push({ e: 'warn', x: d.x, z: d.z }); }
+    // An ice wave of b from (x, z) reaches it. In the air it is out of its reach
+    function chill(w, b, x, z, ev) {
+      const d = w.dragon; if (!d || d.y > 12 || !['hunt', 'leap', 'warn', 'fire', 'hurt', 'stun'].includes(d.mode)) return false; let near = 1e9; for (let i = 0; i < d.sn; i += 2) near = Math.min(near, Math.hypot(d.S[i * 3] - x, d.S[i * 3 + 2] - z)); if (near > ICE.FAR) return false;
+      d.ice = ICE.T; d.dash = 0; d.fireIn = Math.max(d.fireIn, ICE.T); if (d.mode === 'warn') { d.mode = 'hunt'; d.t = 0; } harm(d, b.id, HURTS.freeze, 'freeze', undefined, d.x, d.y, d.z, ev); return true;
+    }
     // It lies there. big: it fell out of the sky (that takes longer)
-    function stun(d, big, ev) {
+    function stun(w, d, big, ev) {
       d.mode = 'stun'; d.t = 0; d.big = big; d.dash = 0; d.cage = 0; d.cageIn = CAGE.PAUSE; d.stunFor = LEVELS[d.lv - 1].stun + (big ? 1.5 : 0);
-      ev.push({ e: 'stun', x: d.x, y: d.y, z: d.z, big: big ? 1 : undefined, h: d.h, ends: big ? undefined : d.ends.map(v => Math.round(v * 10) / 10) });
+      if (w.spots) w.spots.only = null; ev.push({ e: 'stun', x: d.x, y: d.y, z: d.z, big: big ? 1 : undefined, h: d.h, ends: big ? undefined : d.ends.map(v => Math.round(v * 10) / 10) });
     }
     const wantsUp = d => !d.flown && d.hp <= d.max / 2;
     // Up into the air. All power spots come back at once: everybody needs something to shoot with
     function rise(w, d, ev) {
       const P = LEVELS[d.lv - 1]; d.mode = 'rise'; d.t = 0; d.flown = true; d.sky = P.sky[1]; d.skyT = P.sky[0]; d.dash = d.cage = d.safe = 0; d.vy = 4; middle(w, d, 1);
       const a = Math.atan2(d.z - d.cz, d.x - d.cx); d.round = -Math.sin(a) * Math.cos(d.h) - Math.cos(a) * Math.sin(d.h) >= 0 ? 1 : -1;
-      for (const s of w.spots || []) if (!s.active) s.timer = 0; ev.push({ e: 'rise', x: d.x, y: d.y, z: d.z });
+      if (w.spots) w.spots.only = Object.keys(GUNS); for (const s of w.spots || []) if (!s.active || !GUNS[s.type]) { s.active = false; s.timer = 0; } ev.push({ e: 'rise', x: d.x, y: d.y, z: d.z });
     }
     // the middle of its circle: where the riders are
     function middle(w, d, k) {
@@ -259,22 +266,22 @@
     }
     // its nose ran into a trail
     function cut(w, d, o, g, x, z, ev) {
-      const by = o ? o.id : -1, brave = o && w.time - o.pt[g] < BRAVE; d.safe = 9;
+      const by = !o ? -1 : o.decoyOf !== undefined ? o.decoyOf : o.id, brave = o && w.time - (o.wall ? o.born : o.pt[g]) < BRAVE; d.safe = 9;
       if (harm(d, by, HURTS.trail * (brave ? HURTS.BRAVE : 1), 'trail', brave ? 'brave' : undefined, x, d.y, z, ev, { holes: Sim.holeAt(w, x, z, null, 5) })) { d.mode = 'hurt'; d.t = 0; }
     }
     function tick(w, T) {
       const d = w.dragon, ev = []; if (!d || d.mode === 'intro' || d.mode === 'dead') return ev;
       const P = LEVELS[d.lv - 1], rage = d.hp <= d.max / 3, wild = rage ? 1.1 : 1; d.rage = rage;
       d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.h0 = d.h; d.t += T; d.clock += T;
-      if (d.mode !== 'leap' && d.rest > 0) d.rest = Math.max(0, d.rest - T); if (d.fireIn > 0 && d.mode === 'hunt') d.fireIn -= T; if (d.safe > 0) d.safe -= T; if (d.dashIn > 0) d.dashIn -= T; if (d.dash > 0) d.dash = d.mode === 'hunt' ? d.dash - T : 0; if (d.madT > 0) d.madT -= T;
+      if (d.mode !== 'leap' && d.rest > 0) d.rest = Math.max(0, d.rest - T); if (d.fireIn > 0 && d.mode === 'hunt') d.fireIn -= T; if (d.safe > 0) d.safe -= T; if (d.dashIn > 0) d.dashIn -= T; if (d.dash > 0) d.dash = d.mode === 'hunt' ? d.dash - T : 0; if (d.madT > 0) d.madT -= T; if (d.ice > 0) d.ice -= T; const cold = d.ice > 0;
       { const L = lengthOf(d); d.len += clamp(L - d.len, -26 * T, 26 * T); }
       // the weak spot: lit for a while, then somewhere else
       if (d.weakT > 0) { if ((d.weakT -= T) <= 0) { d.weakT = 0; d.weakIn = P.weak[1]; } } else if (d.mode !== 'dying' && (d.weakIn -= T) <= 0) { d.weakT = P.weak[0]; d.weakU = between(WEAK.FROM, WEAK.TO); ev.push({ e: 'weak' }); }
       if ((d.tgtT -= T) <= 0) { d.tgtT = 0.3; if (!UP[d.mode]) pick(w, d); }
       // boxed in on all sides? Then it lies down
       if (d.cageIn > 0) d.cageIn -= T;
-      if ((d.mode === 'hunt' || d.mode === 'warn' || d.mode === 'fire') && d.cageIn <= 0 && d.y < 6) { if ((d.cageT -= T) <= 0) { d.cageT = 0.1; d.cage = boxed(w, d); if (d.cage >= 1) stun(d, false, ev); } } else d.cage = 0;
-      const o = target(w, d), fx0 = Math.cos(d.h), fz0 = -Math.sin(d.h); let want = d.h, turn = P.turn * wild, speed = P.speed * wild, up = HOVER + 0.4 * Math.sin(d.clock * 2.1), away = 1e9, off = 0;
+      if ((d.mode === 'hunt' || d.mode === 'warn' || d.mode === 'fire') && d.cageIn <= 0 && d.y < 6) { if ((d.cageT -= T) <= 0) { d.cageT = 0.1; d.cage = boxed(w, d); if (d.cage >= 1) stun(w, d, false, ev); } } else d.cage = 0;
+      const o = target(w, d), fx0 = Math.cos(d.h), fz0 = -Math.sin(d.h); let want = d.h, turn = P.turn * wild * (cold ? ICE.TURN : 1), speed = P.speed * wild * (cold ? ICE.SPEED : 1), up = HOVER + 0.4 * Math.sin(d.clock * 2.1), away = 1e9, off = 0;
       if (o) {                                                     // where he will be, not where he is
         const q = Math.hypot(o.x - d.x, o.z - d.z), lead = Math.min(0.8, q / (d.s * 1.8)), ax = o.x + Math.cos(o.h) * o.speed * lead, az = o.z - Math.sin(o.h) * o.speed * lead;
         want = Math.atan2(-(az - d.z), ax - d.x) + 0.2 * Math.sin(d.clock * 1.6); away = Math.hypot(o.x - d.x, o.z - d.z); off = Math.abs(angle(Math.atan2(-(o.z - d.z), o.x - d.x) - d.h));
@@ -282,14 +289,14 @@
       if (d.mode === 'hunt' && wantsUp(d) && d.y < 6) rise(w, d, ev);
       else if (d.mode === 'hunt') {
         const see = trailAt(w, d.x + fx0 * NOSE, d.z + fz0 * NOSE, d.x + fx0 * (NOSE + SEE), d.z + fz0 * (NOSE + SEE), d.y) * SEE;
-        if (see <= SEE && see > SHORT && d.rest <= 0) { if (d.fireIn <= 0) breathe(d, ev); else leap(d, false, ev); }      // over it, or burn it away
-        else if (d.rest > 0) {                                     // tired: slower, and all it can do is brake and turn away
+        if (see <= SEE && see > SHORT && d.rest <= 0 && !cold) { if (d.fireIn <= 0) breathe(d, ev); else leap(d, false, ev); }      // over it, or burn it away
+        else if (d.rest > 0 || cold) {                                     // tired: slower, and all it can do is brake and turn away
           speed *= 0.88; if (see <= SEE) {
             let best = -1e9; for (const k of AROUND) { const a = d.h + k, v = Math.min(1, trailAt(w, d.x, d.z, d.x + Math.cos(a) * 46, d.z - Math.sin(a) * 46, d.y)) - Math.abs(k) * 0.12; if (v > best) { best = v; want = a; } }
             if (see < 20) { speed = 24; turn *= 1.25; }
           }
         } else if (d.fireIn <= 0 && inReach(w, d)) breathe(d, ev);
-        else if (d.dashIn <= 0 && o && away < 34 && off < 0.3 && see > SEE) { d.dash = DASH; d.dashIn = between(...P.dash); ev.push({ e: 'dash', x: d.x, z: d.z }); }
+        else if (d.dashIn <= 0 && !cold && o && away < 34 && off < 0.3 && see > SEE) { d.dash = DASH; d.dashIn = between(...P.dash); ev.push({ e: 'dash', x: d.x, z: d.z }); }
         if (d.dash > 0) { speed += RUSH; turn *= 1.15; }
       }
       if (d.mode === 'warn') { speed = 24; turn *= 0.8; up += 2.4; if (d.t >= WARN) { d.mode = 'fire'; d.t = 0; d.burnT = 0; ev.push({ e: 'fire', x: d.x, z: d.z }); } }
@@ -313,7 +320,7 @@
         const dx = d.mark.x - d.x, dz = d.mark.z - d.z, dy = floorY(w, d.mark.x, d.mark.z) + HOVER - d.y, q = Math.hypot(dx, dz), L = Math.hypot(q, dy) || 1, k = Math.min(1, AIR.DIVE * T / L);
         if (q > 1) d.h += angle(Math.atan2(-dz, dx) - d.h) * Math.min(1, T * 14); d.tr = 0; d.s = AIR.DIVE * q / L; d.x += dx * k; d.y += dy * k; d.z += dz * k;
         if (k >= 1 || d.t > 2.5) {
-          const m = d.mark; d.mode = 'hunt'; d.t = 0; d.mark = null; d.s = 40; d.vy = 0; d.rest = d.restMax = P.rest; d.safe = 0.4; d.fireIn = Math.max(d.fireIn, 3); d.cageIn = 1;
+          if (w.spots) w.spots.only = null; const m = d.mark; d.mode = 'hunt'; d.t = 0; d.mark = null; d.s = 40; d.vy = 0; d.rest = d.restMax = P.rest; d.safe = 0.4; d.fireIn = Math.max(d.fireIn, 3); d.cageIn = 1;
           ev.push({ e: 'slam', x: m.x, z: m.z, holes: Sim.holeAt(w, m.x, m.z, null, AIR.SLAM * 0.8) });
         }
       } else {
@@ -326,7 +333,7 @@
           let base = Math.max(floorY(w, d.x, d.z), floorY(w, d.x + fx * 9, d.z + fz * 9)) + up;
           if (d.mode !== 'stun') for (let k = 13; k < d.sn; k += 2) { const i = k * 3; if (d.S[i + 1] < 5.5 && Math.hypot(d.S[i] - d.x - fx * 9, d.S[i + 2] - d.z - fz * 9) < 6.5) { base = Math.max(base, d.S[i + 1] + 5); break; } }
           if (d.mode === 'leap') { d.vy -= FALL * T; d.y += d.vy * T; if (d.vy < 0 && d.y <= base) { d.y = base; d.mode = 'hunt'; d.t = 0; d.safe = d.forced ? 0.8 : 0.2; d.vy = 0; if (!d.forced) d.rest = d.restMax = P.rest; ev.push({ e: 'land', x: d.x, y: d.y, z: d.z }); } }
-          else if (d.mode === 'fall') { d.vy -= FALL * T; d.y += d.vy * T; if (d.y <= base) { d.y = base; d.vy = 0; d.s = Math.min(d.s, 8); stun(d, true, ev); } }
+          else if (d.mode === 'fall') { d.vy -= FALL * T; d.y += d.vy * T; if (d.y <= base) { d.y = base; d.vy = 0; d.s = Math.min(d.s, 8); stun(w, d, true, ev); } }
           else d.y += (base - d.y) * (1 - Math.exp(-T * (d.mode === 'dying' ? 1.6 : 5)));
         }
       }
@@ -440,6 +447,12 @@
       b.eye = 0; if (t === 'cannon' && Math.random() < 0.42) return { u: -1, yaw: b.h + (Math.random() - 0.5) * 0.3 }; return { u: Math.round(q.u * 1000) / 1000, weak: q.weak, yaw: Math.atan2(-(q.z - b.z), q.x - b.x) };
     }
 
+    // ... and with a power: the ice when it is near, the wall when it is right behind him
+    function aiPower(w, b, dt) {
+      const d = w.dragon; b.holdT = (b.holdT || 0) + dt; if (!d || UP[d.mode] || d.mode === 'dying' || d.mode === 'intro') return b.holdT > 9 && !!d && !!UP[d.mode]; const dx = d.x - b.x, dz = d.z - b.z, q = Math.hypot(dx, dz);
+      if (b.pw === 'freeze') return q < 38 && (d.rest <= 0 || q < 20); return q < 26 && q > 9 && Math.abs(angle(Math.atan2(-dz, dx) - b.h)) > 1.8 && Math.abs(angle(Math.atan2(dz, -dx) - d.h)) < 0.5;
+    }
+
     // ---------------------------------------------------------------- the computer riders
     // They ride to and fro in front of its nose, so that their trails lie across its way, and keep off its body, its fire and the red
     // circle. Who has a weapon turns towards it, and while it is in the air everybody looks for one.
@@ -482,7 +495,7 @@
     function pack(d, points = 6) {
       const f = Math.max(0, d.n - points), p = []; for (let g = f; g < d.n; g++) p.push(r2(d.px[g]), r2(d.py[g]), r2(d.pz[g]));
       return { x: r3(d.x), y: r3(d.y), z: r3(d.z), h: r3(angle(d.h)), s: r2(d.s), tr: r3(d.tr), v: r2(d.mode === 'leap' || d.mode === 'fall' ? d.vy : d.vyNow || 0), m: MODES.indexOf(d.mode), t: r2(d.t), hp: d.hp, r: d.rest > 0 ? r2(d.rest) : undefined, g: d.tgt, a: d.dash > 0 ? 1 : undefined, o: d.forced ? 1 : undefined,
-        w: d.weakT > 0 ? [r3(d.weakU), r2(d.weakT)] : undefined, c: d.cage > 0.3 ? r2(d.cage) : undefined, u: d.mode === 'stun' ? [r2(d.stunFor), d.big ? 1 : 0] : undefined, i: UP[d.mode] ? [d.sky, r2(Math.max(0, d.skyT))] : undefined, k: d.mark ? [r2(d.mark.x), r2(d.mark.z)] : undefined, f, p };
+        w: d.weakT > 0 ? [r3(d.weakU), r2(d.weakT)] : undefined, c: d.cage > 0.3 ? r2(d.cage) : undefined, u: d.mode === 'stun' ? [r2(d.stunFor), d.big ? 1 : 0] : undefined, i: UP[d.mode] ? [d.sky, r2(Math.max(0, d.skyT))] : undefined, k: d.mark ? [r2(d.mark.x), r2(d.mark.z)] : undefined, z2: d.ice > 0 ? r2(d.ice) : undefined, f, p };
     }
     // ... and what a page makes of it: its way first, the moment itself is up to js/remote.js
     function unpack(d, m) {
@@ -491,7 +504,7 @@
         if (g > d.n && d.n) { const n = g - d.n + 1, x0 = d.px[d.n - 1], y0 = d.py[d.n - 1], z0 = d.pz[d.n - 1]; if (n > 400) return; for (let i = 1; i < n; i++) point(d, x0 + (x - x0) * i / n, y0 + (y - y0) * i / n, z0 + (z - z0) * i / n); }      // (messages that never arrived)
         point(d, x, y, z);
       }
-      d.mode = MODES[m.m] || 'hunt'; d.hp = m.hp; d.rest = m.r || 0; d.restMax = LEVELS[d.lv - 1].rest; d.tgt = m.g; d.dash = m.a ? 1 : 0; d.forced = !!m.o; d.rage = d.hp <= d.max / 3;
+      d.mode = MODES[m.m] || 'hunt'; d.hp = m.hp; d.rest = m.r || 0; d.restMax = LEVELS[d.lv - 1].rest; d.tgt = m.g; d.dash = m.a ? 1 : 0; d.forced = !!m.o; d.rage = d.hp <= d.max / 3; d.ice = m.z2 || 0;
       d.weakT = m.w ? m.w[1] : 0; if (m.w) d.weakU = m.w[0]; d.cage = m.c || 0; if (m.u) { d.stunFor = m.u[0]; d.big = !!m.u[1]; } if (m.i) { d.sky = m.i[0]; d.skyT = m.i[1]; } d.mark = m.k ? { x: m.k[0], z: m.k[1] } : null;
     }
     // somebody comes in while the fight is on: only the part of its way that the message knows
@@ -506,9 +519,9 @@
       }
       return best || { x: 0, z: H * 0.6, h: Math.PI / 2 };
     }
-    return { start, fly, go, tick, spine, place, touch, slammed, think, spot, late, remember, lengthOf, aim, clear, fireWeapon, weaponTick, aiWeapon, pack, unpack, adopt };
+    return { start, fly, go, tick, spine, place, touch, slammed, think, spot, late, remember, lengthOf, aim, clear, fireWeapon, weaponTick, aiWeapon, aiPower, chill, pack, unpack, adopt };
   }
-  // the only powers here, in the order the spots hand them out (as js/sim.js PW.CYCLE)
-  const POWERS = Object.assign(['cannon', 'rocket'], { back: RULES.SPOT });
-  return { create, LEVELS, RULES, POWERS, HURTS, GUNS, CAGE, AIR, UP, MODES, SHOULDER, SP, MAXN, BODY, HOVER, NOSE, FLAME, WIDE, WARN, FIRE, DYING, HURT, FALL, fat, angle };
+  // the only powers here, in the order the spots hand them out (as js/sim.js PW.CYCLE). While it is in the air only weapons come up
+  const POWERS = Object.assign(['cannon', 'rocket', 'cannon', 'freeze', 'rocket', 'wall'], { back: RULES.SPOT });
+  return { create, LEVELS, RULES, POWERS, HURTS, ICE, GUNS, CAGE, AIR, UP, MODES, SHOULDER, SP, MAXN, BODY, HOVER, NOSE, FLAME, WIDE, WARN, FIRE, DYING, HURT, FALL, fat, angle };
 });

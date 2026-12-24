@@ -516,7 +516,7 @@ function handle(client, msg) {
         const t0 = b.sT;
         const t = Sim.sweep(w, b, b.snx, b.snz, nx, nz, (o, g, f) => !(o.lt && o.lt[g] > t0 + (T - t0) * f));
         if (t >= 0) {
-          markDead(room, i, b.snx + (nx - b.snx) * t, b.snz + (nz - b.snz) * t, w.hitBy);
+          markDead(room, i, b.snx + (nx - b.snx) * t, b.snz + (nz - b.snz) * t, w.hitBy, w.hitKind);
           checkRoundEnd(room);
           return;
         }
@@ -611,7 +611,7 @@ function handle(client, msg) {
       if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play' || frozen(race)) return;
       const b = race.world.bikes[client.raceIdx];
       const by = Number.isInteger(msg.by) && msg.by >= 0 && msg.by < race.roster.length ? msg.by : -1;
-      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire', 'slam'].includes(msg.w) ? msg.w : 'bite') : undefined);
+      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire', 'slam'].includes(msg.w) ? msg.w : 'bite') : ['own', 'ghost', 'decoy', 'wall', 'bike'].includes(msg.w) ? msg.w : undefined);
       if (race.dragon) checkRoundEnd(room);
       break;
     }
@@ -971,7 +971,7 @@ function lateTrailCheck(room, oi, g0) {
         if (q.t <= laid || p.pass || q.pass) continue;
         const f = Sim.segT(p.x, p.z, q.x, q.z, ax, az, bx, bz);
         if (f < 0 || p.t + (q.t - p.t) * f <= laid) continue;
-        markDead(room, i, p.x + (q.x - p.x) * f, p.z + (q.z - p.z) * f, oi);
+        markDead(room, i, p.x + (q.x - p.x) * f, p.z + (q.z - p.z) * f, oi, o.hid && o.hid[g] ? 'ghost' : undefined);
         hit = true;
         return;
       }
@@ -1012,7 +1012,7 @@ function pickupPowers(room, i, x0, z0, x1, z1) {
   if (k < 0) return;
   raceSend(room, { t: 'power', r: race.round, k, i, type: b.pw });
   count(room, i, 'power');
-  if (race.roster[i].kind === 'ai' && !Sim.WPN[b.pw]) usePower(room, i);   // AI riders fire powers right away (weapons: aiWeapon picks the moment)
+  if (race.roster[i].kind === 'ai' && !Sim.WPN[b.pw] && (race.dragon ? Dr : Sim).aiPower(race.world, b, 0)) usePower(room, i);   // AI riders fire powers right away (weapons: aiWeapon picks the moment)
 }
 function usePower(room, i, msg) {
   const race = room.race, b = race.world.bikes[i];
@@ -1024,7 +1024,7 @@ function usePower(room, i, msg) {
   if (type === 'jump' || type === 'ghost') b.passUntil = raceNow(race) + Sim.PW.DUR[type] * 1000 + 120;
   if (Sim.WPN[type]) { fireShot(room, i, type, msg); return; }
   const out = { t: 'used', r: race.round, i, type };
-  if (type === 'cutter' || type === 'decoy') {
+  if (type === 'cutter' || type === 'decoy' || type === 'freeze' || type === 'wall') {
     // where it was fired: the rider's own PC says (it is ahead of our copy by the trip here); a claim far
     // from where we have them is ignored
     const num = v => (typeof v === 'number' && isFinite(v) ? v : NaN);
@@ -1032,6 +1032,10 @@ function usePower(room, i, msg) {
     if (!(Math.hypot(x - b.x, z - b.z) < 30) || isNaN(h)) { x = b.x; z = b.z; h = b.h; }
     out.x = Math.round(x * 100) / 100; out.z = Math.round(z * 100) / 100; out.h = Math.round(h * 1000) / 1000;
     if (type === 'cutter') out.cut = Sim.cutTrails(race.world, x, z, h, b);      // which pieces: the same hole on every screen
+    else if (type === 'freeze') {                      // whom it reached: we say so, the riders' own pages slow them down
+      out.k = Sim.iceHits(race.world, b, x, z); for (const k of out.k) Sim.chill(race.world.bikes[k]);
+      if (race.dragon) { const ev = []; Dr.chill(race.world, b, x, z, ev); raceSend(room, out); return dragonEvents(room, ev); }
+    } else if (type === 'wall') Sim.startWall(race.world, b, x, z, h, raceNow(race));      // (a real wall here too: kills on it count for him)
     else {                                           // decoy: the steering it replays (from the rider, or made up for an AI)
       let ds = msg && Array.isArray(msg.ds) ? msg.ds.slice(0, 80).map(v => Math.max(-100, Math.min(100, v | 0))) : null;
       if (!ds) { ds = []; let st = 0; for (let k = 0; k < 60; k++) { if (k % 12 === 0) st = Math.round((Math.random() * 2 - 1) * 70); ds.push(st); } }
@@ -1242,14 +1246,14 @@ function raceTick(room) {
         const target = humans.length ? humans[i % humans.length] : null;
         const n0 = b.n, w0 = b.warps || 0;
         const hit = Sim.step(w, b, Sim.aiInput(w, b, target));
-        if (hit) markDead(room, i, hit.x, hit.z, hit.by);
+        if (hit) markDead(room, i, hit.x, hit.z, hit.by, hit.how);
         else {
           for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = tickT;
           remember(race, i, tickT, b.x + Math.cos(b.h) * Sim.C.NOSE, b.z - Math.sin(b.h) * Sim.C.NOSE, Sim.passing(b) || (b.warps || 0) !== w0);
           if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) raceSend(room, { t: 'xcut', r: race.round, i, x: Math.round(b.xcuts[k] * 1000) / 1000, z: Math.round(b.xcuts[k + 1] * 1000) / 1000, cut: b.xres[k / 2] }); b.xcuts = b.xres = null; }
           pickupPowers(room, i, b.px0, b.pz0, b.x, b.z);
           if (b.pw && !(b.safe > 0)) {                               // an AI holding a power (picked up during its spawn shield)
-            if (!Sim.WPN[b.pw]) usePower(room, i);
+            if (!Sim.WPN[b.pw]) { if ((race.dragon ? Dr : Sim).aiPower(w, b, T)) usePower(room, i); }
             else {
               const f = (race.dragon ? Dr : Sim).aiWeapon(w, b, T);
               const lk = b.pw === 'rocket' && b.lockT > 0.15 && !race.dragon ? b.lockOn : -1;      // a rocket locking on: warn whoever it is
@@ -1268,8 +1272,8 @@ function raceTick(room) {
         if (race.roster[i].kind !== 'ai' && race.roster[j].kind !== 'ai') continue;   // humans judge themselves
         if (Sim.passing(a) || Sim.passing(c)) continue;                                // jumping / invincible
         if (Math.hypot(a.x - c.x, a.z - c.z) < Sim.C.CONTACT) {
-          if (race.roster[i].kind === 'ai') markDead(room, i, a.x, a.z);
-          if (race.roster[j].kind === 'ai') markDead(room, j, c.x, c.z);
+          if (race.roster[i].kind === 'ai') markDead(room, i, a.x, a.z, -1, 'bike');
+          if (race.roster[j].kind === 'ai') markDead(room, j, c.x, c.z, -1, 'bike');
         }
       }
       if (race.dragon) dragonTick(room, tickT);

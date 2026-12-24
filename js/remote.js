@@ -47,7 +47,7 @@
       const g = R.g || (R.g = { id: b.id, sham: b, px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0 });
       g.x = g.px0 = m.x; g.z = g.pz0 = m.z; g.h = g.h0 = m.h; g.speed = m.s; g.steer = m.st; g.alive = true; g.boosting = !!m.bo; g.nx = undefined; g.bounceT = 0; g.warpT = 0; g.warps = 0; g.safe = 0; g.inAir = false; g.jumpVy = 0; g.isFall = false; g.jumpBase = g.jumpH = g.jumpDur = 0;
       const drive = m.m === undefined ? (m.bo ? D.speed : m.s > C.CRUISE + 1 ? D.gas : D.cruise) : m.m;      // (no m: an old message)
-      g.fx = { speed: drive === D.speed ? 9 : 0, near: drive === D.near ? 9 : 0, jump: 0, ghost: m.ps && !m.j ? 9 : 0 };
+      g.fx = { speed: drive === D.speed ? 9 : 0, near: drive === D.near ? 9 : 0, ice: drive === D.ice ? 9 : 0, jump: 0, ghost: m.ps && !m.j ? 9 : 0 };
       if (m.j) { g.fx.jump = m.j[0]; g.jumpDur = m.j[1]; g.jumpVy = m.j[2]; g.jumpBase = m.j[3]; g.jumpH = m.j[4]; g.isFall = !!m.j[5]; g.inAir = true; }
       R.inp = { steer: m.in === undefined ? m.st : m.in, accel: drive === D.gas, brake: drive === D.brake }; R.done = 0; R.stuck = false; R.jumped = false; R.pn = 0; mark(R, g, true);
     }

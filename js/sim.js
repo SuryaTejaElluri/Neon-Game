@@ -35,21 +35,27 @@
   //   magnet: for a few seconds riders near you are pulled toward your fresh trail (MAG: range, turn rate rad/s)
   //   stealth: Ghost Trail: for 4 seconds the trail you lay is invisible on everyone else's screen (it is
   //            still a real wall); the trail points get b.hid[g] = 1 (drawing only)
+  //   freeze: an ice wave all around you (ICE: how far). Riders it reaches are slow and stiff for some seconds. Jump over it, or
+  //           be invincible, and it does nothing
+  //   wall  : a wall of light shoots out behind you, to both sides (WALL: how far each way, how long it stays). It is a real trail:
+  //           whoever is next to you or behind you runs into it, and the kill is yours. You ride through it untouched
   const PW = {
-    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'rocket', 'mine', 'cannon'],
-    // The order a spot hands them out. This is a game about trails: the powers that make a trail stronger (magnet, decoy, stealth) come
-    // twice as often as the others. A mine is one in six. The three spots are 5 apart in it, so they never offer the same thing at
-    // the start of a round (the same item is always 6 apart), and every round starts somewhere else.
-    CYCLE: ['magnet', 'speed', 'stealth', 'mine', 'decoy', 'jump', 'magnet', 'ghost', 'stealth', 'mine', 'decoy', 'cutter'],
+    TYPES: ['speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'freeze', 'wall', 'rocket', 'mine', 'cannon'],
+    // The order a spot hands them out. This is a game about trails: the powers that make a trail stronger (magnet, decoy, stealth, light
+    // wall) and Freeze come twice as often as the others. A mine is one in eight. The three spots are 5 apart in it, so they never offer
+    // the same thing at the start of a round (the same item is always 8 apart), and every round starts somewhere else.
+    CYCLE: ['magnet', 'speed', 'stealth', 'wall', 'mine', 'decoy', 'freeze', 'jump', 'magnet', 'ghost', 'stealth', 'wall', 'mine', 'decoy', 'freeze', 'cutter'],
     // The rocket is rare and not in that order. After this many seconds of racing (from, to) the next spot that comes back holds one:
     // about one per match, however many riders collect. Never at the start of a round, never two lying there.
     ROCKET: { FIRST: [90, 300], NEXT: [180, 360] },
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
-    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4 },
+    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4, freeze: 0.6, wall: 4.5 },
     DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
     CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5 },      // a strip 34 m long, 9 m wide
     MAG: { R: 65, RATE: 1.7 },
+    ICE: { R: 44, T: 2.8, SPEED: 21, TURN: 0.55 },   // the wave reaches R metres; its cold lasts T seconds: this fast at most, and turning only so well
+    WALL: { LEN: 26, LIFE: 4.5, STEP: 2 },           // each arm that long (m), solid for so long (s)
     SUPER: 64, JUMP_H: 4.2,
     SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
   };
@@ -411,6 +417,7 @@
     const cutoff = w.time - C.TRAIL_LIFE;
     for (const b of w.bikes) while (b.tail < b.n - 1 && b.pt[b.tail + 1] <= cutoff) b.tail++;
     if (w.decoys) for (const d of w.decoys) if (d) while (d.tail < d.n - 1 && d.pt[d.tail + 1] <= cutoff) d.tail++;
+    if (w.walls) for (const d of w.walls) if (d && d.alive && w.time - d.born >= PW.WALL.LIFE) { d.alive = false; d.tail = d.n; }
   }
 
   // t in [0,1] along p->q where it crosses a->b, or -1
@@ -423,14 +430,15 @@
     return (t >= 0 && t <= 1 && u >= 0 && u <= 1) ? t : -1;
   }
   // Collision-grid ids: riders are 0..; a rider's decoy is DEC + their id (its own trail in the same grid)
-  const DEC = 64;
-  function trailOf(w, idx) { return idx >= DEC ? (w.decoys ? w.decoys[idx - DEC] : null) : w.bikes[idx]; }
+  // and their light wall WAL + their id
+  const DEC = 64, WAL = 128;
+  function trailOf(w, idx) { return idx >= WAL ? (w.walls ? w.walls[idx - WAL] : null) : idx >= DEC ? (w.decoys ? w.decoys[idx - DEC] : null) : w.bikes[idx]; }
   const ownerOf = o => (o.decoyOf !== undefined ? o.decoyOf : o.id);
   function segOwner(w, self, ref) {
     const o = trailOf(w, (ref / 1e7) | 0), g = ref % 1e7;
     if (!o || g - 1 < o.tail || g >= o.n) return null;
     const harmless = self && self.bounceT > 0; if (self && self.sham) self = self.sham;      // (played ahead: his own trail is the real rider's)
-    if (self && (o.decoyOf === self.id || self.decoyOf === o.id)) return null;   // you and your own decoy never hurt each other
+    if (self && (o.decoyOf === self.id || self.decoyOf === o.id || (self.decoyOf !== undefined && self.decoyOf === o.decoyOf))) return null;   // you, your own decoy and your own light wall never hurt each other
     if (self && mates(self, o)) return null;                       // teams: your side's trails, your own too
     if (o.cut && o.cut[g]) return null;                            // erased by a Trail Cutter
     if (o === self && g > o.n - 1 - C.SELF_SKIP) return null;
@@ -438,12 +446,14 @@
     if (o.pj[g - 1] > C.AIR_CLEAR && o.pj[g] > C.AIR_CLEAR) return null;   // laid high in a jump: you ride under it
     return o;
   }
-  // First trail hit along p->q (t in 0..1) or -1. w.hitBy = id of the bike whose trail was hit.
+  // What kind of trail it was, for the ones who want to know why: 'wall' (a light wall), 'decoy', 'ghost' (laid invisibly), 'own', or undefined
+  const kindOf = (o, g, self) => (o.wall ? 'wall' : o.decoyOf !== undefined ? 'decoy' : o === self || (self && o === self.sham) ? 'own' : o.hid && o.hid[g] ? 'ghost' : undefined);
+  // First trail hit along p->q (t in 0..1) or -1. w.hitBy = id of the bike whose trail was hit, w.hitKind: see kindOf.
   // ok(o, g, t) (optional): return false to ignore that crossing (the server uses it to skip trail
   // pieces that were laid only after the rider had already passed that spot).
   function sweep(w, self, px, pz, qx, qz, ok) {
     w.stamp++;
-    let best = 2; w.hitBy = -1; w.hitDecoy = false;
+    let best = 2; w.hitBy = -1; w.hitKind = undefined;
     for (let cx = cl(w, Math.min(px, qx)); cx <= cl(w, Math.max(px, qx)); cx++)
       for (let cz = cl(w, Math.min(pz, qz)); cz <= cl(w, Math.max(pz, qz)); cz++) {
         const ci = cz * w.GN + cx; if (w.stampArr[ci] === w.stamp) continue; w.stampArr[ci] = w.stamp;
@@ -451,7 +461,7 @@
           const o = segOwner(w, self, ref); if (!o) continue;
           const g = ref % 1e7;
           const t = segT(px, pz, qx, qz, o.px[g - 1], o.pz[g - 1], o.px[g], o.pz[g]);
-          if (t >= 0 && t < best && (!ok || ok(o, g, t))) { best = t; w.hitBy = ownerOf(o); w.hitDecoy = o.decoyOf !== undefined; }
+          if (t >= 0 && t < best && (!ok || ok(o, g, t))) { best = t; w.hitBy = ownerOf(o); w.hitKind = kindOf(o, g, self); }
         }
       }
     return best <= 1 ? best : -1;
@@ -459,12 +469,12 @@
   // The newest bit of a trail, between its last point and the bike that lays it (up to 0.8 m). It is drawn, so it has to be solid.
   // (w.far: this machine only knows the others from the network: there js/remote.js has their newest bit.)
   function freshHit(w, self, px, pz, qx, qz) {
-    let best = 2; w.hitBy = -1; if (w.far) return -1;
+    let best = 2; w.hitBy = -1; w.hitKind = undefined; if (w.far) return -1;
     for (const o of w.bikes) {
       if (o === self || mates(o, self) || !o.alive || o.n < 1 || (o.fx.jump > 0 && jumpY(o) > C.AIR_CLEAR)) continue;
       const x1 = o.px[o.n - 1], z1 = o.pz[o.n - 1], x2 = o.x - Math.cos(o.h) * C.TAIL, z2 = o.z + Math.sin(o.h) * C.TAIL;
       if (Math.abs(x1 - px) > 6 || Math.abs(z1 - pz) > 6 || Math.hypot(x2 - x1, z2 - z1) > 2) continue;
-      const t = segT(px, pz, qx, qz, x1, z1, x2, z2); if (t >= 0 && t < best) { best = t; w.hitBy = o.id; }
+      const t = segT(px, pz, qx, qz, x1, z1, x2, z2); if (t >= 0 && t < best) { best = t; w.hitBy = o.id; w.hitKind = o.fx.stealth > 0 ? 'ghost' : undefined; }
     }
     return best <= 1 ? best : -1;
   }
@@ -545,7 +555,7 @@
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
-    clearGrid(w); w.decoys = []; w.shots = [];
+    clearGrid(w); w.decoys = []; w.walls = []; w.shots = [];
     w.time = 0;
     const line = [0, 0];                           // (it follows from the roster alone: the same on every machine)
     w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length, b.team === undefined ? undefined : line[b.team ? 1 : 0]++));
@@ -582,7 +592,7 @@
   function compact(w) {
     clearGrid(w);
     for (const b of w.bikes) for (let g = Math.max(1, b.tail + 1); g < b.n; g++) addSeg(w, b, g);
-    if (w.decoys) for (const d of w.decoys) if (d && d.alive) for (let g = Math.max(1, d.tail + 1); g < d.n; g++) addSeg(w, d, g);
+    for (const l of [w.decoys, w.walls]) if (l) for (const d of l) if (d && d.alive) for (let g = Math.max(1, d.tail + 1); g < d.n; g++) addSeg(w, d, g);
   }
 
   // ---------------------------------------------------------------- AI
@@ -659,7 +669,7 @@
 
   // ---------------------------------------------------------------- one physics step
   // input: { steer: -1..1 (right = +1), accel, brake, boost }
-  // Returns null, or { x, z, by } where the bike crashed (by = id of the bike whose trail it hit, -1 = a block).
+  // Returns null, or { x, z, by, how } where the bike crashed (by = id of the bike whose trail it hit, -1 = a block; how: see kindOf).
   // The arena edge never kills: wallBounce turns the bike off it.
   function step(w, b, input) {
     b.px0 = b.x; b.pz0 = b.z; b.h0 = b.h;
@@ -673,11 +683,12 @@
     b.steer += (input.steer - b.steer) * Math.min(1, T * 9);
     b.boosting = fast;                                  // no boost key any more: only the speed power
     const near = !fast && !input.brake && b.fx.near > 0;      // close-call burst
-    const target = fast ? PW.SUPER : input.brake ? C.MINS : near ? NEAR.SPEED : input.accel ? C.MAXS : C.CRUISE;
-    const up = (fast ? C.ACC * 2.2 : near ? C.ACC * 1.8 : C.ACC) * T, down = (input.brake ? C.DEC * 2 : C.DEC) * T;
+    const cold = b.fx.ice > 0;                           // an ice wave got him (Freeze)
+    const target = cold ? PW.ICE.SPEED : fast ? PW.SUPER : input.brake ? C.MINS : near ? NEAR.SPEED : input.accel ? C.MAXS : C.CRUISE;
+    const up = (fast ? C.ACC * 2.2 : near ? C.ACC * 1.8 : C.ACC) * T, down = (cold ? 60 : input.brake ? C.DEC * 2 : C.DEC) * T;
     b.speed += Math.max(-down, Math.min(up, target - b.speed));
     const k = Math.max(0, Math.min(1, (b.speed - C.MINS) / (PW.SUPER - C.MINS)));
-    b.h -= b.steer * (2.8 - 1.0 * k) * T;             // tighter turns at low speed
+    b.h -= b.steer * (2.8 - 1.0 * k) * (cold ? PW.ICE.TURN : 1) * T;             // tighter turns at low speed
     if (!passing(b)) magnetPull(w, b, T);
 
     // The nose's way this tick starts where it ended the last one. (Not where it would be with the new heading: a turn swings
@@ -721,7 +732,7 @@
     }
     let t = -1, by = -1;                                         // jumping / invincible: trails can't stop you
     if (!passing(b)) { t = sweep(w, b, ax, az, bx, bz); by = w.hitBy; if (t < 0) { t = freshHit(w, b, ax, az, bx, bz); by = w.hitBy; } }
-    if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by }; }
+    if (t >= 0) { b.alive = false; return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, by, how: w.hitKind }; }
     b.nx = bx; b.nz = bz;
 
     const rx = b.x - fx * C.TAIL, rz = b.z - fz * C.TAIL;
@@ -877,8 +888,36 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- Light Wall / Freeze
+  // The wall stands across the way b was going, right behind him. Each arm ends at the fence or at a gate platform. x, z, h: where he
+  // was (they travel in the 'use' / 'used' messages: the same wall on every machine). stampT: when (the server's clock, ms)
+  function startWall(w, b, x, z, h, stampT) {
+    const W = PW.WALL, sx = Math.sin(h), sz = Math.cos(h), cx = x - Math.cos(h) * C.TAIL, cz = z + Math.sin(h) * C.TAIL, lim = w.HALF - 1.2;
+    const arm = s => { let l = 0; while (l + W.STEP <= W.LEN) { const px = cx + sx * s * (l + W.STEP), pz = cz + sz * s * (l + W.STEP); if (Math.abs(px) > lim || Math.abs(pz) > lim || w.layout.boxes.some(o => inBlock(o, px, pz, 0.5))) break; l += W.STEP; } return l; };
+    const L = arm(-1), R = arm(1), d = { id: WAL + b.id, decoyOf: b.id, wall: true, team: b.team, alive: true, x: cx, z: cz, h, L, R, born: w.time, px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0, cut: null, lt: null, fx: {}, safe: 0 };
+    (w.walls || (w.walls = []))[b.id] = d;
+    for (let q = -L; q <= R; q += W.STEP) {
+      const px = cx + sx * q, pz = cz + sz * q; d.px.push(px); d.pz.push(pz); d.pd.push(q); d.pt.push(w.time + 60); d.py.push(rampY(w, px, pz)); d.pj.push(0); d.n++; if (stampT !== undefined) (d.lt || (d.lt = []))[d.n - 1] = stampT;
+      if (d.n > 1) addSeg(w, d, d.n - 1);
+    }
+    return d;
+  }
+  // whom an ice wave of b from (x, z) reaches: the ids. chill: what it does to a rider
+  function iceHits(w, b, x, z) { return w.bikes.filter(o => o !== b && o.alive && !mates(o, b) && !passing(o) && Math.hypot(o.x - x, o.z - z) < PW.ICE.R).map(o => o.id); }
+  function chill(b) { if (b && b.alive) { b.fx.ice = PW.ICE.T; b.fx.speed = 0; b.fx.near = 0; } }
+  // A computer rider with a power that isn't a weapon: use it now? (Most of them at once; these two when somebody is there for it)
+  function aiPower(w, b, dt) {
+    if (b.pw !== 'freeze' && b.pw !== 'wall') return true; b.holdT = (b.holdT || 0) + dt; if (b.holdT > 13) return true;
+    for (const o of w.bikes) {
+      if (o === b || !o.alive || mates(o, b) || passing(o)) continue; const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d > 34) continue;
+      if (b.pw === 'freeze') return b.holdT > 0.4; const a = Math.abs(angD(Math.atan2(-dz, dx), b.h));
+      if (d > 4 && d < 28 && a > 1.9 && Math.cos(o.h - b.h) > 0.3) return true;      // somebody on his heels
+    }
+    return false;
+  }
+
   // ---------------------------------------------------------------- power-ups
-  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; if (b.wcd > 0) b.wcd -= dt; }
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.freeze > 0) f.freeze -= dt; if (f.wall > 0) f.wall -= dt; if (f.ice > 0) f.ice -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; if (b.wcd > 0) b.wcd -= dt; }
   // true while a bike can't be stopped by trails or other bikes (jumping, invincible, spawn shield)
   function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || b.safe > 0; }
   // height of a jumping bike (for drawing)
@@ -907,7 +946,7 @@
       if (s.active) return;
       s.timer -= dt;
       if (s.timer > 0) return;
-      const L = spots.list || PW.CYCLE; s.ci = ((s.ci || 0) + 1) % L.length; s.type = L[s.ci];
+      const L = spots.list || PW.CYCLE; let n = 0; do { s.ci = ((s.ci || 0) + 1) % L.length; s.type = L[s.ci]; } while (spots.only && !spots.only.includes(s.type) && ++n < L.length);      // (only: nothing else right now)
       if (spots.rocketIn <= 0 && L === PW.CYCLE && !spots.some(o => o.active && o.type === 'rocket')) { s.type = 'rocket'; spots.rocketIn = between(PW.ROCKET.NEXT); }
       s.active = true; back.push(k);
     });
@@ -1215,8 +1254,8 @@
   }
   // What a rider's own PC (or the server, for its AI riders) tells the others besides where he is, so that they can play him
   // ahead with the same physics: in = where he steers, m = what drives him, j = his flight, if he is in the air
-  const DRIVE = { cruise: 0, gas: 1, brake: 2, near: 3, speed: 4 };
-  function driveOf(b, input) { return b.fx.speed > 0 || b.fx.pad > 0 ? DRIVE.speed : input.brake ? DRIVE.brake : b.fx.near > 0 ? DRIVE.near : input.accel ? DRIVE.gas : DRIVE.cruise; }
+  const DRIVE = { cruise: 0, gas: 1, brake: 2, near: 3, speed: 4, ice: 5 };
+  function driveOf(b, input) { return b.fx.ice > 0 ? DRIVE.ice : b.fx.speed > 0 || b.fx.pad > 0 ? DRIVE.speed : input.brake ? DRIVE.brake : b.fx.near > 0 ? DRIVE.near : input.accel ? DRIVE.gas : DRIVE.cruise; }
   const r2 = v => Math.round((v || 0) * 100) / 100, r3 = v => Math.round((v || 0) * 1000) / 1000;
   function flightOf(b) { return b.fx.jump > 0 ? [r3(b.fx.jump), r3(b.jumpDur), r2(b.jumpVy), r2(b.jumpBase), r2(b.jumpH), b.isFall ? 1 : 0] : undefined; }
   // Trail pieces somebody else erased (the server's word): { id: [first, last] } -> the ones that were still there, or null
@@ -1235,5 +1274,5 @@
     return out;
   }
 
-  return { mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, backIn, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, DEC, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, backIn, powerTick, pickup, givePower, usePower, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, aiPower, startWall, iceHits, chill, DEC, WAL, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

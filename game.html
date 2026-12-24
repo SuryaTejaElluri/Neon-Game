@@ -186,7 +186,9 @@ body.kcOn #emotes{display:none}
 #pullMsg{position:fixed;left:50%;top:58%;transform:translateX(-50%);font:italic 900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ffb347;text-shadow:0 0 10px rgba(255,140,20,.9),0 2px 0 rgba(80,30,0,.5);pointer-events:none;opacity:0;transition:opacity .15s}
 #pullMsg.on{opacity:1;animation:pullBlink .4s infinite alternate}
 @keyframes pullBlink{to{opacity:.55}}
-body.kcOn #pullMsg{display:none}
+body.kcOn #pullMsg,body.kcOn #ice{display:none}
+#ice{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .22s;background:radial-gradient(ellipse 62% 60% at 50% 50%,transparent 58%,rgba(150,222,255,.34) 82%,rgba(225,247,255,.86)),linear-gradient(118deg,rgba(255,255,255,.5),transparent 9%),linear-gradient(-62deg,rgba(255,255,255,.5),transparent 9%),linear-gradient(28deg,rgba(255,255,255,.42),transparent 8%),linear-gradient(208deg,rgba(255,255,255,.42),transparent 8%)}
+#ice.on{opacity:1}#ice b{position:absolute;left:50%;top:30%;transform:translateX(-50%);font:italic 900 20px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.3em;color:#eafaff;text-shadow:0 0 12px #3fb8ff,0 0 3px #0a5fa8,0 2px 0 rgba(10,70,130,.8)}
 #viewMsg{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:rgba(10,20,40,.55);color:#fff;font-weight:800;font-size:14px;letter-spacing:.14em;pointer-events:none;opacity:0;transition:opacity .3s}
 #viewMsg.on{opacity:1}
 body.kcOn #viewMsg{opacity:0}
@@ -201,7 +203,7 @@ body.kcOn #viewMsg{opacity:0}
 #dayMsg.on{opacity:1;transform:none}
 #dayMsg .dc{box-shadow:0 5px 0 #b5e0c0,0 14px 26px rgba(0,20,60,.3)}
 body.kcOn #dayMsg{opacity:0}
-#ov:not(.clear,.hide) ~ :is(#crownMsg,#wban,#pwr,#sight,#weak,#dmg,#tags,#ways,#emotes,#near,#pullMsg,#rcam,#lockRet){opacity:0!important}body:has(#ov:not(.clear,.hide)) #speedo{visibility:hidden}      /* a menu or the results are open: no banners across them */
+#ov:not(.clear,.hide) ~ :is(#crownMsg,#wban,#pwr,#sight,#weak,#dmg,#tags,#ways,#emotes,#near,#pullMsg,#ice,#rcam,#lockRet){opacity:0!important}body:has(#ov:not(.clear,.hide)) #speedo{visibility:hidden}      /* a menu or the results are open: no banners across them */
 .daybox{width:min(580px,calc(100vw - 32px));margin-bottom:12px;padding:12px 12px 14px;border-radius:22px;background:#fff;box-shadow:0 8px 0 var(--cEdge),0 18px 36px rgba(0,20,60,.3)}
 body.paused canvas.gl{filter:saturate(.5) brightness(.8)}
 body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidden}
@@ -231,7 +233,7 @@ body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidde
 #kc .name{font:800 38px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em;margin-top:8px;text-shadow:0 2px 20px rgba(0,0,0,.5)}
 #kc .rule{height:2px;width:0;margin-top:12px;transition:width .9s .55s cubic-bezier(.2,.7,.2,1)}
 #kc.on .rule{width:150px}
-#kc .post{font:700 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.3em;color:#ffd24a;margin-top:12px}
+#kc .post{font:700 12px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.3em;color:#ffd24a;margin-top:12px}
 #kc .post .crn{width:14px;height:14px;vertical-align:-3px}
 #kc .fade{position:absolute;inset:0;background:#000;opacity:0}
 body.kcOn #board,body.kcOn #timer,body.kcOn #alive,body.kcOn #mini,body.kcOn #feed,body.kcOn #speedo,body.kcOn #pwr,body.kcOn #help,
@@ -322,6 +324,7 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 <div id="ways"></div>
 <div id="emotes"></div>
 <div id="pullMsg">MAGNET PULL</div>
+<div id="ice"><b>FROZEN</b></div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
 <div id="crownMsg"><div class="t"></div><div class="s"></div></div>
 <div id="dayMsg" aria-live="polite"></div>
@@ -340,7 +343,7 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 <script>
 // the loading screen first, then these files, then the page itself (js/loader.js)
 NRLoader.run([
-  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/killfeed.js', 'js/sim.js',
+  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/killfeed.js', 'js/powers-fx.js', 'js/sim.js',
   'js/maps.js', 'js/course.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
   // only what this race needs: its own map (Frozen Harbor is in js/maps.js), and the code for other riders if there are any
   ...(NRLoader.map === 'harbor' ? [] : ['js/map-kit.js', `js/map-${NRLoader.map}.js`]), ...(new URLSearchParams(location.search).get('room') ? ['js/remote.js'] : []),
@@ -850,6 +853,8 @@ const POWER_STYLE = {
   decoy: { color: '#36e3ff', name: 'DECOY', icon: '👥' },
   magnet: { color: '#ff9b1c', name: 'MAGNET', icon: '🧲' },
   stealth: { color: '#cdb8ff', name: 'GHOST TRAIL', icon: '👻' },
+  freeze: { color: '#7fe3ff', name: 'FREEZE', icon: '❄️' },
+  wall: { color: '#ff63d8', name: 'LIGHT WALL', icon: '🧱' },
   rocket: { color: '#ff6a2b', name: 'HOMING ROCKET', icon: '🚀' },
   mine: { color: '#ff2d55', name: 'STICKY MINE', icon: '✹' },
   cannon: { color: '#2fd9ff', name: 'CANNON', icon: '💥' },      // (only in the dragon fight)
@@ -884,6 +889,12 @@ for (const type of PW.TYPES) if (type !== 'cannon') {
       g.lineWidth = 8; g.lineCap = 'round';
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 26, 64 + Math.sin(a) * 26); g.lineTo(64 + Math.cos(a) * 42, 64 + Math.sin(a) * 42); g.stroke(); }
       g.beginPath(); g.arc(64, 64, 28, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 10, 0, 7); g.fill();
+    } else if (type === 'freeze') {                       // a snowflake
+      g.lineWidth = 8; for (let k = 0; k < 6; k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -44); g.moveTo(-13, -40); g.lineTo(0, -27); g.lineTo(13, -40); g.stroke(); g.restore(); }
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 8, 0, 7); g.fill();
+    } else if (type === 'wall') {                         // a wall, an arrow to each side
+      g.fillRect(56, 26, 16, 76); g.lineWidth = 11; g.moveTo(46, 64); g.lineTo(30, 64); g.moveTo(82, 64); g.lineTo(98, 64); g.stroke();
+      g.beginPath(); g.moveTo(14, 64); g.lineTo(34, 46); g.lineTo(34, 82); g.closePath(); g.moveTo(114, 64); g.lineTo(94, 46); g.lineTo(94, 82); g.closePath(); g.fill();
     } else if (type === 'stealth') {                      // a trail fading away behind a rider
       g.lineWidth = 12; g.lineCap = 'round';
       for (let k = 0; k < 4; k++) { g.globalAlpha = 0.9 - k * 0.24; g.beginPath(); g.moveTo(80 - k * 18, 70); g.lineTo(70 - k * 18, 70); g.stroke(); }
@@ -916,7 +927,7 @@ let spots = Sim.createPowers(HALF, null, POWERS);
 function showSpot(k) {
   const s = spots[k], v = spot3d[k], col = new THREE.Color(POWER_STYLE[s.type].color);
   v.ringMat.color.copy(col); v.beamMat.color.copy(col);
-  if (DRAGON) v.icon.visible = false;      // (the weapon itself lies there, see animateSpots)
+  if (DRAGON && Sim.WPN[s.type]) v.icon.visible = false;      // (the weapon itself lies there, see animateSpots)
   else { v.icon.material.map = powerTex[s.type]; v.icon.material.needsUpdate = true; v.icon.visible = s.active; }
   v.beamMat.opacity = s.active ? .16 : 0; v.ringMat.opacity = s.active ? .8 : .18;
 }
@@ -929,7 +940,7 @@ setSpots(null);
 function animateSpots(time) {
   spot3d.forEach((v, k) => {
     if (!spots[k].active) return;
-    v.icon.position.y = 2.6 + Math.sin(time * 2.4 + k) * 0.35; if (DRAGON && Math.hypot(camPos.x - spots[k].x, camPos.z - spots[k].z) > 6.5) FX.lay(spots[k].type, spots[k].x, v.icon.position.y, spots[k].z, time * 1.3 + k, 0.24, 1.9);      // (not right in front of the camera)
+    v.icon.position.y = 2.6 + Math.sin(time * 2.4 + k) * 0.35; if (DRAGON && Sim.WPN[spots[k].type] && Math.hypot(camPos.x - spots[k].x, camPos.z - spots[k].z) > 6.5) FX.lay(spots[k].type, spots[k].x, v.icon.position.y, spots[k].z, time * 1.3 + k, 0.24, 1.9);      // (not right in front of the camera)
     v.ring.rotation.z = time * 0.8;
   });
 }
@@ -956,7 +967,8 @@ function firePower() {                            // E key: use the power you're
   if (type === 'cutter') { beep(1500, .08); setTimeout(() => beep(760, .14), 50); }
   else if (type === 'decoy') { beep(980, .1); setTimeout(() => beep(1310, .12), 70); }
   else if (type === 'magnet') { beep(200, .35); beep(300, .3); }
-  else beep(type === 'jump' ? 660 : 1320, .22);
+  else if (type === 'wall') { beep(520, .1); setTimeout(() => beep(1040, .2), 60); }
+  else if (type !== 'freeze') beep(type === 'jump' ? 660 : 1320, .22);
 }
 // What a fired power does beyond its timer (on every screen). o: where it was fired { x, z, h, s, ds }.
 // Returns what the server needs to pass on.
@@ -967,8 +979,40 @@ function powerFired(b, type, o) {
   if (type === 'cutter') { doCut(b, o.x, o.z, o.h); return { x: r3(o.x), z: r3(o.z), h: r3(o.h) }; }
   if (type === 'decoy') { const dh = startDecoy(b, o.x, o.z, o.h, o.ds, o.s, o.dh); return { x: r3(o.x), z: r3(o.z), h: r3(o.h), dh: r3(dh), s: r3(o.s), ds: o.ds }; }
   if (type === 'magnet') puff(b.x, b.z, POWER_STYLE.magnet.color, b.ry || 0, 50, 14, 3, 0.5, 4);
+  if (type === 'freeze') { iceWave(b, o); return { x: r3(o.x), z: r3(o.z), h: r3(o.h) }; }
+  if (type === 'wall') { raiseWall(b, o); return { x: r3(o.x), z: r3(o.z), h: r3(o.h) }; }
   return {};
 }
+// ---------------- Freeze: an ice wave around whoever fires it. Practice: this page says whom it reaches; online the server does
+const PFX = NRPowersFx.create(THREE, scene);
+function iceWave(b, o) {
+  const R = DRAGON ? NRDragon.ICE.FAR : PW.ICE.R, y = b.gy || 0, near = Math.max(0.12, 1 - Math.hypot(camPos.x - o.x, camPos.z - o.z) / 160);
+  PFX.wave(o.x, y, o.z, R); puff(o.x, o.z, '#dff6ff', y, LOW ? 40 : 90, R * 1.3, 5, 0.6, 7); sNoise(.7, .5 * near, 5200, 900, 'highpass', .8); sTone(2300, 1100, .5, .1 * near, 'triangle'); setTimeout(() => sTone(3100, 2600, .35, .06 * near, 'sine'), 70);
+  if (b === camTarget) camShake = Math.max(camShake, .5);
+  if (!ONLINE) { for (const k of Sim.iceHits(world, b, o.x, o.z)) frozenNow(bikes[k], b); if (DRAGON && world.dragon) { const ev = []; DG.D.chill(world, b, o.x, o.z, ev); ev.forEach(dragonEvent); } }
+}
+function frozenNow(b, by) { if (!b || !b.alive) return; Sim.chill(b); b.coldAt = raceClock(); b.coldBy = by ? by.id : -1; if (b === player) { sTone(1900, 700, .5, .14, 'triangle'); sNoise(.4, .3, 3800, 1200, 'bandpass', 1.2); } }
+// the ice on every frozen bike, and the frost around your own picture
+function coldVisuals(dt) {
+  for (const b of bikes) {
+    if (!b.model) continue; const on = b.alive && b.fx.ice > 0 && !kc.active, want = on ? Math.min(1, b.fx.ice / 0.25) : 0;
+    if (on && !b.shell) { b.shell = PFX.shell(); b.model.root.add(b.shell); }
+    if (!b.shell) continue; if (b.shell.parent !== b.model.root) b.model.root.add(b.shell);
+    const was = b.cold || 0; b.cold = want > was ? Math.min(want, was + dt * 9) : want; PFX.grow(b.shell, b.cold);
+    if (was > 0.2 && b.cold <= 0 && b.alive && !kc.active) puff(b.rx, b.rz, '#cfefff', (b.ry || 0) + 0.4, 34, 7, 6, 0.6, 14);      // it breaks off
+  }
+  const mine = !!(player && player.alive && player.fx.ice > 0 && state === 'play' && !kc.active), el = $('ice'); if (mine !== !!el._on) { el._on = mine; el.classList.toggle('on', mine); }
+}
+// ---------------- Light Wall (Sim.startWall): stands across the way of whoever fired it, in the look of his trail
+function raiseWall(b, o) {
+  const d = Sim.startWall(world, b, o.x, o.z, o.h), w = b.wal || (b.wal = PFX.wall(b.ribbon.mat.clone(), TRAIL_H));
+  w.d = d; w.set(d); w.t0 = raceClock(); w.t1 = w.t0 + PW.WALL.LIFE * 1000; w.mesh.visible = true;
+  const near = Math.max(0.1, 1 - Math.hypot(camPos.x - o.x, camPos.z - o.z) / 150); sNoise(.3, .4 * near, 500, 3600, 'bandpass', .9); sTone(180, 1200, .22, .13 * near, 'sawtooth');
+  for (const g of [0, d.n - 1]) puff(d.px[g], d.pz[g], b.color, d.py[g], 16, 6, 5, 0.5, 8); if (b === camTarget) camShake = Math.max(camShake, .35);
+}
+function clearWalls() { for (const b of bikes) if (b.wal) { b.wal.mesh.visible = false; b.wal.t1 = 0; } world.walls = []; }
+// t: which moment to show (race clock; the replay shows an earlier one)
+function wallVisuals(t, time) { for (const b of bikes) if (b.wal) b.wal.show((t - b.wal.t0) / 1000, (b.wal.t1 - t) / 1000, time); }
 // ---------------- Trail Cutter: a pulse erases the trails in a box in front of the rider
 const cutPulses = [];
 const cutTex = canvasTex(256, 64, (g, W, H) => {           // bright leading edge, fading back toward the bike
@@ -1024,7 +1068,7 @@ function serverCuts(cut) { const res = cut && Sim.cutRanges(world, cut); if (res
 function showCuts(res) {
   for (const id in res) {
     const o = Sim.trailOf(world, +id); if (!o) continue;
-    const rider = id >= Sim.DEC ? bikes[o.decoyOf] : o, rib = id >= Sim.DEC ? rider && rider.dec && rider.dec.rib : o.ribbon;
+    const rider = id >= Sim.DEC ? bikes[o.decoyOf] : o, rib = id >= Sim.WAL ? rider && rider.wal : id >= Sim.DEC ? rider && rider.dec && rider.dec.rib : o.ribbon;
     if (!rider || !rib) continue;
     const [g0, g1] = res[id];
     rib.refresh(o, g0 - 1, g1 + 1);
@@ -1052,13 +1096,13 @@ function startDecoy(b, x, z, h, ds, s, dh) {
   const P = decoyParts(b);
   const d = Sim.startDecoy(world, b, x, z, dh, Array.isArray(ds) ? ds : randomSteer(), s);
   P.rib.reset(); P.rib.mesh.visible = true; P.model.root.visible = true;
-  decoys.push({ owner: b, P, d, lean: 0, ended: false });
+  P.d = d; P.end = undefined; decoys.push({ owner: b, P, d, lean: 0, ended: false });
   puff(x, z, b.color, 0, 30, 6, 4, 0.5, 6);
   return dh;
 }
 function endDecoy(e, how) {
   if (e.ended) return;
-  e.ended = true; e.P.model.root.visible = false; e.P.rib.mesh.visible = false; if (e.P.tag) e.P.tag.classList.remove('on');
+  e.ended = true; if (e.P.d === e.d) e.P.end = world.time; e.P.model.root.visible = false; e.P.rib.mesh.visible = false; if (e.P.tag) e.P.tag.classList.remove('on');
   if (e.d.alive) Sim.endDecoy(e.d);
   const i = decoys.indexOf(e); if (i >= 0) decoys.splice(i, 1);
   const d = e.d;
@@ -1120,6 +1164,10 @@ const W_SVG = {
   body: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#5a1400" stroke-width="6.500" stroke-linecap="round"/><path d="M2 17c4 0 4-9 9-9s4 8 8 8c2 0 3-1.500 3-3" fill="none" stroke="#ff8a1e" stroke-width="4" stroke-linecap="round"/></svg>',
   fire: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c1 4 6 6.500 6 12.500A6.500 6.500 0 0 1 12 22a6.500 6.500 0 0 1-6-8.500c0-2 1-3.500 2-4.500 0 2 .8 3 1.800 3C11.500 9 10 5.500 12 1z" fill="#ff6a1e" stroke="#5a1400" stroke-width="1.200"/><path d="M12 20.500a3 3 0 0 1-3-3.200c0-2 2-2.600 2.600-4.800 1.700 1.400 3.400 2.800 3.400 5a3 3 0 0 1-3 3z" fill="#ffd34a"/></svg>',
   slam: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v11" stroke="#5a1400" stroke-width="6" stroke-linecap="round"/><path d="M12 1v11" stroke="#ff8a1e" stroke-width="3.500" stroke-linecap="round"/><path d="M5.500 9.500L12 17l6.500-7.500z" fill="#ff8a1e" stroke="#5a1400" stroke-width="1.300" stroke-linejoin="round"/><path d="M2 20.500h20M4.500 17l-2-1.500M19.500 17l2-1.500" stroke="#ff3a2c" stroke-width="2.200" stroke-linecap="round"/></svg>',
+  freeze: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><g stroke="#1b6fb8" stroke-width="4.200" stroke-linecap="round"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17"/></g><g stroke="#c9f3ff" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M12 6.500L9.500 4M12 6.500L14.500 4M12 17.500L9.500 20M12 17.500l2.500 2.500"/></g></svg>',
+  wall: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 3h5v18h-5z" fill="#ff63d8" stroke="#4a0a3c" stroke-width="1.300"/><path d="M7 12H2.500M17 12h4.500M4.500 9.500L2 12l2.500 2.500M19.500 9.500L22 12l-2.500 2.500" fill="none" stroke="#ff63d8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ghost: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c-4.500 0-7.500 3.300-7.500 7.800V21l2.500-2 2.500 2 2.500-2 2.500 2 2.500-2 2.500 2V10.300c0-4.500-3-7.800-7.500-7.800z" fill="#e4d8ff" stroke="#5a3fa8" stroke-width="1.500" stroke-linejoin="round"/><circle cx="9.300" cy="10" r="1.500" fill="#3a2478"/><circle cx="14.700" cy="10" r="1.500" fill="#3a2478"/></svg>',
+  decoy: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><g fill="#36e3ff" opacity=".45"><circle cx="16.500" cy="8" r="3"/><path d="M11.500 20c0-5 2-8 5-8s5 3 5 8z"/></g><circle cx="8.500" cy="7.500" r="3.400" fill="#36e3ff" stroke="#0a4a5a" stroke-width="1.200"/><path d="M2.500 21c0-5.500 2.500-9 6-9s6 3.500 6 9z" fill="#36e3ff" stroke="#0a4a5a" stroke-width="1.200"/></svg>',
   mine: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v3M4.5 8l2.6 1.5M19.5 8l-2.6 1.5" stroke="#ff2d55" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="14" r="6.5" fill="#2a2f45" stroke="#ff2d55" stroke-width="2"/><circle cx="12" cy="14" r="2.3" fill="#ff2d55"/></svg>',
 };
 // where rider o is on THIS screen (remote riders online: where they are drawn)
@@ -1988,7 +2036,7 @@ function news(html) {
 }
 function resetVisualsForRound() {
   if (DRAGON) { blow.then = null; blow.at = 0; }
-  killCamStop(); clearDecoys(); clearShots();
+  killCamStop(); clearDecoys(); clearWalls(); clearShots();
   for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
     b.model.root.visible = true; b.ribbon.reset();
@@ -2247,11 +2295,11 @@ function keyInput() {
     boost: false,                                   // no boost: the base speed is already the old boost speed
   };
 }
-// by: id of the rider whose trail / bike it was (-1: unknown); how: 'trail' or 'bike'
+// by: id of the rider whose trail / bike it was (-1: unknown); how: 'trail', 'own', 'ghost' (laid invisibly), 'decoy', 'wall', 'bike', a weapon, or what the dragon did
 function crash(b, x, z, by = -1, how = 'trail') {
-  if (b === player && state === 'play') { killCamQueue(by, how, x, z, b.ry || 0); if (DRAGON) $('crownMsg').classList.remove('on'); }
+  how = how || 'trail'; if (b === player && state === 'play') { killCamQueue(by, how, x, z, b.ry || 0); if (DRAGON) $('crownMsg').classList.remove('on'); }
   b.alive = false;
-  b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = b.fx.stealth = 0;      // powers are lost when you crash
+  b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = b.fx.stealth = b.fx.ice = 0;      // powers are lost when you crash
   b.model.root.visible = false;
   const killer = by >= 0 ? bikes.find(o => o.id === by && o !== b) : null;
   burst(x, z, b.color, b.ry || 0, killer ? killer.feedFx : '');
@@ -2283,7 +2331,7 @@ function tickPractice() {
     const bump0 = b.bumped || 0, jumps = b.launches || 0, warps = b.warps || 0;
     const hit = Sim.step(world, b, input);
     if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) holeFx(b.xres[k / 2], b.xcuts[k], b.xcuts[k + 1], b); b.xcuts = b.xres = null; }
-    if (hit) { crash(b, hit.x, hit.z, hit.by); if (!demo) practiceKill(b, hit.by); continue; }
+    if (hit) { crash(b, hit.x, hit.z, hit.by, hit.how); if (!demo) practiceKill(b, hit.by, hit.how); continue; }
     if (b === player && (b.bumped || 0) > bump0) beep(130, 0.09);   // bounced off the barrier / a ramp lip
     if (b === player && !demo) { nearTick(); dayRide(b, jumps, warps); }
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
@@ -2293,7 +2341,7 @@ function tickPractice() {
         const f = (DRAGON ? DG.D : Sim).aiWeapon(world, b, TICK), t = b.pw;
         if (f && Sim.usePower(b, world)) fireWeaponLocal(b, t, { x: b.x, z: b.z, h: b.h, s: b.speed, y: Sim.bikeY(world, b), tgt: f.tgt, yaw: f.yaw, u: f.u, weak: f.weak });
       } else {
-        const x = b.x, z = b.z, h = b.h, t = Sim.usePower(b, world);
+        const x = b.x, z = b.z, h = b.h, t = (DRAGON ? DG.D : Sim).aiPower(world, b, TICK) && Sim.usePower(b, world);
         if (t) powerFired(b, t, { x, z, h, s: b.speed, ds: randomSteer() });
       }
     }
@@ -2356,12 +2404,12 @@ function tickOnline() {
   decoyTick(TICK);
   weaponStep(false);                                               // shots fly here for the picture; the server decides hits
   if ((me.bumped || 0) > bump0) beep(130, 0.09);                 // bounced off the barrier / a ramp lip
-  if (hit) { crash(me, hit.x, hit.z, hit.by); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by }); }   // by = whose trail (kill credit)
+  if (hit) { crash(me, hit.x, hit.z, hit.by, hit.how); send({ t: 'crash', r: round, x: hit.x, z: hit.z, by: hit.by, w: hit.how }); }   // by = whose trail (kill credit)
   else if (wasAlive && !Sim.passing(me)) {
     const ph = predictedHit(me);                                  // the newest (predicted) piece of someone's trail
-    if (ph) { crash(me, ph.x, ph.z, ph.by); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by }); }
+    if (ph) { const how = bikes[ph.by].fx.stealth > 0 ? 'ghost' : undefined; crash(me, ph.x, ph.z, ph.by, how); send({ t: 'crash', r: round, x: ph.x, z: ph.z, by: ph.by, w: how }); }
     else for (const o of bikes) if (o !== me && o.alive && !Sim.mates(o, me) && !Sim.passing(o) && Math.hypot(o.rx - me.x, o.rz - me.z) < Sim.C.CONTACT) {
-      crash(me, me.x, me.z, o.id, 'bike'); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1 }); break;
+      crash(me, me.x, me.z, o.id, 'bike'); send({ t: 'crash', r: round, x: me.x, z: me.z, by: -1, w: 'bike' }); break;
     }
   }
   if (DRAGON && me.alive && world.dragon && !Sim.shielded(me)) {
@@ -2477,6 +2525,7 @@ function dragonHurt(e, k, floor) {
   } else if (e.c === 'weak') { roar(.5 + .5 * k, 1, 1.4); boom(.45 * k); sTone(520, 1560, .35, .12 * k, 'triangle'); FX.blast('crit', e.x, e.y, e.z, 6.4, 11, floor); FX.star(e.x, e.y, e.z, 34, '#e4ff9a', .26); FX.ring(e.x, e.y, e.z, 0, 1, 0, 1, 19, .7, '#b6ff3a', 1, .2); camShake = Math.max(camShake, 1.1 * k * k); }
   else if (e.c === 'stun') { boom(.25 * k); sTone(300, 900, .2, .1 * k, 'triangle'); FX.blast('plasma', e.x, e.y, e.z, 2.7, 6, floor); FX.star(e.x, e.y, e.z, 20, '#c9fbff', .2); for (let i = 0; i < 3; i++) FX.arc(e.x, e.y, e.z, e.x + rand(-9, 9), e.y + rand(-2, 5), e.z + rand(-9, 9), '#6fe4ff', .3, 1.4); }
   else if (e.w === 'rocket') roar(.4 * k, .6, 1.35);
+  else if (e.w === 'freeze') { roar(.5 * k, .9, 1.7); FX.star(e.x, e.y, e.z, 26, '#cdf3ff', .22); shockRing(e.x, e.z, '#9fe6ff', 22); if (mine) dragonBanner('FROZEN!', 'It is slow and cannot leap now', '#9fe6ff', 'freeze'); }
   if (b && (e.w !== 'cannon' || e.c)) dragonFeed(b, e);
   if (!mine || e.hp <= 0) { if (mine) dragonBanner('THE LAST BLOW!', 'The dragon falls', player.color, e.w === 'trail' ? 'bite' : e.w); return; }
   if (trail || e.c === 'weak') { dragonBanner(trail ? (e.c ? 'BRAVE CUT! ×2' : 'DRAGON HIT!') : 'WEAK SPOT! ×3', trail && e.c ? 'Right in front of its nose' : `${e.n} damage`, trail ? player.color : '#9dff2e', trail ? 'bite' : 'rocket'); beep(880, .1); setTimeout(() => beep(1320, .2), 90); slowMo(trail ? .5 : .7, trail ? .45 : .35); }
@@ -3018,6 +3067,7 @@ function onNet(m) {
     case 'used': {                               // someone fired their power (yours already started when you pressed E)
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b) break;
+      if (m.k) for (const k of m.k) frozenNow(bikes[k], b);      // (Freeze: whom it reached)
       if (b === player) { serverCuts(m.cut); break; }
       // starts now on our screen too: the jump and the shield show at once
       b.pw = null;
@@ -3026,8 +3076,7 @@ function onNet(m) {
         b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
       } else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
-      if (m.type !== 'cutter' && m.type !== 'decoy' && m.type !== 'magnet') notePower(b, m.type);
-      if (m.type === 'cutter' || m.type === 'decoy' || m.type === 'magnet') powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, ds: m.ds, dh: m.dh });
+      if (!['cutter', 'decoy', 'magnet', 'freeze', 'wall'].includes(m.type)) notePower(b, m.type); else powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, ds: m.ds, dh: m.dh });
       serverCuts(m.cut);
       break;
     }
@@ -3269,6 +3318,8 @@ const kc = { active: false, pending: 0, endAt: 0, tc: 0, r: 0, hold: 0, holdT: 0
              shot1: 0, side: 1, P: new THREE.Vector3(), fov0: 40,
              camP: new THREE.Vector3(), camL: new THREE.Vector3(), fov: 50 };
 const kcEl = $('kc'), kcFade = kcEl.querySelector('.fade');
+// a trail that was invisible gets a look of its own in the replay: everybody can see now what he ran into
+const ghostRib = new Ribbon('#d9c8ff', 'pulse'); ghostRib.mesh.visible = false; ghostRib.mesh.renderOrder = 2;
 function replayRibbon(live) { const r = new Ribbon(null, null, live.mat); r.mesh.visible = false; return r; }
 function kcRecord(now) {
   if (now - kcLastT < 15) return;                    // at most ~60 frames a second, whatever the frame rate
@@ -3320,10 +3371,10 @@ function killCamQueue(by, how, x, z, y) {
   kc.tc = now; kc.pending = now + 360;
   kc.deadline = DRAGON ? now + DG.R.BACK_MS - 250 : respawns ? now + 2250 : 1e15;        // always faded to black before you respawn (2.5 s)
   kc.endAt = kc.pending + ((kc.win - kc.slow) + kc.slow / kc.q + kc.hold + 0.2) * 1000;
-  kc.victim = player; kc.how = how; kc.cx = x; kc.cz = z; kc.cy = y;
+  kc.victim = player; kc.how = how; kc.cold = player.fx.ice > 0; kc.pulled = player.pulled > 0 || now - (player.pulledAt || -1e9) < 900; kc.wt = world.time; kc.cx = x; kc.cz = z; kc.cy = y;
   const k = by >= 0 ? bikes[by] : null;
   kc.killer = k && k !== player ? k : null;
-  kc.self = !!(k && k === player);
+  kc.self = how === 'own' || !!(k && k === player);
   kcFade.style.transition = 'none';
 }
 // ---- the director: picks the still camera for the crash moment
@@ -3334,6 +3385,7 @@ function kcSegments(cx, cz, R) {                    // trail walls near the cras
     if (Math.abs(x1 - cx) > R || Math.abs(z1 - cz) > R || Math.hypot(x2 - x1, z2 - z1) > Sim.STRUCT.GAP) continue;
     segs.push(x1, z1, x2, z2, b.py[g] || 0, (b.pj[g] || 0) > Sim.C.AIR_CLEAR ? 1 : 0, b.id, g);
   }
+  for (const b of bikes) { const w = b.wal && b.wal.t0 <= kc.tc && b.wal.t1 > kc.tc - 600 && b.wal.d; if (w && w.n > 1 && Math.hypot(w.x - cx, w.z - cz) < R + 30) segs.push(w.px[0], w.pz[0], w.px[w.n - 1], w.pz[w.n - 1], w.py[w.n >> 1], 0, b.id, 0); }
   return segs;
 }
 function kcDirect() {
@@ -3399,20 +3451,24 @@ function killCamStart() {
   const k = kc.killer, el = kcEl;
   const name = (b, t) => `<span style="color:${b.color}">${t}</span>`;
   let pre, main, post = '';
-  const WHY = { rocket: 'BLOWN UP BY', mine: 'MINED BY' }, BY = DRAGON && { bite: 'BITTEN BY', body: 'CRUSHED BY', fire: 'BURNED BY', slam: 'FLATTENED BY' }[kc.how];
-  if (BY) { pre = BY; main = name(DG.rider, 'THE ' + DG.rider.name); }
-  else if (k && WHY[kc.how]) { pre = WHY[kc.how]; main = name(k, esc(k.name).toUpperCase()); }
-  else if (kc.self && WHY[kc.how]) { pre = 'CAUGHT IN'; main = name(kc.victim, kc.how === 'mine' ? 'YOUR OWN MINE' : 'YOUR OWN BLAST'); }
-  else if (k && kc.how === 'bike') { pre = 'COLLIDED WITH'; main = name(k, esc(k.name).toUpperCase()); }
-  else if (k) { pre = 'ELIMINATED BY'; main = name(k, esc(k.name).toUpperCase()); }
-  else if (kc.self) { pre = 'CAUGHT IN'; main = name(kc.victim, 'YOUR OWN TRAIL'); }
+  // what it was, and why (the small line below the name)
+  const WHY = {
+    rocket: ['BLOWN UP BY', 'A HOMING ROCKET FOUND YOU'], mine: ['MINED BY', 'TOO CLOSE TO A STICKY MINE'], ghost: ['YOU HIT THE GHOST TRAIL OF', 'IT WAS INVISIBLE FOR YOU · HERE IT IS SHOWN'],
+    decoy: ['TRICKED BY THE DECOY OF', 'ONLY A COPY, BUT ITS TRAIL IS REAL'], wall: ['YOU HIT THE LIGHT WALL OF', 'IT SHOOTS OUT TO BOTH SIDES'], bike: ['YOU CRASHED INTO', 'BIKE AGAINST BIKE: BOTH ARE OUT'], trail: ['YOU HIT THE TRAIL OF', ''],
+  }, BY = DRAGON && { bite: ['BITTEN BY', 'KEEP AWAY FROM ITS HEAD'], body: ['CRUSHED BY', 'YOU RODE INTO ITS BODY'], fire: ['BURNED BY', 'GET OUT OF THE RED FAN'], slam: ['FLATTENED BY', 'GET OUT OF THE RED CIRCLE'] }[kc.how], W = WHY[kc.how] || WHY.trail;
+  if (BY) { pre = BY[0]; main = name(DG.rider, 'THE ' + DG.rider.name); post = BY[1]; }
+  else if (k) { pre = W[0]; main = name(k, esc(k.name).toUpperCase()); post = W[1]; if (kc.how === 'trail' && kc.pulled) { pre = 'PULLED INTO THE TRAIL OF'; post = 'THE MAGNET DRAGGED YOU IN'; } }
+  else if (kc.self && kc.how === 'mine') { pre = 'CAUGHT IN'; main = name(kc.victim, 'YOUR OWN MINE'); post = 'GET AWAY FROM IT IN TIME'; }
+  else if (kc.self && WPN[kc.how]) { pre = 'CAUGHT IN'; main = name(kc.victim, 'YOUR OWN BLAST'); }
+  else if (kc.self) { pre = 'YOU HIT'; main = name(kc.victim, 'YOUR OWN TRAIL'); post = 'YOUR WALL KILLS YOU TOO'; }
   else { pre = 'REPLAY'; main = 'WIPEOUT'; }
-  if (k && raceClock() - kc.crownLostAt < 3000) post = `${CROWN_SVG}TOOK YOUR CROWN · +${CROWN_KILLS}`;
+  if (kc.cold && kc.how !== 'ghost') post = 'YOU WERE FROZEN AND COULD NOT TURN AWAY';
+  if (k && raceClock() - kc.crownLostAt < 3000) post = `${CROWN_SVG}TOOK YOUR CROWN · +${CROWN_KILLS}${post ? '<br><br>' + post : ''}`;
   el.querySelector('.pre').textContent = pre; el.querySelector('.name').innerHTML = main;
   el.querySelector('.rule').style.background = k ? k.color : kc.victim.color;
   el.querySelector('.post').innerHTML = post;
   el.classList.add('on');
-  for (const b of bikes) b.ribbon.mesh.visible = false;
+  for (const b of bikes) { b.ribbon.mesh.visible = false; if (b.dec && b.dec.d && !b.dec.rr) b.dec.rr = replayRibbon(b.dec.rib); }
   points.visible = false;                            // the real explosion already played; the replay makes its own
   shotGroup.visible = false; kcShotGroup.visible = true; if (DRAGON) FX.root.visible = false;
   kcDirect();
@@ -3423,10 +3479,10 @@ function killCamStop() {
   if (!kc.active) { if (document.body.classList.contains('kcOn')) kcRelease(); return; }
   kc.active = false;
   for (const b of bikes) {
-    b.ribbon.mesh.visible = true; if (b.rr) b.rr.mesh.visible = false;
+    b.ribbon.mesh.visible = true; if (b.rr) b.rr.mesh.visible = false; if (b.dec) { if (b.dec.rr) b.dec.rr.mesh.visible = false; b.dec.model.root.visible = false; }
     if (!b.alive) { b.model.root.visible = false; b.model.bubble.visible = false; }
   }
-  points.visible = true;
+  points.visible = true; ghostRib.mesh.visible = false;
   shotGroup.visible = true; kcShotGroup.visible = false; if (DRAGON) { FX.root.visible = true; if (blow.on) { DG.V.show(false); blowEnd(); } }
   kcSnap = true;                                     // the live camera jumps straight to its place (under the fade)
   kcRelease();
@@ -3442,15 +3498,28 @@ function kcDrawRibbon(b, d, o) {
   if (n <= 0) { rr.mesh.visible = false; return; }
   rr.mesh.visible = true;
   const tail = Math.max(0, Math.min(Math.round(d[o + 10]), n - 1));
-  let k = 0;
-  for (let g = tail; g < n; g++) rr.write(k++, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g]);
+  let k = 0; const hid = b === kc.killer && kc.how === 'ghost' && b.hid, seen = g => !hid || !hid[g];
+  for (let g = tail; g < n; g++) rr.write(k++, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g], !seen(g));
   const exN = Math.round(d[o + 16]);
-  for (let j = 0; j < exN; j++) { const q = o + 18 + j * 5; rr.write(k++, d[q], d[q + 1], d[q + 2], d[q + 3], d[q + 4]); }
-  rr.write(k, d[o + 11], d[o + 12], d[o + 13], d[o + 14], d[o + 15]);
+  for (let j = 0; j < exN; j++) { const q = o + 18 + j * 5; rr.write(k++, d[q], d[q + 1], d[q + 2], d[q + 3], d[q + 4], !seen(n - 1)); }
+  rr.write(k, d[o + 11], d[o + 12], d[o + 13], d[o + 14], d[o + 15], !seen(n - 1));
+  if (hid) {                                         // the ghost piece, up to his bike if he was still laying it
+    let q = 0; const G = ghostRib; for (let g = tail; g < n; g++) G.write(q++, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g], seen(g)); G.write(q, d[o + 11], d[o + 12], d[o + 13], d[o + 14], d[o + 15], seen(n - 1));
+    G.posAttr.clearUpdateRanges(); G.distAttr.clearUpdateRanges(); G.posAttr.addUpdateRange(0, (q + 1) * 6); G.distAttr.addUpdateRange(0, (q + 1) * 2); G.posAttr.needsUpdate = G.distAttr.needsUpdate = true; G.geo.setDrawRange(0, q * 6); G.mesh.visible = true;
+    const u = G.mat.uniforms; u.tail.value = b.pd[tail] - 10; u.head.value = d[o + 13] + 3; u.time.value = performance.now() / 1000;
+  }
   rr.posAttr.clearUpdateRanges(); rr.distAttr.clearUpdateRanges();
   rr.posAttr.addUpdateRange(0, (k + 1) * 6); rr.distAttr.addUpdateRange(0, (k + 1) * 2);
   rr.posAttr.needsUpdate = true; rr.distAttr.needsUpdate = true;
   rr.geo.setDrawRange(0, k * 6);
+}
+// a decoy and its trail as they were at world time wt
+function kcDrawDecoy(b, wt) {
+  const P = b.dec, d = P && P.d, rr = P && P.rr; if (!d || !rr) return; let lo = 0, hi = 0; while (hi < d.n && d.pt[hi] <= wt) hi++; while (lo < hi && d.pt[lo] < wt - Sim.C.TRAIL_LIFE) lo++;
+  const on = hi - lo > 1 && wt <= (P.end === undefined ? 1e9 : P.end) + 0.02; rr.mesh.visible = P.model.root.visible = on; if (!on) return;
+  let k = 0; for (let g = lo; g < hi; g++) rr.write(k++, d.px[g], d.pz[g], d.pd[g], 0, 0, !!(d.cut && d.cut[g])); const ax = d.px[hi - 2], az = d.pz[hi - 2], h = Math.atan2(-(d.pz[hi - 1] - az), d.px[hi - 1] - ax), f = Math.min(1, (wt - d.pt[hi - 1]) * d.speed), x = d.px[hi - 1] + Math.cos(h) * f, z = d.pz[hi - 1] - Math.sin(h) * f; rr.write(k, x, z, d.pd[hi - 1] + f);
+  rr.posAttr.clearUpdateRanges(); rr.distAttr.clearUpdateRanges(); rr.posAttr.addUpdateRange(0, (k + 1) * 6); rr.distAttr.addUpdateRange(0, (k + 1) * 2); rr.posAttr.needsUpdate = rr.distAttr.needsUpdate = true; rr.geo.setDrawRange(0, k * 6);
+  const u = rr.mat.uniforms; u.tail.value = d.pd[lo]; u.head.value = d.pd[hi - 1] + f; P.model.root.scale.setScalar(1); P.model.root.position.set(x + Math.cos(h) * Sim.C.TAIL, 0, z - Math.sin(h) * Sim.C.TAIL); P.model.root.rotation.y = h;
 }
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const kcV = {}, kcV2 = {}, kcK = {};
@@ -3484,6 +3553,7 @@ function killCamTick(dt, now) {
   const newFrame = a !== kc.fi; kc.fi = a;
   const spin = dt * (kc.r < kc.win ? 1 - (1 - kc.q) * smooth(kc.win - kc.slow - 0.25, kc.win - kc.slow + 0.05, kc.r) : 0);
   kcShow(a, nb, f, spin, kc.boomed ? kc.victim : null, newFrame);
+  { const back = kc.tc - t; wallVisuals(t, now / 1000); for (const b of bikes) kcDrawDecoy(b, kc.wt - back / 1000); }
   placeCrown(a.crown >= 0 && a.crown < bikes.length ? bikes[a.crown] : null, now / 1000);
   if (DRAGON) DG.V.replay(a.dg, nb.dg, f, now / 1000);
   if (kc.boomed) { for (const t of W_TYPES) for (const v of kcPool[t]) v.g.visible = false; } else kcDrawShots(a, now / 1000);
@@ -3731,7 +3801,7 @@ function updateHud() {
 }
 // Power slot above the speedometer: what you hold (press E) or what's running (with a time bar)
 let pwrKey = '';
-const DRAGON_USE = { cannon: 'three shots. Three times the damage while it is stunned', rocket: 'finds the dragon. Three times the damage on the weak spot' };
+const DRAGON_USE = { freeze: 'slows the dragon down: it cannot leap over your trails', wall: 'a wall of light behind you. Let it run into it', cannon: 'three shots. Three times the damage while it is stunned', rocket: 'finds the dragon. Three times the damage on the weak spot' };
 function updatePowerHud() {
   const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0);
   const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state;
@@ -3743,7 +3813,7 @@ function updatePowerHud() {
     lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> <span class="bar"><i style="width:${Math.round(100 * f[act] / PW.DUR[act])}%;background:${st.color}"></i></span>`;
   } else if (p.pw) {
     const st = POWER_STYLE[p.pw];
-    el.className = 'panel'; if (DRAGON) ic.innerHTML = W_SVG[p.pw] || ''; else ic.textContent = st.icon; ic.style.background = st.color + '55';
+    el.className = 'panel'; if (DRAGON && WPN[p.pw]) ic.innerHTML = W_SVG[p.pw] || ''; else ic.textContent = st.icon; ic.style.background = st.color + '55';
     const uses = WPN[p.pw] && p.pwUses > 1 ? ` ×${p.pwUses}` : '';
     const hint = DRAGON || p.pw !== 'rocket' ? ' · PRESS <kbd>E</kbd>' : lock.state === 2 ? ' · <b class="lk">LOCKED</b> · PRESS <kbd>E</kbd>' : lock.state === 1 ? ' · LOCKING ON…' : ' · AIM AT A RIDER';
     lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}` + (DRAGON ? `<small>${DRAGON_USE[p.pw] || ''}</small>` : '');
@@ -3819,6 +3889,9 @@ function drawMini() {
     mctx.beginPath(); mctx.arc(c + q.x * sc, c + q.z * sc, q.type === 'rocket' ? 3.5 : 2.5, 0, 7); mctx.fill();
   }
   mctx.globalAlpha = 1;
+  for (const d of world.walls || []) if (d && d.alive) {      // light walls
+    mctx.strokeStyle = bikes[d.decoyOf].color; mctx.lineWidth = 2.5; mctx.beginPath(); mctx.moveTo(c + d.px[0] * sc, c + d.pz[0] * sc); mctx.lineTo(c + d.px[d.n - 1] * sc, c + d.pz[d.n - 1] * sc); mctx.stroke();
+  }
   for (const e of decoys) {                       // decoys look just like the real rider on the map too
     const d = e.d; mctx.fillStyle = e.owner.color; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.arc(c + d.x * sc, c + d.z * sc, 4, 0, 7); mctx.fill(); mctx.stroke();
@@ -3990,10 +4063,11 @@ function picture(real) {
   if (!ONLINE && state === 'roundover' && now >= roundTimer) startRound();
 
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
-  decoyVisuals(running ? acc / TICK : 1, dt, now / 1000);
+  decoyVisuals(running ? acc / TICK : 1, dt, now / 1000); if (!kc.active) wallVisuals(raceClock(), now / 1000); PFX.frame(dt); coldVisuals(dt);
   if (DRAGON) { dragonTitle(introLeft() > .05 && state === 'countdown'); dragonVisuals(running && !ONLINE ? acc / TICK : 1, dt, now / 1000); gunsTick(dt); }
   animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
   shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt * fxRate); POPS.move(dt);
+  if (player && player.alive && player.pulled) player.pulledAt = raceClock();
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
   if (state === 'play' && !frozenAt && !kc.active && !kc.pending) kcRecord(now); if (DRAGON) blowKeep(now);
   killCamTick(dt, now);
