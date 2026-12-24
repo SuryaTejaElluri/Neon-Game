@@ -201,7 +201,7 @@ body.kcOn #viewMsg{opacity:0}
 #dayMsg.on{opacity:1;transform:none}
 #dayMsg .dc{box-shadow:0 5px 0 #b5e0c0,0 14px 26px rgba(0,20,60,.3)}
 body.kcOn #dayMsg{opacity:0}
-#ov:not(.clear,.hide) ~ :is(#crownMsg,#wban){opacity:0!important}      /* a menu or the results are open: no banners across them */
+#ov:not(.clear,.hide) ~ :is(#crownMsg,#wban,#pwr,#sight,#weak,#dmg,#tags,#ways,#emotes,#near,#pullMsg,#rcam,#lockRet){opacity:0!important}body:has(#ov:not(.clear,.hide)) #speedo{visibility:hidden}      /* a menu or the results are open: no banners across them */
 .daybox{width:min(580px,calc(100vw - 32px));margin-bottom:12px;padding:12px 12px 14px;border-radius:22px;background:#fff;box-shadow:0 8px 0 var(--cEdge),0 18px 36px rgba(0,20,60,.3)}
 body.paused canvas.gl{filter:saturate(.5) brightness(.8)}
 body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidden}
@@ -1202,7 +1202,7 @@ function nbuf() {
   return noiseBuf;
 }
 function sNoise(dur, vol, f0, f1, type = 'lowpass', q = 0.8) {
-  if (!actx || vol < 0.003) return;
+  if (!actx || !(vol >= 0.003)) return;
   const t = actx.currentTime, s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
   s.buffer = nbuf(); f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -1210,7 +1210,7 @@ function sNoise(dur, vol, f0, f1, type = 'lowpass', q = 0.8) {
   s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.05);
 }
 function sTone(f0, f1, dur, vol, type = 'sine') {
-  if (!actx || vol < 0.003) return;
+  if (!actx || !(vol >= 0.003)) return;
   const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -1816,7 +1816,7 @@ function openAudio() {                               // -> a promise: open, and 
   } catch (e) { audio = null; }
 }
 function playing() { if (!actx && audio.state === 'running') { actx = audio; startEngineLoop(); } }
-function boom(v) { if (!actx) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(master); s.start(); }
+function boom(v) { if (!actx || !(v > 0)) return; const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = boomBuf; g.gain.value = v; s.connect(g).connect(master); s.start(); }
 function beep(f, d) {
   if (!actx) return;
   const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.type = 'triangle';
@@ -2486,7 +2486,7 @@ function dragonDown(e, k, floor) {
 const shockRing = (x, z, hex, R) => FX.ring(x, Sim.rampY(world, x, z) + .35, z, 0, 1, 0, 1, R, .75, hex, 1, .13);
 // its voice: two rough tones and a breath of noise, all shaking at the same quick beat. high: 1 = as deep as the gold one
 function roar(vol, len, high = 1) {
-  if (!actx || vol < .02) return; const t = actx.currentTime, out = actx.createGain(), lp = actx.createBiquadFilter(), shake = actx.createOscillator(), depth = actx.createGain(), am = actx.createGain(), amD = actx.createGain();
+  if (!actx || !(vol >= .02)) return; const t = actx.currentTime, out = actx.createGain(), lp = actx.createBiquadFilter(), shake = actx.createOscillator(), depth = actx.createGain(), am = actx.createGain(), amD = actx.createGain();
   lp.type = 'lowpass'; lp.frequency.setValueAtTime(700 * high, t); lp.frequency.linearRampToValueAtTime(1900 * high, t + len * .25); lp.frequency.exponentialRampToValueAtTime(320, t + len);
   out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.42 * vol, t + .07); out.gain.setValueAtTime(.42 * vol, t + len * .55); out.gain.exponentialRampToValueAtTime(.0001, t + len);
   shake.type = 'triangle'; shake.frequency.setValueAtTime(31 * high, t); shake.frequency.linearRampToValueAtTime(21, t + len); depth.gain.value = 16; amD.gain.value = .45; am.gain.value = .6; shake.connect(depth); shake.connect(amD).connect(am.gain);
@@ -2586,7 +2586,7 @@ function dragonVisuals(alpha, dt, time) {
   FX.mark(state === 'play' ? d.mark : null, d.mark ? Sim.rampY(world, d.mark.x, d.mark.z) : 0, d.mode === 'aim' ? d.t / NRDragon.AIR.WARN * .75 : .75 + d.t * .4);
   if (d.mode === 'fall' && Math.random() < dt * (LOW ? 14 : 34)) { const i = (Math.random() * 14 | 0) * 3; FX.puff('fire', S[i] + rand(-1, 1), S[i + 1] + 1, S[i + 2] + rand(-1, 1), rand(-3, 3), rand(3, 9), rand(-3, 3), rand(1, 1.9), rand(.8, 1.4), { rise: 4 }); }
   if (d.mode === 'stun' && Math.random() < dt * (LOW ? 5 : 12)) { const i = (Math.random() * Math.min(30, V.seen.sn - 4) | 0) * 3; FX.arc(S[i], S[i + 1] + 2, S[i + 2], S[i + 9] + rand(-1, 1), S[i + 10] + rand(1.4, 3), S[i + 11] + rand(-1, 1), '#8fefff', .22, .9); }
-  if (d.mode === 'dying') for (DG.boomT += dt * 7; DG.boomT >= 1; DG.boomT--) { const i = (Math.random() * Math.max(2, V.seen.sn * d.len / NRDragon.SP / V.seen.sn | 0)) * 3; const x = S[i], y = S[i + 1], z = S[i + 2]; FX.blast('beast', x, y, z, rand(2.2, 3.8), 4); sphereBurst(x, y, z, V.look.fire, LOW ? 10 : 24, 6, 22, .8, 10, .2); if (y < 9) shockRing(x, z, V.look.fire[1], 9); boom(.22 * nearCam(x, z, 240)); }
+  if (d.mode === 'dying') for (DG.boomT += dt * 7; DG.boomT >= 1; DG.boomT--) { const i = (Math.random() * Math.max(2, Math.min(V.seen.sn, d.len / NRDragon.SP)) | 0) * 3, x = S[i], y = S[i + 1], z = S[i + 2]; FX.blast('beast', x, y, z, rand(2.2, 3.8), 4); sphereBurst(x, y, z, V.look.fire, LOW ? 10 : 24, 6, 22, .8, 10, .2); if (y < 9) shockRing(x, z, V.look.fire[1], 9); boom(.22 * nearCam(x, z, 240)); }
 }
 // how much it is breathing down your neck: 0..1 (behind you, and near)
 let behindK = 0;
@@ -3939,9 +3939,15 @@ function keepPace(fps, work) {
     if (++pace.calm >= 25 && pixelRatio * 1.12 < Math.min(pace.roof, MAX_PR + 0.01)) { pace.calm = 0; pixelRatio = Math.min(MAX_PR, pixelRatio * 1.12); }
   }
 }
+// An error in one picture must never stop the game: the next one is asked for first
+const oops = new Set();
 function frame(real) {
-  if (!fpsGate(real) && !newSize) { requestAnimationFrame(frame); return; }
-  if (NRLoader.active()) { last = calmAt = real; requestAnimationFrame(frame); return; }   // loading screen up: nothing to draw yet
+  requestAnimationFrame(frame);
+  try { picture(real); } catch (e) { const m = String(e && e.message); if (oops.size < 8 && !oops.has(m)) { oops.add(m); console.error('picture:', e); } }
+}
+function picture(real) {
+  if (!fpsGate(real) && !newSize) return;
+  if (NRLoader.active()) { last = calmAt = real; return; }   // loading screen up: nothing to draw yet
   const t0 = performance.now();
   let dt = (real - last) / 1000; last = real;
   if (dt > 0.1) dt = 0.1;
@@ -4005,7 +4011,6 @@ function frame(real) {
     if (fps > 15 && !document.hidden && running) keepPace(fps, work);      // (under 15: a tab in the background, not a slow device)
     frames = 0; workSum = 0; fpsT = real;
   }
-  requestAnimationFrame(frame);
 }
 
 // ======================================================================
