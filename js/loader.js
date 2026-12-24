@@ -1,10 +1,10 @@
 // =====================================================================
 // Loading screens (lobby and races). There are six, played in shuffled order: every loading shows the next one.
-//   ride    your own biker is the progress bar: he rides to the portal and pulls his light trail behind him
+//   rev     a big rev counter: the needle climbs to the red, the shift lights come on, then: GO
 //   poster  a rider from the shop, like the title card of an anime (POSTERS)
 //   crew    side by side: in a race everyone who rides, lit up as soon as he has loaded; in the lobby the outfits
 //   map     where you are going, with petals or snow; lanterns light up one by one
-//   portal  you fly down the tunnel behind your own biker
+//   neon    the game's name as a neon sign on a night wall: its letters buzz and light up one after the other
 //   manga   your own biker in comic panels that slam in one after the other
 // Everything behind them loads in the meantime, and the screen only leaves when the page says it is all there. Whatever
 // moves is a CSS transform or opacity: that runs on the graphics card, so it stays smooth while the page is busy.
@@ -21,14 +21,14 @@
 //   NRLoader.warm()                           fetch the next screen's pictures while there is time
 //   NRLoader.map                              the map the screen talks about (the lobby builds this one)
 //
-// Pictures: assets/load/ (node tools/make-models.js load; map-* and night-* are photographs of the maps). Your own biker:
+// Pictures: assets/load/ (node tools/make-models.js load; map-* are photographs of the maps). Your own biker:
 // photographed in the lobby and kept in this browser (js/snap.js). To look at one screen: ?load=manga in the address.
 // =====================================================================
 (function () {
   'use strict';
-  const A = 'assets/load/', V = '?1';                       // V: change it when a picture changes (browsers keep them for a week)
+  const A = 'assets/load/', V = '?2';                       // V: change it when a picture changes (browsers keep them for a week)
   const PAGE = /game\.html/.test(location.pathname) ? 'race' : /ball\.html/.test(location.pathname) ? 'ball' : 'lobby';
-  const KINDS = PAGE === 'ball' ? ['ride', 'poster', 'portal', 'manga'] : ['ride', 'poster', 'crew', 'map', 'portal', 'manga'];
+  const KINDS = PAGE === 'ball' ? ['rev', 'poster', 'neon', 'manga'] : ['rev', 'poster', 'crew', 'map', 'neon', 'manga'];
   const keep = (box, k, v) => { try { const s = window[box]; if (v === undefined) return JSON.parse(s.getItem(k)); if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
   const me = keep('localStorage', 'nr_profile') || {}, low = (keep('localStorage', 'nr_settings_v1') || {}).graphics === 'low';
   const COLOR = /^#[0-9a-f]{6}$/i.test(me.color) ? me.color : '#1e8cff';
@@ -46,9 +46,16 @@
     { id: 'bones', tag: 'EPIC OUTFIT', bike: 'REAPER', hue: '#ffffff', map: 'harbor', c: ['#19c8ff', '#b9f6ff', '#050a1f', '#0a2f58'], text: 'A skeleton that glows in the dark, with burning eyes.' },
     { id: 'shinobi', tag: 'EPIC OUTFIT', bike: 'JADE', hue: '#ffc53d', map: 'sakura', c: ['#20c96a', '#ffd76a', '#04120f', '#0b3f34'], text: 'A ninja in indigo: katana on the back, red scarf in the wind.' },
     { id: 'cosmo', tag: 'LEGENDARY OUTFIT', bike: 'PHOENIX', hue: '#ffd76a', map: 'harbor', c: ['#ff7a1a', '#ffe08a', '#190a2c', '#5a1d4a'], text: 'An astronaut with a jet pack, hoses and a big round helmet.' },
+    { id: 'slayer', tag: 'NEW · LEGENDARY OUTFIT', bike: 'SPECTRA', hue: '#7d6bff', map: 'sakura', c: ['#e0202c', '#ffb14a', '#12040c', '#4a0a1c'], text: 'Dark steel over red dragon scales, spikes, horns and a torn cape.' },
+    { id: 'mech', tag: 'NEW · LEGENDARY OUTFIT', bike: 'ION', hue: '#9fe8ff', map: 'harbor', c: ['#2160e6', '#8fe6ff', '#050b24', '#133a86'], text: 'Robot armour: a core in the chest, thrusters and wings on the back.' },
+    { id: 'ace', tag: 'NEW · EPIC OUTFIT', bike: 'WARBIRD', hue: '#ffc414', map: 'harbor', c: ['#6f8a2f', '#ffd76a', '#0b1206', '#2c3d1a'], text: 'Fighter pilot with an oxygen mask, a map on the knee and a parachute.' },
+    { id: 'hazmat', tag: 'NEW · EPIC OUTFIT', bike: 'MANTIS', hue: '#ff8a3a', map: 'sakura', c: ['#f0b400', '#b6ff4a', '#0f0c02', '#4a3a04'], text: 'Yellow rubber suit, gas mask and two tanks that glow in your colour.' },
+    { id: 'nomad', tag: 'NEW · RARE OUTFIT', bike: 'APEX', hue: '#ff5a5a', map: 'sakura', c: ['#12908f', '#ffce7a', '#0c0a08', '#4a3216'], text: 'Desert raider: brass goggles, leather straps, a teal scarf in the wind.' },
     { id: 'street', tag: 'FREE OUTFIT', bike: 'TIDAL', hue: '#7fe3ff', map: 'harbor', c: ['#2f7bff', '#7fe3ff', '#060b24', '#12307a'], text: 'Black techwear: hoodie, chest rig, cargo trousers.' },
   ];
-  const CREW = [['street', 'STREET', '#1e8cff'], ['bones', 'BONES', '#19c8ff'], ['shinobi', 'SHINOBI', '#2fd158'], ['cosmo', 'COSMO', '#ff8a1f'], ['shogun', 'SHOGUN', '#ff3b30'], ['none', 'WIZARD', '#ffc400']];
+  // (as they stand in shades.webp, see tools/workshop/loading.js). Six of them are shown, other ones every time
+  const ALL = [['street', 'STREET', '#1e8cff'], ['bones', 'BONES', '#19c8ff'], ['shinobi', 'SHINOBI', '#2fd158'], ['cosmo', 'COSMO', '#ff8a1f'], ['shogun', 'SHOGUN', '#ff3b30'], ['none', 'WIZARD', '#ffc400'], ['ace', 'ACE', '#7fa03a'], ['hazmat', 'HAZMAT', '#f7c61e'], ['nomad', 'NOMAD', '#12908f'], ['slayer', 'SLAYER', '#e0202c'], ['mech', 'MECH', '#2160e6']];
+  const CREW = ALL.map((c, i) => [Math.random(), c, i]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(q => [...q[1], q[2]]);
   // who will be on the start line, as far as we know before the race page has asked
   function lineUp() {
     const m = match(), ps = m && m.players || [], mine = m && m.teams && (ps.find(p => p.id === m.you) || {}).team;
@@ -121,8 +128,8 @@
   }
 
   // your own biker, if the lobby has taken his pictures; until then somebody from the shop
-  const shots = keep('localStorage', 'nr_shots'), MINE = shots && shots.pics && shots.pics.side ? shots : null;
-  const pic = k => (MINE && MINE.pics[k]) || A + k + '.webp' + V, WHEELS = (MINE && MINE.wheels) || [[0.232, 0.7828, 0.3881], [0.7745, 0.7828, 0.3881]], TINT = MINE ? MINE.color || COLOR : '#22d3ff';
+  const shots = keep('localStorage', 'nr_shots'), MINE = shots && shots.pics && shots.pics.eyes ? shots : null;
+  const pic = k => (MINE && MINE.pics[k]) || A + k + '.webp' + V, TINT = MINE ? MINE.color || COLOR : COLOR;
 
   // ---------------- drawing helpers
   // sizes in the CSS below: 10u = 10 pixels on a 1366 x 768 screen (430 x 860 on a phone held upright), 10W / 10H / 10M = 10 % of the
@@ -135,19 +142,6 @@
     return `<svg viewBox="-1000 -1000 2000 2000"><path d="${o}"/></svg>`;
   }
   const burst = (n, r0, cls = '') => `<div class="l-ln ${cls}">${lines(n, r0, 7)}${lines(n, r0, 41)}${low ? '' : lines(n, r0, 97)}</div>`;
-  // the whirl inside a portal: arms of light around a bright eye
-  function whirl(hex, n) {
-    const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), D = d.data;
-    const me = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), dark = me.map(v => v * 0.12 + 5), lite = me.map(v => 255 - (255 - v) * 0.16), k = 1500 / n;
-    for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i += 4) {
-      const dx = (x + 0.5 - n / 2) * k, dy = (y + 0.5 - n / 2) * k, r = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx), l = Math.log(r + 8);
-      const v = Math.sin(a * 4 + l * 4.94), u = Math.sin(a * 9 + l * 11.8 + 1.4), h = 0.5 + 0.5 * v, q = u > 0 ? u ** 5 * 0.3 * h : 0, w = v > 0.8 ? (v - 0.8) * 4 : 0, e = Math.min(1, Math.exp(-r / 110) * 1.5), f = 0.35 + 0.65 * Math.min(1, 420 / (r + 60));
-      for (let j = 0; j < 3; j++) { let p = dark[j] + (me[j] - dark[j]) * h; p += (lite[j] - p) * w; p += (lite[j] - p) * q; p += (255 - p) * e; D[i + j] = p * f; }
-      D[i + 3] = 255;
-    }
-    g.putImageData(d, 0, 0); return c;
-  }
-  const WALL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 32" preserveAspectRatio="none"><path fill="#1a0a44" d="M8 3h196v26H8z"/><path fill="#ff9a2f" d="M40 6l14 10-14 10h14l14-10L54 6zM74 6l14 10-14 10h14l14-10L88 6zM108 6l14 10-14 10h14l14-10L122 6zM142 6l14 10-14 10h14l14-10L156 6z"/><path fill="#5a2aa8" d="M214 3h36v26h-36z"/></svg>';      // the barrier around the arena
   const svgUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
   // petals or snow: one tile that repeats, so the whole sky moves as one piece
   function falling(kind, n, seed) {
@@ -188,60 +182,47 @@
 
   // ---------------- the six screens: css, html() and, if they need them, up() once it stands and paint(progress)
   const SCREENS = {
-    ride: {
+    rev: {
       css: `
-#nrLoad{--g:68H}#nrLoad.tall{--g:62H}
-#nrLoad .l-sky{inset:-3%;background:var(--sky) 50% 100%/cover;animation:lPan 24s linear infinite alternate}
-@keyframes lPan{from{transform:translateX(1.4%)}to{transform:translateX(-1.4%)}}
-#nrLoad .l-dim{inset:0;background:linear-gradient(180deg,rgba(5,9,36,.72),transparent 42%)}
-#nrLoad .l-wall{left:0;right:0;top:calc(var(--g) - 62u);height:40u;overflow:hidden;background:var(--w1);border:solid var(--w2);border-width:4u 0;box-shadow:0 0 26u rgba(255,120,190,.42)}
-#nrLoad .l-wall i{left:0;top:0;height:100%;width:calc(100W + 260u);animation:lWall .34s linear infinite;background:var(--wall) 0 0/260u 100% repeat-x}
-@keyframes lWall{to{transform:translateX(calc(-260*var(--u)))}}
-#nrLoad .l-road{left:0;right:0;top:calc(var(--g) - 18u);bottom:0;overflow:hidden;background:linear-gradient(180deg,var(--r1) 0,var(--r2) 26%,var(--r3) 78%)}
-#nrLoad .l-road i{left:0;height:7u;width:calc(100W + 420u);top:74u;animation:lRoad .2s linear infinite;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 200u,transparent 200u 420u)}
-#nrLoad .l-road i+i{top:16u;height:4u;opacity:.5;animation-duration:.27s}
-@keyframes lRoad{to{transform:translateX(calc(-420*var(--u)))}}
-#nrLoad .l-gate{left:84W;top:calc(var(--g) - 352u);width:352u;height:352u;transform:translateX(-50%) scaleX(.56)}
-#nrLoad .l-gate .l-foot{left:-6%;right:-6%;bottom:-16u;height:74u;background:linear-gradient(180deg,var(--h1),var(--h3) 34%,var(--r3));clip-path:polygon(9% 0,91% 0,100% 100%,0 100%)}
-#nrLoad .l-hoop{inset:0;border-radius:50%;background:conic-gradient(var(--h2) 0 8%,var(--h3) 0 16%,var(--h1) 0 25%,var(--h3) 0 33%,var(--h2) 0 41%,var(--h3) 0 50%,var(--h1) 0 58%,var(--h3) 0 66%,var(--h2) 0 75%,var(--h3) 0 83%,var(--h1) 0 91%,var(--h3) 0);box-shadow:0 0 70u var(--c),0 0 0 4u #0a1540}
-#nrLoad .l-eye{inset:34u;border-radius:50%;overflow:hidden;border:7u solid #e9f8ff;box-shadow:0 0 30u var(--c)}
-#nrLoad .l-eye canvas{width:150%;height:150%;left:-25%;top:-25%;animation:lSpin 3.2s linear infinite}
-#nrLoad .l-run{left:0;top:0;height:100%;width:84W;overflow:hidden}
-#nrLoad .l-go{left:0;top:0;width:100%;height:100%;transform:translateX(calc(1W + var(--p)*(83W - 480u)));transition:transform 1.7s cubic-bezier(.14,.7,.2,1)}
-#nrLoad .l-strip{right:calc(100% - 118u);top:calc(var(--g) - 158u);width:130W;height:150u;overflow:hidden}
-#nrLoad .l-strip i{left:0;top:0;height:100%;width:calc(130W + 1087u);background:var(--trail) 0 0/1087u 100% repeat-x;animation:lTrail .95s linear infinite}
-@keyframes lTrail{to{transform:translateX(calc(-1087*var(--u)))}}
-#nrLoad .l-shine{right:calc(100% - 330u);top:calc(var(--g) - 8u);width:130W;height:58u;background:linear-gradient(180deg,var(--c),transparent);opacity:.34}
-#nrLoad .l-bike{left:0;top:calc(var(--g) - 362.1u);width:500u;height:372u;animation:lBump .17s ease-in-out infinite alternate}
-@keyframes lBump{from{transform:translateY(calc(1.1*var(--u)))}to{transform:translateY(calc(-1.3*var(--u))) rotate(-.25deg)}}
-#nrLoad .l-bike .l-side{left:0;top:0;width:100%;height:100%}
-#nrLoad .l-wh{transform:translate(-50%,-50%)}
-#nrLoad .l-wh img{width:100%;height:100%;animation:lSpin .5s linear infinite}
-#nrLoad .l-shade{left:30u;top:calc(var(--g) - 16u);width:440u;height:34u;border-radius:50%;background:radial-gradient(closest-side,rgba(2,5,24,.8),transparent)}
-#nrLoad .l-st{left:0;height:3u;border-radius:3u;background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(255,255,255,0));animation:lStreak 1s linear infinite}
-@keyframes lStreak{from{transform:translateX(calc(106*var(--W)))}to{transform:translateX(calc(-60*var(--W)))}}
-#nrLoad .l-boom{left:84W;top:calc(var(--g) - 176u);width:40u;height:40u;margin:-20u;border-radius:50%;background:radial-gradient(circle,#fff 40%,var(--c) 75%,transparent);opacity:0;z-index:7}
-#nrLoad .l-pct{right:46u;top:36u}
-#nrLoad .l-txt{left:52u;top:calc(var(--g) + 74u)}
-#nrLoad .l-tip{left:52u;top:calc(var(--g) + 122u);max-width:62W}
-#nrLoad.go .l-go{transform:translateX(104W);transition:transform .42s cubic-bezier(.5,0,.8,.5)}
-#nrLoad.go .l-boom{animation:lBoom .5s .26s ease-in both}
-@keyframes lBoom{from{transform:scale(.2);opacity:0}25%{opacity:1}to{transform:scale(calc(var(--n)*1.4));opacity:1}}
-#nrLoad.tall .l-gate{transform:translateX(-50%) scale(.5,.88);transform-origin:50% 100%}
-#nrLoad.tall .l-go{transform:translateX(calc(1W + var(--p)*(83W - 252u)))}
-#nrLoad.tall .l-size{transform:scale(.54);transform-origin:0 var(--g)}
-#nrLoad.tall.go .l-go{transform:translateX(104W)}
-#nrLoad.tall .l-pct{right:0;left:0;top:19H;text-align:center;font-size:104u}
-#nrLoad.tall .l-txt{left:0;right:0;top:75H;text-align:center;font-size:25u}
-#nrLoad.tall .l-tip{left:7W;right:7W;max-width:none;top:81H;text-align:center;font-size:max(13px,16u)}`,
-      html: () => `<div class="l-sky"></div><div class="l-dim"></div>${[[14, 26, 1.1, 0], [31, 18, 1.6, -0.7], [44, 34, 0.9, -0.3], [53, 22, 1.3, -1]].map(([t, w, d, o]) => `<i class="l-st" style="top:${t}%;width:${w}%;animation-duration:${d}s;animation-delay:${o}s"></i>`).join('')}
-<div class="l-wall"><i></i></div><div class="l-road"><i></i><i></i></div>
-<div class="l-gate"><div class="l-hoop"></div><div class="l-eye"></div><div class="l-foot"></div></div>
-<div class="l-run"><div class="l-go"><div class="l-size" style="inset:0"><div class="l-shine"></div><div class="l-strip"><i></i></div><div class="l-shade"></div>
-<div class="l-bike l-in">${WHEELS.map(([x, y, h]) => `<div class="l-wh" style="left:${x * 100}%;top:${y * 100}%;height:${h * 100}%;width:${h * 100 / 1.344}%">${img(pic('spin'))}</div>`).join('')}${img(pic('side'), 'l-side')}</div></div></div></div>
-<div class="l-boom"></div>${logo}${pct()}${txt}${tip}`,
-      up(root) { for (const [k, v] of [['--c', TINT], ['--trail', `url("${pic('trail')}")`], ['--wall', svgUrl(WALL)], ['--sky', `url("${A}night-${MAP}.webp${V}")`], ...[['r', 'road'], ['w', 'wall'], ['h', 'hoop']].flatMap(([k, n]) => MAPS[MAP][n].map((c, i) => [`--${k}${i + 1}`, c]))]) root.style.setProperty(k, v); root.querySelector('.l-eye').append(whirl(TINT, 200)); },
-      out: 560,
+#nrLoad{background:radial-gradient(ellipse 90% 80% at 50% 46%,#1b2c6e,#0a1138 58%,#040717)}
+#nrLoad .l-back{inset:-6%;background:var(--sky) 50% 60%/cover;opacity:.32;animation:lSway 9s ease-in-out infinite alternate}
+@keyframes lSway{from{transform:translateX(1.6%) scale(1.03)}to{transform:translateX(-1.6%) scale(1.03)}}
+#nrLoad .l-ln{left:50%;top:51%;color:var(--c);opacity:calc(var(--p)*.5)}
+#nrLoad .l-gg{left:50%;top:51%;width:82H;height:82H;margin:-41H 0 0 -41H;animation:lIn .5s cubic-bezier(.2,1.3,.35,1) both;animation-delay:var(--t)}
+@keyframes lIn{from{transform:scale(.55);opacity:0}}
+#nrLoad .l-gg>*{inset:0;width:100%;height:100%}
+#nrLoad .l-dial{border-radius:50%;background:radial-gradient(circle,rgba(8,13,44,.92) 57%,rgba(20,32,92,.95) 70%,rgba(8,13,44,.96));box-shadow:0 0 0 6u #0b1236,0 0 0 9u color-mix(in srgb,var(--c) 70%,#fff),0 0 90u color-mix(in srgb,var(--c) 60%,transparent)}
+#nrLoad .l-gg svg{overflow:visible}
+#nrLoad .l-gg .tk{stroke:#cfe0ff;stroke-width:5}#nrLoad .l-gg .tk.big{stroke:#fff;stroke-width:10}#nrLoad .l-gg .tk.red{stroke:#ff3b4a}
+#nrLoad .l-gg text{fill:#fff;font:400 62px "Lilita One","Segoe UI",sans-serif;text-anchor:middle;dominant-baseline:central}#nrLoad .l-gg text.red{fill:#ff5a66}
+#nrLoad .l-gg .arc{fill:none;stroke-width:26;stroke:rgba(255,255,255,.1)}#nrLoad .l-gg .zone{fill:none;stroke-width:26;stroke:#ff2a3c;opacity:.75}
+#nrLoad .l-turn{transform:rotate(calc(-135deg + var(--p)*270deg));transition:transform 1.5s cubic-bezier(.16,.9,.25,1.02)}
+#nrLoad .l-turn i{left:50%;top:7%;width:22u;height:47%;margin-left:-11u;border-radius:9u 9u 3u 3u;background:linear-gradient(180deg,#fff,#ff4d5e 22%,#d3142c);box-shadow:0 0 24u #ff3b4a;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+#nrLoad .l-shake{animation:lJit .09s steps(2) infinite}@keyframes lJit{0%{transform:rotate(.5deg)}100%{transform:rotate(-.6deg)}}
+#nrLoad .l-hub{left:50%!important;top:50%!important;width:44%!important;height:44%!important;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 50% 34%,#26367e,#0b1236 72%);box-shadow:0 0 0 5u #04071d,inset 0 0 0 3u rgba(255,255,255,.22)}
+#nrLoad .l-pct{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:13.5H}
+#nrLoad .l-gear{left:0;right:0;top:67%;text-align:center;font-size:2.7H;letter-spacing:.12em;color:#a9bdf5}#nrLoad .l-gear b{color:#ffd24a;font-size:1.35em}
+#nrLoad .l-leds{left:50%;top:3.4H;display:flex;gap:9u;transform:translateX(-50%)}
+#nrLoad .l-leds i{position:relative;width:46u;height:17u;border-radius:6u;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2u rgba(255,255,255,.12)}
+#nrLoad .l-leds i::after{content:"";position:absolute;inset:0;border-radius:6u;background:var(--l);box-shadow:0 0 22u var(--l);opacity:0;transition:opacity .16s}#nrLoad .l-leds i.lit::after{opacity:1}
+#nrLoad .l-leds.max i::after{animation:lBlink .16s steps(2) infinite}@keyframes lBlink{50%{opacity:.2}}
+#nrLoad .l-txt{left:44u;bottom:74u;font-size:27u}#nrLoad .l-tip{left:46u;bottom:30u;right:46u;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nrLoad .l-fog{left:0;right:0;bottom:0;height:22H;background:linear-gradient(0deg,#040717 34%,transparent)}
+#nrLoad .l-goo{left:0;right:0;top:32H;text-align:center;font-size:30H;line-height:1;opacity:0;color:#fff;text-shadow:0 1.4H 0 #ff2a3c,0 0 9H #ff5a3c;z-index:7}
+#nrLoad.go .l-goo{animation:lGo .5s cubic-bezier(.2,1.5,.4,1) both}@keyframes lGo{from{transform:scale(3) rotate(-7deg);opacity:0}35%{opacity:1}75%{transform:none;opacity:1}to{transform:scale(1.5);opacity:0}}
+#nrLoad.go .l-gg{transition:transform .5s cubic-bezier(.6,0,.8,.3),opacity .5s;transform:scale(2.6);opacity:0;animation:none}#nrLoad.go :is(.l-leds,.l-txt,.l-tip,.l-logo){opacity:0;transition:opacity .2s}
+#nrLoad.tall .l-gg{top:44%;width:92W;height:92W;margin:-46W 0 0 -46W}#nrLoad.tall .l-ln{top:44%}#nrLoad.tall .l-pct{font-size:14W}#nrLoad.tall .l-gear{font-size:3W}#nrLoad.tall .l-leds{top:15H;gap:5u}#nrLoad.tall .l-leds i{width:24u;height:12u}
+#nrLoad.tall .l-logo{left:50%;margin-left:-105u;top:5H}#nrLoad.tall .l-txt{left:0;right:0;bottom:17H;text-align:center;font-size:22u}#nrLoad.tall .l-tip{left:7W;right:7W;bottom:7H;text-align:center;white-space:normal;font-size:max(13px,16u)}#nrLoad.tall .l-goo{font-size:46W;top:34H}`,
+      html() {
+        const P = (a, r) => { const t = (a - 90) * Math.PI / 180; return [(Math.cos(t) * r).toFixed(1), (Math.sin(t) * r).toFixed(1)]; }, at = v => -135 + v * 27, arc = (a, b, r) => `M${P(a, r)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${P(b, r)}`; let o = '';
+        for (let k = 0; k <= 50; k++) { const big = k % 5 === 0, a = at(k / 5), red = k >= 41 ? ' red' : ''; o += `<path class="tk${big ? ' big' : ''}${red}" d="M${P(a, 446)}L${P(a, big ? 392 : 418)}"/>`; if (big) { const q = P(a, 336); o += `<text class="${red}" x="${q[0]}" y="${q[1]}">${k / 5}</text>`; } }
+        return `<div class="l-back"></div>${burst(70, 330)}<div class="l-fog"></div><div class="l-leds">${Array.from({ length: 12 }, (_, i) => `<i style="--l:${i < 5 ? '#3dff7a' : i < 9 ? '#ffd23b' : '#ff3346'}"></i>`).join('')}</div>
+<div class="l-gg"><div class="l-dial"></div><svg viewBox="-500 -500 1000 1000"><path class="arc" d="${arc(-135, 135, 468)}"/><path class="zone" d="${arc(at(8.2), 135, 468)}"/>${o}</svg><div class="l-turn"><div class="l-shake" style="inset:0"><i></i></div></div><div class="l-hub">${pct()}<div class="l-gear">GEAR <b>1</b></div></div></div>
+<div class="l-goo">GO!</div>${logo}${txt}${tip}`;
+      },
+      up(root) { root.style.setProperty('--sky', `url("${A}map-${MAP}.webp${V}")`); },
+      paint(p, root) { const n = Math.floor(p * 12.99); root.querySelectorAll('.l-leds i').forEach((e, i) => e.classList.toggle('lit', i < n)); root.querySelector('.l-leds').classList.toggle('max', p >= 0.97); const g = root.querySelector('.l-gear b'), k = String(Math.min(6, 1 + Math.floor(p * 6))); if (g.textContent !== k) g.textContent = k; },
+      out: 520,
     },
 
     poster: {
@@ -314,7 +295,7 @@ ${logo}${txt}${pct()}<div class="l-bar"><i></i></div>${tip}`;
 #nrLoad .l-pn>i+i{left:-80u}
 #nrLoad .l-up{inset:0;transform:skewX(7deg)}
 #nrLoad .l-dark,#nrLoad .l-lit{left:50%;bottom:0;height:calc(100H - 74u);width:calc((100H - 74u)*.66);margin-left:calc((100H - 74u)*-.36)}
-#nrLoad .l-dark{background:url(${A}shades.webp${V}) calc(var(--s)*20%) 0/600% 100%;opacity:.86}
+#nrLoad .l-dark{background:url(${A}shades.webp${V}) calc(var(--s)*10%) 0/1100% 100%;opacity:.86}
 #nrLoad .l-lit{transform-origin:50% 60%;opacity:0}
 #nrLoad .l-lit>*{width:100%;height:100%}
 #nrLoad .l-pn.lit>i{opacity:1}#nrLoad .l-pn.lit .l-dark{opacity:0}
@@ -358,9 +339,9 @@ ${logo}${txt}${pct()}<div class="l-bar"><i></i></div>${tip}`;
 #nrLoad.tall .l-top{font-size:20u;line-height:44u;height:62u}#nrLoad.tall .l-txt{top:34u;font-size:12.5u}#nrLoad.tall .l-logo{display:none}#nrLoad.tall .l-pct{top:auto;bottom:16u;right:18u;font-size:32u}
 #nrLoad.tall .l-tip{bottom:11u;height:45u;left:16u;right:96u;text-align:left;white-space:normal;font-size:max(11.5px,13u);line-height:1.25}
 #nrLoad.tall.go .l-pn{animation-name:lAway}`,
-      who: () => (page === 'race' ? crew || lineUp() : CREW.map(([id, name, color]) => ({ id, name, color }))),
+      who: () => (page === 'race' ? crew || lineUp() : CREW.map(([id, name, color, at]) => ({ id, name, color, at }))),
       cols: (list, row) => { row.classList.toggle('two', list.length > 6); row.style.setProperty('--cols', Math.ceil(list.length / 2)); },
-      row: list => list.map((r, i) => `<div class="l-pn${r.you ? ' you' : ''}${list.length > 6 && i >= list.length / 2 ? ' b2' : ''}" style="--i:${i};--s:${i % 6};--k:${r.color}"><i></i><i></i><div class="l-up"><div class="l-dark"></div><div class="l-lit">${r.id ? img(A + 'crew-' + r.id + '.webp' + V) : ''}</div><div class="l-low"></div><div class="l-nm"></div><div class="l-is">${page === 'race' ? 'LOADING …' : ''}</div></div></div>`).join(''),
+      row: list => list.map((r, i) => `<div class="l-pn${r.you ? ' you' : ''}${list.length > 6 && i >= list.length / 2 ? ' b2' : ''}" style="--i:${i};--s:${r.at === undefined ? (i * 7) % 11 : r.at};--k:${r.color}"><i></i><i></i><div class="l-up"><div class="l-dark"></div><div class="l-lit">${r.id ? img(A + 'crew-' + r.id + '.webp' + V) : ''}</div><div class="l-low"></div><div class="l-nm"></div><div class="l-is">${page === 'race' ? 'LOADING …' : ''}</div></div></div>`).join(''),
       html() { const l = this.who(); return `<div class="l-row${l.length > 6 ? ' two' : ''}" style="--cols:${Math.ceil(l.length / 2)}">${this.row(l)}</div>
 <div class="l-top">${page === 'race' ? MAPS[MAP].name + ' <span>·</span> THE RIDERS' : 'WHO WILL <span>YOU</span> BE?'}</div>${logo}${txt}${pct()}${tip}<div class="l-line"><i></i></div>`; },
       up(root) { const l = this.who(); root.querySelectorAll('.l-nm').forEach((e, i) => { if (l[i]) e.textContent = l[i].you ? 'YOU' : l[i].name; }); },
@@ -422,38 +403,45 @@ ${txt}<div class="l-wire"></div><div class="l-lamps">${'<div class="l-lamp"><i><
       out: 520,
     },
 
-    portal: {
+    neon: {
       css: `
-#nrLoad{background:#050a26}
-#nrLoad .l-wh{left:50%;top:42%;width:0;height:0}
-#nrLoad .l-wh canvas{width:170M;height:170M;left:-85M;top:-85M;animation:lSpin 11s linear infinite}
-#nrLoad .l-ln{top:42%;color:#e9f8ff;opacity:.62}
-#nrLoad .l-ring{left:50%;top:42%;width:60M;height:60M;margin:-30M;border-radius:50%;border:1.1M solid rgba(255,255,255,.55);box-shadow:0 0 3M var(--c),inset 0 0 3M var(--c);opacity:0;animation:lRing 1.5s cubic-bezier(.5,0,1,.6) infinite}
-#nrLoad .l-ring+.l-ring{animation-delay:.5s}#nrLoad .l-ring+.l-ring+.l-ring{animation-delay:1s}
-@keyframes lRing{from{transform:scale(.03);opacity:0}30%{opacity:.75}to{transform:scale(3.4);opacity:0}}
-#nrLoad .l-edge{inset:0;background:radial-gradient(circle at 50% 42%,transparent 34%,rgba(4,6,32,.78))}
-#nrLoad .l-me{left:50%;bottom:-8H;height:94.4H;width:71.1H;margin-left:-35.55H}
-#nrLoad .l-sway{inset:0;transform-origin:50% 96%;animation:lSway 2.3s ease-in-out infinite alternate}
-@keyframes lSway{from{transform:rotate(-3.6deg) translateX(-1.6%)}to{transform:rotate(3.6deg) translateX(1.6%)}}
-#nrLoad .l-me img{width:100%;height:100%;animation:lShake .12s linear infinite alternate}
-@keyframes lShake{from{transform:translateY(0)}to{transform:translateY(-.35%)}}
-#nrLoad .l-warp{inset:0;animation:lWarp .7s cubic-bezier(.15,.8,.3,1) both;animation-delay:var(--t)}
-@keyframes lWarp{from{transform:scale(1.7);opacity:0}to{transform:none}}
-#nrLoad .l-pct{left:0;right:0;top:5.4H;text-align:center;font-size:96u}
-#nrLoad .l-txt{left:0;right:0;bottom:70u;text-align:center;font-size:29u}
-#nrLoad .l-tip{left:10W;right:10W;bottom:28u;text-align:center}
-#nrLoad .l-base{left:0;right:0;bottom:0;height:230u;background:linear-gradient(0deg,rgba(4,6,32,.92) 26%,transparent)}
-#nrLoad .l-light{left:50%;top:42%;width:40u;height:40u;margin:-20u;border-radius:50%;background:radial-gradient(circle,#fff 45%,rgba(255,255,255,0) 72%);opacity:0;z-index:7}
-#nrLoad.go .l-me{transform-origin:50% 40%;transition:transform .46s cubic-bezier(.5,0,.8,.5),opacity .2s .28s;transform:translateY(-6%) scale(.04);opacity:0}
-#nrLoad.go .l-light{animation:lLight .56s cubic-bezier(.6,0,.9,.4) both}
-@keyframes lLight{from{transform:scale(.5);opacity:0}20%{opacity:1}to{transform:scale(calc(var(--n)*1.9));opacity:1}}
-#nrLoad.tall .l-me{height:66.9H;width:50.4H;margin-left:-25.2H;bottom:11H}
-#nrLoad.tall :is(.l-wh,.l-ln,.l-ring,.l-light){top:38%}
-#nrLoad.tall .l-logo{left:50%;margin-left:-70u;width:140u;top:2.6H}
-#nrLoad.tall .l-pct{top:13H;font-size:78u}#nrLoad.tall .l-txt{bottom:12.6H;font-size:23u}#nrLoad.tall .l-tip{left:7W;right:7W;bottom:5H;font-size:max(13px,15u)}#nrLoad.tall .l-base{height:32H}`,
-      html: () => `<div class="l-warp"><div class="l-wh"></div>${burst(82, 215)}<div class="l-ring"></div><div class="l-ring"></div><div class="l-ring"></div></div><div class="l-edge"></div><div class="l-me l-in"><div class="l-sway">${img(pic('chase'))}</div></div><div class="l-base"></div><div class="l-light"></div>${logo}${pct()}${txt}${tip}`,
-      up(root) { root.style.setProperty('--c', TINT); root.querySelector('.l-wh').append(whirl(TINT, low ? 256 : 384)); },
-      out: 540,
+#nrLoad{background:#0a0716}
+#nrLoad .l-brick{inset:0;background:linear-gradient(180deg,rgba(4,2,14,.35),rgba(4,2,14,.8)),repeating-linear-gradient(0deg,transparent 0 44u,#0b0720 44u 48u),var(--brick) 0 0/192u 96u,#2a1638}
+#nrLoad .l-spill{inset:0;opacity:calc(.12 + var(--p)*.88);transition:opacity 1.2s;background:radial-gradient(ellipse 46% 38% at 50% 32%,rgba(34,211,255,.5),transparent),radial-gradient(ellipse 50% 40% at 50% 62%,rgba(255,60,190,.5),transparent)}
+#nrLoad .l-row{left:0;right:0;display:flex;justify-content:center}#nrLoad .l-r1{top:15H;font-size:25.5H;line-height:1;color:var(--n1)}#nrLoad .l-r2{top:39.5H;font-size:25.5H;line-height:1;color:var(--n2)}
+#nrLoad{--n1:#22d3ff;--n2:#ff3cbe}
+#nrLoad .l-row b{position:relative;display:block;letter-spacing:.02em;color:transparent;-webkit-text-stroke:.55H rgba(190,180,220,.2)}
+#nrLoad .l-row b::before,#nrLoad .l-row b::after{content:attr(data-c);position:absolute;left:0;top:0;opacity:0}
+#nrLoad .l-r1 b::before{-webkit-text-stroke:1.7H rgba(34,211,255,.34);filter:blur(1.3H)}#nrLoad .l-r2 b::before{-webkit-text-stroke:1.7H rgba(255,60,190,.36);filter:blur(1.3H)}
+#nrLoad .l-r1 b::after{-webkit-text-stroke:.62H #dffaff;text-shadow:0 0 1.3H #22d3ff,0 0 3.4H #0a8bff}#nrLoad .l-r2 b::after{-webkit-text-stroke:.62H #ffe3f6;text-shadow:0 0 1.3H #ff3cbe,0 0 3.4H #c0129a}
+#nrLoad .l-row b.lit::before,#nrLoad .l-row b.lit::after{opacity:1;animation:lBuzz .62s linear}
+@keyframes lBuzz{0%{opacity:0}9%{opacity:1}14%{opacity:.1}24%{opacity:.9}30%{opacity:.15}44%{opacity:1}52%{opacity:.35}58%,100%{opacity:1}}
+#nrLoad .l-row b.sick::after{animation:lSick 4.7s linear infinite}@keyframes lSick{0%,71%,75%,79%,100%{opacity:1}73%,77%{opacity:.25}}
+#nrLoad .l-wire{left:50%;top:0;width:.5H;height:16H;background:linear-gradient(90deg,#05030c,#3a2c52,#05030c)}#nrLoad .l-wire+.l-wire{margin-left:24H}#nrLoad .l-wire:first-of-type{margin-left:-24H}
+#nrLoad .l-frame{left:50%;top:11.5H;width:112H;height:57H;margin-left:-56H;border-radius:7H;border:.55H solid rgba(255,210,90,.16)}
+#nrLoad .l-frame i{inset:-.55H;border-radius:7H;border:.55H solid #ffe7a6;box-shadow:0 0 2.2H #ffb52e,inset 0 0 2.2H rgba(255,181,46,.8);opacity:0;transition:opacity .4s}#nrLoad .l-frame.lit i{opacity:1}
+#nrLoad .l-arrows{left:50%;top:73.5H;transform:translateX(-50%);display:flex;gap:1.9H}
+#nrLoad .l-arrows i{position:relative;width:3.7H;height:5.2H;background:rgba(190,180,220,.17);clip-path:polygon(0 0,42% 0,100% 50%,42% 100%,0 100%,58% 50%)}
+#nrLoad .l-arrows i::after{content:"";position:absolute;inset:0;background:#fff36b;opacity:0;transition:opacity .2s}#nrLoad .l-arrows i.lit::after{opacity:1}
+#nrLoad .l-pct{left:0;right:0;top:80H;text-align:center;font-size:7.6H;color:#eaffef;text-shadow:0 0 1.2H #2bff88,0 0 3H #0fbf5a}#nrLoad .l-txt{left:0;right:0;top:88.4H;text-align:center;font-size:21u;color:#d9cdf5}
+#nrLoad .l-tip{left:46u;right:46u;top:93.4H;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,17u)}
+#nrLoad .l-rain{inset:-30H 0 0;background:var(--rain) 0 0/420u 420u;opacity:.5;animation:lRain .75s linear infinite}@keyframes lRain{to{transform:translate(calc(-60*var(--u)),calc(420*var(--u)))}}
+#nrLoad .l-pool{left:0;right:0;bottom:0;height:9H;background:linear-gradient(0deg,rgba(2,1,10,.85),transparent)}
+#nrLoad.go .l-row b::after,#nrLoad.go .l-frame i{animation:lOver .4s ease-in both!important}@keyframes lOver{60%{opacity:1;filter:brightness(1.4)}100%{opacity:1;filter:brightness(4)}}
+#nrLoad.go .l-flash{opacity:1;transition:opacity .22s .3s}
+#nrLoad.tall :is(.l-r1,.l-r2){font-size:25W}#nrLoad.tall .l-r1{top:24H}#nrLoad.tall .l-r2{top:calc(24H + 27W)}#nrLoad.tall .l-row b{-webkit-text-stroke-width:.6W}#nrLoad.tall :is(.l-r1,.l-r2) b::before{-webkit-text-stroke-width:1.8W}#nrLoad.tall :is(.l-r1,.l-r2) b::after{-webkit-text-stroke-width:.7W}
+#nrLoad.tall .l-frame{top:19H;width:92W;margin-left:-46W;height:calc(54W + 10H);border-radius:7W}#nrLoad.tall .l-frame i{border-radius:7W}#nrLoad.tall .l-wire{height:19H}#nrLoad.tall .l-arrows{top:66H;gap:2.4W}#nrLoad.tall .l-arrows i{width:5W;height:7W}
+#nrLoad.tall .l-pct{top:72H;font-size:15W}#nrLoad.tall .l-txt{top:82H}#nrLoad.tall .l-tip{top:87H;white-space:normal;font-size:max(13px,16u)}#nrLoad.tall .l-logo{display:none}`,
+      html: () => `<div class="l-brick"></div><div class="l-spill"></div><div class="l-wire"></div><div class="l-wire"></div><div class="l-frame"><i></i></div>${['TURBO', 'TRAILS'].map((w, k) => `<div class="l-row l-r${k + 1}">${[...w].map(c => `<b data-c="${c}">${c}</b>`).join('')}</div>`).join('')}
+<div class="l-arrows">${'<i></i>'.repeat(14)}</div><div class="l-pool"></div>${low ? '' : '<div class="l-rain"></div>'}${pct()}${txt}${tip}`,
+      up(root) {
+        let r = ''; for (let i = 0; i < 46; i++) { const x = (i * 97) % 420, y = (i * 173) % 420, l = 14 + (i * 31) % 26; r += `<path d="M${x} ${y}l${(-l / 7).toFixed(1)} ${l}" stroke="#bfd2ff" stroke-opacity="${(0.25 + (i % 5) * 0.09).toFixed(2)}" stroke-width="1.4"/>`; }
+        root.style.setProperty('--rain', svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420">${r}</svg>`)); root.style.setProperty('--brick', svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48" viewBox="0 0 96 48"><path fill="#2f1a42" d="M0 0h96v48H0z"/><path fill="#371f4c" d="M0 0h46v22H0zM50 0h46v22H50z"/><path fill="#33203f" d="M0 26h22v22H0zM26 26h44v22H26zM74 26h22v22H74z"/><path fill="#0b0720" d="M46 0h4v22h-4zM0 22h96v4H0zM22 26h4v22h-4zM70 26h4v22h-4z"/></svg>'));
+        root.querySelectorAll('.l-row b')[7].classList.add('sick');
+      },
+      paint(p, root) { root.querySelectorAll('.l-row b').forEach((e, i) => { if (p >= 0.05 + i * 0.078) e.classList.add('lit'); }); root.querySelectorAll('.l-arrows i').forEach((e, i) => e.classList.toggle('lit', p * 14 > i + 0.5)); root.querySelector('.l-frame').classList.toggle('lit', p >= 0.92); },
+      full(root) { root.querySelectorAll('.l-row b').forEach(e => e.classList.add('lit')); },
+      out: 500,
     },
 
     manga: {
@@ -619,7 +607,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     },
     hide() { remove(); },
     warm() {
-      const k = pile()[0], list = { ride: ['side', 'spin', 'trail', 'night-harbor', 'night-sakura'], poster: [], crew: ['shades'], map: ['map-harbor', 'map-sakura'], portal: ['chase'], manga: ['eyes', 'front', 'hand', 'full'] }[k] || [];
+      const k = pile()[0], list = { rev: ['map-harbor', 'map-sakura'], poster: [], crew: ['shades'], map: ['map-harbor', 'map-sakura'], neon: [], manga: ['eyes', 'front', 'hand', 'full'] }[k] || [];
       for (const n of list) if (!MINE || !MINE.pics[n]) { const i = new Image(); i.fetchPriority = 'low'; i.src = A + n + '.webp' + V; }
     },
   };
