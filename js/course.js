@@ -12,22 +12,13 @@
       const Sim = window.NRSim, LOW = !!opt.low, glowTex = opt.glowTex, K = (window.NRMaps && NRMaps.looks && NRMaps.looks[opt.map]) || {};      // K: the map's own look; what it doesn't say is snow and ice
       const PORTAL = Object.assign({ arm: '#36c4ff', core: '#f0fcff', rune: '#c6f4ff', spark: '#ffffff', deep: [0.02, 0.07, 0.17], rim: [0.85, 0.97, 1.0], hole: 0 }, K.portal);   // the warp gates' colours (ice)
       const DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });      // for the shadows of the big ramps: one shared with the bikes would be set up anew several times a picture
-      const structAnim = { pads: [], portals: [], rings: [], vortex: [], sparks: [], runes: [] };
+      const structAnim = { pads: [], portals: [], rings: [], vortex: [], runes: [] };
       function animateStructs(time) {
         for (const m of structAnim.pads) m.map.offset.x = -((time * 1.6) % 1);
         for (const p of structAnim.portals) { p.rotation.z = -time * 1.8 * p.userData.dir; p.material.opacity = 0.62 + 0.05 * Math.sin(time * 2 + p.userData.ph); }
         for (const r of structAnim.rings) r.material.color.copy(r.userData.base).multiplyScalar(1.25 + 0.08 * Math.sin(time * 2 + r.userData.ph));
         for (const m of structAnim.vortex) m.uniforms.time.value = time;
         structAnim.runes.forEach((m, i) => { m.opacity = 0.75 + 0.12 * Math.sin(time * 1.6 + i * 1.6); });
-        const R = Sim.STRUCT.GATE_R - 0.3;
-        for (const sp of structAnim.sparks) {                     // sparks spiral in, speed up, vanish in the core, start again at the rim
-          const a = sp.geo.attributes.position.array;
-          sp.seeds.forEach((s, i) => {
-            const r = 1 - ((s.r + time * s.s) % 1), ang = s.a + sp.dir * (time * 1.2 + 2.2 / (r + 0.25));
-            a[i * 3] = Math.cos(ang) * r * R; a[i * 3 + 1] = Math.sin(ang) * r * R; a[i * 3 + 2] = s.z * r;
-          });
-          sp.geo.attributes.position.needsUpdate = true;
-        }
       }
       const rampDecks = [];
       function animateRamps(time) {
@@ -72,10 +63,10 @@
         const crystalMat = new THREE.MeshStandardMaterial({ color: 0xd2f4ff, roughness: .05, metalness: .3, emissive: 0x2a90d2, emissiveIntensity: .55, flatShading: true, ...K.crystalMat });
         const RUNES = [[[0.2, 0.15, 0.2, 0.85], [0.2, 0.5, 0.75, 0.2], [0.2, 0.5, 0.75, 0.8]], [[0.5, 0.1, 0.5, 0.9], [0.2, 0.3, 0.8, 0.6], [0.8, 0.3, 0.2, 0.6]],
                        [[0.25, 0.15, 0.75, 0.85], [0.75, 0.15, 0.25, 0.85], [0.5, 0.1, 0.5, 0.35]], [[0.3, 0.1, 0.3, 0.9], [0.7, 0.1, 0.7, 0.9], [0.3, 0.5, 0.7, 0.3]]];
-        const runeTex = RUNES.map(r => tex(128, 128, (c, w) => {
-          c.clearRect(0, 0, w, w); c.strokeStyle = '#fff'; c.lineWidth = 11; c.lineCap = 'round'; c.shadowColor = '#fff'; c.shadowBlur = 10;
-          c.beginPath(); for (const [x1, y1, x2, y2] of r) { c.moveTo(x1 * w, y1 * w); c.lineTo(x2 * w, y2 * w); } c.stroke();
-        }));
+        const runeTex = tex(256, 256, (c, w) => {                 // all four in one picture
+          c.clearRect(0, 0, w, w); c.strokeStyle = '#fff'; c.lineWidth = 11; c.lineCap = 'round'; c.shadowColor = '#fff'; c.shadowBlur = 10; const h = w / 2;
+          RUNES.forEach((r, i) => { const ox = i % 2 * h, oy = (i >> 1) * h; c.beginPath(); for (const [x1, y1, x2, y2] of r) { c.moveTo(ox + x1 * h, oy + y1 * h); c.lineTo(ox + x2 * h, oy + y2 * h); } c.stroke(); });
+        });
         const vortexMat = () => new THREE.ShaderMaterial({
           uniforms: { time: { value: 0 }, c1: { value: new THREE.Color(PORTAL.arm) }, c2: { value: new THREE.Color(PORTAL.core) }, deep: { value: new THREE.Vector3(...PORTAL.deep) }, rim: { value: new THREE.Vector3(...PORTAL.rim) }, hole: { value: PORTAL.hole }, dir: { value: 1 } },
           vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -100,10 +91,10 @@
             }`,
           transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
         });
-        const NB = 14, RB = S.GATE_R + 0.75, blockGeo = new THREE.BoxGeometry(2 * Math.PI * RB / NB * 0.92, 1.5, 1.9), plateGeo = new THREE.PlaneGeometry(0.95, 0.95);
+        const NB = 14, RB = S.GATE_R + 0.75, blockGeo = new THREE.BoxGeometry(2 * Math.PI * RB / NB * 0.92, 1.5, 1.9), plateGeos = RUNES.map((_, i) => { const g = new THREE.PlaneGeometry(0.95, 0.95), u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, (u.getX(k) + i % 2) / 2, (u.getY(k) + 1 - (i >> 1)) / 2); return g; });
         const discGeo = new THREE.CircleGeometry(S.GATE_R - 0.02, 64), bandGeo = new THREE.TorusGeometry(S.GATE_R + 0.02, 0.18, 8, 64);
-        const runeMats = runeTex.map(t => new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(PORTAL.rune), transparent: true, depthWrite: false, toneMapped: false }));
-        structAnim.runes = runeMats;
+        const runeMat = new THREE.MeshBasicMaterial({ map: runeTex, color: new THREE.Color(PORTAL.rune), transparent: true, depthWrite: false, toneMapped: false });
+        structAnim.runes = [runeMat];
         const snowCapGeo = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
         const spikeGeo = new THREE.ConeGeometry(1, 1, 6);
         const still = new THREE.Group();                         // everything that doesn't move: merged at the end
@@ -120,10 +111,10 @@
           for (let r = 0; r < 3; r++) for (let x = (r % 2) * 42; x < w; x += 84) { c.beginPath(); c.moveTo(x, r * h / 3); c.lineTo(x, (r + 1) * h / 3); c.stroke(); }
         });
         plinthTex.wrapS = plinthTex.wrapT = THREE.RepeatWrapping;
+        const plinthMat = new THREE.MeshStandardMaterial({ map: plinthTex, roughness: .12, metalness: .2, emissive: 0x0a3858, emissiveIntensity: .7, ...K.plinthMat });
         for (const o of L.boxes || []) {
-          const geo = new THREE.BoxGeometry(o.hl * 2, o.h, o.hw * 2);
-          const t = plinthTex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(o.hw * 2 / 5)), 1);
-          const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: .12, metalness: .2, emissive: 0x0a3858, emissiveIntensity: .7, ...K.plinthMat }));
+          const geo = new THREE.BoxGeometry(o.hl * 2, o.h, o.hw * 2); plinthTex.repeat.set(Math.max(1, Math.round(o.hw * 2 / 5)), 1);
+          const m = new THREE.Mesh(geo, plinthMat);
           m.position.set(o.x, o.h / 2, o.z); m.rotation.y = -o.a; outline(geo, m, 0.06); still.add(m);
           const cap = new THREE.Mesh(new THREE.BoxGeometry(o.hl * 2 + 0.6, 0.55, o.hw * 2 + 0.6), snowCapMat);   // a snow cap with a soft overhang
           cap.position.set(o.x, o.h + 0.2, o.z); cap.rotation.y = -o.a; still.add(cap);
@@ -142,7 +133,7 @@
             blk.scale.set(1, 0.92 + ((q * 7) % 5) * 0.05, 1 + ((q * 3) % 4) * 0.04);
             outline(blockGeo, blk, 0.04); grp.add(blk);
             for (const sd of [-1, 1]) {                              // a frost rune on each face
-              const pl = new THREE.Mesh(plateGeo, runeMats[(q + k) % runeMats.length]);
+              const pl = new THREE.Mesh(plateGeos[(q + k) % plateGeos.length], runeMat);
               pl.position.set(ca * RB, sa * RB, sd * (0.95 * blk.scale.z + 0.04)); pl.rotation.set(0, sd < 0 ? Math.PI : 0, an - Math.PI / 2); grp.add(pl);
             }
             if (sa > 0.5 && K.caps !== false) {                      // snow resting on the upper blocks
@@ -161,12 +152,15 @@
           const vm = vortexMat(); vm.uniforms.dir.value = k % 2 ? -1 : 1;
           const disc = new THREE.Mesh(discGeo, vm); disc.renderOrder = -4; live.add(disc); structAnim.vortex.push(vm);      // (always before the trails: they never change places)
           // snowflakes spiralling into the vortex
-          const NP = LOW ? 24 : 70, pp = new Float32Array(NP * 3), seeds = [];
-          for (let i = 0; i < NP; i++) seeds.push({ a: Math.random() * 7, r: Math.random(), s: 0.25 + Math.random() * 0.5, z: (Math.random() - 0.5) * 1.6 });
-          const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-          const pts = new THREE.Points(pgeo, new THREE.PointsMaterial({ map: glowTex, color: new THREE.Color(PORTAL.spark), size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-          pts.frustumCulled = false; pts.renderOrder = -3; live.add(pts); structAnim.sparks.push({ geo: pgeo, seeds, dir: vm.uniforms.dir.value });
-          if (!LOW) { const lt = new THREE.PointLight(new THREE.Color(PORTAL.arm), 3, 26, 1.6); lt.position.set(0, 0, 2.5); live.add(lt); }   // it lights the ice and the ramp
+          const NP = LOW ? 24 : 70, sg4 = new Float32Array(NP * 4);      // each: angle, how far in it starts, how fast, how far in front
+          for (let i = 0; i < NP; i++) sg4.set([Math.random() * 7, Math.random(), 0.25 + Math.random() * 0.5, (Math.random() - 0.5) * 1.6], i * 4);
+          const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NP * 3), 3)); pgeo.setAttribute('seed', new THREE.BufferAttribute(sg4, 4));
+          // they spiral in, speed up, vanish in the core and start again at the rim
+          const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: { value: 0 }, dir: vm.uniforms.dir, map: { value: glowTex }, color: { value: new THREE.Color(PORTAL.spark) } },
+            vertexShader: `attribute vec4 seed; uniform float time, dir; void main(){ float r = 1. - fract(seed.y + time * seed.z), a = seed.x + dir * (time * 1.2 + 2.2 / (r + .25)); vec4 q = modelViewMatrix * vec4(cos(a) * r * ${(S.GATE_R - 0.3).toFixed(2)}, sin(a) * r * ${(S.GATE_R - 0.3).toFixed(2)}, seed.w * r, 1.); gl_PointSize = 200. / max(1., -q.z); gl_Position = projectionMatrix * q; }`,
+            fragmentShader: 'uniform sampler2D map; uniform vec3 color; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(color * t.rgb, t.a);\n#include <colorspace_fragment>\n}' });
+          const pts = new THREE.Points(pgeo, pm); pts.frustumCulled = false; pts.renderOrder = -3; live.add(pts); structAnim.vortex.push(pm);
+          if (!LOW && K.light !== false) { const lt = new THREE.PointLight(new THREE.Color(PORTAL.arm), 3, 26, 1.6); lt.position.set(0, 0, 2.5); live.add(lt); }   // it lights the ice and the ramp
           for (const sg of [-1, 1]) {                                // ice columns either side, braced to the fence
             const px = e.x - e.nz * sg * (S.GATE_R + 1.2), pz = e.z + e.nx * sg * (S.GATE_R + 1.2);
             const col = new THREE.Mesh(colGeo2, ringIce); col.position.set(px, baseY + colH / 2, pz); outline(colGeo2, col, 0.05); still.add(col);
@@ -239,8 +233,8 @@
         // Each is a solid wedge of packed snow: groomed corduroy up the slope with faint ice-blue arrows that
         // stream toward the lip, soft rounded snow edges, snow drifts along its foot (it sits in the snow, no gap),
         // a glassy blue ice face under the lip with icicles, and a glowing ice edge along the lip so you can see
-        // where the jump is. Each size is built once, merged into one mesh per material and instanced at every
-        // spot (5 draw calls per size), so it is cheap on low graphics too.
+        // where the jump is. All of them are merged into one mesh per material (4 or 5 draw calls), so it is cheap
+        // on low graphics too.
         const snowDeckTex = tex(512, 256, K.deck || ((g, w, h) => {        // u: up the slope, v: across
           g.fillStyle = '#edf2f9'; g.fillRect(0, 0, w, h);
           for (let y = 0; y < h; y += 8) { g.fillStyle = (y / 8) % 2 ? 'rgba(160,184,222,.20)' : 'rgba(255,255,255,.45)'; g.fillRect(0, y, w, 4); }   // corduroy
@@ -267,10 +261,12 @@
         }));
         iceFaceTex.wrapS = iceFaceTex.wrapT = THREE.RepeatWrapping;
         const glowOf = f => { if (!f) return null; const t = tex(256, 256, f); t.wrapS = t.wrapT = THREE.RepeatWrapping; return { emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1 }; };
-        const snowSide = new THREE.MeshStandardMaterial({ map: snowSideTex, roughness: .95, metalness: 0, ...glowOf(K.sideGlow) }), drift = K.drift ? new THREE.MeshStandardMaterial({ roughness: .95, ...(K.driftTex ? { map: (t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(tex(256, 256, K.driftTex)) } : {}), ...K.drift }) : snowSide;
+        const snowSide = new THREE.MeshStandardMaterial({ map: snowSideTex, roughness: .95, metalness: 0, ...K.sideMat, ...glowOf(K.sideGlow) }), drift = K.drift ? new THREE.MeshStandardMaterial({ roughness: .95, ...(K.driftTex ? { map: (t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(tex(256, 256, K.driftTex)) } : {}), ...K.drift }) : snowSide;
         const rampIce = new THREE.MeshStandardMaterial({ map: iceFaceTex, roughness: .12, metalness: .18, emissive: 0x0b3a5a, emissiveIntensity: .75, ...K.faceMat, ...(K.faceShines ? { emissive: 0xffffff, emissiveMap: iceFaceTex, emissiveIntensity: K.faceShines } : {}) });
         const iceEdge = neon(K.edge || 0x8fe8ff);
-        const repeatTex = (t, rx, ry = 1) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+        for (const t of [snowDeckTex, snowGlowTex]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        const deckMat = new THREE.MeshStandardMaterial({ map: snowDeckTex, emissiveMap: snowGlowTex, emissive: K.arrow || 0x4ab8ff, emissiveIntensity: .42, roughness: .9, metalness: 0, ...K.deckMat });
+        deckMat.userData.glow = K.arrowGlow || 0.42; rampDecks.push(deckMat);      // its arrows stream up the deck (animateRamps)
         // a quad (p1..p4 in order round its edge) as two triangles facing `out`, with uvs
         function quad(pos, uv, p, t, out) {
           const ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], az = p[1][2] - p[0][2];
@@ -291,13 +287,10 @@
           const th = Math.atan2(hgt, P.LEN), S = Math.hypot(P.LEN, hgt);
           const bi = b - Math.min(0.7, 0.08 * hgt);                 // the top edge sits a little in: the sides lean out like a snow bank
           const sets = Math.max(1, Math.round(S / 12));             // arrow sets along the deck
-          const deckMat = new THREE.MeshStandardMaterial({ map: repeatTex(snowDeckTex, sets), emissiveMap: repeatTex(snowGlowTex, sets), emissive: K.arrow || 0x4ab8ff, emissiveIntensity: .42, roughness: .9, metalness: 0, ...K.deckMat });
-          deckMat.userData.glow = K.arrowGlow || 0.42;
-          rampDecks.push(deckMat);                                  // its arrows stream up the deck (animateRamps)
           const g = new THREE.Group();
           // the deck
           { const pos = [], uv = [];
-            quad(pos, uv, [[-a, 0, -bi], [a, hgt, -bi], [a, hgt, bi], [-a, 0, bi]], [[0, 0], [1, 0], [1, 1], [0, 1]], [-Math.sin(th), Math.cos(th), 0]);
+            quad(pos, uv, [[-a, 0, -bi], [a, hgt, -bi], [a, hgt, bi], [-a, 0, bi]], [[0, 0], [sets, 0], [sets, 1], [0, 1]], [-Math.sin(th), Math.cos(th), 0]);
             g.add(new THREE.Mesh(geoOf(pos, uv), deckMat)); }
           // the two sides (packed snow layers) and the ice face under the lip
           { const pos = [], uv = [];
@@ -370,16 +363,10 @@
         }
         const bySize = new Map();                                  // ramp size -> its wedges
         for (const r of L.ramps) for (const e of Sim.wedges(r)) { if (!bySize.has(e.p)) bySize.set(e.p, []); bySize.get(e.p).push(e); }
-        const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up4 = new THREE.Vector3(0, 1, 0);
-        for (const [P, list] of bySize) {
-          for (const { geo, mat } of mergeByMaterial(buildRamp(P))) {
-            const im = new THREE.InstancedMesh(geo, mat, list.length);
-            list.forEach((e, i) => { q4.setFromAxisAngle(up4, -Math.atan2(e.uz, e.ux)); m4.compose(p4.set(e.x, 0.01, e.z), q4, one); im.setMatrixAt(i, m4); });
-            im.castShadow = !LOW && P.H > 5; im.receiveShadow = true; if (im.castShadow) im.customDepthMaterial = DEPTH;
-            im.computeBoundingSphere();
-            scene.add(im);
-          }
-        }
+        // everything is put in its place and merged: one thing to draw per material (on High the big pair by itself: only that casts a shadow)
+        const parts = { big: new THREE.Group(), rest: new THREE.Group() };
+        for (const [P, list] of bySize) for (const e of list) { const g = buildRamp(P); g.position.set(e.x, 0.01, e.z); g.rotation.y = -Math.atan2(e.uz, e.ux); parts[!LOW && P.H > 5 ? 'big' : 'rest'].add(g); }
+        for (const k in parts) for (const { geo, mat } of mergeByMaterial(parts[k])) { const m = new THREE.Mesh(geo, mat); m.castShadow = k === 'big'; m.receiveShadow = true; if (m.castShadow) m.customDepthMaterial = DEPTH; m.matrixAutoUpdate = false; scene.add(m); }
         buildStructs(L, toon, neon, outline, tex, mergeByMaterial);
       }
       buildCourse(layout);

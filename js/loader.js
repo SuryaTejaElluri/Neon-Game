@@ -26,7 +26,7 @@
 // =====================================================================
 (function () {
   'use strict';
-  const A = 'assets/load/', V = '?2';                       // V: change it when a picture changes (browsers keep them for a week)
+  const A = 'assets/load/', V = '?3';                       // V: change it when a picture changes (browsers keep them for a week)
   const PAGE = /game\.html/.test(location.pathname) ? 'race' : /ball\.html/.test(location.pathname) ? 'ball' : 'lobby';
   const KINDS = PAGE === 'ball' ? ['rev', 'poster', 'neon', 'manga'] : ['rev', 'poster', 'crew', 'map', 'neon', 'manga'];
   const keep = (box, k, v) => { try { const s = window[box]; if (v === undefined) return JSON.parse(s.getItem(k)); if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };

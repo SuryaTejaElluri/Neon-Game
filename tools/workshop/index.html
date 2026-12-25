@@ -43,12 +43,23 @@ async function thumb(key) {
   if (kind !== 'bike') b.root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });
   R.setClearColor(0, 0); R.setSize(W * k, H * k, false); R.render(s, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; if (kind === 'outfit') { g.shadowColor = 'rgba(150,195,255,.55)'; g.shadowBlur = 13; } g.drawImage(R.domElement, 0, 0, W, H); return c.toDataURL('image/png');
 }
+// the tile of a light trail whose picture is a photograph of itself (swatch: url(...) in js/catalog.js): 480 x 300, a piece of it standing on a dark floor
+const LOOKS = { koi: [9.35], kraken: [2.2], chompers: [5.2], bonedragon: [3, 9.3], butterflies: [4.6], clockwork: [2], blades: [7.1], thorns: [3.4], skyline: [4.2], arcade: [1.4] };      // [the best moment, metres to its front end]
+function trailTile(id, color = '#22c8ff') {
+  const s = new THREE.Scene(), W = 480, H = 300, k = 3, n = 90, P = [], D = [], S = [], I = [], [time = 3, front = 40] = LOOKS[id] || [];
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShaderMaterial({ vertexShader: 'varying vec3 v; void main(){ v = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 v; void main(){ float d = length(v.xz * vec2(0.5, 1.0)); gl_FragColor = vec4(mix(vec3(0.13, 0.2, 0.42), vec3(0.022, 0.03, 0.085), smoothstep(0.0, 5.5, d)), 1.0); }' })); floor.rotation.x = -Math.PI / 2; s.background = new THREE.Color(0x070b1e); s.add(floor);
+  for (let i = 0; i <= n; i++) { const d = i * 0.14; for (const y of [0, 1]) { P.push(d - 6.3, y * 1.35 + 0.01, Math.pow((d - 6.3) / 6.3, 2) * -1.1); D.push(d); S.push(y); } if (i) I.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('dist', new THREE.Float32BufferAttribute(D, 1)); g.setAttribute('side', new THREE.Float32BufferAttribute(S, 1)); g.setIndex(I);
+  const m = NRTrails.material(THREE, id, color); m.uniforms.tail.value = -30; m.uniforms.head.value = front === 40 ? 40 : 6.3 + front - 5; m.uniforms.time.value = time; const w = new THREE.Mesh(g, m); w.frustumCulled = false; s.add(w);
+  const cam = new THREE.PerspectiveCamera(25, W / H, .1, 100); cam.position.set(-1.1, 1.75, 6.1); cam.lookAt(0, 0.95, 0); const tm = R.toneMapping; R.toneMapping = THREE.NoToneMapping; R.setClearColor(0, 1); R.setSize(W * k, H * k, false); R.render(s, cam); R.toneMapping = tm;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(R.domElement, 0, 0, W, H); return c.toDataURL('image/webp', .86);
+}
 const ALL = () => [...Object.keys(window.Designs || {}), ...['rider', 'cap', 'outfit'].flatMap(k => Object.keys(SHOP[k]() || {}).map(id => k + ':' + id))];
 const want = new URLSearchParams(location.search).get('build');
 window.ready = true;
 if (want) (async () => {                                          // tools/make-models.js is waiting for the results
   const send = (to, d) => fetch(to, { method: 'POST', body: JSON.stringify(d) });
-  for (const id of want === 'all' ? [...ALL(), 'load'] : want.split(',')) try { if (id === 'load') { await loadingArt((name, url) => send('/save', { id: 'load:' + name, thumb: url })); continue; } const m = make(id); await send('/save', { id, model: m.text, triangles: m.stats.triangles, thumb: await thumb(id) }); if (id === 'rider:kai') await send('/save', { id: 'outfit:none', thumb: await thumb('outfit:none') }); } catch (e) { await send('/save', { id, error: e.message }); }
+  for (const id of want === 'all' ? [...ALL(), 'trails', 'load'] : want.split(',')) try { if (id === 'trails') { for (const t of NRCatalog.LISTS.trail.filter(x => x.swatch.includes('models/thumbs/'))) await send('/save', { id: 'trail:' + t.id, thumb: trailTile(t.id) }); continue; } if (id === 'load') { await loadingArt((name, url) => send('/save', { id: 'load:' + name, thumb: url })); continue; } const m = make(id); await send('/save', { id, model: m.text, triangles: m.stats.triangles, thumb: await thumb(id) }); if (id === 'rider:kai') await send('/save', { id: 'outfit:none', thumb: await thumb('outfit:none') }); } catch (e) { await send('/save', { id, error: e.message }); }
   send('/done', {});
 })();
 </script></body></html>

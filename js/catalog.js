@@ -36,7 +36,7 @@
 
   // Map themes (built in js/maps.js). Same arena size and rules on every map: only the look changes.
   const maps = [
-    { id: 'harbor',  name: 'Frozen Harbor', desc: 'Snowy night, ice floor, aurora and a lighthouse.' },
+    { id: 'harbor',  name: 'Frozen Harbor', desc: 'A snowed-in fjord under the northern lights: a tall ship, a village, a glacier.' },
     { id: 'sakura',  name: 'Sakura Night',  desc: 'Temple court under a giant moon: cherry trees, sky lanterns and falling petals.' },
   ];
   // Caps are worn instead of the helmet. Models: models/caps/<id>.glb.js. 'none' = nothing.
@@ -126,6 +126,26 @@
       swatch: 'linear-gradient(112deg,transparent 47%,#fff3b0 49% 51%,transparent 53%),radial-gradient(circle at 48% 55%,rgba(110,110,255,.85),transparent 34%),radial-gradient(circle at 16% 42%,#3a3f66 0 13px,transparent 14px),radial-gradient(circle at 78% 38%,#343a5e 0 15px,transparent 16px),radial-gradient(circle at 50% 30%,#464c78 0 14px,transparent 15px),#0b0c1a' },
     { id: 'phoenix',    name: 'Phoenix Wing', rarity: 'legendary', price: 1200, desc: 'Burning feathers laid over each other, edged with gold.',
       swatch: 'radial-gradient(ellipse 9px 24px at 25% 60%,transparent 78%,#ffd86a 80% 98%,transparent),radial-gradient(ellipse 9px 24px at 62% 48%,transparent 78%,#ffd86a 80% 98%,transparent),radial-gradient(ellipse 9px 24px at 25% 60%,#ff7a1a 80%,transparent),radial-gradient(ellipse 9px 24px at 62% 48%,#ff5a10 80%,transparent),linear-gradient(0deg,#8a0f06,#ff9a1f)' },
+    { id: 'skyline',    name: 'Skyline',      rarity: 'rare',      desc: 'A city at night rolls by: lit windows, neon signs, blinking masts.',
+      swatch: 'url(models/thumbs/trail-skyline.webp) 50% 50%/cover' },
+    { id: 'arcade',     name: 'Arcade',       rarity: 'rare',      desc: 'Blocks and coins, with little pixel monsters hopping on top.',
+      swatch: 'url(models/thumbs/trail-arcade.webp) 50% 50%/cover' },
+    { id: 'clockwork',  name: 'Clockwork',    rarity: 'epic',      price: 600, desc: 'Brass and copper wheels turning into each other.',
+      swatch: 'url(models/thumbs/trail-clockwork.webp) 50% 50%/cover' },
+    { id: 'butterflies', name: 'Butterflies',  rarity: 'epic',      price: 600, desc: 'A glowing swarm fluttering over dark grass.',
+      swatch: 'url(models/thumbs/trail-butterflies.webp) 50% 50%/cover' },
+    { id: 'blades',     name: 'Blade Field',  rarity: 'epic',      price: 700, desc: 'A row of swords stuck in the ground, rags in your colour in the wind.',
+      swatch: 'url(models/thumbs/trail-blades.webp) 50% 50%/cover' },
+    { id: 'thorns',     name: 'Rose Thorns',  rarity: 'epic',      price: 700, desc: 'Twisting vines with long thorns, and roses in your colour.',
+      swatch: 'url(models/thumbs/trail-thorns.webp) 50% 50%/cover' },
+    { id: 'chompers',   name: 'Chompers',     rarity: 'legendary', price: 1200, desc: 'Hungry monster heads that bite, one after the other.',
+      swatch: 'url(models/thumbs/trail-chompers.webp) 50% 50%/cover' },
+    { id: 'kraken',     name: 'Kraken',       rarity: 'legendary', price: 1200, desc: 'Tentacles reach out of black water and curl.',
+      swatch: 'url(models/thumbs/trail-kraken.webp) 50% 50%/cover' },
+    { id: 'koi',        name: 'Koi Wave',     rarity: 'legendary', price: 1200, desc: 'Carp leap over the waves of an old woodblock print.',
+      swatch: 'url(models/thumbs/trail-koi.webp) 50% 50%/cover' },
+    { id: 'bonedragon', name: 'Bone Dragon',  rarity: 'legendary', price: 1500, desc: 'A dragon’s skeleton swims behind you, and its skull snaps at your back wheel.',
+      swatch: 'url(models/thumbs/trail-bonedragon.webp) 50% 50%/cover' },
   ];
   // Kill effects: how your kills look to everyone, on the kill feed card (js/killfeed.js) and in the explosion (KILL_FX in game.html). Cosmetic only.
   const feeds = [
@@ -145,6 +165,16 @@
     { id: 'meteor',   name: 'Meteor',    rarity: 'legendary', price: 900, desc: 'A burning rock falls on them and the ground goes up.' },
     { id: 'blackhole',name: 'Black Hole', rarity: 'legendary', price: 900, desc: 'A black hole opens, swallows everything and closes.' },
     { id: 'phoenix',  name: 'Phoenix',   rarity: 'legendary', price: 900, desc: 'A bird of fire rises out of the wreck.' },
+    { id: 'slash',     name: 'Samurai Cut', rarity: 'epic', price: 500, desc: 'Three cuts through the dark, then one great swing.' },
+    { id: 'rune',      name: 'Summoning', rarity: 'epic', price: 500, desc: 'A magic circle opens under them, and something looks out of the light.' },
+    { id: 'tornado',   name: 'Twister', rarity: 'epic', price: 500, desc: 'A whirlwind picks up everything that is left.' },
+    { id: 'rip',       name: 'Rest in Peace', rarity: 'epic', price: 500, desc: 'A gravestone drops out of the sky, and a small ghost floats away.' },
+    { id: 'gameover',  name: 'Game Over', rarity: 'epic', price: 500, desc: 'Eight bits, two words, no more lives.' },
+    { id: 'chomp',     name: 'Chomp', rarity: 'legendary', price: 900, desc: 'Something huge comes out of the ground and swallows them.' },
+    { id: 'ufo',       name: 'Abduction', rarity: 'legendary', price: 900, desc: 'A flying saucer beams the wreck up and is gone.' },
+    { id: 'sword',     name: 'Heaven’s Sword', rarity: 'legendary', price: 900, desc: 'A golden sword as tall as a house falls from the sky.' },
+    { id: 'timestop',  name: 'Time Stop', rarity: 'legendary', price: 900, desc: 'A giant clock runs wild, stops, and breaks into pieces.' },
+    { id: 'rose',      name: 'Death Rose', rarity: 'legendary', price: 900, desc: 'A giant rose grows out of the wreck, opens, and falls apart.' },
   ];
   // Daily free spin: 8 wheel segments (clockwise from the top). weight = chance out of the total.
   // Item segments give a random item from that pool; an item you already own turns into Volts (DUPE_VOLTS).

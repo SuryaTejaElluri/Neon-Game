@@ -51,7 +51,7 @@
           });
           land.userData.env.dispose(); land.removeFromParent();
         }
-        land = new THREE.Group(); arena.add(land); mapId = id; look = NRMaps.looks[id] || {};
+        land = new THREE.Group(); arena.add(land); mapId = id; look = NRMaps.looks[id] || {}; NRTrails.ground(look.bright);
         MAP = NRMaps.build(THREE, land, renderer, { map: id, HALF, GAME_NAME: '', low });
         scene.environment = land.environment; scene.fog = land.fog;                 // (the map sets these on what it is given)
         COURSE = NRCourse.build(THREE, land, {

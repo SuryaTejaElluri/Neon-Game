@@ -289,7 +289,8 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 /* =====================================================================
    Lobby v4: the living arena fills the window; player card top right, tiles on the left, one Play button
    ===================================================================== */
-:root{--hud:rgba(8,18,46,.78);--hudLine:rgba(150,205,255,.3);--title:"Segoe UI",system-ui,sans-serif}
+:root{--hud:rgba(8,18,46,.78);--hudLine:rgba(150,205,255,.3);--title:"Segoe UI",system-ui,sans-serif;--dusk:8,26,86}
+html[data-map=sakura]{--dusk:4,10,30}
 .hud{background:var(--hud);border:2px solid var(--hudLine);border-radius:14px;box-shadow:0 6px 18px rgba(0,12,50,.35),inset 0 1px 0 rgba(255,255,255,.12)}
 .hud svg{display:block}
 #showcase{display:none!important}
@@ -343,7 +344,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 
 /* night over the arena: the picture darkens a little where the controls sit, so they stay easy to read */
 #shade{position:fixed;inset:0;pointer-events:none;z-index:1;transition:opacity .3s;
-  background:linear-gradient(180deg,rgba(4,10,30,.55),rgba(4,10,30,0) 17%),linear-gradient(0deg,rgba(4,10,30,.82),rgba(4,10,30,.42) 20%,rgba(4,10,30,0) 40%)}
+  background:linear-gradient(180deg,rgba(var(--dusk),.55),rgba(var(--dusk),0) 17%),linear-gradient(0deg,rgba(var(--dusk),.82),rgba(var(--dusk),.42) 20%,rgba(var(--dusk),0) 40%)}
 html.inv-open #shade{opacity:0}
 
 /* what do you want to play: three modes, one Play button */
@@ -430,7 +431,7 @@ html.inv-open #side,html.inv-open #menu,html.inv-open #room,html.inv-open #net{d
   #modes{width:100%}#modes button{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:4px;height:56px;padding:0 2px;font-size:15px;letter-spacing:0}#modes button svg{width:20px;height:20px}#modes i{display:none}
   #playRow{flex-direction:column}#play,#menu.friends #play{flex:none;width:100%;height:92px}
   #joinBar{flex:none;width:100%}
-  #shade{background:linear-gradient(180deg,rgba(4,10,30,.6),rgba(4,10,30,0) 22%),linear-gradient(0deg,rgba(4,10,30,.85),rgba(4,10,30,.35) 45%,rgba(4,10,30,0) 62%)}
+  #shade{background:linear-gradient(180deg,rgba(var(--dusk),.6),rgba(var(--dusk),0) 22%),linear-gradient(0deg,rgba(var(--dusk),.85),rgba(var(--dusk),.35) 45%,rgba(var(--dusk),0) 62%)}
   #net{position:relative;right:auto;bottom:auto;width:max-content;margin:0 auto 16px}
   #room{position:relative;right:auto;top:auto;bottom:auto;width:calc(100% - 24px);max-width:520px;margin:40vh auto 14px}
   html.in-room #side{display:none}
@@ -779,7 +780,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <p><b>Practice</b> puts you against five computer riders, in a team with some of them or against the dragon, in an extra-large arena on the map you choose, so you can learn the ramps, portals and powers at your own pace. <b>Survival</b> is the hard way: wave after wave of riders, three hearts, and an upgrade to pick after every wave.</p>
 
 <h2>Make it yours</h2>
-<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from twenty-eight light-trail styles, from Classic Neon to Soulfire, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
+<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from thirty-eight light-trail styles, from Classic Neon to Bone Dragon, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
 <p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
@@ -876,7 +877,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 // the loading screen first, then these files, then the page itself (js/loader.js)
 NRLoader.run([
   'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/sim.js', 'js/maps.js',
-  'js/map-kit.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
+  'js/map-kit.js', 'js/map-harbor.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
   'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
 ], () => {
 'use strict';

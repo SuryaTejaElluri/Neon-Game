@@ -1,5 +1,5 @@
 // =====================================================================
-// Tools for drawing maps (js/map-sakura.js and friends; Frozen Harbor doesn't need them).
+// Tools for drawing maps (js/map-harbor.js, js/map-sakura.js and friends).
 //   NRMapKit.*            numbers, seamless noise and stone patterns, small painting helpers
 //   NRMapKit.of(c)        tools that build things in the scene (c: what js/maps.js hands to a map)
 //     clay(o)             a model put together from simple shapes, with its light painted on in three hard steps, like the
@@ -46,10 +46,11 @@
 
     // color: a number, or (spot, direction) -> Color. glow: no shadow on it, and this much brighter
     K.clay = (o = {}) => {
+      let base = null;                                   // everything added is moved there (M.at)
       const P = [], C = [], sun = V(...(o.sun || [.45, .75, .5])).normalize(), shade = new THREE.Color(o.shade ?? 0x7078a0), a = V(), b = V(), d = V(), n = V(), e1 = V(), e2 = V(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
       const M = {
         add(geo, color, at = [0, 0, 0], rot = [0, 0, 0], size = 1, glow = 0) {
-          const g = geo.index ? geo.toNonIndexed() : geo.clone(), S = Array.isArray(size) ? size : [size, size, size]; g.applyMatrix4(m.compose(V(...at), q.setFromEuler(new THREE.Euler(...rot)), V(...S))); const p = g.attributes.position;
+          const g = geo.index ? geo.toNonIndexed() : geo.clone(), S = Array.isArray(size) ? size : [size, size, size]; m.compose(V(...at), q.setFromEuler(new THREE.Euler(...rot)), V(...S)); if (base) m.premultiply(base); g.applyMatrix4(m); const p = g.attributes.position;
           for (let i = 0; i < p.count; i += 3) {
             a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); d.fromBufferAttribute(p, i + 2); n.crossVectors(e1.subVectors(b, a), e2.subVectors(d, a)); if (n.lengthSq() < 1e-12) continue; n.normalize();
             const l = n.dot(sun), t = glow ? 1 : l > .32 ? 1 : l > -.2 ? .55 : .12, k = glow || 1;
@@ -57,6 +58,8 @@
           }
           geo.dispose(); g.dispose(); return M;
         },
+        // from here on things are put together round this spot (turned, sized); at(): back to the middle
+        at(x, y = 0, z = 0, turn = 0, size = 1) { base = x === undefined ? null : new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), turn), V(...(Array.isArray(size) ? size : [size, size, size]))); return M; },
         // a rod from one spot to another
         limb(p, r, ra, rb, color, sides = 6, glow) { const w = V(r[0] - p[0], r[1] - p[1], r[2] - p[2]), l = w.length(); return M.add(new THREE.CylinderGeometry(rb, ra, l, sides, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), w.normalize())), color, p, [0, 0, 0], 1, glow); },
         box(w, h, d2, color, x, y, z, ry = 0, glow) { return M.add(new THREE.BoxGeometry(w, h, d2), color, [x, y, z], [0, ry, 0], 1, glow); },

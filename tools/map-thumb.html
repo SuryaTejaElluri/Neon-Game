@@ -8,6 +8,9 @@
 <script src="../js/catalog.js"></script>
 <script src="../js/sim.js"></script>
 <script src="../js/maps.js"></script>
+<script src="../js/map-kit.js"></script>
+<script src="../js/map-harbor.js"></script>
+<script src="../js/map-sakura.js"></script>
 <script>
 const THREE = window.THREE;
 const id = window.NRCatalog.validMap(new URLSearchParams(location.search).get('map'));
@@ -17,12 +20,14 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, 640 / 360, 0.5, 4000);
-const HALF = window.NRSim ? NRSim.C.HALF : 120;
+const VIEW = { harbor: [212, [-64, 5, -64], [48, 38, -330], 45] }[id];      // a map's own best side: arena size, where the camera stands, where it looks, lens
+const camera = new THREE.PerspectiveCamera(VIEW ? VIEW[3] : 55, 640 / 360, 0.5, 4000);
+const HALF = VIEW ? VIEW[0] : window.NRSim ? NRSim.C.HALF : 120;
 const MAP = NRMaps.build(THREE, scene, renderer, { map: id, HALF, GAME_NAME: (window.GAME_CONFIG || {}).name || '' });
 // view across the arena from a raised corner, toward the scenery
 camera.position.set(-HALF * 0.55, 13, HALF * 0.95);
 camera.lookAt(HALF * 0.6, 16, -HALF * 1.6);
+if (VIEW) { camera.position.set(...VIEW[1]); camera.lookAt(...VIEW[2]); }
 let t = 0;
 function loop() { t += 1 / 60; MAP.update(1 / 60, t, camera); renderer.render(scene, camera); requestAnimationFrame(loop); }
 loop();

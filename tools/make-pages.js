@@ -240,11 +240,15 @@ const PAGES = [
 <div class="card">
 <p>There are two maps. They look nothing alike, but they play exactly the same: the same square arena, the same ramps and portals in the same places, the same three power-up spots. Whatever you learn on one works on the other.</p>
 <ul>
-<li><b>Frozen Harbor:</b> fresh snow and frozen ice under green and violet northern lights, with a lighthouse, snow-covered houses and pine trees around the edge. Your back tyre throws up powder as you ride.</li>
+<li><b>Frozen Harbor:</b> a snowed-in fjord at night, with frozen ponds in the snow, high white mountains and curtains of northern lights above. Your back tyre throws up powder as you ride.</li>
 <li><b>Sakura Night:</b> the stone court of an old temple under a giant moon. Paper lanterns drift up into the sky, cherry petals whirl up behind your wheels, and each portal stands under a great red gate.</li>
 </ul>
-<p>Every side of Sakura Night has a landmark of its own, so a glance at the horizon tells you which way you're heading. The great temple and the moon are in the north. A path of red gates climbs the hill behind each portal in the west and the east. In the south stands a giant old cherry tree hung with lanterns.</p>
-<p><b>Choosing a map:</b> in Practice and With Friends you pick it before you start, and the lobby turns into the map you're looking at. The host of a room can switch with the <b>Change</b> button. Quick Play rolls a new map at random for every match. Low graphics leaves out the snowfall and most of the falling petals.</p>
+<p>Every side of a map has a landmark of its own, so a glance at the horizon tells you which way you're heading.</p>
+<ul>
+<li><b>On Frozen Harbor</b> the harbor is in the north: a tall ship stuck in the ice under the moon, painted houses and the lighthouse. The village is in the south, with its church and a giant fir full of lights. Behind the west portal a cable car climbs the ski slope, and behind the east portal stands the blue wall of a glacier.</li>
+<li><b>On Sakura Night</b> the great temple and the moon are in the north. A path of red gates climbs the hill behind each portal in the west and the east. In the south stands a giant old cherry tree hung with lanterns.</li>
+</ul>
+<p><b>Choosing a map:</b> in Practice and With Friends you pick it before you start, and the lobby turns into the map you're looking at. The host of a room can switch with the <b>Change</b> button. Quick Play rolls a new map at random for every match. Low graphics shows only a few snowflakes and petals.</p>
 </div>
 
 <h2>How big is it?</h2>
@@ -513,6 +517,7 @@ ${items('cap')}
 <div class="card">
 <p>There are <b>${count('trail')} trail styles</b> in four rarities. The common and rare ones are free for everyone. Epic and legendary styles are in the Volts Shop, and you can win them from the Free Spin too.</p>
 <p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Tide splashes, and little ghosts of light rise from Soulfire.</p>
+<p>The wildest ones are no walls at all to look at: swords stuck in the ground, snapping monster heads, tentacles, leaping koi, or the skeleton of a dragon with its skull right behind your back wheel. In the race they are as high and as solid as every other trail.</p>
 </div>
 ${items('trail')}
 
@@ -773,6 +778,23 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 25, 2026</h2>
+<div class="card">
+<p><b>Frozen Harbor, built all over again</b></p>
+<ul>
+<li><b>A real winter world around the arena:</b> a tall ship frozen into the ice under the moon, painted houses, a lighthouse with turning beams, a village with a church and a giant lit-up fir, a ski slope with a cable car, a glacier with a glowing cave, deep forests and high mountains.</li>
+<li><b>Proper snow to ride on,</b> with powder blowing over it, glitter, warm light under the lamps and frozen ponds. The northern lights are new as well.</li>
+<li><b>Lighter for your device:</b> although there is far more to see, it needs clearly less graphics power than before, on Low and on High.</li>
+<li>Pale trails such as Frost stand out from the snow now.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Ten light trails and ten kill effects like nothing before</b></p>
+<ul>
+<li><b>Trails made of things, not walls:</b> ${names(Cat.LISTS.trail.filter(t => t.swatch.includes('models/thumbs/')))}. ${names(Cat.LISTS.trail.filter(t => t.swatch.includes('models/thumbs/') && !t.price))} are free for everyone.</li>
+<li><b>Kill effects that tell a little story</b> where your rival went down: ${names(Cat.LISTS.feed.slice(Cat.LISTS.feed.findIndex(f => f.id === 'slash')))}. Each has its own card in the kill feed.</li>
+<li>Fixed: with some of the ragged trails a thin strip stayed visible where a Trail Cutter had made a hole, or where a Ghost Trail should be invisible.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>Bigger teams, Core Heist and Survival</b></p>
 <ul>
