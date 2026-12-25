@@ -30,6 +30,11 @@
     { id: 'spectra',  name: 'SPECTRA',   rarity: 'legendary', price: 2000, desc: 'A supercar on two wheels. Its paint turns from violet to teal.' },
     { id: 'gyro',     name: 'GYRO',      rarity: 'legendary', price: 2200, desc: 'Steam and brass: you ride between two giant rings, over a copper boiler.' },
     { id: 'hover',    name: 'ZERO-G',    rarity: 'legendary', price: 2500, desc: 'No wheels at all. Liquid chrome that floats on rings of light, two jets behind.' },
+    { id: 'pixel',    name: '8-BIT',     rarity: 'epic',      price: 1200, desc: 'Built from blocks, with a heart on its side and square fire out of its pipe.' },
+    { id: 'geode',    name: 'GEODE',     rarity: 'epic',      price: 1400, desc: 'Grown, not built: glowing crystals on black rock, wheels made of shards.' },
+    { id: 'hellion',  name: 'HELLION',   rarity: 'legendary', price: 2400, desc: 'A long chopper with bull horns, and wheels that have been burning for years.' },
+    { id: 'bushido',  name: 'BUSHIDO',   rarity: 'legendary', price: 2600, desc: 'Red samurai armour on wheels of sword blades, two swords through its tail.' },
+    { id: 'seraph',   name: 'SERAPH',    rarity: 'legendary', price: 3000, desc: 'White and gold with real wings, a halo, and suns for wheels.' },
   ];
   // One main character; players change his look with outfits and caps.
   const riders = [
@@ -91,8 +96,6 @@
       swatch: 'repeating-linear-gradient(0deg,#fff 0 7px,#14162a 7px 9px,#fff 9px 15px,#14162a 15px 16px)' },
     { id: 'blaze',      name: 'Blaze',        rarity: 'epic',      price: 600, desc: 'A wall of flickering flames that throws embers.',
       swatch: 'radial-gradient(ellipse 30% 60% at 25% 100%,#fff3b0,transparent),radial-gradient(ellipse 30% 75% at 70% 100%,#ffd23b,transparent),linear-gradient(0deg,#ff6a00,#c4160a 60%,#3a0a05)' },
-    { id: 'lightning',  name: 'Lightning',    rarity: 'epic',      price: 600, desc: 'Crackling electric arcs with sudden flashes.',
-      swatch: 'linear-gradient(115deg,transparent 40%,#fff 44%,#9fe4ff 46%,transparent 50%),linear-gradient(65deg,transparent 52%,#cfefff 55%,transparent 58%),#0b1a44' },
     { id: 'glitch',     name: 'Glitch',       rarity: 'epic',      price: 600, desc: 'Broken pixels, scanlines and colour tears.',
       swatch: 'linear-gradient(90deg,#ff2bd6 0 20%,transparent 20% 55%,#19fff0 55% 70%,transparent 70%) 0 0/100% 9px,repeating-linear-gradient(0deg,#111 0 2px,#2a2a3a 2px 4px)' },
     { id: 'galaxy',     name: 'Galaxy',       rarity: 'legendary', price: 1200, desc: 'A slice of deep space full of stars and nebula.',
@@ -105,8 +108,6 @@
       swatch: 'linear-gradient(115deg,transparent 35%,rgba(255,255,255,.9) 45%,transparent 55%),linear-gradient(135deg,#ffb3f0,#b3d4ff 30%,#b3ffe0 55%,#fff3b3 80%,#ffb3c8)' },
     { id: 'plasma',     name: 'Plasma',       rarity: 'epic',      price: 600, desc: 'Swirling hot plasma with a white-hot core that throws sparks.',
       swatch: 'radial-gradient(ellipse 60% 18% at 50% 50%,#fff,transparent),radial-gradient(ellipse at 25% 40%,#ff1fcf,transparent 60%),radial-gradient(ellipse at 75% 60%,#19d9ff,transparent 60%),#1a0630' },
-    { id: 'magma',      name: 'Magma',        rarity: 'epic',      price: 600, desc: 'Cracked rock with glowing lava flowing through it.',
-      swatch: 'linear-gradient(120deg,transparent 45%,#ffb43b 48%,#ff4a0a 50%,transparent 53%),linear-gradient(60deg,transparent 60%,#ff6a1a 62%,transparent 65%),linear-gradient(0deg,#ff5a0a,#2a0f0a 45%,#140806)' },
     { id: 'helix',      name: 'Helix',        rarity: 'epic',      price: 600, desc: 'Two strands of light twisting around each other.',
       swatch: 'radial-gradient(ellipse 18% 9% at 25% 30%,#7fe8ff,transparent),radial-gradient(ellipse 18% 9% at 25% 70%,#ff7ff0,transparent),radial-gradient(ellipse 18% 9% at 75% 70%,#7fe8ff,transparent),radial-gradient(ellipse 18% 9% at 75% 30%,#ff7ff0,transparent),#08102a' },
     { id: 'aurora',     name: 'Aurora',       rarity: 'legendary', price: 1200, desc: 'Shimmering curtains of northern lights.',
@@ -117,10 +118,6 @@
       swatch: 'linear-gradient(0deg,#ff2bd6 0 70%,transparent 70%) 0 100%/14px 100%,linear-gradient(0deg,#19d9ff 0 40%,transparent 40%) 7px 100%/14px 100%,repeating-linear-gradient(90deg,#0a0c20 0 2px,transparent 2px 7px),#0a0c20' },
     { id: 'tide',       name: 'Tide',         rarity: 'epic',      price: 600, desc: 'A rolling wave with a crest of white foam.',
       swatch: 'radial-gradient(circle at 12% 26%,#fff 0 9px,transparent 10px) 0 0/34px 100%,radial-gradient(circle at 60% 30%,#e8fbff 0 11px,transparent 12px) 0 0/34px 100%,linear-gradient(180deg,#bff1ff 0 26%,#2aa7e8 40%,#0b3f94)' },
-    { id: 'toxic',      name: 'Toxic',        rarity: 'epic',      price: 600, desc: 'Glowing slime that bubbles and drips.',
-      swatch: 'radial-gradient(circle at 26% 62%,#eaffb0 0 4px,#4fbf0a 5px 7px,transparent 8px),radial-gradient(circle at 68% 74%,#eaffb0 0 6px,#4fbf0a 7px 9px,transparent 10px),radial-gradient(ellipse 14px 46px at 30% 0,#b6ff2e 98%,transparent),radial-gradient(ellipse 18px 30px at 62% 0,#b6ff2e 98%,transparent),radial-gradient(ellipse 12px 54px at 88% 0,#b6ff2e 98%,transparent),linear-gradient(180deg,#0c2a08,#2f7a0a)' },
-    { id: 'dragon',     name: 'Dragon Scale', rarity: 'legendary', price: 1200, desc: 'Jade scales with golden edges and a light running over them.',
-      swatch: 'radial-gradient(circle at 50% 0,transparent 11px,#ffcf5a 11px 13px,transparent 13.5px) 0 0/26px 20px,radial-gradient(circle at 50% 0,transparent 11px,#ffcf5a 11px 13px,transparent 13.5px) 13px 10px/26px 20px,linear-gradient(135deg,#0b5a3e,#23c987 45%,#0b5a3e)' },
     { id: 'soulfire',   name: 'Soulfire',     rarity: 'legendary', price: 1200, desc: 'Cold ghost flames with skulls drifting through them.',
       swatch: 'radial-gradient(circle at 44% 46%,#04121c 0 2.4px,transparent 3px),radial-gradient(circle at 56% 46%,#04121c 0 2.4px,transparent 3px),radial-gradient(ellipse 11px 12px at 50% 48%,#eafcff 96%,transparent),radial-gradient(ellipse 30% 80% at 22% 100%,#7ff0ff,transparent),radial-gradient(ellipse 30% 90% at 76% 100%,#5a8bff,transparent),linear-gradient(0deg,#1fc8e8,#0a2a5c 55%,#050a1c)' },
     { id: 'ink',        name: 'Ink Brush',    rarity: 'rare',      desc: 'One wild brush stroke, black ink over your colour, drops flying off.',
@@ -139,12 +136,8 @@
       swatch: 'url(models/thumbs/trail-arcade.webp?1) 50% 50%/cover' },
     { id: 'clockwork',  name: 'Clockwork',    rarity: 'epic',      price: 600, desc: 'Brass and copper wheels turning into each other.',
       swatch: 'url(models/thumbs/trail-clockwork.webp?1) 50% 50%/cover' },
-    { id: 'butterflies', name: 'Butterflies',  rarity: 'epic',      price: 600, desc: 'A glowing swarm fluttering over dark grass.',
-      swatch: 'url(models/thumbs/trail-butterflies.webp?1) 50% 50%/cover' },
     { id: 'blades',     name: 'Blade Field',  rarity: 'epic',      price: 700, desc: 'A row of swords stuck in the ground, rags in your colour in the wind.',
       swatch: 'url(models/thumbs/trail-blades.webp?1) 50% 50%/cover' },
-    { id: 'thorns',     name: 'Rose Thorns',  rarity: 'epic',      price: 700, desc: 'Twisting vines with long thorns, and roses in your colour.',
-      swatch: 'url(models/thumbs/trail-thorns.webp?1) 50% 50%/cover' },
     { id: 'chompers',   name: 'Chompers',     rarity: 'legendary', price: 1200, desc: 'Hungry monster heads that bite, one after the other.',
       swatch: 'url(models/thumbs/trail-chompers.webp?1) 50% 50%/cover' },
     { id: 'kraken',     name: 'Kraken',       rarity: 'legendary', price: 1200, desc: 'Tentacles reach out of black water and curl.',
@@ -163,6 +156,16 @@
       swatch: 'url(models/thumbs/trail-spell.webp?1) 50% 50%/cover' },
     { id: 'train',      name: 'Ghost Train',  rarity: 'legendary', price: 1500, desc: 'A steam train runs right behind your back wheel, ghosts at its windows.',
       swatch: 'url(models/thumbs/trail-train.webp?1) 50% 50%/cover' },
+    { id: 'splash',    name: 'Paint Splash', rarity: 'epic',      price: 700, desc: 'Thick wet paint shooting up in every colour, drops flying off.',
+      swatch: 'url(models/thumbs/trail-splash.webp?1) 50% 50%/cover' },
+    { id: 'twister',   name: 'Whirlwind',    rarity: 'epic',      price: 700, desc: 'A row of twisters that rise, sway and sink, and carry everything along.',
+      swatch: 'url(models/thumbs/trail-twister.webp?1) 50% 50%/cover' },
+    { id: 'aura',      name: 'Power Aura',   rarity: 'legendary', price: 1200, desc: 'Raw power bursts out of the ground in your colour, and stones begin to float.',
+      swatch: 'url(models/thumbs/trail-aura.webp?1) 50% 50%/cover' },
+    { id: 'solar',     name: 'Solar Flare',  rarity: 'legendary', price: 1300, desc: 'The boiling skin of a sun: loops of fire rise out of it and fall back.',
+      swatch: 'url(models/thumbs/trail-solar.webp?1) 50% 50%/cover' },
+    { id: 'shadow',    name: 'Black Flame',  rarity: 'legendary', price: 1500, desc: 'Fire that swallows the light. Sometimes something in it opens its eyes.',
+      swatch: 'url(models/thumbs/trail-shadow.webp?1) 50% 50%/cover' },
   ];
   // Kill effects: how your kills look to everyone, on the kill feed card (js/killfeed.js) and in the explosion (KILL_FX in game.html). Cosmetic only.
   const feeds = [
@@ -192,6 +195,11 @@
     { id: 'sword',     name: 'Heaven’s Sword', rarity: 'legendary', price: 900, desc: 'A golden sword as tall as a house falls from the sky.' },
     { id: 'timestop',  name: 'Time Stop', rarity: 'legendary', price: 900, desc: 'A giant clock runs wild, stops, and breaks into pieces.' },
     { id: 'rose',      name: 'Death Rose', rarity: 'legendary', price: 900, desc: 'A giant rose grows out of the wreck, opens, and falls apart.' },
+    { id: 'bonk',      name: 'Bonk!', rarity: 'epic', price: 500, desc: 'A toy hammer as big as a truck comes down on them.' },
+    { id: 'busted',    name: 'Busted!', rarity: 'epic', price: 500, desc: 'A cage drops on them and the siren goes off.' },
+    { id: 'orbital',   name: 'Orbital Strike', rarity: 'legendary', price: 1000, desc: 'A frame closes round them, then a pillar of light comes down from orbit.' },
+    { id: 'wyrm',      name: 'Rising Dragon', rarity: 'legendary', price: 1000, desc: 'A jade dragon winds its way up out of the ground and roars.' },
+    { id: 'doom',      name: 'Doom Cloud', rarity: 'legendary', price: 1000, desc: 'A mushroom cloud goes up, grows a skull, and laughs at them.' },
   ];
   // Daily free spin: 8 wheel segments (clockwise from the top). weight = chance out of the total.
   // Item segments give a random item from that pool; an item you already own turns into Volts (DUPE_VOLTS).

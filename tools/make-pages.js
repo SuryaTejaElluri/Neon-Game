@@ -13,7 +13,6 @@ ${Cat.LISTS[kind].filter(x => x.id !== 'none').map(x => `<figure class="${x.rari
 </div>`;
 const prices = kind => { const l = Cat.LISTS[kind].filter(x => x.price).map(x => x.price); return `${Math.min(...l).toLocaleString('en-US')} to ${Math.max(...l).toLocaleString('en-US')} Volts`; }, count = kind => Cat.LISTS[kind].filter(x => x.id !== 'none').length;
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], word = n => WORDS[n] || n, free = kind => Cat.LISTS[kind].filter(x => x.id !== 'none' && !x.price);
-const TEN = Cat.LISTS.trail.slice(Cat.LISTS.trail.findIndex(t => t.id === 'skyline'), Cat.LISTS.trail.findIndex(t => t.id === 'bonedragon') + 1);      // (the ten of one update)
 const names = l => l.map(x => html(proper(x.name))).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 const NAV = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['about.html', 'About'], ['contact.html', 'Contact']];
@@ -519,6 +518,7 @@ ${items('cap')}
 <p>There are <b>${count('trail')} trail styles</b> in four rarities. The common and rare ones are free for everyone. Epic and legendary styles are in the Volts Shop, and you can win them from the Free Spin too.</p>
 <p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Tide splashes, and little ghosts of light rise from Soulfire.</p>
 <p>The wildest ones are no walls at all to look at: swords stuck in the ground, snapping monster heads, tentacles, leaping koi, or the skeleton of a dragon with its skull right behind your back wheel. In the race they are as high and as solid as every other trail.</p>
+<p>Others never hold still: loops of fire rise out of the Solar Flare and fall back, paint shoots up out of the Paint Splash, the Whirlwinds grow and sink, and now and then something in the Black Flame opens its eyes.</p>
 </div>
 ${items('trail')}
 
@@ -565,8 +565,8 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <tr><td>Bikes</td><td>${prices('bike')}</td></tr>
 <tr><td>Outfits</td><td>${prices('outfit')}</td></tr>
 <tr><td>Caps</td><td>${prices('cap')}</td></tr>
-<tr><td>Light trails</td><td>600 Volts (epic) or 1,200 (legendary)</td></tr>
-<tr><td>Kill effects</td><td>500 Volts (epic) or 900 (legendary)</td></tr>
+<tr><td>Light trails</td><td>${prices('trail')}</td></tr>
+<tr><td>Kill effects</td><td>${prices('feed')}</td></tr>
 </table>
 <p>Everything in the shop is for looks only. Nothing you can buy makes you faster or stronger.</p>
 </div>
@@ -780,11 +780,21 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>December 25, 2026</h2>
 <div class="card">
+<p><b>Five bikes, five trails and five kill effects nobody has seen before</b></p>
+<ul>
+<li><b>Five bikes, each an idea of its own.</b> <b>8-Bit</b> is built from blocks, with square fire out of its pipe. <b>Geode</b> has grown out of glowing crystals. <b>Hellion</b> is a long chopper with bull horns whose wheels burn. <b>Bushido</b> wears samurai armour and rolls on sword blades. <b>Seraph</b> has real wings, a halo, and suns for wheels.</li>
+<li><b>Five light trails that never hold still:</b> ${names(['solar', 'shadow', 'aura', 'splash', 'twister'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They leap up, sink and flicker like fire and water do.</li>
+<li><b>Five kill effects:</b> ${names(['orbital', 'wyrm', 'doom', 'bonk', 'busted'].map(id => Cat.LISTS.feed.find(f => f.id === id)))}. A pillar of light from orbit, a jade dragon, a cloud that laughs, a toy hammer as big as a truck, and a cage with a siren on top.</li>
+<li>Six trails have left the garage: Butterflies, Toxic, Dragon Scale, Lightning, Magma and Rose Thorns. If one of them was yours, its full price is back in your Volts.</li>
+<li>Fixed: after you had tried on six of the big kill effects, every further one showed only a ring and sparks until you reloaded the page. The same could happen late in a race with many riders.</li>
+</ul>
+</div>
+<div class="card">
 <p><b>Two machines, five caps and five trails for your garage</b></p>
 <ul>
 <li><b>Two bikes that are hardly bikes any more.</b> <b>Gyro</b> is a steam machine of brass and copper: you ride between two giant rings. <b>Zero-G</b> has no wheels at all. It is made of liquid chrome and floats on rings of light.</li>
 <li><b>Five caps:</b> ${names(Cat.LISTS.cap.slice(Cat.LISTS.cap.findIndex(c => c.id === 'jack')))}. Jack, a carved pumpkin with a fire in your colour inside, is free for everyone.</li>
-<li><b>Five light trails:</b> ${names(Cat.LISTS.trail.slice(Cat.LISTS.trail.findIndex(t => t.id === 'cats')))}. The Lucky Cats are free for everyone, and the Ghost Train really runs behind you, wheels turning, smoke and all.</li>
+<li><b>Five light trails:</b> Lucky Cats, Hell Chains, Planets, Magic Circles and Ghost Train. The Lucky Cats are free for everyone, and the Ghost Train really runs behind you, wheels turning, smoke and all.</li>
 </ul>
 </div>
 <div class="card">
@@ -808,8 +818,8 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <div class="card">
 <p><b>Ten light trails and ten kill effects like nothing before</b></p>
 <ul>
-<li><b>Trails made of things, not walls:</b> ${names(TEN)}. ${names(TEN.filter(t => !t.price))} are free for everyone.</li>
-<li><b>Kill effects that tell a little story</b> where your rival went down: ${names(Cat.LISTS.feed.slice(Cat.LISTS.feed.findIndex(f => f.id === 'slash')))}. Each has its own card in the kill feed.</li>
+<li><b>Trails made of things, not walls:</b> Skyline, Arcade, Clockwork, Butterflies, Blade Field, Rose Thorns, Chompers, Kraken, Koi Wave and Bone Dragon. Skyline and Arcade are free for everyone.</li>
+<li><b>Kill effects that tell a little story</b> where your rival went down: Samurai Cut, Summoning, Twister, Rest in Peace, Game Over, Chomp, Abduction, Heaven’s Sword, Time Stop and Death Rose. Each has its own card in the kill feed.</li>
 <li>Fixed: with some of the ragged trails a thin strip stayed visible where a Trail Cutter had made a hole, or where a Ghost Trail should be invisible.</li>
 </ul>
 </div>

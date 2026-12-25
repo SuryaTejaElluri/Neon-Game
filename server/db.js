@@ -11,7 +11,9 @@ const path = require('path');
 const SCHEMA = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 // Things that left the game: whoever has one loses it, and gets back what it cost, unless it was a free starter item.
 // One statement, so it can only happen once. (Jackets became outfits in December 2026.)
-const GONE = [['jacket', 'oni', 350], ['jacket', 'dragon', 450], ['jacket', 'sakura', 500], ['jacket', 'volt', 0], ['jacket', 'neon', 0]];
+// The six trails left on December 25, 2026.
+const GONE = [['jacket', 'oni', 350], ['jacket', 'dragon', 450], ['jacket', 'sakura', 500], ['jacket', 'volt', 0], ['jacket', 'neon', 0],
+  ['trail', 'butterflies', 600], ['trail', 'toxic', 600], ['trail', 'dragon', 1200], ['trail', 'lightning', 600], ['trail', 'magma', 600], ['trail', 'thorns', 700]];
 const REFUND = `WITH old AS (SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) AS t(kind, item_id, price)),
   gone AS (DELETE FROM inventory i USING old WHERE i.kind = old.kind AND i.item_id = old.item_id RETURNING i.user_id, i.source, old.price),
   due AS (SELECT user_id, sum(price)::int AS volts FROM gone WHERE source <> 'starter' GROUP BY user_id)

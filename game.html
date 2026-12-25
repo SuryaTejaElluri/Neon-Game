@@ -90,7 +90,7 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:var(--ink2),0
 :is(#feed,.slams) .kfw.prem{animation:kfSlam .5s cubic-bezier(.2,1.7,.4,1)}
 :is(#feed,.slams) .kfw.me .kf{outline:2px solid rgba(255,255,255,.85);outline-offset:1px}
 #feed .kfw.out{opacity:0;transform:translateX(-24px)}
-#feed.warm :is(.kf,.kf *,.kf::before,.kf::after){animation-delay:var(--d)!important}#feed.warm .kfw:not(.me),#feed.warm .kfw:not(.me) .fl{animation:none}
+#feed.warm{right:16px;max-width:none;flex-flow:row wrap}#feed.warm :is(.kf,.kf *,.kf::before,.kf::after){animation-delay:var(--d)!important}#feed.warm .kfw:not(.me),#feed.warm .kfw:not(.me) .fl{animation:none}
 #outBar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 18px;border-radius:16px;background:rgba(10,18,38,.86);box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:6;animation:kfIn .3s ease-out}
 #outBar .t{font-weight:900;letter-spacing:.14em;font-size:14px;color:#ff8a8a;margin-right:6px}
 #outBar .ob{border:0;cursor:pointer;padding:9px 16px;border-radius:11px;font:800 15px "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(180deg,#5b6f93,#3b4b6b);box-shadow:0 3px 0 #26324a;transition:transform .08s,filter .15s}
@@ -687,6 +687,11 @@ const KILL_FX = Object.fromEntries(Object.entries({
   sword:     { grav: 9,  sp: [10, 28], up: 16, life: [0.4, 1.1] },
   timestop:  { grav: 0,  sp: [5, 18],  up: 13, life: [0.7, 1.6] },
   rose:      { grav: 3,  sp: [3, 10],  up: 9,  life: [1.2, 2.4] },
+  orbital:   { grav: 16, sp: [9, 30],  up: 26, life: [0.4, 1.2] },
+  wyrm:      { grav: -7, sp: [2, 10],  up: 14, life: [1, 2] },
+  doom:      { grav: 8,  sp: [6, 24],  up: 18, life: [0.7, 1.7] },
+  bonk:      { grav: 22, sp: [9, 22],  up: 13, life: [0.5, 1.1] },
+  busted:    { grav: 14, sp: [5, 17],  up: 11, life: [0.5, 1.2] },
 }).map(([k, v]) => [k, { ...v, col: NRKillFeed.COLORS[k].map(h => new THREE.Color(h)) }]));
 function fxBurst(x, z, y, f) {
   const R = f.rockets ? f.col.map((c, i) => [x + rand(-1, 1) * (i ? 7 : 0), y + 2.2 + i * 1.5 + rand(0, 1), z + rand(-1, 1) * (i ? 7 : 0)]) : null;
@@ -1977,10 +1982,11 @@ let player = null, camTarget = null;
 let feedSince = 0, slams = null;
 function warmFeed(roster) {
   const feed = $('feed'), man = { name: 'Rider', color: '#ffffff' }, ids = [...new Set(['standard', ...roster.map(r => NRCatalog.validFeed(r.feed))])];
-  feed.style.cssText = 'top:0;z-index:1001;opacity:.005'; feed.className = 'warm'; feed.setAttribute('aria-hidden', 'true');
+  feed.style.cssText = 'top:0;z-index:1001;opacity:.005'; feed.className = 'warm';                // (side by side, so that none hangs below the edge of the screen: what isn't on the screen isn't painted)
+  feed.setAttribute('aria-hidden', 'true');
   feed.innerHTML = ids.flatMap(fx => [0, 0.45, 0.9, 1.35].map((d, i) => `<div class="kfw prem${i ? '' : ' me'}" style="--d:-${d}s">${NRKillFeed.html({ fx, killer: man, victim: man, extra: '' })}</div>`)).join('');
   // ... and the real thing, landing over and over, below the loading screen (NRLoader.rehearse lets a little light through)
-  slams = document.createElement('div'); slams.className = 'slams'; slams.setAttribute('aria-hidden', 'true'); slams.style.cssText = 'position:fixed;left:16px;top:208px;pointer-events:none';
+  slams = document.createElement('div'); slams.className = 'slams'; slams.setAttribute('aria-hidden', 'true'); slams.style.cssText = 'position:fixed;left:16px;right:16px;top:208px;display:flex;flex-flow:row wrap;align-items:flex-start;gap:0 12px;pointer-events:none';
   const who = r => ({ name: r.name, color: r.color }), all = roster.map((r, i) => [NRCatalog.validFeed(r.feed), who(r), who(roster[(i + 1) % roster.length])]).concat([[NRCatalog.validFeed(roster[0].feed), who(roster[0]), who(roster[roster.length - 1])]]);
   slams.innerHTML = all.map(([fx, killer, victim], i) => `<div class="kfw prem${i % 2 ? '' : ' me'}" style="width:max-content;margin-bottom:7px;transform-origin:left center;animation-iteration-count:infinite;animation-duration:${(0.5 + i * 0.09).toFixed(2)}s">${NRKillFeed.html({ fx, killer, victim, extra: '' })}</div>`).join('') +
     `<div class="kfw" style="width:max-content;animation:kfIn .4s infinite">${NRKillFeed.html({ fx: 'standard', killer: null, victim: who(roster[0]), extra: '' })}</div><div class="emo on pop" style="--c:#22d3ff;border-color:#22d3ff;animation-iteration-count:infinite">GG</div>`; document.body.appendChild(slams);

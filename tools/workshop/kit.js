@@ -291,7 +291,7 @@
       stats.triangles += m.idx.length / 3; stats.points += m.pos.length / 3; stats[p.node] = (stats[p.node] || 0) + m.idx.length / 3;
     }
     // ---- glTF: whole numbers for places (-1..1 times SC), directions and paint spots
-    const SC = o.span || 1.6, J = { asset: { version: '2.0', generator: 'Turbo Trails workshop' }, ...(bike.extras ? { extras: bike.extras } : {}), extensionsUsed: ['KHR_materials_unlit'], scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [], textures: [{ source: 0 }], images: [] }, bin = []; let size = 0;
+    const SC = o.span || bike.span || 1.6, J = { asset: { version: '2.0', generator: 'Turbo Trails workshop' }, ...(bike.extras ? { extras: bike.extras } : {}), extensionsUsed: ['KHR_materials_unlit'], scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [], textures: [{ source: 0 }], images: [] }, bin = []; let size = 0;
     const view = arr => { const b = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), i = J.bufferViews.length; J.bufferViews.push({ buffer: 0, byteOffset: size, byteLength: b.length }); bin.push(b); size += b.length; const pad = (4 - size % 4) % 4; if (pad) { bin.push(new Uint8Array(pad)); size += pad; } return i; };
     const acc = (arr, type, comp, ex = {}) => { J.accessors.push({ bufferView: view(arr), componentType: { Int16Array: 5122, Uint16Array: 5123, Int8Array: 5120, Uint8Array: 5121 }[arr.constructor.name], count: arr.length / comp, type, ...ex }); return J.accessors.length - 1; };
     const mats = new Map();

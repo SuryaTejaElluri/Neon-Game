@@ -786,7 +786,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <p><b>Practice</b> puts you against five computer riders, in a team with some of them or against the dragon, in an extra-large arena on the map you choose, so you can learn the ramps, portals and powers at your own pace. <b>Survival</b> is the hard way: wave after wave of riders, three hearts, and an upgrade to pick after every wave.</p>
 
 <h2>Make it yours</h2>
-<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from forty-three light-trail styles, from Classic Neon to Ghost Train, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
+<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from forty-two light-trail styles, from Classic Neon to Black Flame, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
 <p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
@@ -968,7 +968,7 @@ function showBike() {
     NR.dropBike(bike);
     bike = NR.makeBike(THREE, pair, profile.color);
     bike.pop = 0; popIn(0);                          // little "pop in" animation
-    stage.add(bike.root); rim.color.set(profile.color); pool.material.color.set(profile.color); newLook();
+    stage.add(bike.root); rim.color.set(profile.color); pool.material.color.set(profile.color); newLook(); if (window.__lobby) __lobby.wears = { ...look() };
     if (pair.missing.length) toast(`${CAT.item(...pair.missing[0]).name} could not be loaded. Please check your connection and pick it again.`);
   }).catch(() => { if (token === showToken) toast('This one could not be loaded. Please check your connection and pick it again.'); });
 }
@@ -1001,7 +1001,15 @@ function drawTrail(time) {
 }
 function showTrail() { newLook(); return trail.look(look().trail, profile.color); }      // (a promise, like showBike)
 const popFx = NRKillFeed.pops(THREE, scene);
-function showFeed() { const id = look().feed; if (!NRKillFeed.COLORS[id]) return; popFx.fire(id, 1.5, 0, -1.6, 0.34); ARENA.sparks(1.5, 0.6, -1.6, NRKillFeed.COLORS[id]); }
+let feedTurn = 0;
+function showFeed() {                                // -> Promise: it plays
+  const id = look().feed, my = ++feedTurn; if (!NRKillFeed.COLORS[id]) return;
+  return popFx.soon(id, renderer, camera).then(() => { if (my !== feedTurn) return; popFx.fire(id, 1.5, 0, -1.6, 0.34); ARENA.sparks(1.5, 0.6, -1.6, NRKillFeed.COLORS[id]); });
+}
+// While the kill effects are open, all of them are made ready one after the other, so that every tap answers at once
+async function warmFeeds() {
+  for (const f of CAT.feeds) { if (!screen3d() || screen3d().tab() !== 'feed') return; await popFx.soon(f.id, renderer, camera); await new Promise(r => setTimeout(r, 60)); }
+}
 
 // The rider: sits up while he waits, breathes and looks around; drops down behind the windscreen when the race starts
 const sit = { easy: 0.7, tuck: 0, look: 0, nod: 0, air: 0, lean: 0, side: 0 }; let glance = 0, glanceT = 0;
@@ -1166,7 +1174,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-if (/[?&]debug/.test(location.search)) window.__lobby = { ARENA, scene, renderer, camera, stage, get bike() { return bike; }, get album() { return album; }, get slowStep() { return slowStep; }, get launch() { return launch; } };   // testing only
+if (/[?&]debug/.test(location.search)) window.__lobby = { ARENA, scene, renderer, camera, stage, trail, wears: null, get bike() { return bike; }, get album() { return album; }, get slowStep() { return slowStep; }, get launch() { return launch; } };   // testing only
 // how much is going on in the background: the graphics setting, less on phones and on devices that struggle
 const riderCount = () => (SET.get().graphics === 'low' ? 0 : [isPhone() ? 3 : 5, 3, 2, 0][slowStep]);
 let ridersJob = Promise.resolve();
@@ -1252,7 +1260,7 @@ inv = NRInventory.create({
   el: $('inv'), catalog: CAT, profile, esc,
   onPick: wear,
   onLocked: (kind, id) => { inv.close(); fromInv = true; openShop(kind, id); },
-  onTab: kind => { frame(); warmTab(kind); },
+  onTab: kind => { frame(); warmTab(kind); if (kind === 'feed') warmFeeds(); },
   onClose: () => { frame(); warmTab(null); },
 });
 shop = NRShop.create({
@@ -1261,7 +1269,7 @@ shop = NRShop.create({
   onEquip: wear,
   onSignIn: () => NRAccount.openSignIn(),
   onEarn: () => NRChallenges.open(),
-  onTab: () => frame(),
+  onTab: kind => { frame(); if (kind === 'feed') warmFeeds(); },
   onClose() { if (fromInv && !leaving) { fromInv = false; inv.open(); } frame(); },      // back to where you came from
 });
 let fromInv = false;                                 // the shop was opened from the inventory (something you don't own yet)
