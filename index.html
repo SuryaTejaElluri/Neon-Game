@@ -253,6 +253,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .seg.who .mk{width:12px;height:12px}.seg.who .on .mk{background:#fff}
 @media (max-width:480px){.seg.who button:is(button,#x){padding-inline:3px;gap:4px;letter-spacing:0}.seg.who button :is(.mk,svg){display:none}}
 #room .seg.who{display:flex;flex-wrap:wrap}#room .seg.who button{flex:1 1 44%}
+@media (max-width:900px){#mapWin .seg.who{display:flex;flex-wrap:wrap}#mapWin .seg.who button{flex:1 1 40%}}      /* (a phone: two and two, or the last one is cut off) */
 .slots.two{gap:10px}.slots.many{gap:7px}.slots.many .tside{padding:5px 6px 6px;gap:2.5px}.slots.many .tside h4{min-height:26px;font-size:15px}.slots.many .slot{padding:3px 8px;font-size:12.5px}.slots.many .slot .gear{display:none}
 .slots.two.many{display:grid;grid-template-columns:1fr 1fr;align-items:start}.slots.many .tside h4{gap:5px;font-size:14px;white-space:nowrap}#room .slots.many .tside h4 .mini{padding:5px 8px 4px;font-size:12px}
 .tside{display:flex;flex-direction:column;gap:4px;padding:7px;border-radius:14px;background:color-mix(in srgb,var(--c) 15%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 62%,transparent)}
@@ -1355,6 +1356,7 @@ const settled = () => new Promise(res => {
 });
 async function loadLobby() {
   const step = NRLoader.set, pause = () => (lobbyOpened ? new Promise(r => setTimeout(r, 500)) : NRLoader.frame()); let mine = false;
+  NRLoader.rehearse(['harbor', 'sakura'].map((m, i) => `<img class="z${i ? ' r' : ''}" src="assets/maps/${m}.jpg" fetchpriority="low" alt="">`).join('') + '<div class="z r"><img src="assets/maps/harbor.jpg" alt="" style="width:100%"></div>');      // (photographs are drawn in a way of their own: the map window)
   step(0.2, 'Getting your bike ready');
   const say = (i, n) => { if (mine) step(0.4 + 0.3 * i / n, `Calling the riders ${i}/${n}`); }, count = riderCount();
   ridersJob = ARENA.startRiders(count, { kinds: kindsOf(), own: { ...profile }, pause, tell: say });
@@ -1459,17 +1461,22 @@ function openMapWin(mode) {
   $('mapWin').classList.remove('hidden'); showMap();
 }
 // The lobby stands on the map in question: the one you're looking at in the window, else the room's, else your last pick.
-// ('Random' changes nothing: nobody knows yet.) A soft veil covers the moment it takes to build another map.
-let mapJob = null;
+// ('Random' changes nothing: nobody knows yet.) It is made ready behind the one you see; then a soft veil covers the change.
+let mapJob = null, noMap = null;      // (noMap: one that could not be built; not tried again and again)
 function showMap() {
   const want = () => (mapMode ? mapChoice : room ? room.map || 'harbor' : profile.map), id = want();
-  if (mapJob || launch || leaving || id === 'random' || id === ARENA.map) return;
-  mapJob = setTimeout(() => {
-    $('veil').classList.add('on');
-    setTimeout(() => {
-      const now = want(); if (now !== 'random' && now !== ARENA.map && !launch && !leaving) { ARENA.setMap(CAT.validMap(now)); document.documentElement.dataset.map = ARENA.map; renderer.render(scene, camera); }
-      requestAnimationFrame(() => { $('veil').classList.remove('on'); mapJob = null; showMap(); });      // (another card was tapped meanwhile)
-    }, 170);
+  if (mapJob || launch || leaving || id === 'random' || id === ARENA.map || id === noMap) return;
+  mapJob = setTimeout(async () => {
+    const next = CAT.validMap(want() === 'random' ? ARENA.map : want()), still = () => want() === next && !launch && !leaving; let show = null;
+    try {
+      if (next !== ARENA.map) show = await ARENA.nextMap(next, camera, NRLoader.frame);
+      if (show && still()) {
+        $('veil').classList.add('on'); await new Promise(r => setTimeout(r, 170));
+        if (still()) { show(true); show = null; document.documentElement.dataset.map = ARENA.map; renderer.render(scene, camera); }
+      }
+    } catch (e) { noMap = next; console.error(e); }
+    if (show) show(false);
+    requestAnimationFrame(() => { $('veil').classList.remove('on'); mapJob = null; showMap(); });      // (another card was tapped meanwhile)
   }, 90);
 }
 function renderMatchSet() {

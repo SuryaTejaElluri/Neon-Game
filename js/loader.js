@@ -18,6 +18,7 @@
 //   NRLoader.done()                           fills up, makes its exit -> Promise
 //   NRLoader.show('Starting the race', url)   bring one back; url: this page opens next, and the screen goes on there where it was
 //   NRLoader.hide()                           gone at once (an error message needs the screen)
+//   NRLoader.rehearse(html)                   lets the browser practise drawing, below the screen, until rest() or done()
 //   NRLoader.warm()                           fetch the next screen's pictures while there is time
 //   NRLoader.map                              the map the screen talks about (the lobby builds this one)
 //
@@ -521,6 +522,16 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
   function shuffle(not) { const l = [...KINDS]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } if (l[0] === not) l.push(l.shift()); return l; }
   function take() { const l = pile(), k = l.shift(); keep('localStorage', 'nr_load', l.length ? l : shuffle(k)); return k; }
 
+  // The rehearsal. The browser builds a small drawing program the first time it meets a new kind of thing on the page: plain colour,
+  // picture or group, square or round, solid or see-through, still or moving, with something to scroll in it, mixed colours. The
+  // picture waits for that, up to a tenth of a second, and it would happen in the middle of a race. So one of each kind plays below
+  // the loading screen while everything loads. (What is fully covered is not drawn at all: for that time the screen lets a
+  // thousandth of the light through. And they keep away from the window's edge, where things are drawn in another way again.)
+  const ZOO = `@keyframes zooA{from{opacity:.35}to{opacity:.9}}@keyframes zooM{from{transform:translate(.4px,.3px)}to{transform:translate(3.3px,1.7px) scale(1.13)}}
+.zoo{position:fixed;left:40px;bottom:40px;width:620px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}.zoo .z{position:relative;width:72px;height:34px;will-change:transform,opacity}.zoo .c{background:#123}.zoo .p{background:linear-gradient(90deg,#123,#345)}.zoo .r{border-radius:9px;overflow:hidden}
+.zoo .a{animation:zooA .7s infinite alternate linear}.zoo .m{animation:zooM .9s infinite alternate linear}.zoo .a.m{animation:zooA .7s infinite alternate linear,zooM .9s infinite alternate linear}.zoo .f{will-change:auto;filter:grayscale(.4) brightness(.9)}.zoo .f+.f{filter:brightness(1.06)}.zoo .f+.f+.f{filter:saturate(.7);opacity:.5}.zoo .f+.f+.f+.f{filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));opacity:1}.zoo .x{will-change:auto;border-radius:9px;background:linear-gradient(90deg,color-mix(in srgb,#234 60%,#000),#345)}.zoo .x+.x{background:radial-gradient(circle at 40% 30%,#456 8%,#345 52%,color-mix(in srgb,#234 60%,#000))}.zoo .s{will-change:auto;width:150px;height:90px;border-radius:26px;box-shadow:0 4px 9px rgba(0,0,0,.3)}.zoo .s :is(em,u,b){display:block;position:relative;height:20px;background:#234}.zoo .s u{height:50px;overflow-y:auto;scrollbar-width:none;background:#234;will-change:transform}.zoo .s em+u+em{will-change:transform}.zoo .s b{height:300px;background:linear-gradient(#456 50%,#123 50%)}@keyframes zooT{to{transform:translate(7.6px,3.3px)}}.zoo .t{animation:zooT .8s infinite alternate linear}.zoo .z i{position:absolute;inset:4px 20px 4px 4px;background:linear-gradient(#456,#234);will-change:transform;animation:zooM .5s infinite alternate linear}.zoo .z i+i{inset:9px 4px 2px 30px}.zoo .z i.q{inset:8px;animation:none}.zoo .z i.q.a{animation:zooA .7s infinite alternate linear}`;
+  let zoo = null;
+
   let root = null, kind = null, rnd = 0, prog = 0, shown = 0, tipTimer = 0, tipAt = 0, closing = null, looks = Promise.resolve(), crew = null;
   const q = s => root && root.querySelector(s);
   function fit() {
@@ -533,7 +544,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     kind = on ? on.kind : SCREENS[args.get('load')] ? args.get('load') : take(); rnd = on ? on.rnd : Math.floor(Math.random() * 1000);
     const S = SCREENS[kind]; S.free = 0;
     let st = document.getElementById('nrLoadCss'); if (!st) { st = document.createElement('style'); st.id = 'nrLoadCss'; document.head.appendChild(st); }
-    st.textContent = css(BASE + S.css + (S.more || ''));
+    st.textContent = css(BASE + S.css + (S.more || '')) + ZOO;
     root = document.createElement('div'); root.id = 'nrLoad'; root.className = 'wait'; root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'off'); root.setAttribute('aria-label', 'Loading');
     (document.body || document.documentElement).appendChild(root); fit(); root.style.setProperty('--lite', MAPS[MAP].lite); root.innerHTML = S.html(rnd) + '<div class="l-flash"></div>'; if (S.up) S.up(root, rnd);
     root.style.setProperty('--t', on ? (-(Date.now() - on.at) / 1000).toFixed(2) + 's' : '0s'); if (on) root.classList.add('on');      // going on in the next page: from where it was
@@ -563,7 +574,8 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     SCREENS.crew.cols(crew, row); if (all.length !== crew.length) row.innerHTML = SCREENS.crew.row(crew); else all.forEach((e, i) => { e.style.setProperty('--k', crew[i].color); e.classList.toggle('you', !!crew[i].you); });
     SCREENS.crew.up(root);
   }
-  function remove() { clearInterval(tipTimer); if (root) root.remove(); root = null; closing = null; }
+  function remove() { clearInterval(tipTimer); rest(); if (root) root.remove(); root = null; closing = null; }
+  function rest() { if (zoo) zoo.remove(); zoo = null; if (root) root.style.opacity = ''; }
   const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => Promise.race([new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), wait(250)]);      // (a tab in the background draws no frames)
 
   window.NRLoader = {
@@ -597,7 +609,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     done(text) {
       if (!root) return Promise.resolve();
       if (closing) return closing;
-      const el = root, S = SCREENS[kind]; paint(1, text); if (S.full) S.full(el); const b = q('.l-pct b'); if (b) b.textContent = 100; shown = 100;
+      rest(); const el = root, S = SCREENS[kind]; paint(1, text); if (S.full) S.full(el); const b = q('.l-pct b'); if (b) b.textContent = 100; shown = 100;
       closing = new Promise(res => {
         setTimeout(() => el.classList.add('go'), 180);                      // its exit ...
         setTimeout(() => el.classList.add('out'), 180 + S.out - 120);       // ... and the game shows through
@@ -606,6 +618,12 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
       return closing;
     },
     hide() { remove(); },
+    rehearse(more = '') {
+      if (!root || closing || zoo) return; zoo = document.createElement('div'); zoo.className = 'zoo'; zoo.setAttribute('aria-hidden', 'true');
+      zoo.innerHTML = ['c', 'p', 'g'].flatMap(k => ['', ' r'].flatMap(r => ['', ' a'].flatMap(a => ['', ' m'].map(m => `<div class="z ${k}${r}${a}${m}">${k === 'g' ? '<i></i><i></i>' : ''}</div>`)))).join('') + '<div class="z p f"></div>'.repeat(4) + '<div class="z x"></div>'.repeat(2) + ['q', 'q a', 'q r', 'q r a'].map((k, i) => `<div class="z c r"><i class="${k}">${i > 1 ? '<i></i><i></i>' : ''}</i></div>`).join('') + ['', ' a', ' t'].map(c => `<div class="z c r s${c}"><em>1</em><u><b>2</b></u><em>3</em></div>`).join('') + more;
+      document.body.appendChild(zoo); root.style.opacity = 0.999;
+    },
+    rest,
     warm() {
       const k = pile()[0], list = { rev: ['map-harbor', 'map-sakura'], poster: [], crew: ['shades'], map: ['map-harbor', 'map-sakura'], neon: [], manga: ['eyes', 'front', 'hand', 'full'] }[k] || [];
       for (const n of list) if (!MINE || !MINE.pics[n]) { const i = new Image(); i.fetchPriority = 'low'; i.src = A + n + '.webp' + V; }

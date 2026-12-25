@@ -31,12 +31,13 @@
     const C = Sim.C, T = C.TICK, D = Sim.DRIVE;
     world.far = true;
 
-    // Their clock on ours: the quickest trip of the last seconds, moving 1 ms per message at most, so it never jumps
+    // Their clock on ours: the quickest trip of the last seconds. It never jumps: small differences go away 1 ms per message, big ones
+    // within a second (the first messages can come in a heap, while the page is still busy: then all of them look slow)
     function local(k, ms) {
       const now = opt.clock(); if (typeof ms !== 'number' || !isFinite(ms)) return now;
       k.win.push(now - ms); if (k.win.length > 90) k.win.shift();
       let lo = Infinity; for (const v of k.win) if (v < lo) lo = v;
-      if (k.off === null || k.n < 20) k.off = lo; else k.off += Math.max(-1, Math.min(1, lo - k.off));
+      if (k.off === null || k.n < 20) k.off = lo; else { const d = lo - k.off, m = Math.max(1, Math.abs(d) * 0.12); k.off += Math.max(-m, Math.min(m, d)); }
       k.n++; return ms + k.off;
     }
     const state = b => b.far || (b.far = { clk: { off: null, win: [], n: 0 }, trip: 0, t: null, news: null, first: false, go: undefined, g: null, inp: null, done: 0, stuck: false, path: new Float32Array(MAX * 3), pn: 0, jumped: false,

@@ -35,7 +35,7 @@ canvas.gl{position:fixed;inset:0;display:block}
 #board .row .c.kl{font-size:14px;font-weight:900}
 #board .row .c.wn{font-size:12.5px;opacity:.85}
 #timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:8px 26px;font-size:30px;font-weight:800;letter-spacing:.06em}
-#alive{position:fixed;top:66px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;opacity:.9;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+#alive{position:fixed;top:66px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;text-shadow:var(--ink)}
 #help{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:14px;line-height:2}
 kbd{display:inline-block;min-width:24px;text-align:center;background:rgba(255,255,255,.18);border-radius:4px;padding:0 6px;margin-right:6px;font-family:inherit;font-weight:700}
 #speedo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:8px 18px;display:flex;align-items:center;gap:14px;font-weight:700}
@@ -44,12 +44,14 @@ kbd{display:inline-block;min-width:24px;text-align:center;background:rgba(255,25
 #boost{width:180px;height:10px;background:rgba(255,255,255,.18);border-radius:6px;overflow:hidden}
 #boost i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3fd0ff,#9b6bff)}
 #mini{position:fixed;right:16px;bottom:16px;width:190px;height:190px;border-radius:50%;background:rgba(20,32,58,.72);box-shadow:0 0 0 3px rgba(255,255,255,.55),0 4px 18px rgba(0,0,0,.2)}
+/* ink: a thin dark outline, so that words that stand straight on the picture can be read on bright snow too (no blur: that is cheap) */
+:root{--ink:1px 1px 0 #0a1636,-1px 1px 0 #0a1636,1px -1px 0 #0a1636,-1px -1px 0 #0a1636;--ink2:2px 2px 0 #0a1636,-2px 2px 0 #0a1636,2px -2px 0 #0a1636,-2px -2px 0 #0a1636,0 2.5px 0 #0a1636,0 -2.5px 0 #0a1636,2.5px 0 0 #0a1636,-2.5px 0 0 #0a1636}
 #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:14px;background:rgba(14,30,60,.35)}
 #ov.clear{background:transparent;pointer-events:none}
 #ov.hide{display:none}
 h1{font-size:68px;font-weight:900;letter-spacing:.08em;text-shadow:0 4px 0 #1b4fa0,0 8px 24px rgba(0,0,0,.35)}
-h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.3)}
-.sub{font-size:16px;font-weight:600;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:var(--ink2),0 6px 0 rgba(10,22,54,.5)}
+.sub{font-size:16px;font-weight:600;opacity:.95;text-shadow:var(--ink)}
 .btn{background:linear-gradient(#3aa0ff,#1f6fe0);border:0;color:#fff;padding:14px 34px;font-size:20px;font-weight:800;letter-spacing:.06em;cursor:pointer;border-radius:12px;min-width:280px;box-shadow:0 5px 0 #154c9e,0 10px 20px rgba(0,0,0,.25);font-family:inherit}
 .btn:hover{filter:brightness(1.1)}
 .btn.red{background:linear-gradient(#ff5a5a,#d62f3f);box-shadow:0 5px 0 #8f1d2a,0 10px 20px rgba(0,0,0,.25)}
@@ -97,6 +99,9 @@ h2{font-size:40px;font-weight:900;letter-spacing:.05em;text-shadow:0 3px 0 rgba(
 #outBar .ob kbd{font-size:11px;margin:0 0 0 6px;padding:1px 5px;background:rgba(0,0,0,.22)}
 #outBar.ff .go{background:linear-gradient(180deg,#ffd24a,#e59b12);box-shadow:0 3px 0 #9a5f00}
 body.kcOn #outBar{display:none}
+/* .slams: the rehearsal below the loading screen (warmFeed): what moves once in a race moves all the time there */
+@keyframes wO{to{opacity:0;transform:translateX(-24px)}}@keyframes wT{from{transform:translateY(-100%)}}@keyframes wB{from{transform:translateY(100%)}}@keyframes wI{from{opacity:0;transform:translateX(-16px)}}@keyframes wR{from{width:0}}@keyframes wF{from{opacity:0}}
+.slams .kf.prem .fl{animation-iteration-count:infinite}.slams .kfw.out{animation:wO .5s infinite alternate linear}.slams #kc .lb.t{animation:wT .6s infinite alternate linear}.slams #kc .lb.b{animation:wB .6s infinite alternate linear}.slams #kc .title{animation:wI .7s infinite alternate linear}.slams #kc .rule{animation:wR .8s infinite alternate linear}.slams #kc :is(.vig,.fade){animation:wF .5s infinite alternate linear}
 @keyframes kfIn{from{opacity:0;transform:translateX(-34px) scale(.92)}}
 @keyframes kfSlam{0%{opacity:0;transform:translateX(-10px) scale(1.35)}60%{opacity:1;transform:scale(.97)}100%{transform:none}}
 @media (max-width:760px){#feed{max-width:60vw}#feed .kf{font-size:13px;padding:6px 11px 6px 13px}#board{min-width:160px;font-size:11.5px}}
@@ -105,11 +110,11 @@ body.kcOn #outBar{display:none}
 #pwr .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.15)}
 #pwr .bar{width:90px;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
 #pwr .bar i{display:block;height:100%;background:#fff}
-#respawn{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:.06em;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.35);pointer-events:none}
+#respawn{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:.06em;text-shadow:var(--ink2),0 5px 0 rgba(10,22,54,.5);pointer-events:none}
 /* the crown: announcement, scoreboard / kill feed icons */
 #near{position:fixed;left:50%;top:63%;transform:translate(-50%,0);text-align:center;pointer-events:none;opacity:0;white-space:nowrap}
-#near b{display:inline-block;font:italic 900 26px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 0 14px #4ff3ff,0 0 4px #4ff3ff,0 3px 0 rgba(0,60,90,.6)}
-#near i{font:italic 900 22px/1 "Segoe UI",system-ui,sans-serif;color:#ffd24a;margin-left:10px;text-shadow:0 0 10px rgba(255,190,40,.8),0 3px 0 rgba(90,50,0,.5)}
+#near b{display:inline-block;font:italic 900 26px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:var(--ink2),0 0 14px #4ff3ff}
+#near i{font:italic 900 22px/1 "Segoe UI",system-ui,sans-serif;color:#ffd24a;margin-left:10px;text-shadow:var(--ink2),0 0 10px rgba(255,190,40,.8)}
 #near.go{animation:nearPop 1s ease-out forwards}
 @keyframes nearPop{0%{opacity:0;transform:translate(-50%,10px) scale(1.5)}12%{opacity:1;transform:translate(-50%,0) scale(1)}70%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-16px) scale(.96)}}
 body.kcOn #near{display:none}
@@ -169,6 +174,8 @@ html.teams #ov h2{font-size:clamp(22px,3.6vw,40px)}
 #dg .lf{position:absolute;right:0;top:-3px;display:flex;align-items:center;gap:5px;padding:3px 9px 4px 7px;border-radius:9px;background:rgba(10,14,32,.72);font:400 clamp(15px,1.5vw,20px)/1 var(--candy)}
 #dg .lf svg{width:1em;height:1em;fill:#ff4d6a;stroke:#fff;stroke-width:1.5}#dg .lf b{font-weight:400}#dg .lf.low{background:#d3202c}#dg .lf.low svg{fill:#fff}
 html.dragon #wban{top:15%}html.dragon #wban .t{font-size:clamp(26px,3.3vw,44px)}html.dragon #wban .t .wsv{width:1em;height:1em}html.dragon #wban .s{margin-top:5px;font-size:14px;letter-spacing:.08em}html.dragon #crownMsg{width:max-content;max-width:min(94vw,900px)}html.dragon #crownMsg .t{font-size:clamp(19px,2.6vw,30px)}html.dragon #crownMsg .s{font-size:clamp(12px,1.3vw,15px)}
+/* an upright phone: the clock goes right of the scoreboard, the little map gets smaller, and nothing lies on the result */
+@media (max-width:760px) and (orientation:portrait){#timer{left:auto;right:66px;top:12px;transform:none;padding:6px 14px;font-size:22px}#alive{left:auto;right:14px;top:62px;transform:none;max-width:44vw;text-align:right;font-size:12px}#fps{top:auto;right:auto;left:12px;bottom:4px;padding:3px 8px;font-size:11px}#mini{width:120px;height:120px;right:10px;bottom:10px}#speedo,#pwr{left:34%}#ov:not(.clear,.hide) ~ #feed{opacity:0}#ov h2{font-size:32px}}
 @media (max-width:760px) and (orientation:portrait){html.dragon #dg{left:12px;right:72px;width:auto;transform:none}html.dragon #board{top:96px}html.dragon #fps{top:auto;bottom:4px;right:auto;left:12px;padding:3px 8px;font-size:11px}html.dragon #speedo{left:24vw}html.dragon #pwr{left:30vw}html.dragon #crownMsg{top:35%}}
 body.kcOn #dg{opacity:0;transition:opacity .25s}body.dgIntro #kc .skip{display:none}
 body.dgIntro #kc .title{bottom:calc(11vh + 5vh)}
@@ -207,7 +214,7 @@ body.dgFilm :is(#board,#mini,#speedo,#pwr,#tags,#ways,#feed,#fps,#respawn,#crown
 .emo.pop{animation:emoPop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes emoPop{0%{scale:.4}100%{scale:1}}
 body.kcOn #emotes{display:none}
-#pullMsg{position:fixed;left:50%;top:58%;transform:translateX(-50%);font:italic 900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ffb347;text-shadow:0 0 10px rgba(255,140,20,.9),0 2px 0 rgba(80,30,0,.5);pointer-events:none;opacity:0;transition:opacity .15s}
+#pullMsg{position:fixed;left:50%;top:58%;transform:translateX(-50%);font:italic 900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ffb347;text-shadow:var(--ink),0 0 10px rgba(255,140,20,.9);pointer-events:none;opacity:0;transition:opacity .15s}
 #pullMsg.on{opacity:1;animation:pullBlink .4s infinite alternate}
 @keyframes pullBlink{to{opacity:.55}}
 body.kcOn #pullMsg,body.kcOn #ice{display:none}
@@ -218,9 +225,9 @@ body.kcOn #pullMsg,body.kcOn #ice{display:none}
 body.kcOn #viewMsg{opacity:0}
 #crownMsg{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);text-align:center;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s}
 #crownMsg.on{opacity:1;transform:translate(-50%,0)}
-#crownMsg .t{font-size:30px;font-weight:900;letter-spacing:.05em;color:#ffd24a;text-shadow:0 3px 0 rgba(90,50,0,.55),0 6px 22px rgba(0,0,0,.4)}
+#crownMsg .t{font-size:30px;font-weight:900;letter-spacing:.05em;color:#ffd24a;text-shadow:var(--ink2),0 5px 0 rgba(10,22,54,.5)}
 #crownMsg .t svg{width:34px;height:34px;vertical-align:-5px;margin-right:10px}
-#crownMsg .s{font-size:15px;font-weight:700;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#crownMsg .s{font-size:15px;font-weight:700;margin-top:6px;text-shadow:var(--ink)}
 .crn{display:inline-block;width:16px;height:16px;vertical-align:-2px;margin-right:5px}
 /* daily challenges: the "done" card, and today's three on the menu and result screens (looks: js/challenges.js) */
 #dayMsg{position:fixed;right:16px;top:76px;z-index:12;max-width:min(400px,calc(100vw - 32px));pointer-events:none;opacity:0;transform:translateX(46px);transition:opacity .25s,transform .4s cubic-bezier(.2,1.4,.4,1)}
@@ -254,7 +261,7 @@ body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidde
 #kc .title{position:absolute;left:6vw;bottom:calc(11vh + 4.5vh);opacity:0;transform:translateX(-16px);transition:opacity .6s .3s,transform .8s .3s cubic-bezier(.2,.7,.2,1)}
 #kc.on .title{opacity:1;transform:none}
 #kc .pre{font:600 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.45em;color:rgba(255,255,255,.85);text-shadow:0 0 3px rgba(6,16,50,.8),0 1px 10px rgba(6,16,50,.8)}
-#kc .name{font:800 38px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em;margin-top:8px;text-shadow:0 2px 20px rgba(0,0,0,.5)}
+#kc .name{font:800 38px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.07em;margin-top:8px;text-shadow:var(--ink2)}
 #kc .rule{height:2px;width:0;margin-top:12px;transition:width .9s .55s cubic-bezier(.2,.7,.2,1)}
 #kc.on .rule{width:150px}
 #kc .post{font:700 12px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.3em;color:#ffd24a;margin-top:12px}
@@ -266,18 +273,18 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 /* weapons: lock-on reticle, threat warnings, kill banner, rocket cam */
 #lockRet{position:fixed;left:0;top:0;width:120px;height:120px;color:#ffb020;pointer-events:none;filter:drop-shadow(0 0 6px currentColor);transition:color .15s}
 #lockRet svg{width:100%;height:100%;display:block}
-#lockRet b{position:absolute;left:50%;top:100%;transform:translateX(-50%) rotate(0);margin-top:6px;font:italic 900 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#lockRet b{position:absolute;left:50%;top:100%;transform:translateX(-50%) rotate(0);margin-top:6px;font:italic 900 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;white-space:nowrap;text-shadow:var(--ink)}
 #lockRet.on{color:#ff2e3e}
 #tEdge{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px rgba(255,20,45,.75)}
 #tArrow{position:fixed;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:34px solid #ff2e3e;filter:drop-shadow(0 0 10px #ff2e3e)}
 #threat{position:fixed;left:50%;top:17%;transform:translateX(-50%);text-align:center;pointer-events:none;white-space:nowrap;animation:thrPulse .5s ease-in-out infinite alternate}
-#threat .t{font:italic 900 34px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px #ff2e3e,0 0 4px #ff2e3e,0 3px 0 rgba(90,0,10,.6)}
-#threat .s{margin-top:6px;font:800 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ffd0d4;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#threat .t{font:italic 900 34px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:var(--ink2),0 0 18px #ff2e3e}
+#threat .s{margin-top:6px;font:800 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ffd0d4;text-shadow:var(--ink)}
 @keyframes thrPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
 #wban{position:fixed;left:50%;top:30%;transform:translate(-50%,0);text-align:center;pointer-events:none;opacity:0;white-space:nowrap;--c:#ff6a2b}
-#wban .t{display:flex;align-items:center;justify-content:center;gap:12px;font:italic 900 54px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 22px var(--c),0 0 6px var(--c),0 4px 0 rgba(0,0,0,.35)}
+#wban .t{display:flex;align-items:center;justify-content:center;gap:12px;font:italic 900 54px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:var(--ink2),0 0 22px var(--c)}
 #wban .t .wsv{width:54px;height:54px;filter:drop-shadow(0 0 10px var(--c))}
-#wban .s{margin-top:8px;font:800 16px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+#wban .s{margin-top:8px;font:800 16px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;color:#fff;text-shadow:var(--ink)}
 #wban.go{animation:wbanPop 2.2s ease-out forwards}
 @keyframes wbanPop{0%{opacity:0;transform:translate(-50%,0) scale(2.2)}10%{opacity:1;transform:translate(-50%,0) scale(.94)}16%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
 #rcam{position:fixed;right:16px;bottom:224px;width:min(340px,28vw);aspect-ratio:16/9;border:2px solid #ff6a2b;border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 22px rgba(255,106,43,.55);pointer-events:none;overflow:hidden}
@@ -753,7 +760,8 @@ function snowSpray(dt) {
   if (on) {
     const fpp = SET.get().fpp;
     for (const b of bikes) {
-      if (!b.alive || !b.model || !b.model.root.visible || b.fx.jump > 0 || (b.gy || 0) > 0.05 || b.speed < 12) continue;
+      const gone = Math.hypot(b.rx - (b.spx ?? b.rx), b.rz - (b.spz ?? b.rz)); b.spx = b.rx; b.spz = b.rz;      // (a round that is over, a countdown: the speedometer still shows something, but the wheel stands)
+      if (!b.alive || !b.model || !b.model.root.visible || b.fx.jump > 0 || (b.gy || 0) > 0.05 || b.speed < 12 || gone < dt * 6) continue;
       if (b === player && fpp) continue;                                     // you can't see your own back tyre
       const dx = b.rx - camPos.x, dz = b.rz - camPos.z; if (dx * dx + dz * dz > (few ? 45 * 45 : 150 * 150)) continue;
       const k = Math.min(1.4, b.speed / 44);
@@ -1971,12 +1979,16 @@ function warmFeed(roster) {
   const feed = $('feed'), man = { name: 'Rider', color: '#ffffff' }, ids = [...new Set(['standard', ...roster.map(r => NRCatalog.validFeed(r.feed))])];
   feed.style.cssText = 'top:0;z-index:1001;opacity:.005'; feed.className = 'warm'; feed.setAttribute('aria-hidden', 'true');
   feed.innerHTML = ids.flatMap(fx => [0, 0.45, 0.9, 1.35].map((d, i) => `<div class="kfw prem${i ? '' : ' me'}" style="--d:-${d}s">${NRKillFeed.html({ fx, killer: man, victim: man, extra: '' })}</div>`)).join('');
-  // ... and the real thing, landing over and over, below the loading screen. A browser doesn't draw what is fully covered, so the
-  // screen lets a thousandth of the light through as long as this lasts
+  // ... and the real thing, landing over and over, below the loading screen (NRLoader.rehearse lets a little light through)
   slams = document.createElement('div'); slams.className = 'slams'; slams.setAttribute('aria-hidden', 'true'); slams.style.cssText = 'position:fixed;left:16px;top:208px;pointer-events:none';
   const who = r => ({ name: r.name, color: r.color }), all = roster.map((r, i) => [NRCatalog.validFeed(r.feed), who(r), who(roster[(i + 1) % roster.length])]).concat([[NRCatalog.validFeed(roster[0].feed), who(roster[0]), who(roster[roster.length - 1])]]);
-  slams.innerHTML = all.map(([fx, killer, victim], i) => `<div class="kfw prem me" style="width:max-content;margin-bottom:7px;transform-origin:left center;animation-iteration-count:infinite;animation-duration:${(0.5 + i * 0.09).toFixed(2)}s">${NRKillFeed.html({ fx, killer, victim, extra: '' })}</div>`).join(''); document.body.appendChild(slams);
-  const cover = $('nrLoad'); if (cover) cover.style.opacity = 0.999;
+  slams.innerHTML = all.map(([fx, killer, victim], i) => `<div class="kfw prem${i % 2 ? '' : ' me'}" style="width:max-content;margin-bottom:7px;transform-origin:left center;animation-iteration-count:infinite;animation-duration:${(0.5 + i * 0.09).toFixed(2)}s">${NRKillFeed.html({ fx, killer, victim, extra: '' })}</div>`).join('') +
+    `<div class="kfw" style="width:max-content;animation:kfIn .4s infinite">${NRKillFeed.html({ fx: 'standard', killer: null, victim: who(roster[0]), extra: '' })}</div><div class="emo on pop" style="--c:#22d3ff;border-color:#22d3ff;animation-iteration-count:infinite">GG</div>`; document.body.appendChild(slams);
+  // (messages that leave again, the replay's black bars and its title, the rocket's camera)
+  for (const e of [...slams.querySelectorAll('.prem')].slice(0, 4)) { const c = e.cloneNode(true); c.className = 'kfw prem out'; c.style.animation = ''; slams.appendChild(c); }
+  for (const [id, cls] of [['kc', 'on'], ['rcam', '']]) { const c = $(id).cloneNode(true); c.className = cls; slams.appendChild(c); }
+  slams.querySelector('#rcam .tg').textContent = 'RIDER'; slams.querySelector('#kc .post').textContent = 'TOO CLOSE'; slams.querySelector('#kc .rule').style.background = '#22d3ff';
+  NRLoader.rehearse();
   warmLabels(); feedSince = performance.now();
 }
 // The other labels that turn up in a race (arrows to your friends, name tags with crown and power, banners, the replay's titles): one of
@@ -1987,7 +1999,7 @@ function warmLabels() {
   const at = (x, y, k = 1) => `transform:translate(${x}px,${y}px) scale(${k})`, crown = CROWN_SVG.replace('class="crn"', 'class="cr"'); let h = '';
   [1, 0.83, 0.6].forEach((k, i) => { h += `<div class="ntag on" style="--c:#22d3ff;${at(60 + i * 200, 90, k)}"><span class="nn"><span class="bty">+1</span>${crown}Rider</span>${[0, 1].map(f => `<span class="ms"><i class="mk${f ? ' foe' : ''}" style="--c:#22d3ff"></i></span>`).join('')}<span class="pp on" style="--pc:#ff9a1f"><b>${POWER_STYLE.speed.icon}</b><span>${POWER_STYLE.speed.name}</span><i style="width:60%"></i></span></div>`; });
   ['', ' r', ' foe', ' foe r'].forEach((c, i) => { h += `<div class="way on${c}" style="${at(60 + i * 170, 240)}">${wayHtml(i > 1 ? '#ff5a1f' : BLUE).replace('<svg', `<svg style="transform:rotate(${17 + i * 58}deg)"`).replace('<span>', '<span>Rider<small>120 m</small>')}</div>`; });
-  if (HEIST) h += `<div class="sign on" style="${at(60, 300)}"><span>CORE</span><i></i><small>120 m</small></div>`;
+  if (HEIST) h += `<div class="sign on" style="--c:#22d3ff;${at(60, 300)}"><span>CORE</span><i></i><small>120 m</small></div>`;
   h += `<div class="emo on" style="--c:#22d3ff;border-color:#22d3ff;${at(300, 300)}">GG</div>`; labels.innerHTML = h;
   const copy = (id, cls, fill) => { const e = $(id).cloneNode(true); e.className = cls; if (fill) fill(e); e.style.opacity = 1; e.style.animation = 'none'; labels.appendChild(e); };
   copy('respawn', '', e => { e.textContent = 'BACK IN 3'; }); copy('ice', 'on'); copy('near', '', e => { e.lastChild.textContent = '×2'; }); copy('crownMsg', 'on', e => { e.children[0].innerHTML = CROWN_SVG + 'RIDER'; e.children[1].textContent = 'takes the crown'; });
@@ -1996,7 +2008,7 @@ function warmLabels() {
   if (DRAGON) { copy('weak', 'on', e => { e.lastChild.textContent = '8'; }); copy('dmg', '', e => { e.innerHTML = ['me', 'me crit', 'weak', 'stun', ''].map((c, i) => `<div class="${c}" style="opacity:1;${at(60 + i * 140, 420, 0.9)}"><b>240</b><small>HIT</small></div>`).join(''); }); }
   document.body.appendChild(labels);
   // ... and then a small change to every text: painting only a part of a label is another program than painting the whole
-  setTimeout(() => { if (labels) for (const e of labels.querySelectorAll('small,.nn,.pp span,#respawn,.t,.s,.name,.pre,#weak i,#dmg b,.emo')) if (e.lastChild) e.lastChild.textContent = '8'; }, 330);
+  setTimeout(() => { if (!labels) return; slams.querySelector('#kc .pre').textContent = 'REPLAY'; slams.querySelector('#kc .name').textContent = 'WIPEOUT'; for (const e of labels.querySelectorAll('small,.nn,.pp span,#respawn,.t,.s,.name,.pre,#weak i,#dmg b,.emo')) if (e.lastChild) e.lastChild.textContent = '8'; }, 330);
 }
 async function feedDone() {                          // (landing takes half a second; then a few pictures of the message at rest)
   while (performance.now() - feedSince < 620) await NRLoader.frame();
@@ -2005,7 +2017,7 @@ async function feedDone() {                          // (landing takes half a se
     for (const t of PW.TYPES) { const st = POWER_STYLE[t]; ic.textContent = st.icon; lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> · PRESS <kbd>E</kbd> <span class="bar"><i style="width:50%;background:${st.color}"></i></span>`; await NRLoader.frame(); }
     el.style.cssText = was; pwrKey = ''; updatePowerHud(); }
   for (let i = 0; i < 5; i++) await NRLoader.frame();
-  const feed = $('feed'); feed.replaceChildren(); feed.style.cssText = ''; feed.className = ''; feed.removeAttribute('aria-hidden'); if (labels) { labels.remove(); slams.remove(); labels = slams = null; } if ($('nrLoad')) $('nrLoad').style.opacity = ''; placeFeed();
+  const feed = $('feed'); feed.replaceChildren(); feed.style.cssText = ''; feed.className = ''; feed.removeAttribute('aria-hidden'); if (labels) { labels.remove(); slams.remove(); labels = slams = null; } NRLoader.rest(); placeFeed();
 }
 // Loads just the bikes/riders used in this race, then builds them. Returns a Promise.
 async function buildBikes(roster, youIdx) {
