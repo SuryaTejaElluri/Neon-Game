@@ -183,7 +183,7 @@
       pic = coin(64); kind = 'VOLTS'; title = '+' + p.volts + ' VOLTS'; text = 'Added to your balance.';
     } else {
       const it = C[p.kind](p.id), label = { bike: 'BIKE', cap: 'CAP', outfit: 'OUTFIT', trail: 'TRAIL', feed: 'KILL EFFECT' }[p.kind];
-      pic = it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : p.kind === 'feed' ? NRInventory.feedCard(p.id, {}) : `<img src="models/thumbs/${p.kind}-${esc(p.id)}.png" alt="">`;
+      pic = it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : p.kind === 'feed' ? NRInventory.feedCard(p.id, {}) : `<img src="${NRInventory.src(p.kind, esc(p.id))}" alt="">`;
       kind = (it.rarity ? it.rarity.toUpperCase() + ' ' : '') + label; title = it.name.toUpperCase(); cls = it.rarity || '';
       text = p.duplicate ? `You already own this one, so it becomes <em>+${p.volts} Volts</em>.` : 'New! It is in your inventory now.';
     }

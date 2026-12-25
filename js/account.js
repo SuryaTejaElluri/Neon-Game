@@ -63,8 +63,8 @@
   #uname .err{min-height:18px;margin-top:8px;font-size:13px;color:#ff8a80}
   #uname .x{position:absolute;top:12px;right:12px;border:0;background:none;color:#fff;cursor:pointer;opacity:.6;padding:6px;line-height:0}`;
 
-  async function api(method, url, body) {
-    const r = await fetch(url, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  async function api(method, url, body, last) {              // last: it has to get through even if the page is closed now
+    const r = await fetch(url, { method, keepalive: !!last, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
     let data = {}; try { data = await r.json(); } catch (e) {}
     if (!r.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: r.status });
     return data;
@@ -201,7 +201,8 @@
       function signedIn(data, quiet) {
         user = data.user;
         setInventory(data.inventory); setStats(data.stats);
-        for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'outfit', 'trail', 'feed', 'map']) if (data.profile && data.profile[k]) profile[k] = data.profile[k];
+        const newer = keptBack(user.id);                         // (picked here, but it never reached the account: then this is the right one)
+        for (const k of ['name', 'color', 'bike', 'rider', 'cap', 'outfit', 'trail', 'feed', 'map']) if (data.profile && data.profile[k] && (k === 'name' || !newer)) profile[k] = data.profile[k];
         save.call(NR, profile);
         btn.textContent = 'ACCOUNT'; btn.classList.add('in'); btn.title = user.email;
         menu.querySelector('.pid').textContent = user.pid ? 'ID #' + user.pid : '';
@@ -210,7 +211,7 @@
         menu.querySelector('.adm').style.display = user.admin ? '' : 'none';     // the server decides who is an admin
         const av = document.querySelector('#me .av');
         if (av && user.avatar) { av.style.backgroundImage = `url("${user.avatar.replace(/["\\]/g, '')}")`; av.style.backgroundSize = 'cover'; av.style.color = 'transparent'; }
-        close(); onProfile(profile);
+        close(); onProfile(profile); if (newer) push();
         dispatchEvent(new CustomEvent('nr:account', { detail: user }));
         if (user.needsName) openUsername(true);
         else if (!quiet) toast('Signed in as ' + user.name, true);
@@ -223,14 +224,22 @@
         dispatchEvent(new CustomEvent('nr:account', { detail: null }));
       }
 
-      // every local save also goes to the account (batched)
-      const save = NR.saveProfile;
+      // Every local save also goes to the account, a moment later and several in one. Until it is there, this browser remembers whose newer
+      // look it holds: leaving the page right after picking something (or a failed connection) must not bring the old look back.
+      const save = NR.saveProfile, KEPT = 'nr_unsaved'; let pushes = 0;
+      const keptBack = id => { try { return localStorage.getItem(KEPT) === id; } catch (e) { return false; } };
+      function push() {
+        clearTimeout(pushTimer); pushTimer = 0; const n = ++pushes;
+        return api('PUT', '/api/profile', localProfile(), true).then(() => { if (n === pushes && !pushTimer) localStorage.removeItem(KEPT); }).catch(e => { if (e.status === 401) signedOut(); });
+      }
       NR.saveProfile = function (p) {
         save.call(NR, p);
         if (!user) return;
-        clearTimeout(pushTimer);
-        pushTimer = setTimeout(() => api('PUT', '/api/profile', localProfile()).catch(e => { if (e.status === 401) signedOut(); }), 600);
+        try { localStorage.setItem(KEPT, user.id); } catch (e) {}
+        clearTimeout(pushTimer); pushTimer = setTimeout(push, 600);
       };
+      addEventListener('pagehide', () => { if (pushTimer) push(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && pushTimer) push(); });      // (a phone may never come back from there)
 
       // ---- Google button
       function loadGoogle() {
@@ -271,7 +280,7 @@
       hist.querySelector('.x').onclick = () => hist.classList.remove('open');
       hist.addEventListener('mousedown', e => { if (e.target === hist) hist.classList.remove('open'); });
       addEventListener('keydown', e => { if (e.key === 'Escape') hist.classList.remove('open'); });
-      menu.querySelector('.out').onclick = () => api('POST', '/api/logout', { uid: profile.uid }).finally(() => { signedOut(); toast('Signed out. Playing as a guest.', true); });
+      menu.querySelector('.out').onclick = () => (pushTimer ? push() : Promise.resolve()).then(() => api('POST', '/api/logout', { uid: profile.uid })).finally(() => { signedOut(); toast('Signed out. Playing as a guest.', true); });
       q('.x').onclick = close;
       box.addEventListener('mousedown', e => { if (e.target === box) close(); });
       addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) close(); });

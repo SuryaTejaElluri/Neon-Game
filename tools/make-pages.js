@@ -6,13 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const Cat = require('../js/catalog.js');                       // the items on the garage page: names, rarities and prices come from the game itself
-const proper = s => (s === s.toUpperCase() ? s[0] + s.slice(1).toLowerCase() : s), html = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const proper = s => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[^a-z])[a-z]/g, c => c.toUpperCase()) : s), html = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const WHAT = { bike: 'bike', outfit: 'outfit', cap: 'cap', trail: 'light trail' };
 const items = kind => `<div class="items">
-${Cat.LISTS[kind].filter(x => x.id !== 'none').map(x => `<figure class="${x.rarity}">${x.swatch ? `<div class="sw" style="background:${html(x.swatch)}"></div>` : `<img src="models/thumbs/${kind}-${x.id}.png" width="480" height="300" loading="lazy" alt="${html(proper(x.name))}, a ${WHAT[kind]} in Turbo Trails">`}<figcaption><b>${html(proper(x.name))}</b> <span>${x.rarity} &middot; ${x.price ? x.price.toLocaleString('en-US') + ' Volts' : 'free'}</span><br>${html(x.desc)}</figcaption></figure>`).join('\n')}
+${Cat.LISTS[kind].filter(x => x.id !== 'none').map(x => `<figure class="${x.rarity}">${x.swatch ? `<div class="sw" style="background:${html(x.swatch)}"></div>` : `<img src="models/thumbs/${kind}-${x.id}.webp" width="480" height="300" loading="lazy" alt="${html(proper(x.name))}, a ${WHAT[kind]} in Turbo Trails">`}<figcaption><b>${html(proper(x.name))}</b> <span>${x.rarity} &middot; ${x.price ? x.price.toLocaleString('en-US') + ' Volts' : 'free'}</span><br>${html(x.desc)}</figcaption></figure>`).join('\n')}
 </div>`;
 const prices = kind => { const l = Cat.LISTS[kind].filter(x => x.price).map(x => x.price); return `${Math.min(...l).toLocaleString('en-US')} to ${Math.max(...l).toLocaleString('en-US')} Volts`; }, count = kind => Cat.LISTS[kind].filter(x => x.id !== 'none').length;
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], word = n => WORDS[n] || n, free = kind => Cat.LISTS[kind].filter(x => x.id !== 'none' && !x.price);
+const TEN = Cat.LISTS.trail.slice(Cat.LISTS.trail.findIndex(t => t.id === 'skyline'), Cat.LISTS.trail.findIndex(t => t.id === 'bonedragon') + 1);      // (the ten of one update)
 const names = l => l.map(x => html(proper(x.name))).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 const NAV = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['about.html', 'About'], ['contact.html', 'Contact']];
@@ -779,6 +780,23 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>December 25, 2026</h2>
 <div class="card">
+<p><b>Two machines, five caps and five trails for your garage</b></p>
+<ul>
+<li><b>Two bikes that are hardly bikes any more.</b> <b>Gyro</b> is a steam machine of brass and copper: you ride between two giant rings. <b>Zero-G</b> has no wheels at all. It is made of liquid chrome and floats on rings of light.</li>
+<li><b>Five caps:</b> ${names(Cat.LISTS.cap.slice(Cat.LISTS.cap.findIndex(c => c.id === 'jack')))}. Jack, a carved pumpkin with a fire in your colour inside, is free for everyone.</li>
+<li><b>Five light trails:</b> ${names(Cat.LISTS.trail.slice(Cat.LISTS.trail.findIndex(t => t.id === 'cats')))}. The Lucky Cats are free for everyone, and the Ghost Train really runs behind you, wheels turning, smoke and all.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>A lobby that changes with the day, and an inventory you can rely on</b></p>
+<ul>
+<li><b>Sakura Night on odd days, snowy Frozen Harbor on even days.</b> Do you like one of them better? Choose it in the Settings, under Lobby style.</li>
+<li>Fixed: pictures in the Inventory and in the Shop could vanish for a moment whenever you picked something. They are also four times smaller now, so they are there sooner.</li>
+<li>Fixed: if you left the page right after picking something, your old bike or cap could be back the next time.</li>
+<li>Tap something in the Inventory that you don't own yet and the Shop shows it to you. Back leads to the Inventory again, not to the lobby.</li>
+</ul>
+</div>
+<div class="card">
 <p><b>Frozen Harbor, built all over again</b></p>
 <ul>
 <li><b>A real winter world around the arena:</b> a tall ship frozen into the ice under the moon, painted houses, a lighthouse with turning beams, a village with a church and a giant lit-up fir, a ski slope with a cable car, a glacier with a glowing cave, deep forests and high mountains.</li>
@@ -790,7 +808,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <div class="card">
 <p><b>Ten light trails and ten kill effects like nothing before</b></p>
 <ul>
-<li><b>Trails made of things, not walls:</b> ${names(Cat.LISTS.trail.filter(t => t.swatch.includes('models/thumbs/')))}. ${names(Cat.LISTS.trail.filter(t => t.swatch.includes('models/thumbs/') && !t.price))} are free for everyone.</li>
+<li><b>Trails made of things, not walls:</b> ${names(TEN)}. ${names(TEN.filter(t => !t.price))} are free for everyone.</li>
 <li><b>Kill effects that tell a little story</b> where your rival went down: ${names(Cat.LISTS.feed.slice(Cat.LISTS.feed.findIndex(f => f.id === 'slash')))}. Each has its own card in the kill feed.</li>
 <li>Fixed: with some of the ragged trails a thin strip stayed visible where a Trail Cutter had made a hole, or where a Ghost Trail should be invisible.</li>
 </ul>
@@ -825,7 +843,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <p><b>Better and smoother</b></p>
 <ul>
 <li><b>No more hiccups:</b> your first replay, the first big kill message, the upgrade cards of Survival and the start of a Core Heist no longer make the picture stop for a moment. Everything is practised behind the loading screen now.</li>
-<li>Changing the map in the lobby took more than a second, and everything stood still. Now the new map is made ready while you still see the old one.</li>
+<li>Changing the look of the lobby took more than a second, and everything stood still. Now the new one is made ready while you still see the old one.</li>
 <li><b>Online:</b> if you joined late, or your computer was busy at the start, you could see everybody else a little in the past for half a minute. Now they are in the right place after a second.</li>
 <li>The big messages have a dark outline, so you can read them on bright snow too.</li>
 <li>On an upright phone the clock, the scoreboard and the little map no longer cover each other.</li>

@@ -21,6 +21,7 @@
 //   NRLoader.rehearse(html)                   lets the browser practise drawing, below the screen, until rest() or done()
 //   NRLoader.warm()                           fetch the next screen's pictures while there is time
 //   NRLoader.map                              the map the screen talks about (the lobby builds this one)
+//   NRLoader.lobby()                          the map the lobby stands on: chosen in Settings, else Sakura on odd days and snow on even ones
 //
 // Pictures: assets/load/ (node tools/make-models.js load; map-* are photographs of the maps). Your own biker:
 // photographed in the lobby and kept in this browser (js/snap.js). To look at one screen: ?load=manga in the address.
@@ -40,8 +41,8 @@
     harbor: { name: 'FROZEN HARBOR', two: 'FROZEN<br>HARBOR', deep: '#081a44', lite: '#bfe6ff', drop: 'snow', road: ['#3d62b4', '#1d3375', '#0b1440'], wall: ['#2a1064', '#ff4fd8'], hoop: ['#74c6ff', '#5db4f2', '#2d74c6'] },
     sakura: { name: 'SAKURA NIGHT', two: 'SAKURA<br>NIGHT', deep: '#2a0a3e', lite: '#ffd0e4', drop: 'petals', road: ['#8d6ab8', '#4a2f7a', '#1c0c3a'], wall: ['#5a0c22', '#ffc46b'], hoop: ['#ff6a5e', '#d42a2f', '#8f1220'] },
   };
-  const any = l => l[Math.floor(Math.random() * l.length)];
-  let MAP = MAPS[args.get('map')] ? args.get('map') : page === 'race' ? 'harbor' : MAPS[me.map] ? me.map : me.map === 'random' ? any(Object.keys(MAPS)) : 'harbor';
+  const lobbyMap = () => { const own = (keep('localStorage', 'nr_settings_v1') || {}).lobby; return MAPS[own] ? own : new Date().getDate() % 2 ? 'sakura' : 'harbor'; };
+  let MAP = page === 'lobby' ? lobbyMap() : MAPS[args.get('map')] ? args.get('map') : 'harbor';
   const POSTERS = [                                           // c: main colour, second colour, dark, dark on the right
     { id: 'shogun', tag: 'LEGENDARY OUTFIT', bike: 'HAZARD', hue: '#b6ff2e', map: 'sakura', c: ['#ff2b3d', '#ffc53d', '#16051b', '#45071f'], text: 'Red samurai armour, a grinning iron mask and golden horns.' },
     { id: 'bones', tag: 'EPIC OUTFIT', bike: 'REAPER', hue: '#ffffff', map: 'harbor', c: ['#19c8ff', '#b9f6ff', '#050a1f', '#0a2f58'], text: 'A skeleton that glows in the dark, with burning eyes.' },
@@ -580,6 +581,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
 
   window.NRLoader = {
     get map() { return MAP; },
+    lobby: lobbyMap,
     get shows() { return root ? kind : null; },
     mount(text) {
       if (root) return; const on = keep('sessionStorage', 'nr_load_on'); keep('sessionStorage', 'nr_load_on', null);
@@ -587,7 +589,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     },
     show(text, url) {
       if (root && !closing) return paint(0, text); remove();
-      if (url) { page = /game\.html/.test(url) ? 'race' : 'lobby'; args = new URL(url, location.href).searchParams; if (MAPS[args.get('map')]) MAP = args.get('map'); }
+      if (url) { page = /game\.html/.test(url) ? 'race' : 'lobby'; args = new URL(url, location.href).searchParams; if (page === 'lobby') MAP = lobbyMap(); else if (MAPS[args.get('map')]) MAP = args.get('map'); }
       build(text);
       if (url) { root.classList.add('on'); keep('sessionStorage', 'nr_load_on', { kind, rnd, at: Date.now() }); }
     },

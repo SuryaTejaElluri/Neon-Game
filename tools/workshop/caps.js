@@ -154,11 +154,16 @@
     brimOf(b, 'brim', '#3f1e0c', [0.125, 0.1], () => [0.262, 0.226], (k, f) => { const s = abs(sin(f)), q = pow(s, 2.2); return 0.171 - 0.012 * (1 - cos(f)) / 2 + 0.098 * q * pow(k, 2.1) - 0.026 * (1 - q) * pow(k, 1.5) * (cos(f) > 0 ? 1 : 0.8); }, { x: 0.0, edge: '#2c1408', nu: 36 }); return b;
   }
 
+  // his own hair, wild on top (for things worn on the head that leave it free)
+  function crest(b) {
+    b.sheet('lock', window.Suit.lock); for (const [a, r0, w] of [[0, 0, 1], [35, 0, 1], [-35, 0, 1], [72, 0, 1], [-72, 0, 1], [108, 0, 1], [-108, 0, 1], [146, 0, 1], [-146, 0, 1], [180, 0, 1], [18, 1, 0.9], [-18, 1, 0.9], [54, 1, 0.9], [-54, 1, 0.9], [92, 1, 0.9], [-92, 1, 0.9], [128, 1, 0.9], [-128, 1, 0.9], [164, 1, 0.9], [-164, 1, 0.9]]) on(b, T.lock([[a - 14, r0 ? 0.052 : 0.012, r0 ? 0.268 : 0.279], [a, r0 ? 0.112 : 0.08, r0 ? 0.262 : 0.282], [a + 9, r0 ? 0.149 : 0.131, r0 ? 0.186 : 0.222], 0.021 * w], abs(Math.round(a / 9)) % 3), 'lock');
+    for (const [a, y] of [[0, 0.15], [26, 0.146], [-26, 0.148], [52, 0.14], [-52, 0.142], [78, 0.132], [-78, 0.13], [103, 0.112], [-103, 0.114], [127, 0.1], [-127, 0.102], [151, 0.092], [-151, 0.09], [178, 0.096]]) on(b, T.lock([[a - 10, 0.1, 0.244], [a, 0.138, 0.2], [a + 7, 0.145, y], 0.0205], abs(Math.round(a / 13)) % 3), 'lock');
+  }
+
   // ---------------------------------------------------------------- NEKO: headphones with cat ears that glow in your colour, wild hair on top
   function nekoCap(o) {
     const b = start({ height: 1024, scale: 4 }), top = 0.283, rz = 0.1135;
-    b.sheet('lock', window.Suit.lock); for (const [a, r0, w] of [[0, 0, 1], [35, 0, 1], [-35, 0, 1], [72, 0, 1], [-72, 0, 1], [108, 0, 1], [-108, 0, 1], [146, 0, 1], [-146, 0, 1], [180, 0, 1], [18, 1, 0.9], [-18, 1, 0.9], [54, 1, 0.9], [-54, 1, 0.9], [92, 1, 0.9], [-92, 1, 0.9], [128, 1, 0.9], [-128, 1, 0.9], [164, 1, 0.9], [-164, 1, 0.9]]) on(b, T.lock([[a - 14, r0 ? 0.052 : 0.012, r0 ? 0.268 : 0.279], [a, r0 ? 0.112 : 0.08, r0 ? 0.262 : 0.282], [a + 9, r0 ? 0.149 : 0.131, r0 ? 0.186 : 0.222], 0.021 * w], abs(Math.round(a / 9)) % 3), 'lock');
-    for (const [a, y] of [[0, 0.15], [26, 0.146], [-26, 0.148], [52, 0.14], [-52, 0.142], [78, 0.132], [-78, 0.13], [103, 0.112], [-103, 0.114], [127, 0.1], [-127, 0.102], [151, 0.092], [-151, 0.09], [178, 0.096]]) on(b, T.lock([[a - 10, 0.1, 0.244], [a, 0.138, 0.2], [a + 7, 0.145, y], 0.0205], abs(Math.round(a / 13)) % 3), 'lock');
+    crest(b);
     const path = u => { const a = (u * 2 - 1) * 1.28, k = min(1, abs(a)), t = k * PI / 2, e = 2 / 2.35; return [0.004 - 0.03 * cos(t) ** 0.8, mix(0.172, top + 0.013, pow(max(0, cos(t)), e)) - max(0, abs(a) - 1) * 0.16, sign(a) * (rz + 0.018) * pow(sin(t), e)]; };
     const band = (u, v) => { const p = path(u), q = path(min(1, u + 0.004)), r = path(max(0, u - 0.004)), t = S.unit(S.sub(q, r)), out = S.unit(S.cross([1, 0, 0], t)), d = (v * 2 - 1) * PI, w = 0.0175 * sign(cos(d)) * pow(abs(cos(d)), 0.55), h = 0.0072 * sin(d); return [p[0] + w, p[1] + out[1] * h, p[2] + out[2] * h]; };
     const BL = [[-88, 0], [88, 0]]; b.sheet('band', o.grid ? T.GRID() : g => { wash(g, [-90, -12, 90, 12], '#1d2027'); for (const y of [-5, 5]) seam(g, [[-90, y], [90, y]], { w: 1, off: [0, 0.9] }); trace(g, BL, false); g.lineWidth = 3.4; g.strokeStyle = '#07080c'; g.stroke(); g.lineWidth = 1.8; g.strokeStyle = '#303030'; g.stroke(); }, g => { trace(g, BL, false); g.lineWidth = 1.8; g.strokeStyle = '#ffffff'; g.stroke(); }); on(b, T.weave(band, (u, v) => [(u * 2 - 1) * 88, cos((v * 2 - 1) * PI) * 6.6], 26, 8, { axis: () => [0, 0.2, 0], c: [0, 0.16, 0] }), 'band');
@@ -199,5 +204,6 @@
     brimOf(b, 'brim', '#2e1660', [0.125, 0.1], f => [0.262 - 0.022 * cos(f) + 0.007 * sin(f * 3), 0.256 + 0.008 * sin(f * 2 + 1)], (k, f) => 0.172 - 0.012 * (1 - cos(f)) / 2 - 0.036 * pow(k, 1.5) + 0.042 * k * k * pow(max(0, cos(f)), 1.5) + 0.014 * k * k * sin(f * 3 + 0.8) + 0.011 * k * k * sin(f * 5), { edge: '#24104d', nu: 40 }); return b;
   }
 
+  window.CapKit = { start, on, dome, crown, peak, button, panels, opening, along, sweep, brimOf, fur, furPaint, hatband, buckleAt, crest, RIM };      // (for caps2.js)
   window.Caps = { bolt: (o = {}) => boltCap(o), ember: (o = {}) => emberCap(o), drift: (o = {}) => driftCap(o), kitsune: (o = {}) => kitsuneCap(o), ronin: (o = {}) => roninCap(o), santa: (o = {}) => santaCap(o), outlaw: (o = {}) => outlawCap(o), neko: (o = {}) => nekoCap(o), norse: (o = {}) => vikingCap(o), wizard: (o = {}) => wizardCap(o) };
 })();

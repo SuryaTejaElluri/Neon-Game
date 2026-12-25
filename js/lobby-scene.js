@@ -87,7 +87,7 @@
         pos.setUsage(THREE.DynamicDrawUsage); dist.setUsage(THREE.DynamicDrawUsage);
         geo.setAttribute('position', pos); geo.setAttribute('dist', dist); geo.setAttribute('side', sides); geo.setIndex(index); geo.setDrawRange(0, 0);
         const mesh = new THREE.Mesh(geo, NRTrails.material(THREE, id, color)); mesh.frustumCulled = false; mesh.renderOrder = 2; (parent || scene).add(mesh);
-        let n = 0;
+        let n = 0, turn = 0;
         return {
           mesh,
           begin() { n = 0; },
@@ -96,7 +96,11 @@
             const u = mesh.material.uniforms; u.tail.value = tail; u.head.value = head; if (time !== undefined) u.time.value = time;
             pos.needsUpdate = dist.needsUpdate = true; geo.setDrawRange(0, Math.max(0, n - 1) * 6);
           },
-          look(id, color) { mesh.material.dispose(); mesh.material = NRTrails.material(THREE, id, color); },
+          // another look. Its program is made on the side while you still see the old one, or the picture would stop for that long -> Promise: it is on
+          look(id, color) {
+            const m = NRTrails.material(THREE, id, color), my = ++turn, on = () => { if (my !== turn) return m.dispose(); for (const k of ['tail', 'head', 'time']) m.uniforms[k].value = mesh.material.uniforms[k].value; mesh.material.dispose(); mesh.material = m; };
+            const late = new Promise(r => setTimeout(r, 4000)); return Promise.race([renderer.compileAsync(new THREE.Mesh(geo, m), new THREE.Camera(), scene), late]).then(on, on);
+          },
           dispose() { mesh.removeFromParent(); geo.dispose(); mesh.material.dispose(); },
         };
       }

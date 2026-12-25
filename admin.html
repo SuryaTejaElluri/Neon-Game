@@ -245,7 +245,7 @@ function renderTab() {
       ${Object.keys(KIND_LABEL).map(k => `<div class="row"><h3 style="flex:1">${KIND_LABEL[k].toUpperCase()}</h3><button class="ghost" data-kall="${k}">Give all ${KIND_LABEL[k].toLowerCase()}</button></div>
         <div class="items">${(CAT[k] || []).map(it => `<div class="it${own.has(k + ':' + it.id) ? ' own' : ''}${cur.profile[k] === it.id ? ' eq' : ''}" data-k="${k}" data-i="${esc(it.id)}" title="${esc(it.desc || '')}">
           ${it.locked ? '<span class="lk">🔒</span>' : ''}${it.rarity ? `<span class="rar ${esc(it.rarity)}">${esc(it.rarity.toUpperCase())}</span>` : ''}
-          ${it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : `<img src="models/thumbs/${k}-${esc(it.id)}.png" alt="" loading="lazy">`}${esc(it.name)}</div>`).join('')}</div>`).join('')}`;
+          ${it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : `<img src="models/thumbs/${k}-${esc(it.id)}.webp" alt="" loading="lazy">`}${esc(it.name)}</div>`).join('')}</div>`).join('')}`;
     el.querySelectorAll('.it').forEach(t => t.onclick = () => {
       const item = { kind: t.dataset.k, id: t.dataset.i }, has = t.classList.contains('own');
       act(() => api('POST', `/api/admin/user/${cur.user.id}/items`, has ? { revoke: [item] } : { grant: [item] }), has ? 'Item removed.' : 'Item given.');

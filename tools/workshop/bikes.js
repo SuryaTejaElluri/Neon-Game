@@ -94,6 +94,7 @@
     b.add(both(tube([[190, -466, 0.16], [222, -474, 0.13], [236, -440, 0.09]], 0.006, { n: 5, smooth: true })), '#0d0f14', { fine: true });                       // cables
     b.sheet('tyre', (g, box) => tyrePaint(g, box, { spill: d.wheel.neon === 'you' ? null : d.wheel.neon })); b.sheet('disc', discPaint({ r: 0.186, ...d.wheel.paint })); b.sheet('spoke', d.wheel.spokePaint || (g => { g.fillStyle = '#20242c'; g.fillRect(-200, -200, 400, 400); }));
     d.build(T);
+    if (d.wheels) { d.wheels(T); b.node = 'Body'; return b; }                          // its own idea of wheels (bikes3.js)
     const wh = d.wheel; wheel(b, 'WheelRear', REAR, { half: 0.092, ...wh, ...wh.rear }); wheel(b, 'WheelFront', FRONT, { half: 0.074, ...wh, ...wh.front });
     return b;
   }

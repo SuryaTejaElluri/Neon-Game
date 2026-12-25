@@ -36,7 +36,7 @@
   // and painted (tools/make-models.js): one picture for the whole bike, a second one for what glows, and small
   // whole numbers instead of decimals (a third of the download). root.userData.ready: the pictures are decoded.
   NR.parseGLB = function (THREE, b64) {
-    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const text = atob(b64), bytes = new Uint8Array(text.length); for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);      // (plain loops here and below: Array.from takes ten times as long, and the picture stands still meanwhile)
     const buf = bytes.buffer, dv = new DataView(buf);
     let off = 12, json = null, bin = null;
     while (off < buf.byteLength) {
@@ -53,7 +53,7 @@
       const start = (bv.byteOffset || 0) + (a.byteOffset || 0), raw = new T(bin.slice(start, start + n * T.BYTES_PER_ELEMENT));
       if (!a.normalized || plain) return raw;                                    // whole numbers standing for -1..1 (or 0..1), times `scale`
       const k = (a.extras && a.extras.scale || 1) / (T === Int16Array ? 32767 : T === Uint16Array ? 65535 : T === Int8Array ? 127 : 255);
-      return Float32Array.from(raw, v => v * k);
+      const out = new Float32Array(raw.length); for (let i = 0; i < out.length; i++) out[i] = raw[i] * k; return out;
     };
     const ready = [], textures = (json.textures || []).map(t => {
       const im = json.images[t.source], bv = json.bufferViews[im.bufferView], img = new Image(), tex = new THREE.Texture(img);
@@ -116,15 +116,23 @@
     for (const i of json.scenes[json.scene || 0].nodes) root.add(build(i));
     root.userData.ready = ready.length ? Promise.all(ready) : null;
     if (json.extras && json.extras.bind) root.userData.bind = json.extras.bind;      // a rider: his bones in the pose he was modelled in
+    if (json.extras && json.extras.floats) root.userData.floats = true;             // a bike without wheels
     return root;
   };
 
   // ---------------- Model files, loaded on demand: models/bikes/<id>.glb.js, models/riders/<id>.glb.js
   // (script tags, so it also works when the game is opened by double-click / file://)
+  // A file that did not arrive is asked for twice more; if that fails as well, the next time somebody wants it is a fresh start
+  // (it used to be remembered as missing, so a cap could stay invisible until the page was opened again).
   const cache = {};
   NR.loadModel = function (THREE, kind, id) {          // kind: 'bike' | 'rider' | 'cap' | 'outfit' -> Promise<prototype>
+    const key = kind + ':' + id, again = ms => e => new Promise(r => setTimeout(r, ms)).then(() => fetchModel(THREE, kind, id));
+    if (!cache[key]) { cache[key] = fetchModel(THREE, kind, id).catch(again(500)).catch(again(1500)); cache[key].catch(() => { delete cache[key]; }); }
+    return cache[key];
+  };
+  function fetchModel(THREE, kind, id) {
     const key = kind + ':' + id;
-    if (!cache[key]) cache[key] = new Promise((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       const done = () => {
         const b64 = window.NR_MODELS && window.NR_MODELS[key];
         if (!b64) return reject(new Error('missing model ' + key));
@@ -136,26 +144,26 @@
       if (window.NR_MODELS && window.NR_MODELS[key]) return done();
       const s = document.createElement('script');
       s.src = `models/${kind}s/${id}.glb.js`;
-      s.onload = done; s.onerror = () => reject(new Error('could not load ' + s.src));
+      s.onload = done; s.onerror = () => { s.remove(); reject(new Error('could not load ' + s.src)); };
       document.head.appendChild(s);
     });
-    return cache[key];
-  };
+  }
   // Loads a bike + rider pair -> Promise<{bike, rider}> (falls back to the defaults if an id is unknown)
   NR.loadPair = function (THREE, bikeId, riderId) {
     const C = window.NRCatalog;
     const b = C ? C.validBike(bikeId) : bikeId, r = C ? C.validRider(riderId) : riderId;
     return Promise.all([NR.loadModel(THREE, 'bike', b), NR.loadModel(THREE, 'rider', r)]).then(([bike, rider]) => ({ bike, rider }));
   };
-  // Everything he wears: g = { bike, rider, cap, outfit } ids -> Promise<{bike, rider, cap, outfit}> (cap/outfit null for 'none').
+  // Everything he wears: g = { bike, rider, cap, outfit } ids -> Promise<{bike, rider, cap, outfit, missing}> (cap/outfit null for 'none';
+  // missing: ids of clothes that could not be loaded).
   // One cap or outfit fits every rider (they share a skeleton, js/rider.js): models/caps/<cap>.glb.js, models/outfits/<outfit>.glb.js
   NR.loadGear = function (THREE, g) {
     const C = window.NRCatalog;
     const r = C ? C.validRider(g.rider) : g.rider;
     const cap = C ? C.validCap(g.cap) : (g.cap || 'none'), outfit = C ? C.validOutfit(g.outfit) : (g.outfit || 'none');
-    const opt = (kind, id) => id === 'none' ? Promise.resolve(null) : NR.loadModel(THREE, kind, id).catch(() => null);
+    const missing = [], opt = (kind, id) => id === 'none' ? Promise.resolve(null) : NR.loadModel(THREE, kind, id).catch(() => { missing.push([kind, id]); return null; });
     return Promise.all([NR.loadPair(THREE, g.bike, r), opt('cap', cap), opt('outfit', outfit)])
-      .then(([pair, capM, outfitM]) => ({ bike: pair.bike, rider: pair.rider, cap: capM, outfit: outfitM }));
+      .then(([pair, capM, outfitM]) => ({ bike: pair.bike, rider: pair.rider, cap: capM, outfit: outfitM, missing }));
   };
 
   // ---------------- Anime look: cel shading (hard light bands) + dark ink outlines
@@ -222,8 +230,11 @@
   // camera's shoulder, so they look like the same drawing in the lobby, the garage and on every map. What glows stays bright.
   // `you` (the rider, his outfit and cap): white in the glow picture shines in the player's colour, red in its own; leather
   // gets a sheen, and a thin rim of light sets him off from the background.
+  // (Clothes that have nothing that glows get a black glow picture: so all of them share one program, and the first Santa cap makes nobody wait.)
+  let dark = null;
   function paintMat(THREE, src, you) {
-    const m = new THREE.MeshBasicMaterial({ map: src.map, toneMapped: false }), glow = src.emissiveMap;
+    if (you && !dark) { dark = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); dark.colorSpace = THREE.SRGBColorSpace; dark.needsUpdate = true; }
+    const m = new THREE.MeshBasicMaterial({ map: src.map, toneMapped: false }), glow = src.emissiveMap || (you ? dark : null);
     m.onBeforeCompile = s => {
       if (glow) s.uniforms.glowMap = { value: glow };
       if (you) s.uniforms.you = { value: you };
@@ -297,15 +308,17 @@
       if (mat.name === 'Mirror') { add(geo, mirrorMat(THREE, you)); continue; }
       add(geo, mat.map ? paintMat(THREE, mat, you) : mat); if (NR.ANIME && mat.name === 'Suit') add(geo, outlineMat(THREE, new THREE.Color(0x05060c), true, true));
     }
-    node.name = 'Rider'; node.userData = { skeleton, bones, frames: new Float32Array(R.BONES.length * 16), fit: pair.bike.userData.fit || null };
+    node.name = 'Rider'; node.userData = { skeleton, bones, frames: new Float32Array(R.BONES.length * 16), fit: pair.bike.userData.fit || null, floats: pair.bike.userData.floats && !CALM ? 1 + Math.random() * 6 : 0 };
     NR.ride(node, {}); return node;
   }
   // puts him into a pose (see js/rider.js). Costs next to nothing: 17 small matrices. noHead: you look out of his eyes.
-  const HEAD = NR.Rider ? NR.Rider.BONES.indexOf('head') * 16 : 0;
+  // A bike that floats goes up and down a little under him, never two of them together.
+  const CALM = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, HEAD = NR.Rider ? NR.Rider.BONES.indexOf('head') * 16 : 0;
   NR.ride = function (rider, o) {
     const d = rider && rider.userData; if (!d || !d.bones) return; NR.Rider.pose(d.fit, o, d.frames);
     if (o.noHead) { d.headAt = d.headAt || new Float32Array(16); d.headAt.set(d.frames.subarray(HEAD, HEAD + 16)); d.frames.fill(0, HEAD, HEAD + 12); }
     for (let i = 0; i < d.bones.length; i++) d.bones[i].matrixWorld.fromArray(d.frames, i * 16);
+    if (d.floats && rider.parent) { const t = performance.now() * 0.001 + d.floats, b = rider.parent; b.position.y = 0.03 * Math.sin(t * 2.3); b.rotation.z = 0.009 * Math.sin(t * 1.7 + 1); }
   };
   // where his eyes are, in the leaning bike's own space (after NR.ride)
   NR.eyesOf = function (rider, v) {

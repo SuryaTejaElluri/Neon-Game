@@ -9,6 +9,7 @@
 //   volume  : 0..1
 //   killCam : true | false     replay of the last seconds when you crash
 //   fpp     : true | false     first-person camera (V switches in a race); false = chase camera
+//   lobby   : 'auto' | 'sakura' | 'harbor'   the lobby's surroundings. auto = by the day (the rule is in js/loader.js: NRLoader.lobby())
 // NRSettings.get() -> copy, NRSettings.set({ ... }) saves + tells listeners, NRSettings.on(fn)
 // NRSettings.limiter() -> function(now) that returns false for the screen refreshes to skip under the FPS limit;
 //                         .rate() pictures per second it aims at, .rest(1) one refresh more in between (0: back to normal),
@@ -17,7 +18,7 @@
 (function () {
   'use strict';
   const KEY = 'nr_settings_v1';
-  const DEFAULTS = { graphics: 'high', fps: 60, showFps: true, sound: true, volume: 0.8, killCam: true, fpp: false };
+  const DEFAULTS = { graphics: 'high', fps: 60, showFps: true, sound: true, volume: 0.8, killCam: true, fpp: false, lobby: 'auto' };
   let s = { ...DEFAULTS };
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   // clean anything odd that was stored
@@ -26,6 +27,7 @@
   if (![0, 30, 60].includes(s.fps)) s.fps = 60;
   s.showFps = s.showFps !== false; s.sound = s.sound !== false; s.killCam = s.killCam !== false; s.fpp = s.fpp === true;
   s.volume = Math.max(0, Math.min(1, +s.volume || 0));
+  if (!['sakura', 'harbor'].includes(s.lobby)) s.lobby = 'auto';
   const fns = []; let now = null;
   window.NRSettings = {
     get: () => now || (now = Object.freeze({ ...s })),        // (asked many times a picture: the same copy until something changes)

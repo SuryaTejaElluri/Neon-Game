@@ -40,7 +40,7 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 
 ## Rebuild the models
 
-The rider, his outfits and caps, and the painted bikes (Thunder, Phoenix, Tidal, Jade, Hazard, Mirage, Reaper, Apex, Mantis, Ion, Warbird, Spectra) are drawn in code
+The rider, his outfits and caps, and the painted bikes (Thunder, Phoenix, Tidal, Jade, Hazard, Mirage, Reaper, Apex, Mantis, Ion, Warbird, Spectra, Gyro, Zero-G) are drawn in code
 in `tools/workshop`: shapes and paint. This builds them and their pictures in a hidden Edge or Chrome, in a few seconds, without Blender:
 
 ```

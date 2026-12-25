@@ -2,7 +2,7 @@
 // Volts Shop (lobby only): spend Volts on bikes, outfits, caps, trails and kill effects. Full screen like the
 // inventory: the goods on the left, your own biker on the right wearing whatever you tap. Trying on is free.
 //   const shop = NRShop.create({ el, catalog, profile, esc, onLook, onEquip, onTab, onClose, onSignIn, onEarn })
-//   shop.open(kind, id) / close() / isOpen() / tab()
+//   shop.open(kind, id, to) / close() / isOpen() / tab()     to: where BACK leads ('the inventory'; the lobby if left out)
 //   shop.trying()       – { kind: id } you are trying on
 //   onLook()            – something was put on or taken off: draw the biker again
 //   onEquip(kind, id)   – bought, or an owned item to use: goes into the profile
@@ -27,17 +27,17 @@
           <div class="inv-info shop-bar"><div class="tx" aria-live="polite"></div><div class="acts"></div></div>
         </div>
         <div class="inv-label panel"><div class="inv-line">Tap anything to try it on</div><div class="hint">Drag to rotate</div></div>`;
-      const $ = s => el.querySelector(s);
+      const $ = s => el.querySelector(s), theGrid = $('.inv-grid');
       const owns = (kind, id) => (window.NR && NR.owns ? NR.owns(kind, id) : C.free(kind, id));
       const feedCard = id => NRInventory.feedCard(id, profile);
 
       // not owned yet first, cheapest first (decided when the tab opens, so a card doesn't jump away when you buy it)
       const sort = () => { order = C.LISTS[tab].filter(x => x.price).sort((a, b) => owns(tab, a.id) - owns(tab, b.id) || a.price - b.price); };
-      const tag = it => (owns(tab, it.id) ? '<span class="price got">OWNED</span>' : `<span class="price${volts !== null && volts < it.price ? ' short' : ''}">${price(it.price)}</span>`);
+      const tag = (kind, it) => (owns(kind, it.id) ? '<span class="price got">OWNED</span>' : `<span class="price${volts !== null && volts < it.price ? ' short' : ''}">${price(it.price)}</span>`);
+      const cards = NRInventory.shelf(theGrid, { as: 'button', profile, esc, state: (kind, it) => ({ on: tryOn[kind] === it.id, title: it.desc, tag: tag(kind, it) }) });      // (they stay: js/inventory.js)
       function grid() {
         el.querySelectorAll('.inv-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-        $('.inv-grid').innerHTML = order.map(it => `<button type="button" class="pick${tryOn[tab] === it.id ? ' on' : ''}" data-id="${it.id}" title="${esc(it.desc)}">
-          ${NRInventory.picture(tab, it, profile)}${esc(it.name.toUpperCase())}${tag(it)}</button>`).join('');
+        cards.show(tab, order);
       }
       // the bar at the bottom: what you picked and the one thing you can do with it
       function bar() {
@@ -62,12 +62,11 @@
         if (tab === 'feed') tx.insertAdjacentHTML('beforeend', `<div class="kfbig">${feedCard(it.id)}</div>`);
       }
       const paint = () => { grid(); bar(); };
-      function show(kind) { tab = kind; asking = 0; note = ''; sort(); paint(); $('.inv-grid').scrollTop = 0; opt.onTab && opt.onTab(kind); }
+      function show(kind) { tab = kind; asking = 0; note = ''; sort(); paint(); theGrid.scrollTop = 0; opt.onTab && opt.onTab(kind); }
       function pick(id) {
         if (busy) return;
         asking = 0; note = ''; tryOn[tab] = id;
-        el.querySelectorAll('.pick').forEach(p => p.classList.toggle('on', p.dataset.id === id));
-        bar(); opt.onLook(tab);
+        grid(); bar(); NRInventory.waitFor(cards.card(id), opt.onLook(tab));
       }
       async function buy() {
         const kind = tab, it = C.item(kind, tryOn[kind]);
@@ -93,12 +92,12 @@
       };
 
       $('.inv-tabs').addEventListener('click', e => { const b = e.target.closest('.inv-tab'); if (b && !busy) show(b.dataset.tab); });
-      $('.inv-grid').addEventListener('click', e => { const p = e.target.closest('.pick'); if (p) pick(p.dataset.id); });
+      theGrid.addEventListener('click', e => { const p = e.target.closest('.pick'); if (p) pick(p.dataset.id); });
       $('.acts').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !busy) { ACTS[b.dataset.act](); const n = $('.acts .cb'); if (n) n.focus({ preventScroll: true }); } });
       $('.inv-back').addEventListener('click', () => api.close());
       addEventListener('keydown', e => {
         if (!open || e.key !== 'Escape' || busy || document.querySelector('.modal:not(.hidden),#acct.open,#uname.open')) return;      // a window on top closes first
-        if (asking) ACTS.no(); else api.close();
+        e.stopPropagation(); if (asking) ACTS.no(); else api.close();                  // (this key press is used up: BACK can lead to the inventory, which listens for it too)
       }, true);                                                                    // before that window closes itself
       // signed in / out, or the balance changed somewhere else
       addEventListener('nr:stats', e => { volts = e.detail ? e.detail.coins : null; if (open && !busy) paint(); });
@@ -108,8 +107,8 @@
         isOpen: () => open,
         tab: () => tab,
         trying: () => tryOn,
-        open(kind, id) {
-          open = true; tryOn = {};
+        open(kind, id, to = 'the lobby') {
+          open = true; tryOn = {}; $('.inv-back').title = `Back to ${to} (Esc)`;
           el.classList.remove('hidden'); document.documentElement.classList.add('inv-open'); scrollTo(0, 0);
           show(kind || tab);
           if (id) { pick(id); const p = el.querySelector('.pick.on'); if (p) p.scrollIntoView({ block: 'nearest' }); }
