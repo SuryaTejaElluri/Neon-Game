@@ -15,10 +15,85 @@ const prices = kind => { const l = Cat.LISTS[kind].filter(x => x.price).map(x =>
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], word = n => WORDS[n] || n, free = kind => Cat.LISTS[kind].filter(x => x.id !== 'none' && !x.price);
 const names = l => l.map(x => html(proper(x.name))).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
+// Pictures: photographs of the real game (assets/guide/*.webp, 1120 x 630) and drawings (*.svg). PICS says below which heading each one goes.
+const UPDATED = ['27 December 2026', '2026-12-27'], TALL = { 'arena-map': 660, 'cut-off': 575, 'corridor': 505 };
+const fig = (name, alt, text) => `<figure class="shot"><img src="assets/guide/${name}.${TALL[name] ? 'svg' : 'webp'}" width="1120" height="${TALL[name] || 630}" loading="lazy" alt="${html(alt)}"><figcaption>${text}</figcaption></figure>`, duo = (...l) => `<div class="duo">\n${l.join('\n')}\n</div>`;
+const CUT = fig('cut-off', 'Three drawings: ride alongside a rival, get ahead, then turn across their path so that they hit your trail', 'The cut-off in three steps. You are blue, your rival is red.');
+const KNOCKOUT = fig('knockout', 'A green dragon of light winding up out of the ground where a rider was knocked out', 'A knockout on Sakura Night. Rising Dragon is one of the kill effects from the Volts Shop.');
+const PICS = {
+  'power-ups.html': {
+    'Where power-ups appear': fig('spot', 'A rider heading for a yellow Magnet icon that floats in a beam of light', 'A Magnet waiting at one of the spots on Frozen Harbor. The beam of light shows from far away what you will get.'),
+    'Speed': fig('speed', 'Speed lines at the edges of the screen and 230 km/h on the display', 'Speed on Sakura Night: 230 km/h on the display, and streaks at the edges of the screen.'),
+    'Jump': fig('jump', 'A bike standing on its tail in the air in front of a temple, its blue trail behind it', 'A Jump comes with a backflip, and the trail follows the bike up into the air.'),
+    'Invincible': fig('invincible', 'A rider inside a see-through purple bubble', 'The bubble shows everyone that this rider cannot be stopped right now.'),
+    'Trail Cutter': fig('cutter', 'A bright strip on the snow in front of a bike', 'The pulse lights up the strip it clears. Every trail inside it is gone.'),
+    'Decoy': fig('decoy', 'Two identical bikes riding apart, each with a blue trail', 'Which one is the player? The copy in the back has just peeled off, and its trail is real.'),
+    'Magnet': fig('magnet', 'An orange ring on the ground closing in on a rider', 'Orange rings roll in towards the rider for as long as the Magnet pulls.'),
+    'Freeze': fig('freeze', 'A ring of ice running over the snow around a bike', 'The ice wave a moment after it was fired. Whoever it reaches is slow and stiff.'),
+    'Light Wall': fig('wall', 'A long blue wall of light standing across the path behind a bike', 'The wall stands across the path of everyone who follows.'),
+    'Homing Rocket': fig('rocket', 'A rocket climbing into the night sky, with a small picture-in-picture view of its flight', 'After the shot a small window follows the rocket all the way to its target.'),
+    'Sticky Mine': fig('mine', 'A round black mine with a red glowing light next to a trail', 'A mine just after the throw. The red light means: keep your distance.'),
+  },
+  'weapons-guide.html': {
+    'The Homing Rocket': fig('rocket', 'A rocket climbing into the night sky, with a small picture-in-picture view of its flight', 'The rocket pops up first and then dives at its target. The small window on the right shows the flight.'),
+    'The Sticky Mine': fig('mine', 'A round black mine with a red glowing light next to a trail', 'A Sticky Mine on its way to the floor of Sakura Night.'),
+  },
+  'arena.html': {
+    'The two maps': duo(fig('harbor', 'A rider on a green bike in front of snowy chalets and northern lights', 'Frozen Harbor: snow, chalets and northern lights.'), fig('sakura', 'A rider in front of a lit temple, a pagoda and a giant moon', 'Sakura Night: the temple court under the moon.')),
+    'How big is it?': fig('arena-map', 'Map of the arena from above with three power-up spots, two big middle ramps, small ramps in the corners and two warp gates', 'The arena from above, drawn to scale for a race with five or six riders. Both maps share this layout.'),
+    'The big middle ramps': duo(fig('ramp', 'A bike leaping off the edge of a huge stone ramp, a trail of fire behind it', 'Take-off from one of the middle ramps.'), fig('middle', 'A bike riding between two high red walls towards a power-up in a beam of light', 'Down in the gap between the two ramps, right next to the power-up spot.')),
+    'Warp gates': fig('portal', 'A rider in front of a glowing red portal under a wooden gate', 'One of the two portals on Sakura Night, at the end of its ramp.'),
+  },
+  'game-modes.html': {
+    'Quick Play': fig('quick', 'The view of a player: a bike on the snow next to a trail made of brass gear wheels, with the minimap in the corner', 'Quick Play as you see it. The trail of gear wheels on the left belongs to a rival, so stay away from it.'),
+    'Teams: five against five': fig('teams', 'An enemy rider with a red outline, a red ring and a red trail', 'An enemy in a team match: red outline, red ring, red trail. Your own side has all of that in blue.'),
+    'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')),
+    'Core Heist: steal their core': fig('heist', 'A rider high above the snow with team mates in blue and enemies in red below', 'Core Heist from the air: friends in blue, enemies in red, and their core marked in the distance.'),
+    'Survival: how long can you last?': fig('survival', 'A rival with a red outline on Sakura Night', 'In Survival everyone else is against you.'),
+  },
+  'trails-and-crashes.html': {
+    'Your light trail': fig('kraken', 'A rider with a trail made of purple octopus tentacles', 'Some trails are walls of light, some are made of tentacles, fire or swords. They all follow the same rules.'),
+    'Kills': KNOCKOUT,
+    'Trail fights': CUT,
+  },
+  'garage.html': {
+    'Looks, not power': fig('lobby', 'The lobby: a blue bike parked in front of a portal, with buttons for shop, inventory and game modes', 'The lobby. The Inventory and the Volts Shop are on the left.'),
+    'Kill effects': KNOCKOUT,
+    'The Volts Shop': fig('shop', 'The shop with a list of bikes on the left and a white winged bike on show', 'In the shop you can try everything on before you spend a single Volt. This is Seraph.'),
+  },
+  'beginners-guide.html': {
+    'Before you start': fig('lobby', 'The lobby with the big Play button and the modes above it', 'The lobby. Choose Practice at the bottom right for your first matches.'),
+    'Matches 1 and 2: learn to survive in Practice': fig('corridor', 'Two drawings: a rider caught between two trails, and a rider who leaves in time', 'The most common way to go out, and how to avoid it. You are blue.'),
+    'Matches 3 and 4: ramps and portals': fig('flip', 'A bike in the middle of a backflip high above the arena', 'High above the middle ramps nothing on the ground can touch you.'),
+    'Matches 5 and 6: power-ups': fig('spot', 'A rider heading for a yellow Magnet icon that floats in a beam of light', 'Ride through the ring on the ground to pick up what floats above it.'),
+    'Matches 7 and 8: your first kills': CUT,
+  },
+  'light-bike-games.html': {
+    'What Turbo Trails adds': duo(fig('first-version', 'A black screen with four neon lines that turn at right angles', 'Our own first version, from the start of December 2026: four lines on a flat grid.'), fig('ramp', 'A bike leaping off the edge of a huge stone ramp, a trail of fire behind it', 'The same idea a few weeks later, in 3D.')),
+  },
+  'updates.html': { 'December 25, 2026': KNOCKOUT, 'December 24, 2026': fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'The Dragon Fight, new on December 24.') },
+};
+const FIRST = { 'beginners-guide.html': '2026-12-20', 'weapons-guide.html': '2026-12-20', 'light-bike-games.html': '2026-12-20' };      // when a page came out (the others: December 12)
+function withPics(file, body) {
+  for (const [head, pic] of Object.entries(PICS[file] || {})) {
+    let n = 0; body = body.replace(/<h2>[\s\S]*?<\/h2>\n/g, m => (m.replace(/<[^>]+>/g, '').trim() === head ? (n++, m + pic + '\n') : m)); if (n !== 1) throw new Error(`${file}: heading "${head}" found ${n} times`);
+  }
+  return body;
+}
+
 const NAV = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['about.html', 'About'], ['contact.html', 'Contact']];
 const FOOT = [['/', 'Play'], ['how-to-play.html', 'How to Play'], ['tips.html', 'Tips'], ['guides.html', 'Guides'], ['updates.html', 'Updates'], ['about.html', 'About'], ['contact.html', 'Contact'], ['privacy.html', 'Privacy Policy']];
 const GUIDE_FILES = ['beginners-guide.html', 'power-ups.html', 'weapons-guide.html', 'arena.html', 'game-modes.html', 'trails-and-crashes.html', 'garage.html', 'light-bike-games.html', 'updates.html'];
 
+// what other sites show with a link to the page, and what search engines read about it
+const share = (file, title, desc) => `<meta property="og:type" content="article">
+<meta property="og:site_name" content="Turbo Trails">
+<meta property="og:url" content="https://turbotrails.online/${file}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${desc}">
+<meta property="og:image" content="https://turbotrails.online/assets/logo/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, image: 'https://turbotrails.online/assets/logo/share.jpg', datePublished: FIRST[file] || '2026-12-12', dateModified: UPDATED[1], author: { '@type': 'Organization', name: 'Turbo Trails', url: 'https://turbotrails.online/about.html' }, publisher: { '@type': 'Organization', name: 'Turbo Trails', logo: { '@type': 'ImageObject', url: 'https://turbotrails.online/assets/logo/icon-512.png' } }, mainEntityOfPage: 'https://turbotrails.online/' + file })}</script>`;
 function page({ file, title, desc, h1, lead, body, navOn = 'guides.html' }) {
   const nav = NAV.map(([h, t]) => `    <a href="${h}"${h === navOn ? ' class="on"' : ''}>${t}</a>`).join('\n');
   const foot = FOOT.map(([h, t]) => `<a href="${h}">${t}</a>`).join('');
@@ -35,6 +110,7 @@ function page({ file, title, desc, h1, lead, body, navOn = 'guides.html' }) {
 <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/logo/icon-192.png">
 <link rel="stylesheet" href="assets/pages/page.css">
+${share(file, title, desc)}
 </head>
 <body>
 <header>
@@ -46,7 +122,8 @@ ${nav}
 <main>
 <h1>${h1}</h1>
 <p class="lead">${lead}</p>
-${body.trim()}
+<p class="by">By the Turbo Trails team &middot; Last updated ${UPDATED[0]}</p>
+${withPics(file, body).trim()}
 </main>
 <footer>
   <span>&copy; 2026 <span class="gname">Turbo Trails</span></span>
@@ -778,14 +855,24 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 27, 2026</h2>
+<div class="card">
+<p><b>Guides with pictures</b></p>
+<ul>
+<li>Every guide now shows what it talks about: all powers and both weapons in action, the modes, the ramps and the portals. The <a href="arena.html">Arena Guide</a> has a map of the arena, drawn to scale.</li>
+<li><a href="how-to-play.html">How to Play</a> explains everything you see on the screen during a race, and the <a href="tips.html">Tips</a> have drawings of the cut-off and of the trap most riders fall into.</li>
+<li>You can read about the game while it is still loading: just scroll down. And on devices without 3D graphics the page opens with pictures and text instead of a loading screen that never ends.</li>
+</ul>
+</div>
+
 <h2>December 25, 2026</h2>
 <div class="card">
-<p><b>Five bikes, five trails and five kill effects nobody has seen before</b></p>
+<p><b>Four bikes, five trails and five kill effects nobody has seen before</b></p>
 <ul>
-<li><b>Five bikes, each an idea of its own.</b> <b>8-Bit</b> is built from blocks, with square fire out of its pipe. <b>Geode</b> has grown out of glowing crystals. <b>Hellion</b> is a long chopper with bull horns whose wheels burn. <b>Bushido</b> wears samurai armour and rolls on sword blades. <b>Seraph</b> has real wings, a halo, and suns for wheels.</li>
+<li><b>Four bikes, each an idea of its own.</b> <b>8-Bit</b> is built from blocks, with square fire out of its pipe. <b>Geode</b> has grown out of glowing crystals. <b>Bushido</b> wears samurai armour and rolls on sword blades. <b>Seraph</b> has real wings, a halo, and suns for wheels.</li>
 <li><b>Five light trails that never hold still:</b> ${names(['solar', 'shadow', 'aura', 'splash', 'twister'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They leap up, sink and flicker like fire and water do.</li>
 <li><b>Five kill effects:</b> ${names(['orbital', 'wyrm', 'doom', 'bonk', 'busted'].map(id => Cat.LISTS.feed.find(f => f.id === id)))}. A pillar of light from orbit, a jade dragon, a cloud that laughs, a toy hammer as big as a truck, and a cage with a siren on top.</li>
-<li>Six trails have left the garage: Butterflies, Toxic, Dragon Scale, Lightning, Magma and Rose Thorns. If one of them was yours, its full price is back in your Volts.</li>
+<li>Six trails and one bike have left the garage: Butterflies, Toxic, Dragon Scale, Lightning, Magma, Rose Thorns, and the Hellion chopper. If one of them was yours, its full price is back in your Volts.</li>
 <li>Fixed: after you had tried on six of the big kill effects, every further one showed only a ring and sparks until you reloaded the page. The same could happen late in a race with many riders.</li>
 </ul>
 </div>
@@ -1153,17 +1240,17 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
   h1: 'Game Guides', lead: 'Everything you need to know about Turbo Trails, from your first race to winning tight duels. Pick a guide below.',
   body: `
 <div class="grid">
-<div class="card"><b><a href="how-to-play.html">How to Play</a></b><br>The controls and the basics of your first race. Start here if you are new.</div>
-<div class="card"><b><a href="beginners-guide.html">Beginner's Guide</a></b><br>A plan for your first ten matches: one skill at a time, the mistakes everyone makes, and your first online wins.</div>
-<div class="card"><b><a href="tips.html">Tips &amp; Strategy</a></b><br>How good riders think: cutting off rivals, avoiding traps and choosing the right moment to strike.</div>
-<div class="card"><b><a href="power-ups.html">Power-Ups</a></b><br>Where the power-ups and weapons appear, exactly what each one does and when to use it.</div>
-<div class="card"><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div>
-<div class="card"><b><a href="arena.html">The Arena</a></b><br>A tour of both maps: arena sizes, the giant middle ramps, the corner ramps, the portals and the barrier.</div>
-<div class="card"><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with five against five, the Dragon Fight, private rooms with Kills, Timer or Core Heist, the Crown, Practice and Survival.</div>
-<div class="card"><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div>
-<div class="card"><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div>
-<div class="card"><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div>
-<div class="card"><b><a href="updates.html">Update Log</a></b><br>What is new in the game, newest first.</div>
+<div class="card pic"><a href="how-to-play.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/quick.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="how-to-play.html">How to Play</a></b><br>The controls and the basics of your first race. Start here if you are new.</div></div>
+<div class="card pic"><a href="beginners-guide.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/lobby.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="beginners-guide.html">Beginner's Guide</a></b><br>A plan for your first ten matches: one skill at a time, the mistakes everyone makes, and your first online wins.</div></div>
+<div class="card pic"><a href="tips.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/flip.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="tips.html">Tips &amp; Strategy</a></b><br>How good riders think: cutting off rivals, avoiding traps and choosing the right moment to strike.</div></div>
+<div class="card pic"><a href="power-ups.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/invincible.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="power-ups.html">Power-Ups</a></b><br>Where the power-ups and weapons appear, exactly what each one does and when to use it.</div></div>
+<div class="card pic"><a href="weapons-guide.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/rocket.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div></div>
+<div class="card pic"><a href="arena.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/portal.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="arena.html">The Arena</a></b><br>A tour of both maps: arena sizes, the giant middle ramps, the corner ramps, the portals and the barrier.</div></div>
+<div class="card pic"><a href="game-modes.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/dragon.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with five against five, the Dragon Fight, private rooms with Kills, Timer or Core Heist, the Crown, Practice and Survival.</div></div>
+<div class="card pic"><a href="trails-and-crashes.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/kraken.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div></div>
+<div class="card pic"><a href="garage.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/shop.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div></div>
+<div class="card pic"><a href="light-bike-games.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/first-version.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div></div>
+<div class="card pic"><a href="updates.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/knockout.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="updates.html">Update Log</a></b><br>What is new in the game, newest first.</div></div>
 </div>
 
 <h2>Where to start</h2>

@@ -160,6 +160,7 @@
   const BASE = `
 #nrLoad{--c:${COLOR};--t:0s;--p:0;--u:1px;--W:13.66px;--H:7.68px;--M:13.66px;position:fixed;inset:0;z-index:1000;overflow:hidden;color:#fff;background:#0b1236;font-family:"Lilita One","Segoe UI",system-ui,sans-serif;font-size:20u;line-height:1.1;letter-spacing:.02em;user-select:none;-webkit-user-select:none;transition:opacity .36s ease}
 #nrLoad.out{opacity:0;pointer-events:none}
+#nrLoad.first{position:absolute;bottom:auto;height:100vh}      /* the lobby while it loads: only the first screen, the text below it can be read already */
 #nrLoad :is(div,i,img,svg,canvas){position:absolute;display:block;max-width:none;margin:0;box-sizing:border-box}
 #nrLoad :is(b,small,em,span){font-weight:400;font-style:normal}
 #nrLoad .l-logo{left:34u;top:24u;width:210u;z-index:9}
@@ -585,7 +586,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     get shows() { return root ? kind : null; },
     mount(text) {
       if (root) return; const on = keep('sessionStorage', 'nr_load_on'); keep('sessionStorage', 'nr_load_on', null);
-      build(text, on && SCREENS[on.kind] && Date.now() - on.at < 20000 ? on : null);
+      build(text, on && SCREENS[on.kind] && Date.now() - on.at < 20000 ? on : null); root.classList.toggle('first', PAGE === 'lobby');
     },
     show(text, url) {
       if (root && !closing) return paint(0, text); remove();
@@ -598,7 +599,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
       let got = 0; for (const f of files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = f; l.onload = () => { if (++got <= files.length) paint(0.03 + 0.13 * got / files.length); }; document.head.appendChild(l); }
       const add = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f; s.async = false; s.onload = ok; s.onerror = () => no(new Error(f)); document.body.appendChild(s); });
       return Promise.race([looks, wait(700)]).then(frame).then(frame).then(() => Promise.all(files.map(add))).then(frame).then(start, e => {
-        this.hide(); const b = document.createElement('div'); b.style.cssText = 'position:fixed;inset:0;z-index:1001;display:grid;place-content:center;justify-items:center;gap:18px;background:#0b1236;color:#fff;font:600 20px "Segoe UI",system-ui,sans-serif;text-align:center;padding:24px';
+        this.hide(); const b = document.createElement('div'); b.style.cssText = (PAGE === 'lobby' ? 'position:absolute;top:0;left:0;right:0;height:100vh' : 'position:fixed;inset:0') + ';z-index:1001;display:grid;place-content:center;justify-items:center;gap:18px;background:#0b1236;color:#fff;font:600 20px "Segoe UI",system-ui,sans-serif;text-align:center;padding:24px';
         b.innerHTML = '<div>The game could not be loaded. Is your internet connection working?</div><button style="font:inherit;padding:12px 26px;border:0;border-radius:12px;background:#ffc53d;color:#231a05;cursor:pointer">Try again</button>'; b.lastChild.onclick = () => location.reload(); document.body.appendChild(b); console.error('could not load ' + e.message);
       });
     },

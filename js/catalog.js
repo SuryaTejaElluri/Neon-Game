@@ -32,7 +32,6 @@
     { id: 'hover',    name: 'ZERO-G',    rarity: 'legendary', price: 2500, desc: 'No wheels at all. Liquid chrome that floats on rings of light, two jets behind.' },
     { id: 'pixel',    name: '8-BIT',     rarity: 'epic',      price: 1200, desc: 'Built from blocks, with a heart on its side and square fire out of its pipe.' },
     { id: 'geode',    name: 'GEODE',     rarity: 'epic',      price: 1400, desc: 'Grown, not built: glowing crystals on black rock, wheels made of shards.' },
-    { id: 'hellion',  name: 'HELLION',   rarity: 'legendary', price: 2400, desc: 'A long chopper with bull horns, and wheels that have been burning for years.' },
     { id: 'bushido',  name: 'BUSHIDO',   rarity: 'legendary', price: 2600, desc: 'Red samurai armour on wheels of sword blades, two swords through its tail.' },
     { id: 'seraph',   name: 'SERAPH',    rarity: 'legendary', price: 3000, desc: 'White and gold with real wings, a halo, and suns for wheels.' },
   ];

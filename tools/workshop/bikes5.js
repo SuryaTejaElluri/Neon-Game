@@ -1,74 +1,19 @@
 // =====================================================================
-// Bike workshop, part 3e: three legends (bikes.js has the machine they are built on).
-//   hellion   a long chopper with bull horns; its wheels burn
+// Bike workshop, part 3e: two legends (bikes.js has the machine they are built on).
 //   bushido   samurai armour on wheels of sword blades, two swords through its tail
 //   seraph    white and gold with real wings, and halos for wheels
 // Drawn straight on the paper like those in bikes3.js: photo ME turns a spot into itself.
 // =====================================================================
 (function () {
   'use strict';
-  const K = window.Kit, P = window.Paint, { TAU, U, mix, clamp, both, plate, solid, skin, tube, drum, lathe, spin } = K, { rig, around, SEC, TANK, sil } = window.BikeShop, { surf, blade, barrel, wave, moved, left, both1 } = window.Bikes3, { BARE } = window.Bikes4, { PI, sin, cos, abs, max, min, pow, sqrt, floor, hypot } = Math;
-  const { INK, blend, alpha, cel, fade, flare, brush, bolt, neon, shape, within, disc, ring, gloss, screw, vent, dice } = P;
+  const K = window.Kit, P = window.Paint, { TAU, U, mix, clamp, both, plate, solid, skin, tube, drum, lathe, spin } = K, { rig, around, SEC, TANK, sil } = window.BikeShop, { surf, blade, barrel, wave, moved, left } = window.Bikes3, { BARE } = window.Bikes4, { sin, cos, abs, max, min, pow, sqrt, floor, hypot } = Math;
+  const { INK, blend, alpha, cel, fade, flare, brush, neon, shape, within, disc, ring, gloss, screw, vent } = P;
   const unit = v => { const l = hypot(...v) || 1; return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const CHROME = ['#ffffff', '#cfd8e8', '#77839b', '#2a3040', '#aab5c9', '#ffffff', '#98a4bb'], GOLD = ['#fff6cf', '#ffe08a', '#e6b13a', '#7a4d10', '#d49a2c', '#ffe9a6', '#b57a1c'];
   const metal = (g, x0, y0, x1, y1, cols) => { g.fillStyle = fade(g, 0, y0, 0, y1, cols); g.fillRect(x0, y0, x1 - x0, y1 - y0); };
   // a tyre with its own drawing: `prof` [radius, z] from the rim out to the middle of the tread; the sheet is 56 wide and `len` long
   const tyreOf = (prof, n = 44) => { const full = prof.concat(prof.slice(0, -1).reverse().map(q => [q[0], -q[1]])), L = [0]; for (let i = 1; i < full.length; i++) L.push(L[i - 1] + hypot(full[i][0] - full[i - 1][0], full[i][1] - full[i - 1][1]) * U); return { mesh: lathe(full, { n, uv: (i, j) => [wave(j) * 14, L[i]] }), len: L[L.length - 1] }; };
   const hoop = (q, n = 40) => lathe(q.concat([q[0]]), { n });                               // a closed ring: its profile [radius, z]
-
-  // ---------------------------------------------------------------- HELLION
-  function hellion() {
-    const BLK = '#14151c', BD = '#08090d', BL = '#4a5066', HIDE = '#2a1512', RED = '#c31c14', O = '#ff7a16', Y = '#ffc82a', BONE = '#efe1bd', c = { grip: '#15171c', barEnd: '#cfd8e8', line: '#98a4bb', sub: '#77839b' };
-    // flames of a hot rod: long licks running backwards from the front edge
-    const licks = (g, x0, y0, l, h, n, cols) => { for (let k = 0; k < cols.length; k++) for (let i = 0; i < n; i++) { const y = y0 + (i + 0.5) / n * h, s = 1 - k * 0.24, L = l * (0.62 + 0.38 * ((i * 7) % 5) / 4) * s, w = h / n * 0.62 * s, d = (i % 2 ? 1 : -1) * w * 0.55; shape(g, [[x0 + 40, y - w], [x0 - L * 0.25, y - w * 0.9, 's'], [x0 - L * 0.62, y - w * 0.2 + d, 's'], [x0 - L, y + d * 1.6], [x0 - L * 0.6, y + w * 0.35 + d, 's'], [x0 - L * 0.2, y + w * 0.95, 's'], [x0 + 40, y + w]], cols[k]); } };
-    // one tongue of fire: from the spot p (metres) towards d, bent to the side by b
-    const tongue = (p, d, len, r, b, o = {}) => { const w = unit(d), q = i => [0, 1, 2].map(k => p[k] + w[k] * len * i + b[k] * len * (1.7 * i * i - 0.75 * i * i * i - 0.16 * sin(i * PI))); return tube([0, 0.3, 0.65, 1].map(i => { const s = q(i); return [s[0] * U, -s[1] * U, s[2]]; }), [r * 0.62, r * 0.8, r * 0.42, 0.001], { n: o.n || 6, smooth: true, sub: 2, flat: o.flat || 1.5, wrap: [o.x || 0, 0, 20], crease: 60 }); };
-    return rig({
-      ...BARE, col: c,
-      build(t) {
-        const { b, hull, panel } = t; b.span = 2;                                       // (taller than the others: room up to 2 m)
-        b.sheet('fire', g => { g.fillStyle = fade(g, 0, 0, 0, 130, ['#fff3b8', '#ffd23b', '#ff8a18', '#f0420c', '#a8160a']); g.fillRect(-10, -20, 60, 220); }, g => { g.fillStyle = fade(g, 0, 0, 0, 130, ['#fff0b0', '#ffc52e', '#ff7a12', '#d83408', '#7a0c04']); g.fillRect(-10, -20, 60, 220); });
-        // ---- frame: a backbone, two loops under the motor, a stiff triangle to the back wheel
-        b.add(tube([[200, -448, 0], [120, -424, 0], [0, -382, 0], [-90, -372, 0]], 0.03, { n: 10, smooth: true }), BLK); b.add(tube([[212, -474, 0], [240, -396, 0]].map((q, i) => [q[0] - 22, q[1] + 4, 0]), 0.036, { n: 12 }), BLK);
-        b.add(both(tube([[212, -416, 0.03], [186, -300, 0.062], [142, -140, 0.095], [90, -92, 0.105], [-60, -88, 0.112], [-170, -104, 0.13], [-326, -172, 0.17]], 0.0185, { n: 7, smooth: true, sub: 3 })), BLK); b.add(both(tube([[-70, -376, 0.05], [-170, -336, 0.115], [-260, -250, 0.16], [-326, -172, 0.17]], 0.0175, { n: 7, smooth: true, sub: 3 })), BLK); b.add(both(drum(-326, -172, 0.034, 0.15, 0.2, { n: 14, b: 0.008 })), '#cfd8e8');
-        // ---- V twin: fins, chrome heads, a round air filter
-        const CASE = [[-96, -208], [-70, -252], [96, -256], [122, -210], [104, -140], [58, -108], [-58, -108], [-100, -150]]; b.sheet('case', g => { cel(g, CASE, { base: '#3a3f50', deep: 10, high: 5, light: '#9aa5bd', over: h => { disc(h, 44, -176, 36, INK); disc(h, 44, -176, 32, '#8893ab'); disc(h, 41, -180, 25, '#dfe6f2'); disc(h, 46, -174, 15, '#77839b'); disc(h, -46, -178, 25, INK); disc(h, -46, -178, 21, '#77839b'); disc(h, -48, -181, 12, '#dfe6f2'); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; disc(h, 44 + cos(a) * 28, -176 + sin(a) * 28, 2.6, INK); } } }); }); b.add(solid(CASE, { w: 0.118, b: 14, grid: 80, edge: 20 }), 'case'); b.add(both(drum(44, -176, 0.08, 0.1, 0.142, { n: 20, b: 0.014 })), 'case'); b.add(both(drum(-46, -178, 0.054, 0.1, 0.136, { n: 16, b: 0.01 })), 'case');
-        for (const [x0, x1] of [[-26, -84], [36, 98]]) { const y0 = -246, y1 = -348, pts = [], rad = []; for (let i = 0; i <= 16; i++) { pts.push([mix(x0, x1, i / 16), mix(y0, y1, i / 16), 0]); rad.push(i % 2 ? 0.082 : 0.062); } b.add(tube(pts, rad, { n: 12, crease: 20 }), '#59627a'); b.add(tube([[x1, y1, 0], [mix(x0, x1, 1.13), mix(y0, y1, 1.13), 0], [mix(x0, x1, 1.2), mix(y0, y1, 1.2), 0]], [0.082, 0.08, 0.05], { n: 12 }), '#cfd8e8'); }
-        b.add(both(drum(6, -292, 0.066, 0.07, 0.142, { n: 22, b: 0.012 })), '#dfe6f2'); b.add(both(drum(6, -292, 0.047, 0.13, 0.147, { n: 18, b: 0.004 })), BLK); b.add(both(plate([[-6, -276], [-13, -292, 's'], [2, -314], [6, -300], [15, -306], [22, -286, 's'], [10, -274]], { z: 0.151, t: 0.008, b: 0, grid: 999 }).face), 'you');
-        // ---- tank with flames, low saddle, a bar behind his back that ends in a flame
-        hull('tank', TANK, { base: BLK, shade: BD, light: BL, deep: 10, high: 4, art: g => { licks(g, 176, -478, 210, 96, 5, [RED, O, Y]); }, top: g => { g.fillStyle = BLK; g.fillRect(-80, -700, 340, 200); licks(g, 190, -640, 230, 120, 4, [RED, O, Y]); } }, { paper: true, sec: SEC.tank, crease: 26 });
-        hull('seat', [[-274, -470, -268, -440, 0.075], [-236, -440, -230, -398, 0.125], [-170, -432, -166, -386, 0.148], [-104, -434, -100, -390, 0.134], [-48, -448, -44, -408, 0.09], [-16, -456, -14, -430, 0.045]], { base: HIDE, shade: '#120807', light: '#7a4030', deep: 9, high: 4, top: (g, s) => { for (let i = 0; i < 6; i++) for (const y of [-20, -44]) { const x = -240 + i * 36; brush(g, [[x, -452 + y + i * 2], [x + 18, -474 + y + i * 2], [x + 36, -452 + y + i * 2]], [1, 1.6, 1], '#0c0504'); disc(g, x + 18, -462 + y + i * 2, 2, BONE); } } }, { paper: true, sec: SEC.seat });
-        b.add(both(tube([[-200, -388, 0.1], [-258, -420, 0.105], [-296, -520, 0.085], [-306, -590, 0.03], [-306, -600, 0]], 0.0125, { n: 8, smooth: true, sub: 4 })), '#cfd8e8'); b.add(tube([[-306, -590, 0], [-306, -612, 0], [-318, -640, 0], [-330, -668, 0]], [0.018, 0.03, 0.02, 0.001], { n: 8, smooth: true, flat: 0.6 }), 'you'); b.add(tube([[-292, -512, -0.088], [-292, -512, 0.088]], 0.01, { n: 7 }), '#98a4bb');
-        // ---- red light under the saddle
-        b.add(barrel([[-0.752, 0], [-0.748, 0.028], [-0.71, 0.032], [-0.68, 0.014]], 1.06, 0, { n: 12 }), 'neon:#ff2f24'); b.add(tube([[-262, -432, 0], [-284, -424, 0]], 0.014, { n: 6 }), '#98a4bb');
-        // ---- fork: long and raked, springs, clamps
-        for (const [dx, dy, r, col] of [[0, 0, 0.0195, '#cfd8e8'], [22, -8, 0.0125, '#77839b']]) b.add(both(tube([[172 + dx, -480 + dy, 0.082], [350 + dx * 0.4, -170 + dy, 0.082]], r, { n: 10 })), col); b.add(both(tube([[278, -296, 0.082], [350, -170, 0.082]], [0.03, 0.025], { n: 12 })), BLK); for (const [x, y] of [[184, -466], [212, -416]]) b.add(tube([[x, y, -0.1], [x, y, 0.1]], 0.027, { n: 8 }), '#98a4bb'); b.add(both(drum(350, -170, 0.034, 0.05, 0.118, { n: 14, b: 0.008 })), '#dfe6f2'); b.sheet('coil', g => { g.fillStyle = BD; g.fillRect(-760, -760, 120, 200); for (let i = -2; i < 16; i++) brush(g, [[-750, -748 + i * 8], [-690, -744 + i * 8]], [4, 4.6, 4], '#ffd9a0'); }); b.add(both(tube([[206, -452, 0.04], [232, -404, 0.04]], 0.021, { n: 9, wrap: [-740, -740, 40] })), 'coil');
-        // ---- lamp and horns
-        const LX = 0.6, LY = 1.02; b.add(barrel([[LX - 0.06, 0.02], [LX - 0.02, 0.07], [LX + 0.04, 0.096], [LX + 0.09, 0.104], [LX + 0.1, 0.112], [LX + 0.115, 0.11], [LX + 0.115, 0.096]], LY, 0, { n: 18 }), BLK); b.add(barrel([[LX + 0.108, 0.1], [LX + 0.125, 0.082], [LX + 0.135, 0.045], [LX + 0.138, 0]], LY, 0, { n: 18 }), 'you'); b.add(barrel([[LX + 0.136, 0.04], [LX + 0.146, 0.03], [LX + 0.148, 0]], LY, 0, { n: 14 }), 'neon:#ffffff', { fine: true }); b.add(barrel([[LX + 0.1, 0.113], [LX + 0.12, 0.116], [LX + 0.126, 0.1]], LY, 0, { n: 18 }), '#dfe6f2');
-        b.sheet('horn', g => { g.fillStyle = fade(g, 0, 0, 0, 260, ['#6b4a2c', '#c9a76c', BONE, '#fff6dc', '#c7a878', '#3a2416', '#1a0e08']); g.fillRect(-10, -20, 80, 320); for (let i = 0; i < 9; i++) brush(g, [[-4, 8 + i * 12], [44, 12 + i * 12]], [1.6, 2.2, 1.6], alpha('#5a3a1e', 0.75)); }); b.add(both(tube([[238, -412, 0.075], [236, -424, 0.17], [240, -456, 0.275], [258, -512, 0.335], [288, -562, 0.32]], [0.04, 0.041, 0.034, 0.021, 0.0012], { n: 9, smooth: true, sub: 4, wrap: [0, 0, 40] })), 'horn'); b.add(both(tube([[238, -410, 0.09], [238, -414, 0.115]], 0.05, { n: 12 })), '#98a4bb');
-        // ---- pipes with fire in them
-        b.sheet('pipe', g => { metal(g, -520, -400, 260, -60, ['#ffffff', '#ffffff']); g.fillStyle = fade(g, -470, 0, 160, 0, ['#8d97ab', '#eef3fb', '#b9c3d6', '#ffffff', '#c98a4a', '#7a5a9a', '#5a6fb0']); g.fillRect(-520, -400, 780, 340); });
-        for (const [q, e] of [[[[96, -330, 0.05], [150, -318, 0.115], [168, -250, 0.15], [120, -168, 0.168], [-60, -140, 0.18], [-250, -138, 0.205], [-404, -158, 0.215]], 0], [[[-86, -320, 0.06], [-46, -300, 0.13], [-30, -236, 0.16], [-70, -186, 0.178], [-160, -176, 0.196], [-290, -190, 0.21], [-394, -216, 0.215]], 1]]) { const E = q[q.length - 1]; b.add(both(tube(q, [0.026, 0.028, 0.028, 0.028, 0.03, 0.034, 0.04], { n: 9, smooth: true, sub: 3 })), 'pipe'); b.add(both(tube([[E[0] - 1, E[1] - 1, E[2]], [E[0] - 3, E[1] - 1.5, E[2]]], [0.031, 0.029], { n: 10 })), 'neon:#fff0b0'); for (const [dy, dz, l, r] of [[0, 0, 0.26, 0.032], [0.014, 0.012, 0.18, 0.022], [-0.012, 0.01, 0.15, 0.02]]) b.add(both(tongue([E[0] / U - 0.004, -E[1] / U + dy, E[2] + dz], [-1, 0.16 + dy * 6, 0.05], l, r, [0, 0.22, 0.03])), 'fire'); }
-        // ---- fire torn off the back wheel and off the front one
-        for (const [x, y, z, l, r, up] of [[-1.17, 0.62, 0.05, 0.3, 0.05, 0.5], [-1.2, 0.48, 0.09, 0.26, 0.044, 0.34], [-1.21, 0.34, 0.04, 0.28, 0.046, 0.2], [-1.16, 0.22, 0.08, 0.22, 0.04, 0.12], [-1.05, 0.74, 0.1, 0.24, 0.04, 0.66]]) b.add(both(tongue([x, y, z], [-1, up, 0.12], l, r, [-0.1, 0.35, 0.05])), 'fire'); for (const [x, y, l] of [[0.47, 0.34, 0.2], [0.49, 0.5, 0.18], [0.56, 0.68, 0.2]]) b.add(both(tongue([x, y, 0.035], [-0.9, 0.42, 0.14], l, 0.032, [-0.1, 0.4, 0.1])), 'fire');
-        // ---- where his feet stand
-        const FT = [[-160, -224], [-40, -224], [-32, -214], [-42, -206], [-158, -206], [-168, -214]]; b.sheet('board', g => { cel(g, FT, { base: '#98a4bb', deep: 4, high: 3 }); }); { const q = plate(FT, { z: 0.278, t: 0.12, b: 4 }); b.add(both(q.face), 'board'); b.add(both(q.wall), BLK); b.add(both(q.back), BD, { fine: true }); }
-      },
-      wheels(t) {
-        const { b } = t;
-        const make = (node, x, R, h, n) => {
-          b.node = node; b.hubs[node] = [x, R, 0]; const ty = tyreOf([[R * 0.72, h * 0.62], [R * 0.77, h * 0.94], [R * 0.86, h], [R * 0.95, h * 0.82], [R * 0.99, h * 0.4], [R, 0]]); const len = ty.len;
-          const paint = glow => g => { const r = dice(node === 'WheelRear' ? 91 : 37); g.fillStyle = glow ? '#000000' : '#1b1412'; g.fillRect(-20, -20, 100, len + 40); if (!glow) for (let i = 0; i < 26; i++) { const x0 = r(0, 56), y0 = r(0, len), s = r(5, 12); shape(g, [[x0 - s, y0 - s * 0.4], [x0, y0 - s], [x0 + s, y0 - s * 0.2], [x0 + s * 0.5, y0 + s * 0.8], [x0 - s * 0.7, y0 + s * 0.6]], ['#2b1f1b', '#0d0908', '#3a2923'][i % 3], true); } const q = dice(node === 'WheelRear' ? 17 : 53); for (let i = 0; i < 9; i++) { const x0 = q(0, 56), y0 = (i + 0.5) / 9 * len, p = [[x0, y0]]; for (let k = 1; k < 6; k++) p.push([p[k - 1][0] + q(-12, 12), p[k - 1][1] + q(3, 9)]); bolt(g, p, 6.5, glow ? '#ff5a0c' : '#ff6a14'); bolt(g, p, 2.8, glow ? '#ffd23b' : '#ffe07a'); } };
-          b.sheet('coal' + node, paint(false), paint(true)); b.add(ty.mesh, 'coal' + node);
-          b.add(hoop([[R * 0.735, h * 0.66], [R * 0.66, h * 0.72], [R * 0.63, h * 0.4], [R * 0.63, -h * 0.4], [R * 0.66, -h * 0.72], [R * 0.735, -h * 0.66]]), '#98a4bb'); b.add(both(hoop([[R * 0.665, h * 0.72], [R * 0.672, h * 0.9], [R * 0.715, h * 0.86], [R * 0.722, h * 0.64]])), 'you'); b.add(both(drum(0, 0, 0.05, 0, h * 1.05, { n: 14, b: 0.01 })), '#cfd8e8');
-          const sp = node === 'WheelRear' ? 5 : 14; for (let i = 0; i < sp; i++) { const a = TAU * i / sp; if (sp > 6) for (const s of [1, -1]) b.add(tube([[cos(a) * 0.045 * U, -sin(a) * 0.045 * U, s * h * 0.6], [cos(a + s * 0.24) * R * 0.65 * U, -sin(a + s * 0.24) * R * 0.65 * U, 0]], 0.0052, { n: 4 }), '#dfe6f2', { fine: true }); else b.add(both(spin(both1(plate([[14, -12], [R * 0.64 * U, -7], [R * 0.64 * U, 9], [14, 14]], { z: h * 0.55, t: 0.03, b: 3, grid: 9999 })), a, true)), BLK); }
-          // the flames stand on the tread and lean back against the way it turns
-          for (let i = 0; i < n; i++) for (const s of node === 'WheelRear' ? [1, -1] : [i % 2 ? 1 : -1]) { const a = TAU * (i + (s > 0 ? 0 : 0.5)) / n, k = 0.72 + 0.42 * ((i * 5) % 7) / 6, rr = R * 0.93; b.add(tongue([cos(a) * rr, sin(a) * rr, s * h * 0.42], [cos(a) - sin(a) * 0.55, sin(a) + cos(a) * 0.55, s * 0.16], 0.19 * k, 0.034, [-sin(a) * 0.75, cos(a) * 0.75, 0], { n: 5, x: (i % 3) * 8 }), 'fire'); }
-        };
-        make('WheelRear', -0.815, 0.43, 0.135, 13); make('WheelFront', 0.875, 0.42, 0.058, 15); b.node = 'Body';
-      },
-    });
-  }
 
   // ---------------------------------------------------------------- BUSHIDO
   function bushido() {
@@ -174,5 +119,5 @@
   }
 
   window.Bikes5 = { tyreOf, hoop, metal, CHROME, GOLD, unit, cross };
-  Object.assign(window.Designs, { hellion, bushido, seraph });
+  Object.assign(window.Designs, { bushido, seraph });
 })();

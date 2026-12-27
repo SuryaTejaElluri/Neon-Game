@@ -36,11 +36,11 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 | `models/` | Bikes, riders, outfits, caps (`.glb.js`) and their thumbnails |
 | `tools/` | The workshop that builds the rider, his outfits and caps, and the painted bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |
 | `blender/build_models.py` | Builds the older bikes in Blender |
-| `assets/` | Lobby background, map pictures, the loading screens' pictures (`load/`), concept art |
+| `assets/` | Lobby background, map pictures, the loading screens' pictures (`load/`), the pictures and drawings in the guides (`guide/`), concept art |
 
 ## Rebuild the models
 
-The rider, his outfits and caps, and the painted bikes (Thunder, Phoenix, Tidal, Jade, Hazard, Mirage, Reaper, Apex, Mantis, Ion, Warbird, Spectra, Gyro, Zero-G, 8-Bit, Geode, Hellion, Bushido, Seraph) are drawn in code
+The rider, his outfits and caps, and the painted bikes (Thunder, Phoenix, Tidal, Jade, Hazard, Mirage, Reaper, Apex, Mantis, Ion, Warbird, Spectra, Gyro, Zero-G, 8-Bit, Geode, Bushido, Seraph) are drawn in code
 in `tools/workshop`: shapes and paint. This builds them and their pictures in a hidden Edge or Chrome, in a few seconds, without Blender:
 
 ```

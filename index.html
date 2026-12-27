@@ -16,8 +16,9 @@
 <meta property="og:url" content="https://turbotrails.online/">
 <meta property="og:title" content="Turbo Trails – Free 3D Light Bike Racing Game">
 <meta property="og:description" content="Free 3D multiplayer light-bike arena game in your browser. Leave a glowing trail, jump the ramps and outlast your friends.">
-<meta property="og:image" content="https://turbotrails.online/assets/logo/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://turbotrails.online/assets/logo/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Turbo Trails","url":"https://turbotrails.online/","image":"https://turbotrails.online/assets/logo/share.jpg","description":"Free 3D multiplayer light-bike arena game for the browser. Leave a glowing trail, jump the ramps and outlast your rivals.","genre":["Action","Racing"],"playMode":["SinglePlayer","MultiPlayer","CoOp"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","inLanguage":"en","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
@@ -437,8 +438,8 @@ html.inv-open #side,html.inv-open #menu,html.inv-open #room,html.inv-open #net{d
   #room{position:relative;right:auto;top:auto;bottom:auto;width:calc(100% - 24px);max-width:520px;margin:40vh auto 14px}
   html.in-room #side{display:none}
 }
-#links{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:14px;z-index:3;font:600 12px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
-#links a{color:rgba(225,235,255,.7);text-decoration:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}#links a:hover{color:#fff;text-decoration:underline}
+#links{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:16px;z-index:3;font:600 13px "Segoe UI",system-ui,sans-serif;white-space:nowrap}
+#links a{color:rgba(235,242,255,.92);text-decoration:none;text-shadow:0 1px 3px rgba(0,0,0,.7)}#links a:hover{color:#fff;text-decoration:underline}
 #links a:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:3px}
 html.in-game #links,html.inv-open #links{display:none}
 @media (max-width:760px) and (min-height:521px), (max-width:1100px) and (orientation:portrait){#links{position:relative;left:auto;bottom:auto;transform:none;justify-content:center;margin:0 auto 18px}html.in-room #links{display:none}}
@@ -707,14 +708,45 @@ html.in-room #intro,html.inv-open #intro{display:none}
 #intro li{margin:5px 0}
 #intro b{color:#fff}
 #intro a{color:#7fd8ff}
+#intro .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:18px 0}
+#intro figure{margin:0;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.06)}
+#intro figure img{display:block;width:100%;height:auto}
+html.busy #intro figure img{display:none}
+#intro figcaption{padding:8px 14px 10px;font-size:14px;color:#b9c8ee}
 #intro .in-links{display:flex;flex-wrap:wrap;gap:8px 18px}
 #intro .in-up{margin-top:30px;text-align:center}
-@media (max-width:760px) and (min-height:521px){#links{flex-wrap:wrap;row-gap:6px}}
+@media (max-width:760px) and (min-height:521px){#links{flex-wrap:wrap;gap:6px 14px;padding:0 16px}}
+/* ---- no 3D on this device (some old phones and PCs, and the readers of search engines): a photograph of the arena instead of the
+   lobby, and the article right below it. See the script at the top of the body */
+#plain{display:none}
+html.no3d,html.no3d body{height:auto;overflow-x:hidden;overflow-y:auto}
+html.no3d body>:not(#plain):not(#intro):not(script):not(style){display:none!important}
+html.no3d #plain{display:block;position:relative;background:#0b1236 url(assets/maps/sakura.jpg) 50% 42%/cover;text-align:center;padding:26px 18px 34px;user-select:text}
+html.no3d #intro{display:block!important;margin-top:0;padding-top:34px}
+#plain::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,14,44,.55),rgba(8,14,44,.35) 45%,#0e1b3d)}
+#plain>*{position:relative}
+#plain img{width:min(360px,74vw);height:auto}
+#plain p{max-width:640px;margin:14px auto 0;color:#fff;font:600 17px/1.55 "Segoe UI",system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,20,.8)}
+#plain nav{margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font:600 16px "Segoe UI",system-ui,sans-serif}
+#plain nav a{color:#ffd76a;text-shadow:0 1px 6px rgba(0,0,20,.8)}
 @media (max-width:760px){#intro{padding:36px 16px 48px}#intro h1{font-size:28px}#intro h2{font-size:22px}}
 </style>
 </head>
 <body>
-<script>NRLoader.mount('Waking up the arena')</script>
+<header id="plain">
+<img src="assets/logo/logo.png" width="1150" height="400" alt="Turbo Trails" fetchpriority="low">
+<p>The 3D arena needs a browser with WebGL 2, and this one can't show it. Open this page in an up-to-date Chrome, Edge, Firefox or Safari and you can race right away. Everything about the game is written down below and in the guides.</p>
+<nav><a href="how-to-play.html">How to Play</a><a href="beginners-guide.html">Beginner's Guide</a><a href="tips.html">Tips</a><a href="guides.html">All guides</a><a href="updates.html">Updates</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+</header>
+<script>
+// No 3D on this device, or something breaks before the lobby is open: the page turns into text and pictures (html.no3d).
+// Nobody is left with a loading screen that never goes away, and search engines can read the page: their readers have no WebGL.
+const ROOT = document.documentElement, calm = () => ROOT.classList.remove('busy');
+function noArena(why) { NRLoader.hide(); calm(); ROOT.classList.add('no3d'); console.warn('no 3D lobby: ' + why); }
+// the pictures of the article wait until the lobby is open, or until somebody scrolls down to them: nothing may slow the start down
+ROOT.classList.add('busy'); addEventListener('scroll', calm, { once: true, passive: true });
+NRLoader.mount('Waking up the arena');
+</script>
 <div id="veil"></div><div id="shade"></div><div id="warp"></div>
 <div id="top">
   <img id="logo" src="assets/logo/logo.svg" alt="" draggable="false">
@@ -752,17 +784,26 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <div id="net" class="hud"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="15" width="4" height="6" rx="1"/><rect x="10" y="10" width="4" height="11" rx="1"/><rect x="17" y="4" width="4" height="17" rx="1"/></svg><span>Connecting...</span></div>
 
 <!-- Room (shown after create / join / quick play) -->
-<nav id="links"><a href="#intro">About the Game</a><a href="how-to-play.html">How to Play</a><a href="tips.html">Tips</a><a href="guides.html">Guides</a><a href="updates.html">Updates</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+<nav id="links"><a href="#intro">About the Game ↓</a><a href="how-to-play.html">How to Play</a><a href="tips.html">Tips</a><a href="guides.html">Guides</a><a href="updates.html">Updates</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
 <main id="intro">
 <div class="in-wrap">
 <h1>Turbo Trails: a free 3D light-bike arena game</h1>
 <p class="in-lead">Turbo Trails is a fast multiplayer game you play straight in your browser, with nothing to download or install. Every rider leaves a glowing wall of light behind their bike. Ride into anyone else's trail and you're out, so the whole game is about trapping your rivals with your own trail while you dodge theirs.</p>
+
+<div class="duo">
+<figure><img src="assets/guide/harbor.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A rider on a green bike in front of snowy chalets and northern lights"><figcaption>Frozen Harbor</figcaption></figure>
+<figure><img src="assets/guide/sakura.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A rider in front of a lit temple, a pagoda and a giant moon"><figcaption>Sakura Night</figcaption></figure>
+</div>
 
 <h2>How a match works</h2>
 <p>Six riders, or up to twelve in team matches, share one square arena: the snow and ice of Frozen Harbor, or the moonlit temple court of Sakura Night. Your bike never stops moving: you steer, speed up and brake, and the trail you lay stays solid for a few seconds before it fades. That short life is what keeps the arena open. A trail is deadly while it's fresh, so the best moments come from cutting across a rival just as they commit to a turn.</p>
 <p>The arena edge isn't deadly. Hit the barrier and you bounce back toward the middle with a little less speed. Two huge ramps sit in the centre, and a smaller pair waits in each corner. Ride up a ramp and you're launched into the air, flying over every trail beneath you. Two portals stand on the west and east fences: jump into one and you fly out of the other, on the far side of the arena.</p>
 
 <h2>Power-ups and weapons</h2>
+<div class="duo">
+<figure><img src="assets/guide/invincible.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A rider inside a see-through purple bubble"><figcaption>Invincible: nothing stops this rider</figcaption></figure>
+<figure><img src="assets/guide/freeze.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A ring of ice running over the snow around a bike"><figcaption>Freeze: an ice wave rolls out</figcaption></figure>
+</div>
 <p>Three glowing spots down the middle of the arena hand out power-ups. Ride through one to pick it up, then press <b>E</b> to use it. You can hold one at a time, and you lose it if you crash.</p>
 <ul>
 <li><b>Speed</b>: four seconds of a much faster bike, perfect for racing a rival to a gap.</li>
@@ -779,6 +820,10 @@ html.in-room #intro,html.inv-open #intro{display:none}
 </ul>
 
 <h2>Ways to play</h2>
+<div class="duo">
+<figure><img src="assets/guide/teams.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="An enemy rider with a red outline, a red ring and a red trail"><figcaption>Teams: red is the enemy</figcaption></figure>
+<figure><img src="assets/guide/dragon.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A golden dragon breathing a wide stream of fire over the temple court"><figcaption>Dragon Fight: everyone against one</figcaption></figure>
+</div>
 <p><b>Quick Play</b> drops you into a public match with other players, with computer riders filling any empty seats. It's played in rounds: the last rider standing wins the round, and the first to five rounds wins the match.</p>
 <p><b>Teams</b> is five against five. On your screen your own team is always blue and the enemy is always red: you ride right through blue trails, even your own, while a red one knocks you out. The last team with a rider left wins the round, and the first team to five rounds wins the match.</p>
 <p><b>Dragon Fight</b> puts all six riders on the same side against a giant dragon. Shoot it with the cannon and the rocket, and make it run into your trails, which can't hurt you here. Its weak spot glows now and then, trails all around it stun it, and at half its health it flies up and has to be shot down before it dives. Your team shares its lives, and three dragons in a row are a win.</p>
@@ -786,6 +831,10 @@ html.in-room #intro,html.inv-open #intro{display:none}
 <p><b>Practice</b> puts you against five computer riders, in a team with some of them or against the dragon, in an extra-large arena on the map you choose, so you can learn the ramps, portals and powers at your own pace. <b>Survival</b> is the hard way: wave after wave of riders, three hearts, and an upgrade to pick after every wave.</p>
 
 <h2>Make it yours</h2>
+<div class="duo">
+<figure><img src="assets/guide/shop.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="The shop with a list of bikes on the left and a white winged bike on show"><figcaption>The Volts Shop</figcaption></figure>
+<figure><img src="assets/guide/knockout.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A green dragon of light winding up out of the ground where a rider was knocked out"><figcaption>Rising Dragon, a kill effect</figcaption></figure>
+</div>
 <p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from forty-two light-trail styles, from Classic Neon to Black Flame, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
@@ -885,7 +934,7 @@ html.in-room #intro,html.inv-open #intro{display:none}
 
 <script>
 // the loading screen first, then these files, then the page itself (js/loader.js)
-NRLoader.run([
+if (!window.WebGL2RenderingContext) noArena('no WebGL 2'); else NRLoader.run([
   'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/sim.js', 'js/maps.js',
   'js/map-kit.js', 'js/map-harbor.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
   'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
@@ -920,7 +969,7 @@ showGearNames();
 const SET = window.NRSettings;
 const PHONE_MQ = '(max-width:760px) and (min-height:521px), (max-width:1100px) and (orientation:portrait)';   // keep in sync with the CSS
 const isPhone = () => matchMedia(PHONE_MQ).matches;
-const renderer = new THREE.WebGLRenderer({ antialias: SET.get().graphics !== 'low', powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: SET.get().graphics !== 'low', powerPreference: 'high-performance' }); } catch (e) { return noArena(e.message); }
 let lobbyOpened = false, drawing = false;            // the loading screen is gone; the arena is being drawn (not while it loads: nobody would see it)
 let accountIn, netIn; const account = new Promise(r => { accountIn = r; }), net = new Promise(r => { netIn = r; });      // the saved login has been checked; connected
 let slowStep = 0;                                    // how far the picture was simplified because this device can't keep up (see loop)
@@ -1408,7 +1457,7 @@ function lobbyOpen() {
   if (lobbyOpened) return; lobbyOpened = drawing = true;
   NRLoader.done('Ready').then(() => {
     // now, while you look around: fetch what the next page needs, so it opens from the browser's cache
-    prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
+    calm(); prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
     if (room) room.players.forEach(prefetchGear);
   });
 }
@@ -1693,7 +1742,7 @@ function launchRace(r, fillAI, map, half, text) {
   sessionStorage.setItem('nr_room', r.code);
   openRacePage('game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'harbor') + (r.dragon ? '&dragon=1' : r.heist ? '&heist=1' : ''), text);
 }
-});
+}).catch(e => { console.error(e); if (NRLoader.active()) noArena(e.message); });
 </script>
 </body>
 </html>
