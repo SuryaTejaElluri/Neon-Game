@@ -561,7 +561,7 @@ function handle(client, msg) {
         // when each new trail piece appeared: the newest one was laid a bike-tail behind where the bike is now
         const tx = x - Math.cos(h) * Sim.C.TAIL, tz = z + Math.sin(h) * Sim.C.TAIL, v = Math.max(5, b.speed) / 1000;
         const lead = Math.hypot(tx - b.px[b.n - 1], tz - b.pz[b.n - 1]);
-        for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = T - (b.pd[b.n - 1] - b.pd[g] + lead) / v;
+        for (let g = n0; g < b.n; g++) (b.lt || (b.lt = []))[g] = solidFrom(race, T - (b.pd[b.n - 1] - b.pd[g] + lead) / v);
       }
       // pass it on to the other riders right away, stamped with the sender's own clock (msg.c), so their
       // PCs can place every position at the exact moment it happened (no waiting for the next snapshot)
@@ -984,6 +984,10 @@ function markDead(room, i, x, z, by = -1, how) {
                    crowned: crowned ? 1 : 0, bty, streak: race.streak, w: how && how !== 'left' ? how : undefined });
 }
 // ---------------- judging trail hits by WHEN things happened (not by when the messages arrived)
+// A piece of trail that comes in unusually late (its rider's PC hung for a moment, or his line did) was on nobody else's screen when it was laid. It counts
+// from the moment the others can see it: nobody dies of what could not be seen. (Usual are 80 to 180 ms, also from a PC with 20 pictures a second)
+const LATE_MS = 260, SEEN_MS = 60;
+const solidFrom = (race, laid) => { const now = raceNow(race); return now - laid > LATE_MS ? now + SEEN_MS : laid; };
 // msg.c is the sender's own game clock (ms). The smallest (arrival - c) seen lately is the clock gap plus
 // the quickest trip here; taking off half the (lowest) ping leaves the moment the move really happened.
 function eventTime(race, client, c, pg) {

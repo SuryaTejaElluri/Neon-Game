@@ -1964,7 +1964,7 @@ const mini = $('mini'), mctx = mini.getContext('2d');
 let state = ONLINE ? 'connecting' : 'demo', pausedFrom = null, roundTime = 0;
 let countdownEnd = 0, roundTimer = 0, lastCount = 0, camShake = 0;
 let menuOpen = false;                 // online: Esc menu is open (an online race can't be paused)
-const held = Object.create(null);
+const held = Object.create(null), before = Object.create(null), moves = [];      // the keys now; at the last tick; what changed since, with its time (keysAt)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const world = Sim.createWorld(HALF);
@@ -2376,11 +2376,16 @@ function resume() {
 // ======================================================================
 // Simulation (physics, trails, collisions and AI live in js/sim.js)
 // ======================================================================
-function keyInput() {
+// A slow PC makes up for several ticks at once. Each of them gets the keys as they were at ITS moment (t: ms, like performance.now()); the last one, and
+// everybody who draws often enough, gets them as they are now
+function press(e, on) { if (!!held[e.code] !== on) { moves.push([e.timeStamp || performance.now(), e.code, on]); if (moves.length > 80) moves.shift(); } held[e.code] = on; }
+function keysAt(t) { while (moves.length && moves[0][0] <= t) { const m = moves.shift(); before[m[1]] = m[2]; } return before; }
+function keysNow() { for (const m of moves) before[m[1]] = m[2]; moves.length = 0; return held; }
+function keyInput(k = held) {
   return {
-    steer: ((held.KeyD || held.ArrowRight) ? 1 : 0) - ((held.KeyA || held.ArrowLeft) ? 1 : 0),
-    accel: !!(held.KeyW || held.ArrowUp),
-    brake: !!(held.KeyS || held.ArrowDown),
+    steer: ((k.KeyD || k.ArrowRight) ? 1 : 0) - ((k.KeyA || k.ArrowLeft) ? 1 : 0),
+    accel: !!(k.KeyW || k.ArrowUp),
+    brake: !!(k.KeyS || k.ArrowDown),
     boost: false,                                   // no boost: the base speed is already the old boost speed
   };
 }
@@ -2483,11 +2488,11 @@ let round = 0, stTick = 0, lastSent = 1, serverPlaying = false, compactTick = 0;
 const pings = [];
 let calmAt = 0, tickMs = 0, pingMs = 0, pingLow = 0;          // game-clock time of the tick being simulated (sent with our state)
 const r3 = v => Math.round(v * 1000) / 1000;
-function tickOnline() {
+function tickOnline(keys) {
   const me = player, wasAlive = me.alive;
   Sim.advance(world, TICK);
   const bump0 = me.bumped || 0;
-  const inp = keyInput(); recSteer(inp.steer);
+  const inp = keyInput(keys); recSteer(inp.steer);
   const hit = Sim.step(world, me, inp);
   if (me.xcuts) {                                                  // burned holes in trails: show them, tell the others
     for (let k = 0; k < me.xcuts.length; k += 2) { holeFx(me.xres[k / 2], me.xcuts[k], me.xcuts[k + 1], me); send({ t: 'xcut', r: round, x: r3(me.xcuts[k]), z: r3(me.xcuts[k + 1]) }); }
@@ -3365,11 +3370,17 @@ const tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 let orbit = 0;
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
+// The others at the moment t of the race clock. A PC that draws seldom has several ticks between two pictures: its bike meets them where they are at each
+// tick, not where the last picture had them
+let othersT = 0;
+const sinceOthers = t => { const d = Math.max(0, Math.min(0.1, (t - othersT) / 1000)); othersT = t; return d; };
+function moveOthers(t) { const d = sinceOthers(t); for (const b of bikes) if (b !== player && b.alive) { REMOTE.frame(b, d, t); b.rx = b.sx; b.rz = b.sz; } }
 function updateVisuals(dt, alpha, time) {
+  const dO = ONLINE ? sinceOthers(time * 1000) : 0;
   for (const b of bikes) {
     let x, z, h;
     if (ONLINE && b !== player) {             // somebody else: where he is right now (js/remote.js)
-      if (b.alive) { Sim.fxTick(b, dt); REMOTE.frame(b, dt, time * 1000); x = b.sx; z = b.sz; h = b.sh; }
+      if (b.alive) { Sim.fxTick(b, dt); REMOTE.frame(b, dO, time * 1000); x = b.sx; z = b.sz; h = b.sh; }
       else { b.wallN = 0; x = b.x; z = b.z; h = b.h; }
     } else {
       x = b.px0 + (b.x - b.px0) * alpha; z = b.pz0 + (b.z - b.pz0) * alpha; h = lerpAngle(b.h0, b.h, alpha);
@@ -4167,7 +4178,7 @@ ov.addEventListener('click', e => {
 // ======================================================================
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  held[e.code] = true;
+  press(e, true);
   if (e.repeat) return;
   initAudio();
   if (e.code === 'KeyE') { firePower(); return; }
@@ -4184,7 +4195,7 @@ addEventListener('keydown', e => {
   if (!ONLINE && !SURVIVAL && e.code === 'Enter' && state === 'play' && player && !player.alive) skipRound();
   if (!ONLINE && !SURVIVAL && e.code === 'KeyR' && !settingsOpen() && player && !player.alive && state === 'play') restartMatch();
 });
-addEventListener('keyup', e => { held[e.code] = false; });
+addEventListener('keyup', e => press(e, false));
 // ---------------- Mouse look
 // Click the game to capture the mouse (Esc releases it and pauses). Dragging also works without capture.
 // Mouse wheel zooms the chase camera in/out.
@@ -4221,7 +4232,7 @@ let letGo = -1e9;                       // when we let go of the mouse ourselves
 function releaseMouse() { if (locked()) { letGo = performance.now(); document.exitPointerLock(); } look.dragging = false; }
 
 const AUTO_PAUSE = !location.search.includes('nopause');   // ?nopause is for testing only
-addEventListener('blur', () => { for (const k in held) held[k] = false; if (AUTO_PAUSE) pause(); });
+addEventListener('blur', () => { for (const k in held) held[k] = before[k] = false; moves.length = 0; if (AUTO_PAUSE) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && AUTO_PAUSE) pause(); });
 // A new size or sharpness empties the picture. So both happen in frame(), right before the next one is drawn: never an empty one
 let newSize = false;
@@ -4247,12 +4258,19 @@ function keepPace(fps, work) {
   const goal = SET.get().fps ? fpsGate.rate() : Math.min(60, fpsGate.rate()), busy = work > 700 / goal;      // busy: it's the processor, less sharp won't help
   if (fps < goal * 0.9) {
     pace.calm = 0; if (++pace.slow < 2) return; pace.slow = 0;
-    if (pixelRatio > 0.75 && !busy) { pace.roof = pixelRatio; pixelRatio = Math.max(0.75, pixelRatio * 0.85); }
+    const least = SET.get().graphics === 'low' ? 0.6 : 0.75; if (pixelRatio > least && !busy) { pace.roof = pixelRatio; pixelRatio = Math.max(least, pixelRatio * 0.85); }
     else if (SET.get().fps && fpsGate.rate(1) >= 40) fpsGate.rest(1);      // fast screens (144 Hz ...): fewer pictures, but even ones
   } else {
     pace.slow = 0; if (fps < goal * 0.97) return;
     if (++pace.calm >= 25 && pixelRatio * 1.12 < Math.min(pace.roof, MAX_PR + 0.01)) { pace.calm = 0; pixelRatio = Math.min(MAX_PR, pixelRatio * 1.12); }
   }
+}
+// High graphics that nobody picked, on a device that can't draw them (under 33 pictures a second for four seconds in a row): Low from now on
+let crawl = 0;
+function helpSlow(fps) {
+  const st = SET.get(); if (st.graphics !== 'high' || st.picked || st.fps === 30 || settingsOpen()) { crawl = 0; return; }
+  crawl = fps < 33 ? crawl + 1 : 0; if (crawl < 4) return;
+  crawl = 0; SET.set({ graphics: 'low' }, true); news('Low graphics are on now, so that it runs smoothly. You can change it in the settings.');
 }
 // An error in one picture must never stop the game: the next one is asked for first
 const oops = new Set();
@@ -4260,11 +4278,19 @@ function frame(real) {
   requestAnimationFrame(frame);
   try { picture(real); } catch (e) { const m = String(e && e.message); if (oops.size < 8 && !oops.has(m)) { oops.add(m); console.error('picture:', e); } }
 }
+// Online nobody waits for a slow PC. What a long picture took (up to CATCH seconds) is made up for at once; its bike used to lose that time: on the other
+// screens it stood still and then hopped. Longer than that the page was away (another tab, a sleeping PC): that time is lost
+const CATCH = 0.6;
+let mail = false, usual = 16;            // mail: a long picture is over, the keys and messages of that time come first; usual: how long pictures take here (ms)
 function picture(real) {
   if (!fpsGate(real) && !newSize) return;
   if (NRLoader.active()) { last = calmAt = real; return; }   // loading screen up: nothing to draw yet
+  const gap = real - last;
+  if (ONLINE && !mail && state === 'play' && gap > 100 && gap > usual * 1.8 && gap < CATCH * 1000) { mail = true; return; }
+  mail = false; usual += (Math.min(gap, 250) - usual) * 0.08;
   const t0 = performance.now();
-  let dt = (real - last) / 1000; last = real;
+  let dt = gap / 1000; last = real;
+  const owed = ONLINE && dt > 0.1 && dt <= CATCH ? dt - 0.1 : 0;
   if (dt > 0.1) dt = 0.1;
   pauseTick(real);
   const now = raceClock(real), look0 = dt; if (frozenAt) dt = 0;      // paused by the host: nothing moves (you can still look around)
@@ -4281,16 +4307,16 @@ function picture(real) {
   }
   const running = (state === 'play' || state === 'demo') && !netDown && !frozenAt;     // reconnecting: your bike waits
   if (running) {
-    acc += dt;
+    acc += dt + owed;
     const out = !ONLINE && !SURVIVAL && state === 'play' && !player.alive && !respawnAt && !kc.active && !kc.pending;
     const ff = out ? (skipping ? 30 : 2) : 1;   // practice: speed up once you're out (after the kill cam); SKIP races to the end
-    let guard = 0;
+    let guard = 0; const many = ONLINE && acc >= 2 * TICK, most = ONLINE ? CATCH / TICK + 2 : 6;
     tickMs = now - acc * 1000;                                            // time of the first tick due this frame
     while (acc >= TICK && (state === 'play' || state === 'demo')) {
       tickMs += TICK * 1000;
-      for (let k = 0; k < ff && (state === 'play' || state === 'demo'); k++) ONLINE ? tickOnline() : tickPractice();
+      for (let k = 0; k < ff && (state === 'play' || state === 'demo'); k++) if (!ONLINE) tickPractice(); else { if (many) moveOthers(tickMs); tickOnline(many && acc >= 2 * TICK ? keysAt(tickMs + real - now) : keysNow()); }
       acc -= TICK;
-      if (++guard > 6) { acc = 0; break; }
+      if (++guard > most) { acc = 0; break; }
     }
   }
   if (!ONLINE && state === 'roundover' && now >= roundTimer) SURVIVAL ? waveOver(now) : startRound();
@@ -4324,6 +4350,7 @@ function picture(real) {
     fpsEl.textContent = `${fps} FPS · ${work.toFixed(1)} ms` + (ONLINE && pingMs ? ` · PING ${pingMs} ms` : '');
     window.__perf = { fps, msPerFrame: +work.toFixed(2), pixelRatio };
     if ((dcam.on || (DRAGON && rcam.on)) && work > 9) dcam.slow++;      // (twice a second too long: no second picture any more)
+    if (fps > 3 && !document.hidden && running && state === 'play') helpSlow(fps);
     if (fps > 15 && !document.hidden && running) keepPace(fps, work);      // (under 15: a tab in the background, not a slow device)
     frames = 0; workSum = 0; fpsT = real;
   }

@@ -1239,7 +1239,11 @@ function loop(now) {
     fpsNow = Math.round(frames * 1000 / (now - fpsT)); $('fps').textContent = fpsNow + ' FPS'; frames = 0; fpsT = now;
     // too slow for this device (under 10 means the tab is in the background, not a slow device): simplify a step
     slowSecs = lobbyOpened && !launch && fpsNow > 10 && fpsNow < (SET.get().fps || 60) * 0.75 ? slowSecs + 1 : 0;
-    if (slowSecs >= 3 && slowStep < 3) { slowStep++; slowSecs = 0; paintQuality(); }
+    if (slowSecs >= 3 && slowStep < 3) {
+      slowStep++; slowSecs = 0; const st = SET.get();
+      if (slowStep > 1 && fpsNow < 33 && st.graphics === 'high' && !st.picked) { SET.set({ graphics: 'low' }, true); toast('Low graphics are on now, so that it runs smoothly. You can change it in the settings.', true); }      // (races start on Low then, too)
+      else paintQuality();
+    }
   }
   requestAnimationFrame(loop);
 }

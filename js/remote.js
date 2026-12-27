@@ -22,9 +22,11 @@
   else root.NRRemote = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const MAX = 34;                        // most points of a trail that is not confirmed yet (0.4 s at full speed)
-  const AHEAD = 400, SILENT = 250;       // never play further ahead than this (ms); no news for so long: he waits
-  const SOFT = 13, TURN = 16;            // how quickly a correction is blended in (place, heading)
+  // Never play further ahead than AHEAD (ms); no news for SILENT ms: he waits. A slow PC is silent for 0.1 to 0.5 s now and then and makes up for it at once
+  // (game.html CATCH): stopping its bike any earlier made it stand still and then hop
+  const AHEAD = 760, SILENT = 600, MAX = 72;      // MAX: most points of a trail that is not confirmed yet (that long at full speed)
+  const SOFT = 13, TURN = 16, HURRY = 7; // how quickly a correction is blended in (place, heading); big ones, from 4 m on, go up to this much quicker
+  const HOP = 24;                        // further off than this (m): he came through a portal. Everything else glides, nobody hops
   const angle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
   function create(Sim, world, opt) {
@@ -101,12 +103,12 @@
         } else R.first = false;
         const p = R.p;
         // the difference runs out like a soft spring: no jump in place, none in speed. (First, so that what is added below starts from exactly here)
-        { const e = Math.exp(-SOFT * dt), ax = R.vx + SOFT * R.ox, az = R.vz + SOFT * R.oz; R.vx = (R.vx - ax * SOFT * dt) * e; R.vz = (R.vz - az * SOFT * dt) * e; R.ox = (R.ox + ax * dt) * e; R.oz = (R.oz + az * dt) * e; }
+        { const S = SOFT + Math.max(0, Math.min(HURRY, (Math.hypot(R.ox, R.oz) - 4) * 2)), e = Math.exp(-S * dt), ax = R.vx + S * R.ox, az = R.vz + S * R.oz; R.vx = (R.vx - ax * S * dt) * e; R.vz = (R.vz - az * S * dt) * e; R.ox = (R.ox + ax * dt) * e; R.oz = (R.oz + az * dt) * e; }
         { const e = Math.exp(-TURN * dt), a = R.vh + TURN * R.oh; R.vh = (R.vh - a * TURN * dt) * e; R.oh = (R.oh + a * dt) * e; }
         if (R.news) {
           const was = R.t !== null, q = was ? at(R, age(R, now), R.q) : p; start(b, R, R.news); R.t = R.newsT; R.news = null; at(R, age(R, now), p);
           const dx = q.x - p.x, dz = q.z - p.z;                                                  // (never drawn yet: nothing to blend)
-          if (dx * dx + dz * dz > 64) { R.ox = R.oz = R.oh = R.vx = R.vz = R.vh = 0; }           // a portal or a new start: no gliding across the arena
+          if (dx * dx + dz * dz > HOP * HOP) { R.ox = R.oz = R.oh = R.vx = R.vz = R.vh = 0; }           // a portal or a new start: no gliding across the arena
           else { R.ox += dx; R.oz += dz; R.oh += angle(q.h, p.h); R.vx += q.vx - p.vx; R.vz += q.vz - p.vz; }
         } else at(R, age(R, now), p);
         if (R.stuck) {                                       // waiting at a trail: the correction must not push him through it
@@ -130,14 +132,14 @@
       // The dragon. The server moves it and says 30 times a second where it is, how fast it swims, turns and climbs. It is played ahead
       // on that curve for as long as the news was on its way, and what the next message changes is blended in, as with the riders
       beast(D, FALL) {
-        const R = { clk: { off: null, win: [], n: 0 }, trip: 0, t: null, m: null, ox: 0, oy: 0, oz: 0, oh: 0 }, EX = 40, p = {}, q = {};
+        const R = { clk: { off: null, win: [], n: 0 }, trip: 0, t: null, m: null, ox: 0, oy: 0, oz: 0, oh: 0 }, EX = 40, FAR = 400, QUIET = 250, p = {}, q = {};
         const at = (m, ms, out, way) => {
           let x = m.x, y = m.y, z = m.z, h = m.h, left = Math.max(0, ms) / 1000, n = 0, far = 0; const v = m.m === 2 || m.m === 13, up = m.m > 8;      // (js/dragon.js MODES: 2 it leaps, 13 it falls, 9 to 12 it flies)
           if (way) { way[0] = x; way[1] = y; way[2] = z; n = 1; }
           for (let t = 0; left > 1e-6; ) { const s = Math.min(T, left); left -= s; t += s; h += m.tr * s; x += Math.cos(h) * m.s * s; z -= Math.sin(h) * m.s * s; y += (v ? m.v - FALL * t : up ? m.v : m.v * Math.max(0, 1 - t * 4)) * s; far += m.s * s; if (way && far > 0.8 && n < EX) { far = 0; way[n * 3] = x; way[n * 3 + 1] = y; way[n * 3 + 2] = z; n++; } }
           const E = world.HALF - 7; out.x = Math.max(-E, Math.min(E, x)); out.y = Math.max(1.5, y); out.z = Math.max(-E, Math.min(E, z)); out.h = h; out.n = n; return out;
         };
-        const age = now => (R.t === null ? 0 : Math.max(0, Math.min(AHEAD, Math.min(now - R.t, SILENT) + R.trip))), way = new Float32Array(EX * 3);
+        const age = now => (R.t === null ? 0 : Math.max(0, Math.min(FAR, Math.min(now - R.t, QUIET) + R.trip))), way = new Float32Array(EX * 3);
         return {
           got(d, m, ms) {
             const now = opt.clock(), was = R.m, t = local(R.clk, ms); if (was) at(was, age(now), q); D.unpack(d, m); R.m = m; R.t = t; d.t0 = m.t; at(m, age(now), p);
