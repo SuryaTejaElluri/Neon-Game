@@ -5,6 +5,7 @@
 //   P.shell()             the ice around a frozen bike (a mesh for its root; show it while he is cold, P.grow(mesh, k): 0 gone .. 1)
 //   P.wall(mat)           a light wall in the look of its rider's trail -> { mesh, set(d), refresh(d), show(age, left) }: d from Sim.startWall,
 //                         age: seconds since it was fired, left: until it goes
+//   P.wideWall(body)      the same for a wide trail: its body (NRTrails.body) instead of a material
 //   P.frame(dt)           every picture
 // =====================================================================
 (function () {
@@ -51,7 +52,15 @@
       return { mesh: m, mat, set: fill, refresh: fill,
         show(age, left, time) { const on = age >= 0 && left > 0; m.visible = on; if (!on) return; const u = mat.uniforms; u.tail.value = -30; u.head.value = (len + 3) * Math.min(1, Math.max(0.02, age / 0.17), Math.max(0.02, left / 0.3)); u.time.value = time; } };
     }
+    // the same power for a wide trail (js/trails3d.js): its body stands across the way. The middle of the wall is metre 100 of that line
+    function wideWall(B) {
+      const m = B.mesh, u = B.mat.uniforms; m.visible = false; scene.add(m); B.ends.set(1.3, 1.3); let L = 1, R = 1;
+      const fill = d => { for (let k = 0; k < d.n; k++) { const c = d.cut, a = k < 1 || (c && c[k]), z = k + 1 >= d.n || (c && c[k + 1]); B.put(k, d.px[k], d.py[k] + 0.03, d.pz[k], 100 + d.pd[k], !!c && a && z); } B.show(0, d.n - 1); L = d.L; R = d.R; };
+      return { mesh: m, mat: B.mat, set: fill, refresh: fill, body: B,
+        show(age, left, time) { const on = age >= 0 && left > 0; m.visible = on; if (!on) return; const k = Math.min(1, Math.max(0.02, age / 0.17), Math.max(0.02, left / 0.3)); u.tail.value = 100 - L * k; u.head.value = 100 + R * k; u.time.value = time; } };
+    }
     return {
+      wideWall,
       wave(x, y, z, R) { const w = waves.find(q => q.t >= 1) || (waves.length < 5 ? make() : waves[0]); w.t = 0; w.mesh.position.set(x, y + 0.09, z); w.mesh.scale.setScalar(R); w.mesh.material.uniforms.seed.value = Math.random() * 9; w.mesh.material.uniforms.t.value = 0; w.mesh.visible = true; },
       shell, grow(m, k) { m.visible = k > 0.01; if (m.visible) m.scale.setScalar(0.35 + 0.65 * k); }, wall,
       frame(dt) { for (const w of waves) if (w.t < 1) { w.t += dt / 1.7; w.mesh.material.uniforms.t.value = Math.min(1, w.t); if (w.t >= 1) w.mesh.visible = false; } },

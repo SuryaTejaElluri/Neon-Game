@@ -658,7 +658,7 @@ html.in-game #links,html.inv-open #links{display:none}
 .pick .kfp{aspect-ratio:16/10;border-radius:11px;margin-bottom:4px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#3b5a8c,#13203d)}
 .pick .kfp .kfs{transform:scale(.8)}.pick .kfp .kf{font-size:15px}.pick .kfp .fl{display:none}
 /* its model is still on the way: a small ring turns in the corner of its card */
-.pick.wait::after{content:"";position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:50%;border:3px solid rgba(29,166,78,.25);border-top-color:var(--cGreen);animation:pickWait .8s linear infinite;pointer-events:none}
+.pick.wait::after{content:"";position:absolute;right:8px;top:8px;width:26px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26' fill='none' stroke='%231da64e' stroke-width='3'%3E%3Ccircle cx='13' cy='13' r='11.500' stroke-opacity='.25'/%3E%3Cpath d='M4.900 4.900a11.500 11.500 0 0 1 16.200 0'/%3E%3C/svg%3E") 0 0/100% 100%;animation:pickWait .8s linear infinite;pointer-events:none} /* (a picture: a ring made of borders costs 150 ms the first time) */
 @keyframes pickWait{to{transform:rotate(360deg)}}
 :is(#inv,#shop) .inv-info .kfbig{margin-top:10px}
 :is(#inv,#shop) .inv-info .kfbig .kf{font-size:17px}
@@ -856,7 +856,7 @@ if (D3 === 'yes') {
 <figure><img src="assets/guide/shop.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="The shop with a list of bikes on the left and a white winged bike on show"><figcaption>The Volts Shop</figcaption></figure>
 <figure><img src="assets/guide/knockout.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A green dragon of light winding up out of the ground where a rider was knocked out"><figcaption>Rising Dragon, a kill effect</figcaption></figure>
 </div>
-<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from forty-two light-trail styles, from Classic Neon to Black Flame, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
+<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from forty-seven light-trail styles, from Classic Neon to a fire as broad as a road, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
 <p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
@@ -956,7 +956,7 @@ if (D3 === 'yes') {
 <script>
 // the loading screen first, then these files, then the page itself (js/loader.js)
 if (D3 !== 'yes') noArena(D3); else NRLoader.run([
-  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/sim.js', 'js/maps.js',
+  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/trails3d.js', 'js/sim.js', 'js/maps.js',
   'js/map-kit.js', 'js/map-harbor.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
   'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
 ], () => {
@@ -1074,7 +1074,7 @@ const popFx = NRKillFeed.pops(THREE, scene);
 let feedTurn = 0;
 function showFeed() {                                // -> Promise: it plays
   const id = look().feed, my = ++feedTurn; if (!NRKillFeed.COLORS[id]) return;
-  return popFx.soon(id, renderer, camera).then(() => { if (my !== feedTurn) return; popFx.fire(id, 1.5, 0, -1.6, 0.34); ARENA.sparks(1.5, 0.6, -1.6, NRKillFeed.COLORS[id]); });
+  return popFx.soon(id, renderer, camera).then(() => { if (my !== feedTurn) return; popFx.fire(id, 1.5, 0, -1.6, NRKillFeed.shop(id)); ARENA.sparks(1.5, 0.6, -1.6, NRKillFeed.COLORS[id]); });
 }
 // While the kill effects are open, all of them are made ready one after the other, so that every tap answers at once
 async function warmFeeds() {

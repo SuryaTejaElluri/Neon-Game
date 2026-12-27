@@ -165,6 +165,17 @@
       swatch: 'url(models/thumbs/trail-solar.webp?1) 50% 50%/cover' },
     { id: 'shadow',    name: 'Black Flame',  rarity: 'legendary', price: 1500, desc: 'Fire that swallows the light. Sometimes something in it opens its eyes.',
       swatch: 'url(models/thumbs/trail-shadow.webp?1) 50% 50%/cover' },
+    // the wide ones: bodies of their own, about 1.7 m across (js/trails3d.js)
+    { id: 'nitro',     name: 'Nitro Smoke',  rarity: 'epic',      price: 900, desc: 'Extra wide. Blue fire at the exhaust, then thick clouds in your colour, rolling and heaving.',
+      swatch: 'url(models/thumbs/trail-nitro.webp?1) 50% 50%/cover' },
+    { id: 'crystals',  name: 'Crystal Burst', rarity: 'epic',     price: 1000, desc: 'Extra wide. Crystals as tall as you shoot up out of the ground behind your bike.',
+      swatch: 'url(models/thumbs/trail-crystals.webp?1) 50% 50%/cover' },
+    { id: 'wildfire',  name: 'Wildfire',     rarity: 'legendary', price: 1600, desc: 'Extra wide. A fire as broad as a road: it leaps up, tears off and lights the ground.',
+      swatch: 'url(models/thumbs/trail-wildfire.webp?1) 50% 50%/cover' },
+    { id: 'tsunami',   name: 'Tsunami',      rarity: 'legendary', price: 1800, desc: 'Extra wide. A real wave rises behind you, curls over and breaks into foam.',
+      swatch: 'url(models/thumbs/trail-tsunami.webp?1) 50% 50%/cover' },
+    { id: 'warp',      name: 'Warp Drive',   rarity: 'legendary', price: 1800, desc: 'Extra wide. A tunnel of light: bands spin round a white beam, and rings fly past.',
+      swatch: 'url(models/thumbs/trail-warp.webp?1) 50% 50%/cover' },
   ];
   // Kill effects: how your kills look to everyone, on the kill feed card (js/killfeed.js) and in the explosion (KILL_FX in game.html). Cosmetic only.
   const feeds = [
@@ -198,6 +209,11 @@
     { id: 'busted',    name: 'Busted!', rarity: 'epic', price: 500, desc: 'A cage drops on them and the siren goes off.' },
     { id: 'orbital',   name: 'Orbital Strike', rarity: 'legendary', price: 1000, desc: 'A frame closes round them, then a pillar of light comes down from orbit.' },
     { id: 'wyrm',      name: 'Rising Dragon', rarity: 'legendary', price: 1000, desc: 'A jade dragon winds its way up out of the ground and roars.' },
+    { id: 'paw',       name: 'Bad Kitty', rarity: 'epic', price: 500, desc: 'A cat’s paw as big as a house pats them flat.' },
+    { id: 'jackpot',   name: 'Jackpot', rarity: 'epic', price: 500, desc: 'A slot machine jumps up, three sevens, and it rains gold.' },
+    { id: 'breaker',   name: 'Monster Wave', rarity: 'legendary', price: 1000, desc: 'A wave as high as a house rears up, curls over and comes down on them.' },
+    { id: 'volcano',   name: 'Volcano', rarity: 'legendary', price: 1000, desc: 'A volcano breaks through the floor right under them.' },
+    { id: 'grip',      name: 'Kraken’s Grip', rarity: 'legendary', price: 1000, desc: 'Black water opens, arms come up, take hold and pull everything under.' },
     { id: 'doom',      name: 'Doom Cloud', rarity: 'legendary', price: 1000, desc: 'A mushroom cloud goes up, grows a skull, and laughs at them.' },
   ];
   // Daily free spin: 8 wheel segments (clockwise from the top). weight = chance out of the total.

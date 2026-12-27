@@ -527,7 +527,7 @@ const PAGES = [
 <div class="card">
 <p>Every bike lays a glowing ribbon of light behind it as it rides. The ribbon is solid: it is a wall for everyone, including you.</p>
 <p><b>Trails fade.</b> A piece of trail lasts about <b>5 seconds</b> and then disappears from its far end. So every bike drags a wall roughly as long as the distance it covers in five seconds, and the arena keeps opening up as old trail fades away. Faster riders leave longer walls.</p>
-<p>Trails come in many looks (flames, frost, galaxy, circuit lines and more), but the look is only decoration. Every trail is the same wall in the game, so no style gives an advantage.</p>
+<p>Trails come in many looks (flames, frost, galaxy, circuit lines and more), but the look is only decoration. Every trail is the same wall in the game, so no style gives an advantage. That goes for the extra-wide styles as well: what ends your run is the line in their middle, not the flames or the foam at their edges.</p>
 </div>
 
 <h2>What makes you crash</h2>
@@ -596,6 +596,7 @@ ${items('cap')}
 <p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Tide splashes, and little ghosts of light rise from Soulfire.</p>
 <p>The wildest ones are no walls at all to look at: swords stuck in the ground, snapping monster heads, tentacles, leaping koi, or the skeleton of a dragon with its skull right behind your back wheel. In the race they are as high and as solid as every other trail.</p>
 <p>Others never hold still: loops of fire rise out of the Solar Flare and fall back, paint shoots up out of the Paint Splash, the Whirlwinds grow and sink, and now and then something in the Black Flame opens its eyes.</p>
+<p>And five are <b>extra wide</b>: ${names(['nitro', 'crystals', 'wildfire', 'tsunami', 'warp'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They have a body of their own, almost three times as broad as a bike. Only the line in the middle counts, though, so they make nobody's wall any harder to pass.</p>
 </div>
 ${items('trail')}
 
@@ -856,6 +857,15 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 27, 2026</h2>
+<div class="card">
+<p><b>Light trails as broad as a road, and five new kill effects</b></p>
+<ul>
+<li><b>Five extra-wide light trails:</b> ${names(['nitro', 'crystals', 'wildfire', 'tsunami', 'warp'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They are no pictures on a thin wall any more but bodies of their own, almost three times as broad as a bike: clouds of smoke that roll and heave, crystals as tall as a rider, a fire that leaps up and tears off, a wave that curls over and breaks, and a tunnel of light.</li>
+<li>Only the look is wider. What ends a run is the line in the middle, as with every other trail, so nobody has an advantage. And your own trail never stands between you and your bike.</li>
+<li><b>Five kill effects:</b> ${names(['paw', 'jackpot', 'breaker', 'volcano', 'grip'].map(id => Cat.LISTS.feed.find(f => f.id === id)))}. A cat's paw as big as a house, a slot machine that rains gold, a wave that crashes down, a mountain that breaks out of the floor, and arms that pull everything under water.</li>
+<li>Smoother: the picture no longer stops for a moment when a kill card settles in the corner, or when you try something on in the shop that takes a little longer to load.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>Guides with pictures</b></p>
 <ul>

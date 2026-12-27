@@ -2,6 +2,7 @@
 //                             node tools/make-models.js thunder rider:kai cap:bolt   only these
 //                             node tools/make-models.js load                      the pictures of the loading screens, assets/load/
 //                             node tools/make-models.js trails                    the tiles of the light trails that are photographs, models/thumbs/trail-<id>.webp
+//                             node tools/make-models.js trail:warp                only this one
 // Opens tools/workshop/index.html in a hidden Edge or Chrome, which draws and assembles bikes (tools/workshop/bikes.js), the
 // rider (kai.js, suit.js), caps (caps.js) and outfits (outfits.js), and saves what it sends back: models/<kind>s/<id>.glb.js
 // and the picture for shop and inventory, models/thumbs/<kind>-<id>.webp. Then list the item in js/catalog.js

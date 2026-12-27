@@ -536,7 +536,7 @@
     }`;
 
   window.NRTrails = {
-    IDS,
+    IDS, bright,
     ground(isBright) { bright.value = isBright ? 1 : 0; },      // the map tells what the trails stand on
     material(THREE, id, hex, side) {
       const style = Math.max(0, IDS.indexOf(id));

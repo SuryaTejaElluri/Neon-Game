@@ -82,27 +82,37 @@
       const CAP = 520;
       const index = (() => { const a = new Uint16Array((CAP - 1) * 6); for (let i = 0; i < CAP - 1; i++) { const v = i * 2; a.set([v, v + 1, v + 2, v + 1, v + 3, v + 2], i * 6); } return new THREE.BufferAttribute(a, 1); })();
       const sides = new THREE.BufferAttribute(Float32Array.from({ length: CAP * 2 }, (_, i) => i & 1), 1);
+      const ribbons = new Set();
       function ribbon(id, color, parent, height = TRAIL_H) {
         const geo = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(CAP * 6), 3), dist = new THREE.BufferAttribute(new Float32Array(CAP * 2), 1);
         pos.setUsage(THREE.DynamicDrawUsage); dist.setUsage(THREE.DynamicDrawUsage);
         geo.setAttribute('position', pos); geo.setAttribute('dist', dist); geo.setAttribute('side', sides); geo.setIndex(index); geo.setDrawRange(0, 0);
-        const mesh = new THREE.Mesh(geo, NRTrails.material(THREE, id, color)); mesh.frustumCulled = false; mesh.renderOrder = 2; (parent || scene).add(mesh);
-        let n = 0, turn = 0;
-        return {
-          mesh,
+        const home = parent || scene, mesh = new THREE.Mesh(geo, NRTrails.material(THREE, NRTrails.wide(id) ? 'classic' : id, color)); mesh.frustumCulled = false; mesh.renderOrder = 2;
+        // the wide looks are no wall but a body of their own (js/trails3d.js): it takes the place of the wall
+        const bodyOf = (id, color) => { const k = height / TRAIL_H, B = NRTrails.body(THREE, id, color, { low, size: k }); B.ends.set(5 * k, 9 * k); return B; };
+        let n = 0, turn = 0, last = 0, body = NRTrails.wide(id) ? bodyOf(id, color) : null; home.add(body ? body.mesh : mesh);
+        const api = {
+          quality(l) { if (body) body.quality(l); },
+          get mesh() { return body ? body.mesh : mesh; },
           begin() { n = 0; },
-          put(x, y, z, d) { if (n >= CAP) return; pos.array.set([x, y + 0.03, z, x, y + height, z], n * 6); dist.array[n * 2] = dist.array[n * 2 + 1] = d; n++; },
+          put(x, y, z, d) { if (n >= CAP) return; if (body) return body.put(n++, x, y + 0.03, z, last = d, false); pos.array.set([x, y + 0.03, z, x, y + height, z], n * 6); dist.array[n * 2] = dist.array[n * 2 + 1] = d; n++; },
           end(tail, head, time) {
-            const u = mesh.material.uniforms; u.tail.value = tail; u.head.value = head; if (time !== undefined) u.time.value = time;
+            const u = this.mesh.material.uniforms; u.tail.value = tail; u.head.value = body ? Math.min(head, last) : head; if (time !== undefined) u.time.value = time;
+            if (body) return body.show(0, n - 1);
             pos.needsUpdate = dist.needsUpdate = true; geo.setDrawRange(0, Math.max(0, n - 1) * 6);
           },
           // another look. Its program is made on the side while you still see the old one, or the picture would stop for that long -> Promise: it is on
           look(id, color) {
-            const m = NRTrails.material(THREE, id, color), my = ++turn, on = () => { if (my !== turn) return m.dispose(); for (const k of ['tail', 'head', 'time']) m.uniforms[k].value = mesh.material.uniforms[k].value; mesh.material.dispose(); mesh.material = m; };
-            const late = new Promise(r => setTimeout(r, 4000)); return Promise.race([renderer.compileAsync(new THREE.Mesh(geo, m), new THREE.Camera(), scene), late]).then(on, on);
+            const B = NRTrails.wide(id) ? bodyOf(id, color) : null, m = B ? B.mat : NRTrails.material(THREE, id, color), my = ++turn;
+            const on = () => {
+              if (my !== turn) return B ? B.dispose() : m.dispose(); const was = this.mesh; for (const k of ['tail', 'head', 'time']) m.uniforms[k].value = was.material.uniforms[k].value;
+              if (body) body.dispose(); if (!B) { mesh.material.dispose(); mesh.material = m; } body = B; if (this.mesh !== was) { was.removeFromParent(); this.mesh.visible = was.visible; home.add(this.mesh); }
+            };
+            const late = new Promise(r => setTimeout(r, 4000)); return Promise.race([renderer.compileAsync(B ? B.mesh : new THREE.Mesh(geo, m), new THREE.Camera(), scene), late]).then(on, on);
           },
-          dispose() { mesh.removeFromParent(); geo.dispose(); mesh.material.dispose(); },
+          dispose() { ribbons.delete(api); this.mesh.removeFromParent(); if (body) body.dispose(); geo.dispose(); mesh.material.dispose(); },
         };
+        ribbons.add(api); return api;
       }
 
       // ---- a light copy of a bike + rider for the background. The full models have ~30,000 triangles each; from
@@ -237,7 +247,7 @@
         return yes => { if (!yes) raze(m.land); else { wear(m); if (q !== quality) dress(); } };
       }
       function setQuality(q, max = 5) {
-        quality = q; low = q === 'low'; maxRiders = max; dress(); cloud.visible = !low;
+        quality = q; low = q === 'low'; maxRiders = max; dress(); cloud.visible = !low; for (const r of ribbons) r.quality(low);
         for (const r of riders) if (!low && !r.b.alive) r.out = 9;      // back from low graphics: straight in
         show();
       }
