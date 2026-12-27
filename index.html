@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no3d">
 <head>
 <meta charset="utf-8">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6292993031372344"
@@ -22,6 +22,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<script>
+// The page itself is text and pictures (html.no3d: the header #plain and the article #intro). Only where a real graphics chip can draw it, the 3D
+// lobby takes over. Without one a browser either has no WebGL at all or imitates it far too slowly: old devices, and the readers of search
+// engines. They used to be left with the loading screen. Asked once: where the lobby has opened before, it will open again.
+const D3 = (() => {
+  try { if (localStorage.getItem('nr_3d') === '1' || sessionStorage.getItem('nr_3d') === 'try') return 'yes'; } catch (e) {}
+  try {
+    const ask = o => document.createElement('canvas').getContext('webgl2', o), g = ask({ failIfMajorPerformanceCaveat: true }); if (!g) return ask() ? 'slow' : 'none';
+    const x = g.getExtension('WEBGL_debug_renderer_info'), chip = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : '', bye = g.getExtension('WEBGL_lose_context'); if (bye) bye.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip) ? 'slow' : 'yes';
+  } catch (e) { return 'none'; }
+})();
+if (D3 === 'yes') document.documentElement.classList.remove('no3d');
+</script>
 <script src="js/loader.js"></script>
 <style>
 :root{
@@ -727,6 +741,8 @@ html.no3d #intro{display:block!important;margin-top:0;padding-top:34px}
 #plain>*{position:relative}
 #plain img{width:min(360px,74vw);height:auto}
 #plain p{max-width:640px;margin:14px auto 0;color:#fff;font:600 17px/1.55 "Segoe UI",system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,20,.8)}
+#plain .note{font-size:14px;font-weight:400;opacity:.9}#plain .note:empty{display:none}
+#plain .note button{font:600 14px "Segoe UI",system-ui,sans-serif;margin-left:6px;padding:5px 14px;border:0;border-radius:9px;background:#ffc53d;color:#231a05;cursor:pointer}
 #plain nav{margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font:600 16px "Segoe UI",system-ui,sans-serif}
 #plain nav a{color:#ffd76a;text-shadow:0 1px 6px rgba(0,0,20,.8)}
 @media (max-width:760px){#intro{padding:36px 16px 48px}#intro h1{font-size:28px}#intro h2{font-size:22px}}
@@ -735,17 +751,22 @@ html.no3d #intro{display:block!important;margin-top:0;padding-top:34px}
 <body>
 <header id="plain">
 <img src="assets/logo/logo.png" width="1150" height="400" alt="Turbo Trails" fetchpriority="low">
-<p>The 3D arena needs a browser with WebGL 2, and this one can't show it. Open this page in an up-to-date Chrome, Edge, Firefox or Safari and you can race right away. Everything about the game is written down below and in the guides.</p>
+<p>Free 3D light-bike battles in your browser. Leave a wall of light behind you, jump the ramps and be the last one riding.</p>
 <nav><a href="how-to-play.html">How to Play</a><a href="beginners-guide.html">Beginner's Guide</a><a href="tips.html">Tips</a><a href="guides.html">All guides</a><a href="updates.html">Updates</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
+<p class="note" id="why3d"></p>
 </header>
 <script>
-// No 3D on this device, or something breaks before the lobby is open: the page turns into text and pictures (html.no3d).
-// Nobody is left with a loading screen that never goes away, and search engines can read the page: their readers have no WebGL.
 const ROOT = document.documentElement, calm = () => ROOT.classList.remove('busy');
-function noArena(why) { NRLoader.hide(); calm(); ROOT.classList.add('no3d'); console.warn('no 3D lobby: ' + why); }
-// the pictures of the article wait until the lobby is open, or until somebody scrolls down to them: nothing may slow the start down
-ROOT.classList.add('busy'); addEventListener('scroll', calm, { once: true, passive: true });
-NRLoader.mount('Waking up the arena');
+// the lobby can't be shown: the page stays (or turns back into) text and pictures, and says why. Nobody is left with a loading screen that never goes away
+function noArena(why) {
+  NRLoader.hide(); calm(); ROOT.classList.add('no3d'); try { localStorage.removeItem('nr_3d'); } catch (e) {} if (why !== 'slow') console.warn('no 3D lobby: ' + why);
+  const n = document.getElementById('why3d'); n.textContent = why === 'slow' ? 'To play, this browser has to use your graphics chip: turn on hardware acceleration in its settings. ' : 'To play, open this page in an up-to-date Chrome, Edge, Firefox or Safari.';
+  if (why === 'slow') { const b = document.createElement('button'); b.textContent = 'Open the game anyway'; b.onclick = () => { try { sessionStorage.setItem('nr_3d', 'try'); } catch (e) {} location.reload(); }; n.append(b); }
+}
+if (D3 === 'yes') {
+  // the pictures of the article wait until the lobby is open, or until somebody scrolls down to them: nothing may slow the start down
+  ROOT.classList.add('busy'); addEventListener('scroll', calm, { once: true, passive: true }); NRLoader.mount('Waking up the arena');
+}
 </script>
 <div id="veil"></div><div id="shade"></div><div id="warp"></div>
 <div id="top">
@@ -934,7 +955,7 @@ NRLoader.mount('Waking up the arena');
 
 <script>
 // the loading screen first, then these files, then the page itself (js/loader.js)
-if (!window.WebGL2RenderingContext) noArena('no WebGL 2'); else NRLoader.run([
+if (D3 !== 'yes') noArena(D3); else NRLoader.run([
   'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/sim.js', 'js/maps.js',
   'js/map-kit.js', 'js/map-harbor.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
   'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
@@ -1457,7 +1478,7 @@ function lobbyOpen() {
   if (lobbyOpened) return; lobbyOpened = drawing = true;
   NRLoader.done('Ready').then(() => {
     // now, while you look around: fetch what the next page needs, so it opens from the browser's cache
-    calm(); prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
+    calm(); try { localStorage.setItem('nr_3d', '1'); } catch (e) {} prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
     if (room) room.players.forEach(prefetchGear);
   });
 }
