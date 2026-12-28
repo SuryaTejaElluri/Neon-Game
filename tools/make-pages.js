@@ -596,7 +596,7 @@ ${items('cap')}
 <p>Some styles shed particles as you ride: Blaze throws embers, Tide splashes, and little ghosts of light rise from Soulfire.</p>
 <p>The wildest ones are no walls at all to look at: swords stuck in the ground, snapping monster heads, tentacles or leaping koi. In the race they are as high and as solid as every other trail.</p>
 <p>Others never hold still: loops of fire rise out of the Solar Flare and fall back, paint shoots up out of the Paint Splash, the Whirlwinds grow and sink, and now and then something in the Black Flame opens its eyes.</p>
-<p>And ten are <b>extra wide and 3D</b>: ${names(['nitro', 'crystals', 'wildfire', 'tsunami', 'warp', 'skyline', 'chains', 'bonedragon', 'storm', 'sakura'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They have a body of their own, almost three times as broad as a bike: a city that shoots up, cherry trees that burst into blossom, a thunderstorm, or the skeleton of a dragon that snaps at your back wheel. Only the line in the middle counts, though, so they make nobody's wall any harder to pass.</p>
+<p>And ten are <b>3D</b>: ${names(['lightcore', 'synth', 'silk', 'riptide', 'quake', 'burner', 'mercury', 'lotus', 'mecha', 'ryu'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They are no pictures on a wall but bodies of their own, made to measure for the bikes: as wide as the bike, and half as high as bike and rider together. Only the line in the middle counts, as with every other trail, so nobody has an advantage.</p>
 </div>
 ${items('trail')}
 
@@ -858,11 +858,12 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>December 28, 2026</h2>
 <div class="card">
-<p><b>Five more trails in 3D</b></p>
+<p><b>Ten new light trails in 3D, made to measure</b></p>
 <ul>
-<li><b>Skyline, Hell Chains, Bone Dragon, Thunderstorm and Sakura</b> were pictures on a thin wall. Now they are extra-wide bodies like Wildfire and Tsunami: a city that shoots up behind you, spiked links that hang in each other, ribs with a cold light inside and a skull that snaps at your wheel, black clouds with lightning, and cherry trees that burst into blossom.</li>
-<li>If you own one of them, you have the new version already.</li>
-<li>Only the look is wider. The line in the middle still decides, as with every other trail.</li>
+<li><b>All ten are new:</b> ${names(['lightcore', 'synth', 'silk', 'riptide', 'quake', 'burner', 'mercury', 'lotus', 'mecha', 'ryu'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. Glass with a burning wire inside, mountains that jump to the beat, silk in the wind, water thrown up by your wheel, ground that breaks open, the flame of a jet, liquid metal, flowers that open behind you, a serpent of steel and a dragon with a mane of fire.</li>
+<li><b>They fit the bikes.</b> The first 3D trails were more than twice as wide as a bike and taller than its rider. The new ones are as wide as the bike and half as high as bike and rider together, and they start right at the back wheel.</li>
+<li>Two of them are free for everyone: Neon Core and Retro Peaks.</li>
+<li>The first ten 3D trails, from Nitro Smoke to Sakura, have left the game. If you bought one, you get all its Volts back.</li>
 </ul>
 </div>
 
@@ -870,7 +871,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <div class="card">
 <p><b>Light trails as broad as a road, and five new kill effects</b></p>
 <ul>
-<li><b>Five extra-wide light trails:</b> ${names(['nitro', 'crystals', 'wildfire', 'tsunami', 'warp'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They are no pictures on a thin wall any more but bodies of their own, almost three times as broad as a bike: clouds of smoke that roll and heave, crystals as tall as a rider, a fire that leaps up and tears off, a wave that curls over and breaks, and a tunnel of light.</li>
+<li><b>Five extra-wide light trails:</b> <b>Nitro Smoke</b>, <b>Crystal Burst</b>, <b>Wildfire</b>, <b>Tsunami</b> and <b>Warp Drive</b>. They are no pictures on a thin wall any more but bodies of their own, almost three times as broad as a bike: clouds of smoke that roll and heave, crystals as tall as a rider, a fire that leaps up and tears off, a wave that curls over and breaks, and a tunnel of light.</li>
 <li>Only the look is wider. What ends a run is the line in the middle, as with every other trail, so nobody has an advantage. And your own trail never stands between you and your bike.</li>
 <li><b>Five kill effects:</b> ${names(['paw', 'jackpot', 'breaker', 'volcano', 'grip'].map(id => Cat.LISTS.feed.find(f => f.id === id)))}. A cat's paw as big as a house, a slot machine that rains gold, a wave that crashes down, a mountain that breaks out of the floor, and arms that pull everything under water.</li>
 <li>Smoother: the picture no longer stops for a moment when a kill card settles in the corner, or when you try something on in the shop that takes a little longer to load.</li>
@@ -952,7 +953,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <ul>
 <li>Five sport bikes that look like nothing before them: <b>Apex</b>, <b>Mantis</b>, <b>Ion</b>, <b>Warbird</b> and <b>Spectra</b>.</li>
 <li>Five outfits: <b>Nomad</b>, <b>Ace</b>, <b>Hazmat</b>, <b>Mech</b> and <b>Dragon Slayer</b>.</li>
-<li>Five light trails with a ragged top edge instead of a straight one: <b>${['ink', 'icespikes', 'hellfire', 'storm'].map(id => proper(Cat.LISTS.trail.find(t => t.id === id).name)).join('</b>, <b>')}</b> and <b>${proper(Cat.LISTS.trail.find(t => t.id === 'phoenix').name)}</b>.</li>
+<li>Five light trails with a ragged top edge instead of a straight one: <b>${['ink', 'icespikes', 'hellfire'].map(id => proper(Cat.LISTS.trail.find(t => t.id === id).name)).join('</b>, <b>')}</b>, <b>Thunderstorm</b> and <b>${proper(Cat.LISTS.trail.find(t => t.id === 'phoenix').name)}</b>.</li>
 <li>Five kill effects: <b>${['comic', 'thunder', 'meteor', 'blackhole'].map(id => proper(Cat.LISTS.feed.find(t => t.id === id).name)).join('</b>, <b>')}</b> and <b>${proper(Cat.LISTS.feed.find(t => t.id === 'phoenix').name)}</b>.</li>
 </ul>
 </div>

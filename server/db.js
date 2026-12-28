@@ -14,7 +14,10 @@ const SCHEMA = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 // The six trails and the bike Hellion left on December 25, 2026.
 const GONE = [['jacket', 'oni', 350], ['jacket', 'dragon', 450], ['jacket', 'sakura', 500], ['jacket', 'volt', 0], ['jacket', 'neon', 0],
   ['trail', 'butterflies', 600], ['trail', 'toxic', 600], ['trail', 'dragon', 1200], ['trail', 'lightning', 600], ['trail', 'magma', 600], ['trail', 'thorns', 700],
-  ['bike', 'hellion', 2400]];
+  ['bike', 'hellion', 2400],
+  // the first ten 3D trails: far too big for the bikes, ten new ones took their place on 2026-12-28
+  ['trail', 'nitro', 900], ['trail', 'crystals', 1000], ['trail', 'wildfire', 1600], ['trail', 'tsunami', 1800], ['trail', 'warp', 1800],
+  ['trail', 'skyline', 0], ['trail', 'chains', 600], ['trail', 'bonedragon', 1500], ['trail', 'storm', 1200], ['trail', 'sakura', 1200]];
 const REFUND = `WITH old AS (SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) AS t(kind, item_id, price)),
   gone AS (DELETE FROM inventory i USING old WHERE i.kind = old.kind AND i.item_id = old.item_id RETURNING i.user_id, i.source, old.price),
   due AS (SELECT user_id, sum(price)::int AS volts FROM gone WHERE source <> 'starter' GROUP BY user_id)
