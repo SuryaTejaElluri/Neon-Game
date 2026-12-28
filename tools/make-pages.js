@@ -593,10 +593,10 @@ ${items('cap')}
 <h2>Light trails</h2>
 <div class="card">
 <p>There are <b>${count('trail')} trail styles</b> in four rarities. The common and rare ones are free for everyone. Epic and legendary styles are in the Volts Shop, and you can win them from the Free Spin too.</p>
-<p>Some styles shed particles as you ride: Blaze throws embers, Sakura drops cherry petals, Tide splashes, and little ghosts of light rise from Soulfire.</p>
-<p>The wildest ones are no walls at all to look at: swords stuck in the ground, snapping monster heads, tentacles, leaping koi, or the skeleton of a dragon with its skull right behind your back wheel. In the race they are as high and as solid as every other trail.</p>
+<p>Some styles shed particles as you ride: Blaze throws embers, Tide splashes, and little ghosts of light rise from Soulfire.</p>
+<p>The wildest ones are no walls at all to look at: swords stuck in the ground, snapping monster heads, tentacles or leaping koi. In the race they are as high and as solid as every other trail.</p>
 <p>Others never hold still: loops of fire rise out of the Solar Flare and fall back, paint shoots up out of the Paint Splash, the Whirlwinds grow and sink, and now and then something in the Black Flame opens its eyes.</p>
-<p>And five are <b>extra wide</b>: ${names(['nitro', 'crystals', 'wildfire', 'tsunami', 'warp'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They have a body of their own, almost three times as broad as a bike. Only the line in the middle counts, though, so they make nobody's wall any harder to pass.</p>
+<p>And ten are <b>extra wide and 3D</b>: ${names(['nitro', 'crystals', 'wildfire', 'tsunami', 'warp', 'skyline', 'chains', 'bonedragon', 'storm', 'sakura'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They have a body of their own, almost three times as broad as a bike: a city that shoots up, cherry trees that burst into blossom, a thunderstorm, or the skeleton of a dragon that snaps at your back wheel. Only the line in the middle counts, though, so they make nobody's wall any harder to pass.</p>
 </div>
 ${items('trail')}
 
@@ -856,6 +856,16 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 28, 2026</h2>
+<div class="card">
+<p><b>Five more trails in 3D</b></p>
+<ul>
+<li><b>Skyline, Hell Chains, Bone Dragon, Thunderstorm and Sakura</b> were pictures on a thin wall. Now they are extra-wide bodies like Wildfire and Tsunami: a city that shoots up behind you, spiked links that hang in each other, ribs with a cold light inside and a skull that snaps at your wheel, black clouds with lightning, and cherry trees that burst into blossom.</li>
+<li>If you own one of them, you have the new version already.</li>
+<li>Only the look is wider. The line in the middle still decides, as with every other trail.</li>
+</ul>
+</div>
+
 <h2>December 27, 2026</h2>
 <div class="card">
 <p><b>Light trails as broad as a road, and five new kill effects</b></p>

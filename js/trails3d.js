@@ -91,6 +91,15 @@
   const sheet = (o, id, rows, cols, z = 0) => { const n = o.v.length / 4, W = cols.length; for (let r = 0; r <= rows; r++) for (const c of cols) o.v.push(id, r / rows, c, z);
     for (let r = 0; r < rows; r++) for (let c = 0; c < W - 1; c++) { const k = n + r * W + c; quad(o, k, k + 1, k + W, k + W + 1); } };      // a strip along the trail: y = how far along, z = across
 
+  // solids. A box and a ball: y z w are the corner itself (-1..1); no floor under a box
+  const box = (o, id) => { const n = o.v.length / 4; for (let k = 0; k < 8; k++) o.v.push(id, k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1); for (const [a, b, c, d] of [[0, 2, 4, 6], [1, 3, 5, 7], [0, 1, 2, 3], [4, 5, 6, 7], [2, 3, 6, 7]]) quad(o, n + a, n + b, n + c, n + d); };
+  const ball = (o, id, fine = 0) => { const t = (1 + Math.sqrt(5)) / 2, P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => v.map(x => x / Math.hypot(1, t))); let F = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+    for (; fine > 0; fine--) { const G = [], M = {}, mid = (a, b) => { const k = Math.min(a, b) + '_' + Math.max(a, b); if (M[k] === undefined) { const v = P[a].map((x, i) => x + P[b][i]), l = Math.hypot(...v); M[k] = P.push(v.map(x => x / l)) - 1; } return M[k]; }; for (let k = 0; k < F.length; k += 3) { const [a, b, c] = [F[k], F[k + 1], F[k + 2]], x = mid(a, b), y = mid(b, c), z = mid(c, a); G.push(a, x, z, b, y, x, c, z, y, x, y, z); } F = G; }
+    const n = o.v.length / 4; for (const v of P) o.v.push(id, ...v); for (const k of F) o.i.push(n + k); };
+  // rings of n corners one after the other: [x, y, z, how wide (z), how high (y)], closed at both ends
+  const loft = (o, id, rings, n) => { const a = o.v.length / 4, m = rings.length; for (const [x, y, z, w, h] of rings) for (let k = 0; k < n; k++) { const t = (k + 0.5) / n * Math.PI * 2; o.v.push(id, x, y + Math.sin(t) * h, z + Math.cos(t) * w); } for (let r = 0; r < m - 1; r++) for (let k = 0; k < n; k++) { const e = (k + 1) % n; quad(o, a + r * n + k, a + r * n + e, a + (r + 1) * n + k, a + (r + 1) * n + e); }
+    for (const r of [0, m - 1]) for (let k = 1; k < n - 1; k++) o.i.push(a + r * n, a + r * n + k, a + r * n + k + 1); };
+
   const LOOKS = {
     // ============ a fire as wide as a road: a glowing bed, and real flames standing in three rows. Each one shoots up, tears off and dies
     wildfire: {
@@ -246,6 +255,150 @@
           if (side > 0.0) { c = mix(c, hot, cut(0.05, y + 0.14 * sin(s * 4.0 - time * 9.0 + id))); c = mix(c, vec3(1.0), cut(0.58, y)); } else c = mix(color * 0.42 + vec3(0.02, 0.0, 0.07), mix(color, hot, 0.25), cut(0.35, y));          // outside: white-hot along one edge; the far side, seen from within: darker
           done(c, aa(d)); }`,
     },
+
+    // ============ a night city that shoots up out of the ground: towers in the middle, low houses on both sides, lit windows, neon signs
+    skyline: {
+      DS: 1.5, glow: 'color',
+      pile(low) { const o = piece(); for (let k = 0; k < (low ? 4 : 6); k++) box(o, k); box(o, 9); return o; },
+      vs: `
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, mast = step(8.5, i), j = mast > 0.5 ? 0.0 : i, r1 = rnd(g, j), r2 = rnd(g, j + 20.0), r3 = rnd(g, j + 40.0), mid = step(j, 0.5), gap = step(0.5, j) * step(j, 1.5), sd = mod(j, 2.0) < 0.5 ? 1.0 : -1.0;
+          float s = (g + (mid > 0.5 ? 0.5 : gap > 0.5 ? 0.02 : 0.14 + 0.72 * fract(j * 0.41 + 0.2 * r1))) * DS; spot(clamp(s, tail, head));
+          float lead = head - s - 0.6 - 1.4 * r2, t = clamp(lead / (ends.x * 0.7), 0.0, 1.0), pop = 1.0 + 2.4 * pow(t - 1.0, 3.0) + 1.4 * pow(t - 1.0, 2.0), k = min(pop * step(0.0, lead) * smoothstep(0.0, ends.y, s - tail), room()) * ON * step(tail, s);      // (up it goes, a little too far, and back)
+          float H = (mid > 0.5 ? mix(1.35, 2.25, r3) : gap > 0.5 ? mix(0.7, 1.15, r3) : mix(0.40, 1.05, r3)) * (0.965 + 0.035 * sin(time * 5.0 + g * 1.7 + j)) * k, W = mid > 0.5 ? mix(0.23, 0.30, r1) : gap > 0.5 ? 0.22 : mix(0.15, 0.21, r1), L = mid > 0.5 ? mix(0.26, 0.36, r2) : gap > 0.5 ? 0.24 : mix(0.17, 0.25, r2), base = 0.0; W *= smoothstep(0.0, 0.25, k); L *= smoothstep(0.0, 0.25, k);
+          if (mast > 0.5) { base = H; H = 0.42 * k * step(0.35, r1); W = L = 0.016 * step(0.001, H); }
+          vec3 F = normalize(vec3(T.x, 0.0, T.z)), l = vec3(q.y * W, base + (q.z * 0.5 + 0.5) * H, q.w * L);
+          vW = P + (R * (l.x + (mid + gap > 0.5 ? 0.0 : sd * mix(0.44, 0.60, r2))) + vec3(0.0, l.y, 0.0) + F * l.z) * size; vA = vec4(l, base + H); vB = vec4(W, L, r1, r2); vF = vec4(i, g, r3, k);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 l = vA.xyz, N = normalize(cross(dFdx(vW), dFdy(vW))), n = abs(normalize(cross(dFdx(l), dFdy(l)) + vec3(0.0, 1e-9, 0.0))), neon = mix(color, vec3(1.0), 0.45); if (dot(N, cameraPosition - vW) < 0.0) N = -N; float li = dot(N, normalize(vec3(-0.45, 0.75, 0.5)));
+          if (vF.x > 8.5) { done(l.y > vA.w - 0.07 ? mix(vec3(0.5, 0.02, 0.03), vec3(1.0, 0.25, 0.2), step(0.0, sin(time * 4.0 + vF.y))) : vec3(0.05, 0.05, 0.10), 1.0); return; }
+          vec3 wall = mix(vec3(0.030, 0.034, 0.105), color * 0.22, 0.30) * mix(0.75, 1.7, cut(0.12, li)) * (0.8 + 0.4 * vF.z); if (n.y > 0.7) { float e = max(abs(l.x) / vB.x, abs(l.z) / vB.y); done(mix(wall * 1.5, neon, cut(0.80, e)), 1.0); return; }
+          float side = step(n.z, n.x), u = side > 0.5 ? l.z : l.x, hw = side > 0.5 ? vB.y : vB.x, y = l.y; vec2 w = vec2(u / 0.105 + 0.5 * step(0.5, vB.z), y / 0.135), c = floor(w), f = fract(w) - 0.5; float r = rnd(c.x + side * 31.0 + vF.x * 7.0, c.y + vF.y * 13.0), in_ = aa(max(abs(f.x) - 0.30, abs(f.y) - 0.31)) * step(abs(u), hw - 0.03) * step(0.10, y) * step(y, vA.w - 0.10);
+          float on = step(0.40, fract(r * 7.0 + floor(time * 0.23 + r * 9.0) * 0.37)); vec3 lit = r > 0.86 ? neon : mix(vec3(1.0, 0.70, 0.26), vec3(1.0, 0.93, 0.70), step(0.45, r)); vec3 col = mix(wall, mix(wall * 1.9 + vec3(0.01, 0.015, 0.05), lit, on), in_);
+          if (vB.z > 0.5 && vF.x < 1.5) { float z = abs(u - 0.45 * hw) - 0.030, h = max(z, abs(y - vA.w * 0.62) - vA.w * 0.24); col = mix(col, vec3(0.01, 0.01, 0.03), aa(h - 0.018)); col = mix(col, mix(color, vec3(1.0), 0.25 + 0.6 * step(0.5, fract(y * 7.0 - time * 1.4))), aa(h)); }          // a neon sign down the front
+          col = mix(col, neon, cut(vA.w - 0.030, y)); col = mix(col, vec3(0.005, 0.005, 0.02), cut(hw - 0.010, abs(u))); col += color * 0.75 * pow(clamp(1.0 - y * 1.9, 0.0, 1.0), 2.0); done(col, 1.0); }`,
+    },
+
+    // ============ a chain as thick as a man: links that really hang in each other, spikes on them, red hot where you have just been
+    chains: {
+      DS: 1.2, glow: 'vec3(1.0, 0.28, 0.05)',
+      pile(low) {
+        const o = piece(), N = low ? 12 : 22, M = low ? 5 : 8; for (let a = 0; a <= N; a++) for (let b = 0; b <= M; b++) o.v.push(0, a / N, b / M, 0); for (let a = 0; a < N; a++) for (let b = 0; b < M; b++) { const k = a * (M + 1) + b; quad(o, k, k + 1, k + M + 1, k + M + 2); }
+        for (let k = 0; k < 4; k++) { const n = o.v.length / 4; for (let c = 0; c < 4; c++) o.v.push(1 + k, c / 4, 0, 0); o.v.push(1 + k, 0, 1, 0); for (let c = 0; c < 4; c++) o.i.push(n + c, n + (c + 1) % 4, n + 4); } return o;
+      },
+      vs: `
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), s = (g + 0.5) * DS, r1 = rnd(g, 3.0); spot(clamp(s, tail, head)); float k = grown(s) * step(tail, s) * step(s, head - 0.3), z = size * (0.66 + 0.34 * k) * step(0.001, k) * smoothstep(0.2, 1.7, head - s) * smoothstep(0.0, 2.5, s - tail);
+          vec3 U = normalize(cross(R, T)); float a0 = mod(g, 2.0) * 1.5708 + 0.30 * sin(g * 0.9 + time * 1.7); vec3 A = R * cos(a0) + U * sin(a0), B = cross(T, A), C = P + vec3(0.0, (0.66 + 0.13 * sin(s * 0.55 - time * 2.6)) * (0.35 + 0.65 * k) * size, 0.0), n;
+          if (q.x < 0.5) { float a = q.y * 6.2832, b = q.z * 6.2832; vec3 d = T * cos(a) + A * sin(a), c = T * (0.36 * cos(a) + 0.36 * clamp(cos(a) * 3.0, -1.0, 1.0)) + A * 0.36 * sin(a); n = d * cos(b) + B * sin(b); vW = C + (c + n * 0.118) * z; vA = vec4(a, b, head - s, s); }
+          else { float i = q.x - 1.0, sd = mod(i, 2.0) < 0.5 ? 1.0 : -1.0, a = q.y * 6.2832 + 0.785; vec3 D = A * sd, foot = T * (i < 1.5 ? 0.24 : -0.24) + D * 0.43; n = T * cos(a) + B * sin(a); vW = C + (foot + D * q.z * 0.42 + n * 0.095 * (1.0 - q.z)) * z * step(-0.35, D.y); n = normalize(n + D * 0.4); vA = vec4(0.0, q.z, head - s, s); }
+          vB = vec4(n, r1); vF = vec4(q.x, g, k, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 N = normalize(vB.xyz), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N; float li = dot(N, normalize(vec3(-0.45, 0.75, 0.5))), n = n2(vec2(vA.x * 2.6 + vF.y * 3.1, vA.y * 1.6 + vF.y)), m = n2(vec2(vA.x * 7.0 - time * 0.7, vA.y * 4.0 + vF.y * 1.7));
+          vec3 iron = mix(vec3(0.035, 0.034, 0.058), vec3(0.125, 0.125, 0.180), cut(-0.05, li + 0.3 * (n - 0.5))); iron = mix(iron, vec3(0.30, 0.31, 0.41), cut(0.45, li + 0.25 * (n - 0.5))); iron = mix(iron, vec3(0.80, 0.84, 0.95), cut(0.93, li));
+          float x = fract(vA.w * 0.055 + time * 0.55), pulse = smoothstep(0.0, 0.10, x) * smoothstep(0.34, 0.12, x), hot = smoothstep(19.0, 1.0, vA.z) * 0.86 + pulse * 0.55 + (vF.x > 0.5 ? 0.25 * vA.y : 0.0), e = hot + 0.55 * (m - 0.5) + 0.35 * (n - 0.5) - 0.26 * li;
+          vec3 c = mix(iron, vec3(0.42, 0.015, 0.004), cut(0.26, e)); c = mix(c, vec3(0.95, 0.10, 0.010), cut(0.42, e)); c = mix(c, vec3(1.0, 0.40, 0.03), cut(0.66, e)); c = mix(c, vec3(1.0, 0.86, 0.38), cut(1.0, e));
+          c = mix(c, vec3(0.004, 0.003, 0.010), cut(0.74, 1.0 - dot(N, V)) * step(e, 0.66) * step(vF.x, 0.5)); done(c, 1.0); }`,
+    },
+
+    // ============ the skeleton of a dragon: ribs like the arches of a hall, a cold light inside, and a skull that snaps at your back wheel
+    bonedragon: {
+      DS: 0.66, glow: 'color',
+      pile(low) {
+        const o = piece(), G = low ? 4 : 6, D = low ? 5 : 9; ball(o, 0, low ? 0 : 1); { const n = o.v.length / 4; for (let c = 0; c < 4; c++) o.v.push(1, c / 4, 0, 0); o.v.push(1, 0, 1, 0); for (let c = 0; c < 4; c++) o.i.push(n + c, n + (c + 1) % 4, n + 4); }
+        for (const id of [2, 3]) { const n = o.v.length / 4; for (let t = 0; t <= D; t++) for (let b = 0; b <= G; b++) o.v.push(id, t / D, b / G, 0); for (let t = 0; t < D; t++) for (let b = 0; b < G; b++) { const k = n + t * (G + 1) + b; quad(o, k, k + 1, k + G + 1, k + G + 2); } }
+        sheet(o, 4, 2, Array.from({ length: G + 1 }, (_, c) => c / G));
+        // the skull. x: forwards, y: up, z: to the right (m). 10: skull, 11: lower jaw, 12: horns
+        loft(o, 10, [[-0.62, 0.10, 0, 0.20, 0.20], [-0.30, 0.20, 0, 0.36, 0.30], [0.02, 0.21, 0, 0.37, 0.25], [0.24, 0.10, 0, 0.23, 0.17], [0.66, 0.06, 0, 0.20, 0.13], [0.94, 0.02, 0, 0.13, 0.09]], low ? 6 : 8);
+        loft(o, 11, [[-0.42, -0.16, 0, 0.27, 0.07], [0.10, -0.24, 0, 0.21, 0.07], [0.62, -0.23, 0, 0.15, 0.06], [0.84, -0.19, 0, 0.08, 0.04]], low ? 5 : 6);
+        for (const z of [-1, 1]) { loft(o, 12, [[-0.26, 0.40, z * 0.20, 0.085, 0.085], [-0.52, 0.62, z * 0.34, 0.066, 0.066], [-0.86, 0.72, z * 0.42, 0.040, 0.040], [-1.16, 0.64, z * 0.44, 0.004, 0.004]], 5); loft(o, 12, [[0.02, 0.38, z * 0.20, 0.055, 0.055], [-0.12, 0.56, z * 0.25, 0.034, 0.034], [-0.30, 0.66, z * 0.27, 0.004, 0.004]], 4); }
+        for (const [id, y, d] of [[10, -0.05, -1], [11, -0.17, 1]]) for (let k = 0; k < (low ? 3 : 5); k++) for (const z of [-1, 1]) { const x = 0.24 + k * (low ? 0.26 : 0.145), w = 0.17 - 0.09 * (x - 0.24), h = (k === 3 || (low && k === 2) ? 0.21 : 0.13) * d, n = o.v.length / 4; for (const [a, b] of [[-0.036, -0.022], [0.036, -0.022], [0, 0.036]]) o.v.push(id, x + a, y, z * w + b); o.v.push(id, x, y + h, z * w); o.i.push(n, n + 1, n + 3, n + 1, n + 2, n + 3, n + 2, n, n + 3); }
+        return o;
+      },
+      vs: `
+        float high(float s){ return 1.24 + 0.20 * sin(s * 0.50 - time * 3.0); }
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, skull = step(9.5, i); vA = vB = vec4(0.0); vF = vec4(i, g, 0.0, 0.0);
+          if (skull > 0.5 && gl_InstanceID > 0) { vW = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }          // (there is only one)
+          float core = step(3.5, i) * step(i, 4.5), s = skull > 0.5 ? max(head - 7.0, tail) : core > 0.5 ? clamp((g + q.y) * DS, tail, head) : (g + 0.5) * DS; spot(clamp(s, tail, head));
+          float k = grown(s) * step(tail, s) * step(s, head) * (core + skull > 0.5 ? 1.0 : step(7.55, head - s)), y0 = high(s) * k * size, z = size * k, sw = 0.09 * sin(s * 0.42 - time * 2.1); vec3 U = normalize(cross(R, T)), C = P + R * sw * z + vec3(0.0, y0, 0.0), n = U; vB.w = k;
+          if (skull > 0.5) {
+            z *= step(9.0, head - tail) * 1.12; vec3 l = q.yzw; if (i > 10.5 && i < 11.5) { float a = 0.10 + 0.42 * max(0.0, sin(time * 6.5)), c = cos(a), e = sin(a); vec2 h = l.xy - vec2(-0.42, -0.08); l.xy = vec2(-0.42, -0.08) + vec2(h.x * c + h.y * e, -h.x * e + h.y * c); }
+            float nod = 0.10 * sin(time * 3.2); l.y += l.x * nod; vW = C + (T * l.x + U * (l.y + 0.05) + R * l.z) * z; vA = vec4(q.yzw, 0.0); }
+          else if (i < 0.5) { n = normalize(T * q.y + U * q.z + R * q.w); vW = C + (T * q.y * 0.25 + U * q.z * 0.15 + R * q.w * 0.17) * z; }
+          else if (i < 1.5) { float a = q.y * 6.2832; n = T * cos(a) + R * sin(a); vW = C + (n * vec3(1.0) * mix(0.10, 0.0, q.z) + U * (0.08 + 0.36 * q.z) - T * 0.20 * q.z) * z; n = normalize(n + U * 0.4); }
+          else if (i < 3.5) {                                                       // a rib: out, down and in again
+            float sd = i < 2.5 ? 1.0 : -1.0, a = 0.10 + q.y * 2.55, b = q.z * 6.2832, w = 0.74 * (0.95 + 0.06 * sin(time * 2.4 + s * 0.4)); vec3 o = R * sd * sin(a) + U * cos(a), c = R * sd * sin(a) * w + U * (cos(a) - 1.0) * 0.58 - T * 0.24 * q.y * q.y; n = o * cos(b) + T * sin(b); vW = C + (c + n * mix(0.068, 0.020, q.y * q.y)) * z; vA.x = q.y; }
+          else { float a = q.z * 6.2832, r = (0.105 + 0.035 * sin(s * 1.7 - time * 11.0)) * (0.35 + 0.65 * k) * step(0.001, k); n = R * cos(a) + U * sin(a); vW = P + R * sw * z + vec3(0.0, max(0.13, (high(s) - 0.60) * k) * size, 0.0) + n * r * size; vA = vec4(s, 0.0, k, 0.0); }
+          vB.xyz = n; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 V = normalize(cameraPosition - vW), hot = mix(color, vec3(1.0), 0.62); float i = vF.x;
+          if (i > 3.5 && i < 4.5) { float f = abs(dot(normalize(vB.xyz), V)), w = 0.5 + 0.5 * sin(vA.x * 2.3 - time * 9.0); done(mix(mix(color, hot, 0.35 + 0.4 * w), vec3(1.0), cut(0.52, f)), 1.0); return; }
+          vec3 N = i > 9.5 ? normalize(cross(dFdx(vW), dFdy(vW))) : normalize(vB.xyz); if (dot(N, V) < 0.0) N = -N; float li = dot(N, normalize(vec3(-0.45, 0.75, 0.5)));
+          vec3 lite = vec3(1.0, 0.96, 0.85), mid = vec3(0.90, 0.80, 0.62), dark = vec3(0.50, 0.38, 0.35), ink = vec3(0.045, 0.025, 0.05), c = mix(dark, mid, cut(-0.22, li)); c = mix(c, lite, cut(0.22, li));
+          if (i > 11.5) c = mix(c * vec3(0.55, 0.45, 0.42), lite, cut(0.80, li) * 0.6);
+          c += color * 0.62 * smoothstep(0.15, -0.75, N.y);                                       // the light inside shines on them from below
+          if (i > 9.5 && i < 10.5) { vec3 l = vA.xyz; float e = length((l.xy - vec2(0.02, 0.235)) / vec2(0.150, 0.100)), h = length((l.xy - vec2(0.76, 0.085)) / vec2(0.075, 0.035)); c = mix(c, ink, max(aa(e - 1.0) * step(0.20, abs(l.z)), aa(h - 1.0) * step(0.08, abs(l.z)))); float p = length((l.xy - vec2(0.05, 0.235)) / vec2(0.075, 0.055)); c = mix(c, mix(hot, vec3(1.0), aa(p - 0.45)), aa(p - 1.0) * step(0.20, abs(l.z))); }
+          else if (i < 9.5) c = mix(c, ink, cut(0.70, 1.0 - dot(N, V)));
+          done(c, 1.0); }`,
+    },
+
+    // ============ a thunderstorm on the ground: black clouds, rain under them, lightning that lights them from inside and strikes beside the trail
+    storm: {
+      DS: 1, glow: 'mix(color, vec3(0.75, 0.80, 1.0), 0.35)',
+      pile(low) { const o = piece(), n = low ? 5 : 8; for (let k = 0; k < n; k++) card(o, 1 + k, n); for (const id of low ? [20] : [20, 21]) { const a = o.v.length / 4, N = 8; for (let r = 0; r <= N; r++) for (const z of [-1, 1]) o.v.push(id, r / N, z, 0); for (let r = 0; r < N; r++) quad(o, a + r * 2, a + r * 2 + 1, a + r * 2 + 2, a + r * 2 + 3); } if (!low) for (let k = 0; k < 4; k++) card(o, 30 + k); return o; },
+      vs: `
+        float flash(float c){ float L = time * 1.35 + rnd(c, 77.0) * 9.0, f = fract(L); return step(rnd(c + mod(floor(L), 89.0) * 3.0, 5.0), 0.42) * (exp(-f * 9.0) + 0.8 * step(0.16, f) * exp(-(f - 0.16) * 12.0)); }
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x - 1.0, r1 = rnd(g, i), r2 = rnd(g, i + 20.0), r3 = rnd(g, i + 40.0), bolt = step(18.5, i) * step(i, 28.5), rain = step(28.5, i), s = (g + (bolt > 0.5 ? r1 : rain > 0.5 ? (i - 29.0 + r1) / 4.0 : (i + r1) / q.w)) * DS;
+          spot(clamp(s, tail, head)); float k = grown(s) * step(tail, s) * step(s, head - 0.1), cell = floor(s / 2.5), fl = flash(cell), heave = 0.5 + 0.5 * sin(s * 0.40 - time * 1.8 + 1.4 * sin(s * 0.15)); vF = vec4(q.x, g, r3, r2); vB = vec4(0.0, fl, r1, k);
+          if (bolt > 0.5) {                                                       // out of the top of the cloud, over its shoulder and into the ground
+            float L = floor(time * 1.35 + rnd(cell, 77.0) * 9.0) + floor(time * 14.0) * 0.13, on = step(0.12, fl) * step(rnd(g + mod(L, 71.0) * 5.0, i), 0.62) * step(0.5, k), t = q.y, sd = r2 > 0.5 ? 1.0 : -1.0, y = mix(1.45, 0.0, t) + 0.5 * sin(t * 3.14) * r3, x = sd * mix(0.05, mix(0.85, 1.45, r1), pow(t, 0.7));
+            float j = floor(q.y * 8.0 + 0.5), e = t * (1.0 - t) * 4.0; vec3 at = P + (R * (x + (rnd(j + g * 3.0, i + mod(L, 53.0)) - 0.5) * 0.55 * e) + T * (rnd(j + g * 5.0, i + mod(L, 47.0) + 9.0) - 0.5) * 0.7 * e + vec3(0.0, max(0.02, y), 0.0)) * size;
+            vW = at + side3(at) * q.z * mix(0.085, 0.030, t) * size * on; vA = vec4(q.z, t, 0.0, 0.0); }
+          else if (rain > 0.5) { float f = fract(time * 2.6 + r2 * 7.0), x = (r1 - 0.5) * 1.75; vec3 at = P + (R * x + vec3(0.0, mix(0.75, 0.0, f), 0.0)) * size; vW = at + side3(at) * q.y * 0.010 * step(0.3, k) * size + vec3(0.0, q.z * 0.22 * k * size * (1.0 - f * f), 0.0); vA = vec4(q.y, q.z, 0.0, 0.0); }
+          else {
+            float r = mix(0.40, 0.72, r2 * r2) * (0.82 + 0.28 * heave) * (0.34 + 0.66 * k) * step(0.001, k) * size, z = (mod(i, 3.0) - 1.0) * 0.34 + (r1 - 0.5) * 0.18, up = fract(i * 0.618 + r1 * 0.3), y = r * 0.84 + (up * (0.55 + 0.55 * heave) + 0.10 * sin(time * (1.1 + r3) + r2 * 6.28) * (0.3 + up)) * k * size;
+            vec3 at = P + R * z * size * (0.3 + 0.7 * k) + vec3(0.0, y, 0.0), sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * r * 1.16; vA = vec4(q.y * 1.16, (q.z * 2.0 - 1.0) * 1.16, head - s, r); vB.x = y + (q.z * 2.0 - 1.0) * r; }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 spark = mix(color, vec3(1.0), 0.72); if (vF.x > 29.5) { done(mix(color, vec3(0.80, 0.90, 1.0), 0.7), 1.0); return; } if (vF.x > 19.5) { done(mix(spark, vec3(1.0), aa(abs(vA.x) - 0.55)), 1.0); return; }
+          vec2 p = vA.xy, l = (p - vec2(0.0, -0.04)) / 0.72; float e = vF.z * 6.28, spin = time * (0.12 + 0.20 * vF.w) * (vF.z > 0.5 ? 1.0 : -1.0) + e, d = length(p) - 0.70, w = n2(p * 1.6 + vec2(e, -time * 0.4)), h = clamp(vB.x / 1.8, 0.0, 1.0), back = 0.0;
+          for (int k = 0; k < 5; k++) { float a = spin + float(k) * 1.2566 + 0.5 * sin(float(k) * 2.4 + e), r = 0.42 + 0.15 * sin(float(k) * 1.7 + e * 2.0); vec2 c = vec2(cos(a), sin(a)) * (0.95 - r); float q = length(p - c) - r; if (q < d && length(p) > 0.64) { l = (p - c) / r; back = 0.12; } d = min(d, q); }
+          vec3 lite = mix(vec3(0.205, 0.215, 0.340), color, 0.14), mid = mix(vec3(0.090, 0.095, 0.180), color, 0.07), dark = vec3(0.036, 0.036, 0.090), deep = vec3(0.010, 0.009, 0.034); float o = length(l - vec2(-0.24, 0.36)) + back + 0.42 * (0.5 - h) + 0.18 * (w - 0.5);
+          vec3 c = mix(lite, mid, cut(0.50, o)); c = mix(c, dark, cut(0.86, o)); c = mix(c, deep, cut(1.26, o)); float f = vB.y * (0.55 + 0.9 * vF.z), g = o - 0.55 + 0.35 * (w - 0.5); c = mix(c, mix(color, vec3(0.70, 0.72, 1.0), 0.45), cut(0.10, f) * cut(g, 0.75 * f + 0.25) * 0.85); c = mix(c, spark, cut(0.30, f) * cut(g, 0.55 * f)); c = mix(c, vec3(1.0), cut(0.55, f) * cut(g, 0.55 * f - 0.28));          // lit from inside
+          c = mix(c, deep * 0.6, cut(-0.026, d)); done(c, aa(d)); }`,
+    },
+
+    // ============ cherry trees: they grow out of the ground behind you, burst into blossom, and the wind takes their petals
+    sakura: {
+      DS: 0.98, glow: 'vec3(1.0, 0.52, 0.76)',
+      pile(low) { const o = piece(), G = low ? 4 : 6; for (let t = 0; t <= 3; t++) for (let b = 0; b <= G; b++) o.v.push(0, t / 3, b / G, 0); for (let t = 0; t < 3; t++) for (let b = 0; b < G; b++) { const k = t * (G + 1) + b; quad(o, k, k + 1, k + G + 1, k + G + 2); } for (let k = 0; k < (low ? 4 : 6); k++) ball(o, 1 + k, low || k > 2 ? 0 : 1); for (let k = 0; k < (low ? 2 : 5); k++) card(o, 20 + k); return o; },
+      vs: `
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, 1.0), r2 = rnd(g, 2.0), r3 = rnd(g, 3.0), petal = step(19.5, i), s = (g + 0.5 + (petal > 0.5 ? 0.0 : (r1 - 0.5) * 0.3)) * DS; spot(clamp(s, tail, head)); vF = vec4(i, g, r1, r2);
+          float lead = head - s - 0.5 - 1.3 * r3, t = clamp(lead / (ends.x * 0.72), 0.0, 1.0), pop = 1.0 + 2.2 * pow(t - 1.0, 3.0) + 1.2 * pow(t - 1.0, 2.0), k = min(pop * step(0.0, lead) * smoothstep(0.0, ends.y, s - tail), room()) * ON * step(tail, s), big = mix(0.84, 1.14, r2) * (0.96 + 0.05 * sin(s * 0.5 - time * 2.0)), z = k * big * size;
+          float sway = 0.09 * sin(time * 1.7 + s * 0.5) + (r1 - 0.5) * 0.18; vec3 F = normalize(vec3(T.x, 0.0, T.z)), top = R * sway + F * (r3 - 0.5) * 0.2;
+          if (i < 0.5) { float a = q.z * 6.2832, y = q.y; vec3 n = R * cos(a) + F * sin(a); vW = P + (top * y * y * 0.8 + vec3(0.0, y * 0.95 - 0.02, 0.0) + n * mix(0.105, 0.050, y) * (1.0 + 0.5 * step(y, 0.1))) * z; vA = vec4(0.0, y, 0.0, 0.0); vB = vec4(n, k); }
+          else if (petal > 0.5) {                                                  // a petal: off the crown, along with the wind, round and round to the ground
+            float j = i - 20.0, u = rnd(g, j + 30.0), L = time * (0.42 + 0.25 * u) + u * 7.0, f = fract(L), a = time * (3.0 + 3.0 * u) + u * 20.0, x = (rnd(g + mod(floor(L), 61.0), j + 50.0) - 0.5) * 1.1; vec3 at = P + (R * (x * (1.0 + 0.7 * f) + 0.16 * sin(f * 9.0 + u * 6.0)) - F * f * 1.1 + vec3(0.0, mix(1.55, 0.03, f), 0.0)) * size, e1 = normalize(R * cos(a) + vec3(0.0, sin(a) * 0.8, 0.0)), e2 = normalize(F * cos(a * 0.7) + vec3(0.0, sin(a * 0.7), 0.0));
+            vW = at + (e1 * q.y * 0.052 + e2 * (q.z * 2.0 - 1.0) * 0.074) * size * smoothstep(0.35, 0.8, k) * smoothstep(1.0, 0.92, f); vA = vec4(q.y, q.z * 2.0 - 1.0, u, 0.0); vB = vec4(0.0, 1.0, 0.0, k); }
+          else {
+            float j = i - 1.0; vec3 c = j < 0.5 ? vec3(0.0, 1.16, 0.0) : j < 1.5 ? vec3(0.42, 0.88, -0.16) : j < 2.5 ? vec3(-0.42, 0.93, 0.14) : j < 3.5 ? vec3(0.10, 0.76, 0.36) : j < 4.5 ? vec3(-0.16, 1.50, -0.08) : vec3(0.30, 1.30, 0.22); float r = (j < 0.5 ? 0.47 : j < 2.5 ? 0.36 : j < 4.5 ? 0.29 : 0.25) * (0.94 + 0.05 * sin(time * 2.2 + j * 1.9 + s)) * smoothstep(0.12 + 0.07 * j, 0.55 + 0.07 * j, k);
+            vec3 n = normalize(q.yzw), v = floor(n * 9.0 + 0.5); r *= 0.90 + 0.20 * rnd(v.x * 7.0 + v.y * 31.0 + j, v.z * 13.0 + mod(g, 17.0)); vW = P + (top * c.y + R * c.x + F * c.z + vec3(0.0, c.y, 0.0) + (R * n.x + vec3(0.0, n.y * 0.86, 0.0) + F * n.z) * r) * z; vA = vec4(n, c.y + n.y * r); vB = vec4(n, k); }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          float i = vF.x; if (i > 19.5) { vec2 p = vA.xy; float d = max(length(p * vec2(1.0, 0.92)) - 0.92, 0.20 - length(p - vec2(0.0, 1.02))); done(mix(vec3(1.0, 0.80, 0.90), vec3(1.0, 0.46, 0.70), cut(0.1, -p.y) * 0.8 + 0.2 * vA.z), aa(d)); return; }
+          vec3 V = normalize(cameraPosition - vW), N = i < 0.5 ? normalize(vB.xyz) : normalize(cross(dFdx(vW), dFdy(vW))); if (dot(N, V) < 0.0) N = -N; float li = dot(N, normalize(vec3(-0.45, 0.75, 0.5)));
+          if (i < 0.5) { done(mix(vec3(0.095, 0.035, 0.070), vec3(0.30, 0.14, 0.17), cut(0.15, li + 0.25 * sin(vA.y * 26.0))), 1.0); return; }
+          float v = li + 0.24 * (vA.w - 1.05) + 0.10 * (rnd(floor(vA.x * 3.0) + i * 5.0, floor(vA.z * 3.0) + mod(vF.y, 40.0)) - 0.5); vec3 deep = mix(vec3(0.40, 0.10, 0.34), color * 0.45, 0.22), dark = mix(vec3(0.86, 0.28, 0.56), color, 0.10), mid = vec3(1.0, 0.50, 0.72), lite = vec3(1.0, 0.72, 0.85), c = mix(deep, dark, cut(-0.34, v)); c = mix(c, mid, cut(0.02, v)); c = mix(c, lite, cut(0.58, v)); c = mix(c, vec3(1.0, 0.93, 0.965), cut(0.97, v)); done(c, 1.0); }`,
+    },
   };
 
   // ---------------------------------------------------------------- the light on the floor, and a line in the rider's colour along both edges
@@ -301,12 +454,17 @@
       };
     },
   });
-  NT.IDS.push(...Object.keys(LOOKS));
+  NT.IDS.push(...Object.keys(LOOKS).filter(id => !NT.IDS.includes(id)));
   Object.assign(NT.fx, {                                        // what flies off behind the bike (see js/trails.js)
     wildfire: { rate: 30, col: [1, 0.5, 0.1],    grav: -3,   up: [1.8, 4.6], spread: 1.8, life: [0.6, 1.2] },
     tsunami:  { rate: 22, col: [0.85, 0.97, 1],  grav: 10,   up: [2.4, 5],   spread: 2.2, life: [0.4, 0.8] },
     nitro:    { rate: 14, col: [0.45, 0.85, 1],  grav: -0.6, up: [0.4, 1.6], spread: 1.4, life: [0.3, 0.6] },
     crystals: { rate: 18, col: null,             grav: 8,    up: [2, 5],     spread: 2.2, life: [0.4, 0.9] },
     warp:     { rate: 20, col: null,             grav: 0,    up: [0.2, 1.4], spread: 1.8, life: [0.4, 0.8] },
+    skyline:  { rate: 9,  col: [1, 0.85, 0.5],   grav: -0.4, up: [0.3, 1.2], spread: 1.2, life: [0.6, 1.1] },
+    chains:   { rate: 24, col: [1, 0.5, 0.12],   grav: 11,   up: [1.8, 5],   spread: 3,   life: [0.3, 0.6] },
+    bonedragon: { rate: 18, col: null,           grav: -2.2, up: [1, 2.8],   spread: 1.4, life: [0.6, 1.1] },
+    storm:    { rate: 12, col: [0.8, 0.88, 1],   grav: 12,   up: [2, 5],     spread: 3.6, life: [0.25, 0.5] },
+    sakura:   { rate: 16, col: [1, 0.6, 0.78],   grav: 1.2,  up: [0.5, 1.8], spread: 1.8, life: [1.2, 2] },
   });
 })();
