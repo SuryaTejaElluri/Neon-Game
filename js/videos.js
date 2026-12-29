@@ -1,7 +1,7 @@
 // =====================================================================
 // Free gifts for watching a video ad, in the lobby: the gift of the day (a few videos, and it is yours) and extra spins of the wheel (one video each).
 // Only for signed-in riders. The server counts and gives (/api/videos in server/auth.js); who sees all this is switched in admin.html: nobody, only
-// the admins, or everybody. It began as a test before Google AdSense (end of 2026). To take it out again: this file and its name in index.html, the "gifts
+// the admins, or everybody (and it is the same switch for the banner on the loading screens: js/loader.js, banner.html). It began as a test before Google AdSense (end of 2026). To take it out again: this file and its name in index.html, the "gifts
 // for watching a video ad" part of server/auth.js, the Playgama line in ads.txt, and two places in privacy.html. Google's code and line are not part of it.
 //   - The ads come from Playgama: https://wiki.playgama.com/playgama-ad/integration/standalone-sdk
 //     Their kit is loaded only when a signed-in rider opens one of the two windows. ?pg_devtools in the address shows their test panel.
@@ -68,11 +68,13 @@
   const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   const set = d => { s = d && d.on ? d : { on: false }; nextAt = Date.now() + (s.next || 0); };
 
+  // the same switch is for the banner on the loading screens (js/loader.js): there it has to be known at once, before anything is loaded
+  const note = () => { try { if (s.on) localStorage.setItem('nr_banner', '1'); else localStorage.removeItem('nr_banner'); } catch (e) { /* (then there is no banner) */ } };
   async function call(b) {
     const r = await fetch('/api/videos', { credentials: 'same-origin', ...(b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {}) }), d = await r.json();
     if (!r.ok) { if (d.videos) set(d.videos); throw Object.assign(new Error(d.error || 'That did not work. Please try again.'), { said: true, status: r.status }); } return d;
   }
-  async function refresh() { try { set(await call()); } catch (e) { /* (offline: as it was) */ } paint(); if (isOpen() && !body.querySelector('.won')) draw(); }
+  async function refresh() { try { set(await call()); note(); } catch (e) { /* (offline: as it was) */ } paint(); if (isOpen() && !body.querySelector('.won')) draw(); }
 
   // ---- the ads
   let kit = null;

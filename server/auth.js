@@ -427,7 +427,8 @@ async function rollSpin(id) {
 // ---------------------------------------------------------------- gifts for watching a video ad (js/videos.js)
 // The gift of the day (a few videos, and an item is yours; every one of them gives Volts, too) and extra spins of the wheel (one video each). Only the
 // browser hears from the ad partner that a video was watched to the end, so nobody can check it here. That's why a day has limits, and every
-// video its own ticket: it counts once. Who sees all this: db.setting('videos') = 'off' | 'me' (only admins: the start) | 'on', switched in admin.html
+// video its own ticket: it counts once. Who sees all this, and the banner on the loading screen (banner.html): db.setting('videos') = 'off' | 'me' (only admins: the start) |
+// 'on', switched in admin.html
 const VIDEO = { spins: 3, volts: 20, need: { rare: 2, epic: 3, legendary: 4 }, instead: 300, least: 3000, most: 20 * 60e3 };      // instead: Volts for somebody who owns everything
 const VIDEOS_FOR = ['off', 'me', 'on'];
 const tickets = new Map();                   // ticket -> { id (of the player), kind, day, at }
@@ -596,4 +597,5 @@ module.exports.ownedItems = ownedSet;
 // someone signed in (userId) or out (null) in a browser that is already connected; uid: that browser's private player id
 let onAccount = () => {};
 module.exports.onAccount = fn => { onAccount = fn; };
+module.exports.adsOff = async () => { await ready; return (await videosFor()) === 'off'; };                 // (the banner on the loading screen has the same switch as the video gifts)
 module.exports.setLiveStats = fn => { liveStats = fn; };

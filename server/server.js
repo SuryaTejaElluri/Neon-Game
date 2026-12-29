@@ -45,13 +45,15 @@ const server = http.createServer((req, res) => {
 });
 function onRequest(req, res) {
   let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-  if (urlPath.startsWith('/api/')) { if (/\/ad\.html/.test(req.headers.referer || '')) { res.writeHead(403); return res.end('Forbidden'); } return handleApi(req, res, urlPath); }      // (nothing for the ad's page)
+  if (urlPath.startsWith('/api/')) { if (/\/banner\.html/.test(req.headers.referer || '')) { res.writeHead(403); return res.end('Forbidden'); } return handleApi(req, res, urlPath); }      // (nothing for the ad's page)
   if (urlPath === '/') urlPath = '/index.html';
   const file = path.resolve(ROOT, '.' + urlPath);
   // only serve files inside the game folder, never the server code itself
   if (!file.startsWith(ROOT + path.sep) || file.startsWith(path.join(ROOT, 'server') + path.sep)) {
     res.writeHead(403); return res.end('Forbidden');
   }
+  // the banner on the loading screen: an empty page while the ads are switched off (admin.html)
+  if (file === BANNER) return handleApi.adsOff().catch(() => true).then(off => { if (!off) return serveFile(req, res, file); res.writeHead(204, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }); res.end(); });
   serveFile(req, res, file);
 }
 // Every file gets a version tag (ETag, from its contents). The browser keeps its copy and asks "still this
@@ -64,7 +66,7 @@ function onRequest(req, res) {
 // (js/loader.js asks for them with ?1, ?2 ... when they change). The same for the pictures of the items, asked for with a ?1 (js/inventory.js),
 // and for the clips on the "how to play" cards (js/tutorial.js).
 const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.xml']);
-const LOADING = path.join(ROOT, 'assets', 'load') + path.sep, ITEMS = path.join(ROOT, 'models', 'thumbs') + path.sep, CLIPS = path.join(ROOT, 'assets', 'tutorial') + path.sep;
+const LOADING = path.join(ROOT, 'assets', 'load') + path.sep, ITEMS = path.join(ROOT, 'models', 'thumbs') + path.sep, CLIPS = path.join(ROOT, 'assets', 'tutorial') + path.sep, BANNER = path.join(ROOT, 'banner.html');
 const fileMeta = new Map();                          // path -> { mtime, size, etag, gz }
 let gzBytes = 0;
 function keepGz(meta, gz) {
@@ -82,6 +84,7 @@ function serveFile(req, res, file) {
     if (meta && (meta.mtime !== st.mtimeMs || meta.size !== st.size)) { keepGz(meta, Buffer.alloc(0)); fileMeta.delete(file); meta = null; }
     const respond = data => {
       const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': file.startsWith(LOADING) || ((file.startsWith(ITEMS) || file.startsWith(CLIPS)) && /\?\d/.test(req.url)) ? 'public, max-age=604800' : 'no-cache', ETag: meta.etag };
+      if (file === BANNER) { head['X-Robots-Tag'] = 'noindex'; head['Origin-Agent-Cluster'] = '?1'; }      // (the ad on the loading screen: the browser gives it a process of its own)
       if (ZIP.has(ext)) head.Vary = 'Accept-Encoding';
       const inm = req.headers['if-none-match'];
       if (inm && inm.split(',').some(t => t.trim() === meta.etag)) { res.writeHead(304, head); return res.end(); }
