@@ -91,6 +91,10 @@ h3{margin:4px 0 0;font-size:12px;letter-spacing:.1em;color:var(--mut)}
     </div>
     <div class="panel det" id="det"><div class="empty">Pick a player on the left.</div></div>
   </div>
+  <div class="panel"><div class="ph"><h2>COUPONS</h2><span class="hint">Players redeem them in the lobby. A link that opens the window with the code: turbotrails.online/?gift=CODE</span></div>
+    <div style="overflow:auto"><table><thead><tr><th>CODE</th><th>GIVES</th><th>USED</th><th>ON</th><th>OFFERED IN THE LOBBY</th><th></th></tr></thead><tbody id="cpRows"></tbody></table></div>
+    <form id="cpNew" class="row" style="padding:12px 14px;border-top:1px solid var(--line)"><input id="cpCode" maxlength="24" placeholder="NEW CODE" style="width:150px;text-transform:uppercase"><label class="row" style="gap:5px">Volts <input id="cpVolts" type="number" min="0" value="1000" style="width:100px"></label><label class="row" style="gap:5px"><input id="cpAll" type="checkbox"> every item</label><label class="row" style="gap:5px">for the first <input id="cpMax" type="number" min="1" value="100" style="width:90px"> players</label><label class="row" style="gap:5px"><input id="cpShown" type="checkbox"> offer it in the lobby</label><button class="blue">Make coupon</button></form>
+    <div class="log" id="cpUses"></div></div>
   <div class="panel"><div class="ph"><h2>RECENT ADMIN ACTIONS</h2></div><div class="log" id="glog"></div></div>
 </main>
 <div id="toast"></div>
@@ -136,7 +140,7 @@ api('GET', '/api/me').then(me => {
   }
   $('who').textContent = 'Signed in as ' + me.user.email;
   $('app').style.display = 'flex';
-  loadOverview(); loadUsers(); loadLog();
+  loadOverview(); loadUsers(); loadLog(); loadCoupons();
 }).catch(e => { $('gate').style.display = 'block'; $('gate').textContent = e.message; });
 
 async function loadOverview() {
@@ -146,9 +150,29 @@ async function loadOverview() {
     + card(o.banned, 'Banned') + card(L.connections ?? 0, 'Online now', 'live') + card((L.races ?? 0) + ' / ' + (L.rooms ?? 0), 'Races / rooms', 'live')
     + (o.storage === 'memory' ? card('memory', 'Storage (not saved!)') : '');
 }
+// ---------------- coupons (server/auth.js: /api/admin/coupons)
+let CP = [];
+function paintCoupons(d) {
+  CP = d.coupons; const sw = (k, f) => `<button class="${k[f] ? 'green' : 'ghost'}" data-cp="${esc(k.code)}" data-f="${f}">${k[f] ? 'Yes' : 'No'}</button>`;
+  $('cpRows').innerHTML = CP.length ? CP.map(k => `<tr style="cursor:default"><td><b>${esc(k.code)}</b></td><td>${[k.all_items ? 'every item' : '', k.volts ? Number(k.volts).toLocaleString('en-US') + ' Volts' : ''].filter(Boolean).join(' + ')}</td><td class="num">${k.used} / ${k.max_uses}</td><td>${sw(k, 'active')}</td><td>${sw(k, 'shown')}</td>
+    <td class="row"><button class="ghost" data-cp="${esc(k.code)}" data-more="100">+100 places</button><button class="ghost" data-cp="${esc(k.code)}" data-who="1">Who has it?</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No coupons yet.</td></tr>';
+}
+async function loadCoupons() { try { paintCoupons(await api('GET', '/api/admin/coupons')); } catch (e) { toast(e.message, true); } }
+$('cpRows').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cp]'); if (!b) return; const code = b.dataset.cp, k = CP.find(c => c.code === code);
+  try {
+    if (b.dataset.who) { const { uses } = await api('GET', '/api/admin/coupon/' + code); $('cpUses').innerHTML = uses.length ? uses.map(u => `<div>No. ${u.nth} · <b>${esc(u.name)}</b> · ID #${esc(u.pid || u.id)} · ${esc(u.email)} · ${esc(date(u.at))}</div>`).join('') : `<div>Nobody has redeemed ${esc(code)} yet.</div>`; return; }
+    paintCoupons(await api('PUT', '/api/admin/coupon/' + code, b.dataset.more ? { max_uses: k.max_uses + 100 } : { [b.dataset.f]: !k[b.dataset.f] })); toast('Saved.'); loadLog();
+  } catch (x) { toast(x.message, true); }
+});
+$('cpNew').addEventListener('submit', async e => {
+  e.preventDefault();
+  try { paintCoupons(await api('POST', '/api/admin/coupons', { code: $('cpCode').value, volts: +$('cpVolts').value, all_items: $('cpAll').checked, max_uses: +$('cpMax').value, shown: $('cpShown').checked })); $('cpCode').value = ''; toast('The coupon is ready.'); loadLog(); }
+  catch (x) { toast(x.message, true); }
+});
 async function loadLog() {
   const { log } = await api('GET', '/api/admin/log');
-  $('glog').innerHTML = log.length ? log.slice(0, 25).map(l => `<div>${esc(date(l.at))} · <b>${esc(l.admin_email || '?')}</b> ${esc(l.action)} <b>${esc(l.target_email || ('#' + l.target_id))}</b></div>`).join('')
+  $('glog').innerHTML = log.length ? log.slice(0, 25).map(l => `<div>${esc(date(l.at))} · <b>${esc(l.admin_email || '?')}</b> ${esc(l.action)} <b>${esc(l.target_email || (l.target_id ? '#' + l.target_id : (l.details || {}).code || ''))}</b></div>`).join('')
     : '<div>No admin actions yet.</div>';
 }
 async function loadUsers() {
@@ -206,7 +230,7 @@ function renderTab() {
       </div>
       <div class="row"><button class="blue" id="saveP">Save name & progress</button><span class="hint">Changing LEVEL sets XP to the start of that level.</span></div>
       <h3>EQUIPPED</h3>
-      <div class="grid2">${Object.keys(KIND_LABEL).map(k => `<label class="fld"><span>${k.toUpperCase()}</span><select data-eq="${k}">${opt(k, p[k] || (k === 'trail' ? 'classic' : k === 'feed' ? 'standard' : k === 'cap' || k === 'outfit' ? 'none' : ''))}</select></label>`).join('')}</div>
+      <div class="grid2">${Object.keys(KIND_LABEL).map(k => `<label class="fld"><span>${k.toUpperCase()}</span><select data-eq="${k}">${opt(k, p[k] || (k === 'trail' ? 'lightcore' : k === 'feed' ? 'standard' : k === 'cap' || k === 'outfit' ? 'none' : ''))}</select></label>`).join('')}</div>
       <div class="row"><button class="blue" id="saveEq">Save equipped</button><span class="hint">Items they don't own are given to them.</span></div>
       <h3>ACCOUNT</h3>
       <div class="row">

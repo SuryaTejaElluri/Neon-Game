@@ -87,7 +87,7 @@
         const geo = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(CAP * 6), 3), dist = new THREE.BufferAttribute(new Float32Array(CAP * 2), 1);
         pos.setUsage(THREE.DynamicDrawUsage); dist.setUsage(THREE.DynamicDrawUsage);
         geo.setAttribute('position', pos); geo.setAttribute('dist', dist); geo.setAttribute('side', sides); geo.setIndex(index); geo.setDrawRange(0, 0);
-        const home = parent || scene, mesh = new THREE.Mesh(geo, NRTrails.material(THREE, NRTrails.wide(id) ? 'classic' : id, color)); mesh.frustumCulled = false; mesh.renderOrder = 2;
+        const home = parent || scene, mesh = new THREE.Mesh(geo, NRTrails.material(THREE, id, color)); mesh.frustumCulled = false; mesh.renderOrder = 2;
         // the 3D looks are no wall but a body of their own (js/trails3d.js): it takes the place of the wall
         const bodyOf = (id, color) => { const k = height / TRAIL_H, B = NRTrails.body(THREE, id, color, { low, size: k }); B.ends.multiplyScalar(k); return B; };
         let n = 0, turn = 0, last = 0, body = NRTrails.wide(id) ? bodyOf(id, color) : null; home.add(body ? body.mesh : mesh);

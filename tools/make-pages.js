@@ -47,12 +47,12 @@ const PICS = {
   'game-modes.html': {
     'Quick Play': fig('quick', 'The view of a player: a bike on the snow next to a trail made of brass gear wheels, with the minimap in the corner', 'Quick Play as you see it. The trail of gear wheels on the left belongs to a rival, so stay away from it.'),
     'Teams: five against five': fig('teams', 'An enemy rider with a red outline, a red ring and a red trail', 'An enemy in a team match: red outline, red ring, red trail. Your own side has all of that in blue.'),
-    'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')),
+    'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('thunder', 'A violet dragon struck by a thick bolt of lightning, the moon behind it', 'The Thunder Spear sticks in the dragon and calls the lightning down on it.')) + '\n' + duo(fig('bait', 'The golden dragon with stars around its head, fire bursting out of its body', 'It has swallowed the bait. That was a mistake.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')),
     'Core Heist: steal their core': fig('heist', 'A rider high above the snow with team mates in blue and enemies in red below', 'Core Heist from the air: friends in blue, enemies in red, and their core marked in the distance.'),
     'Survival: how long can you last?': fig('survival', 'A rival with a red outline on Sakura Night', 'In Survival everyone else is against you.'),
   },
   'trails-and-crashes.html': {
-    'Your light trail': fig('kraken', 'A rider with a trail made of purple octopus tentacles', 'Some trails are walls of light, some are made of tentacles, fire or swords. They all follow the same rules.'),
+    'Your light trail': fig('wolves', 'A rider with a pack of glowing wolves running behind the bike', 'Some trails are fire, some are water, some are alive. They all follow the same rules.'),
     'Kills': KNOCKOUT,
     'Trail fights': CUT,
   },
@@ -71,7 +71,7 @@ const PICS = {
   'light-bike-games.html': {
     'What Turbo Trails adds': duo(fig('first-version', 'A black screen with four neon lines that turn at right angles', 'Our own first version, from the start of December 2026: four lines on a flat grid.'), fig('ramp', 'A bike leaping off the edge of a huge stone ramp, a trail of fire behind it', 'The same idea a few weeks later, in 3D.')),
   },
-  'updates.html': { 'December 25, 2026': KNOCKOUT, 'December 24, 2026': fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'The Dragon Fight, new on December 24.') },
+  'updates.html': { 'December 29, 2026': fig('thunder', 'A violet dragon struck by a thick bolt of lightning, the moon behind it', 'The Thunder Spear, one of five new powers in the Dragon Fight.'), 'December 25, 2026': KNOCKOUT, 'December 24, 2026': fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'The Dragon Fight, new on December 24.') },
 };
 const FIRST = { 'beginners-guide.html': '2026-12-20', 'weapons-guide.html': '2026-12-20', 'light-bike-games.html': '2026-12-20' };      // when a page came out (the others: December 12)
 function withPics(file, body) {
@@ -409,9 +409,18 @@ const PAGES = [
 <h2>Dragon Fight: everyone together</h2>
 <div class="card">
 <p>Choose <b>Dragon</b> in the lobby and press <b>Play</b>. All six riders are on the same side, and your enemy is a giant dragon that comes down from the sky. Computer riders take the seats that stay empty, so you can always start.</p>
-<p><b>Two weapons, two powers, and your trails.</b> Five spots in the arena hand out the <b>cannon</b> and the <b>rocket</b>, and now and then <b>Freeze</b> or a <b>Light Wall</b>. Turn towards the dragon until the sight sits on it, then press <b>E</b>. You aim at what you look at, so with the mouse you can shoot sideways or back as well. Your trails can't hurt you or your friends, but every trail the dragon runs into hurts it, and it gets shorter with its health.</p>
+<p><b>Seven weapons, and your trails.</b> Five spots in the arena hand them out. Turn towards the dragon until the sight sits on it, then press <b>E</b>. You aim at what you look at, so with the mouse you can shoot sideways or back as well. Your trails can't hurt you or your friends, but every trail the dragon runs into hurts it, and it gets shorter with its health.</p>
+<ul>
+<li><b>Cannon:</b> three quick shots, 30 damage each.</li>
+<li><b>Homing Rocket:</b> 80 damage, and it finds the dragon by itself.</li>
+<li><b>Missile Swarm:</b> eight small missiles with one press. They fan out and strike it from head to tail, 17 damage each.</li>
+<li><b>Gatling:</b> two long bursts of twenty shots, 4 damage each. It keeps firing at the spot you aimed at.</li>
+<li><b>Thunder Spear:</b> it sticks in the dragon (25 damage) and calls four bolts of lightning down on it, 30 each. Every bolt makes the dragon stumble.</li>
+<li><b>Comet:</b> for three seconds you burn, you are faster, and nothing can hurt you. Ride right through the dragon: 150 damage, or twice that through its head, and then its fire goes out too.</li>
+<li><b>Dragon Bait:</b> you throw a big piece of meat ahead of you. The dragon forgets about everybody, runs for it without looking out for trails, swallows it, and a second later it blows up inside: 130 damage, and the dragon is stunned.</li>
+</ul>
 <div class="grid">
-<div class="card"><b>What hurts the dragon</b><br><b>Trail:</b> 120, or 240 for a <b>brave cut</b> right in front of its nose, with a trail less than a second old. <b>Cannon:</b> 30 for each of its three shots. <b>Rocket:</b> 80, and it finds the dragon by itself. <b>Freeze:</b> 50, and for a few seconds the dragon is slow and can't breathe fire. <b>Light Wall:</b> it counts as a trail, right across its path.</div>
+<div class="card"><b>Your trails hurt it</b><br>120 for every trail it runs into, or 240 for a <b>brave cut</b> right in front of its nose, with a trail less than a second old. Every hit costs it a piece of its tail.</div>
 <div class="card"><b>What hurts you</b><br>Its bite, its long body, its fire, and its dive from the sky. A jump off a ramp takes you over its body.</div>
 </div>
 <ul>
@@ -423,17 +432,18 @@ const PAGES = [
 <p><b>Three moments that decide the fight:</b></p>
 <ul>
 <li><b>The weak spot.</b> Now and then a patch on its body glows green for about five seconds. A rocket there does <b>three times</b> the damage. Hold your aim on it until the sight says <i>Weak spot</i>.</li>
-<li><b>Trap and blast.</b> Box the dragon in with trails on all sides and it is <b>stunned</b> for a few seconds. Now every cannon shot does <b>three times</b> the damage.</li>
-<li><b>The sky.</b> At half its health the dragon flies up and circles over the arena, where no trail reaches it. All weapon spots fill up at once: shoot it down together. If you do, it crashes and lies there stunned. If time runs out, it dives at one of you. The red circle shows where: get out of it.</li>
+<li><b>Trap and blast.</b> Box the dragon in with trails on all sides, or feed it a bait, and it is <b>stunned</b> for a few seconds. Now cannon and Gatling do <b>three times</b> the damage.</li>
+<li><b>The sky.</b> At half its health the dragon flies up and circles over the arena, where no trail reaches it. All weapon spots fill up at once: shoot it down together. If you do, it crashes and lies there stunned. If time runs out, it dives at one of you. The red circle shows where: get out of it. A bait on the ground brings it down as well: it dives for the meat.</li>
 </ul>
 <p>The last blow of every fight is shown once more in slow motion, whoever lands it.</p>
-<p><b>How a match is won:</b> beat three dragons, one after the other. The <b>Golden Dragon</b> has 2300 health, the <b>Ice Dragon</b> 2900 and the <b>Shadow Dragon</b> 3400, and each one is faster than the last. For every dragon your team has <b>10 lives</b>, and 2 more for each further person who rides with you. Every knockout costs one, and whoever is knocked out is back after 4 seconds. When the lives are gone, the dragon wins.</p>
+<p><b>How a match is won:</b> beat three dragons, one after the other. The <b>Golden Dragon</b> has 2400 health, the <b>Ice Dragon</b> 3200 and the <b>Shadow Dragon</b> 4000, and each one is faster than the last. With fewer than six riders they have less health, so two friends have a fair fight as well. For every dragon your team has <b>10 lives</b>, and 2 more for each further person who rides with you. Every knockout costs one, and whoever is knocked out is back after 4 seconds. When the lives are gone, the dragon wins.</p>
 <p>You can fight the dragon with friends, or in Practice: pick <i>Dragon</i> when you create the room or start the practice match. Friends can come in with the code while the fight is on.</p>
 </div>
 
 <h2>Private rooms</h2>
 <div class="card">
-<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>, or up to 12 in Teams and Core Heist. Private rooms are people only: no computer riders are added (except in Teams, Core Heist and the Dragon Fight, where they take the empty seats).</p>
+<p>Choose <b>With Friends</b> in the lobby and press <b>Create Room</b> to make your own room. You get a four-letter code. Share it with friends: they choose With Friends too, and type it under <i>Got a friend's code?</i> to join. A room holds up to <b>6 riders</b>, or up to 12 in Teams and Core Heist. </p>
+<p><b>Computer riders sit down only where the host puts them.</b> Press <b>+ AI</b> on an empty seat to add one, or <b>Fill empty seats with AI</b> to fill the room. A seat nobody fills stays empty. When a friend comes in and everything is taken, a computer rider makes room.</p>
 <p>Want more riders? The host can flip the big switch in the room from <b>Friends only</b> to <b>Open to everyone</b>. Quick Play riders can then drop into the empty seats until you switch it back.</p>
 <p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and is in charge during the race too (see below).</p>
 <p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
@@ -441,13 +451,13 @@ const PAGES = [
 <div class="card"><b>Kills</b><br>The first rider to reach the kill target wins. The host chooses 5, 10, 15 or 20 kills.</div>
 <div class="card"><b>Timer</b><br>Ride for a set time: 3, 5 or 10 minutes. The rider with the most kills when the clock reaches zero wins.</div>
 </div>
-<p><b>Teams in your room:</b> switch the room to <i>Teams</i>, choose 3 to 6 riders a side, and everybody gets a side. Press <b>Join this team</b> to change sides; the host can also move riders, or let two riders change places when a team is full. The kills of all riders of a team count together, for the kill target as well as on the clock.</p>
+<p><b>Teams in your room:</b> switch the room to <i>Teams</i>, choose the size (2 to 6 on a side), and everybody gets a side. The sides don't have to be equal: 2 against 3 is fine, and you can give the smaller side a computer rider. Press <b>Join this team</b> to change sides; the host can also move riders, or let two riders change places when a team is full. The kills of all riders of a team count together, for the kill target as well as on the clock.</p>
 <p><b>Joining late:</b> a friend who arrives after the race has started can still join a Kills or Timer match with the room code, as long as there is a free seat. They see the arena exactly as it is and ride in a moment later.</p>
 </div>
 
 <h2>Core Heist: steal their core</h2>
 <div class="card">
-<p>Core Heist is played in your own room: choose <b>With Friends</b>, <b>Create Room</b>, then <b>Core Heist</b>. Two teams of 3 to 6 riders, and computer riders take the empty seats. Each team has a base with a glowing core.</p>
+<p>Core Heist is played in your own room: choose <b>With Friends</b>, <b>Create Room</b>, then <b>Core Heist</b>. Two teams of up to 6 riders, with as many computer riders as you like. Each team has a base with a glowing core.</p>
 <ul>
 <li><b>Steal it.</b> Ride into the enemy's base and up to their core. It floats above your bike now, and everybody can see it.</li>
 <li><b>Bring it home.</b> Carry it back to your own base and your team has a point. With a core on board you are a little slower.</li>
@@ -527,7 +537,7 @@ const PAGES = [
 <div class="card">
 <p>Every bike lays a glowing ribbon of light behind it as it rides. The ribbon is solid: it is a wall for everyone, including you.</p>
 <p><b>Trails fade.</b> A piece of trail lasts about <b>5 seconds</b> and then disappears from its far end. So every bike drags a wall roughly as long as the distance it covers in five seconds, and the arena keeps opening up as old trail fades away. Faster riders leave longer walls.</p>
-<p>Trails come in many looks (flames, frost, galaxy, circuit lines and more), but the look is only decoration. Every trail is the same wall in the game, so no style gives an advantage. That goes for the extra-wide styles as well: what ends your run is the line in their middle, not the flames or the foam at their edges.</p>
+<p>Trails come in many looks (fire, water, rock, liquid metal, a pack of wolves, a dragon and more), but the look is only decoration. Every trail is the same wall in the game, so none gives an advantage: what ends your run is the line in the middle, not the flames or the foam at the edges.</p>
 </div>
 
 <h2>What makes you crash</h2>
@@ -592,11 +602,10 @@ ${items('cap')}
 
 <h2>Light trails</h2>
 <div class="card">
-<p>There are <b>${count('trail')} trail styles</b> in four rarities. The common and rare ones are free for everyone. Epic and legendary styles are in the Volts Shop, and you can win them from the Free Spin too.</p>
-<p>Some styles shed particles as you ride: Blaze throws embers, Tide splashes, and little ghosts of light rise from Soulfire.</p>
-<p>The wildest ones are no walls at all to look at: swords stuck in the ground, snapping monster heads, tentacles or leaping koi. In the race they are as high and as solid as every other trail.</p>
-<p>Others never hold still: loops of fire rise out of the Solar Flare and fall back, paint shoots up out of the Paint Splash, the Whirlwinds grow and sink, and now and then something in the Black Flame opens its eyes.</p>
-<p>And ten are <b>3D</b>: ${names(['lightcore', 'synth', 'silk', 'riptide', 'quake', 'burner', 'mercury', 'lotus', 'mecha', 'ryu'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They are no pictures on a wall but bodies of their own, made to measure for the bikes: as wide as the bike, and half as high as bike and rider together. Only the line in the middle counts, as with every other trail, so nobody has an advantage.</p>
+<p>There are <b>${count('trail')} light trails</b>, and every one of them is in 3D: no picture on a wall, but a body of its own. Neon Core and Retro Peaks are free for everyone. The others are in the Volts Shop, and you can win them from the Free Spin too.</p>
+<p>They are made to measure for the bikes: as wide as the bike, and a little higher than its seat, so that you see them from far away. They start right at your back wheel.</p>
+<p>Many of them live: the wolves of the Wolf Pack really gallop, the cubes of the Nano Swarm fly together behind your wheel, and the head of the Sky Dragon never lets you out of its sight.</p>
+<p>Only the line in the middle counts in a race, and it is the same for all of them. So no trail gives anybody an advantage.</p>
 </div>
 ${items('trail')}
 
@@ -856,11 +865,45 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 29, 2026</h2>
+<div class="card">
+<p><b>A gift for the first 100 riders</b></p>
+<ul>
+<li>The first 100 riders who sign in and use the code <b>TURBO100</b> get <b>every item in the shop</b> and <b>10,000 Volts</b>. Press the golden gift in the lobby, or <b>Redeem code</b> in the shop.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Dragon Fight: five new powers</b></p>
+<ul>
+<li><b>Three to shoot with:</b> the <b>Missile Swarm</b> (eight missiles at once), the <b>Gatling</b> (two long bursts) and the <b>Thunder Spear</b>, which sticks in the dragon and calls lightning down on it.</li>
+<li><b>Comet:</b> you burn, nothing can hurt you, and you ride right through the dragon.</li>
+<li><b>Dragon Bait:</b> the dragon runs for it, swallows it, and it blows up inside.</li>
+<li>Freeze and the Light Wall are gone from this mode. In the races they stay.</li>
+<li>With fewer than six riders the dragons have less health.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Your room, your riders</b></p>
+<ul>
+<li>In your own room there are no computer riders any more, unless you add them: one at a time with <b>+ AI</b>, or all empty seats at once.</li>
+<li>Teams can have different sizes: 2 against 3, 1 against 4, whatever you like. New: 2 against 2.</li>
+<li>When somebody leaves, the seat stays free until they come back.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>All light trails are in 3D now</b></p>
+<ul>
+<li><b>Five new ones:</b> ${names(['wolves', 'drones', 'quantum', 'nano', 'hoard'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. A pack of glowing wolves that gallops after you, drones with a laser fence between them, rings that turn round a burning core, metal cubes that fly together into a wall, and a treasure of coins and gems.</li>
+<li><b>Easier to see:</b> all trails are a fifth higher than before.</li>
+<li>The flat trails have left the game, and so has the Lotus. If you bought one, you get all its Volts back. If you were riding one, you start with Neon Core.</li>
+</ul>
+</div>
+
 <h2>December 28, 2026</h2>
 <div class="card">
 <p><b>Ten new light trails in 3D, made to measure</b></p>
 <ul>
-<li><b>All ten are new:</b> ${names(['lightcore', 'synth', 'silk', 'riptide', 'quake', 'burner', 'mercury', 'lotus', 'mecha', 'ryu'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. Glass with a burning wire inside, mountains that jump to the beat, silk in the wind, water thrown up by your wheel, ground that breaks open, the flame of a jet, liquid metal, flowers that open behind you, a serpent of steel and a dragon with a mane of fire.</li>
+<li><b>All ten are new:</b> <b>Neon Core</b>, <b>Retro Peaks</b>, <b>Golden Silk</b>, <b>Riptide</b>, <b>Earthbreaker</b>, <b>Afterburner</b>, <b>Quicksilver</b>, <b>Lotus</b>, <b>Steel Serpent</b> and <b>Sky Dragon</b>. Glass with a burning wire inside, mountains that jump to the beat, silk in the wind, water thrown up by your wheel, ground that breaks open, the flame of a jet, liquid metal, flowers that open behind you, a serpent of steel and a dragon with a mane of fire.</li>
 <li><b>They fit the bikes.</b> The first 3D trails were more than twice as wide as a bike and taller than its rider. The new ones are as wide as the bike and half as high as bike and rider together, and they start right at the back wheel.</li>
 <li>Two of them are free for everyone: Neon Core and Retro Peaks.</li>
 <li>The first ten 3D trails, from Nitro Smoke to Sakura, have left the game. If you bought one, you get all its Volts back.</li>
@@ -891,7 +934,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <p><b>Four bikes, five trails and five kill effects nobody has seen before</b></p>
 <ul>
 <li><b>Four bikes, each an idea of its own.</b> <b>8-Bit</b> is built from blocks, with square fire out of its pipe. <b>Geode</b> has grown out of glowing crystals. <b>Bushido</b> wears samurai armour and rolls on sword blades. <b>Seraph</b> has real wings, a halo, and suns for wheels.</li>
-<li><b>Five light trails that never hold still:</b> ${names(['solar', 'shadow', 'aura', 'splash', 'twister'].map(id => Cat.LISTS.trail.find(t => t.id === id)))}. They leap up, sink and flicker like fire and water do.</li>
+<li><b>Five light trails that never hold still:</b> <b>Solar Flare</b>, <b>Black Flame</b>, <b>Power Aura</b>, <b>Paint Splash</b> and <b>Whirlwind</b>. They leap up, sink and flicker like fire and water do.</li>
 <li><b>Five kill effects:</b> ${names(['orbital', 'wyrm', 'doom', 'bonk', 'busted'].map(id => Cat.LISTS.feed.find(f => f.id === id)))}. A pillar of light from orbit, a jade dragon, a cloud that laughs, a toy hammer as big as a truck, and a cage with a siren on top.</li>
 <li>Six trails and one bike have left the garage: Butterflies, Toxic, Dragon Scale, Lightning, Magma, Rose Thorns, and the Hellion chopper. If one of them was yours, its full price is back in your Volts.</li>
 <li>Fixed: after you had tried on six of the big kill effects, every further one showed only a ring and sparks until you reloaded the page. The same could happen late in a race with many riders.</li>
@@ -953,7 +996,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <ul>
 <li>Five sport bikes that look like nothing before them: <b>Apex</b>, <b>Mantis</b>, <b>Ion</b>, <b>Warbird</b> and <b>Spectra</b>.</li>
 <li>Five outfits: <b>Nomad</b>, <b>Ace</b>, <b>Hazmat</b>, <b>Mech</b> and <b>Dragon Slayer</b>.</li>
-<li>Five light trails with a ragged top edge instead of a straight one: <b>${['ink', 'icespikes', 'hellfire'].map(id => proper(Cat.LISTS.trail.find(t => t.id === id).name)).join('</b>, <b>')}</b>, <b>Thunderstorm</b> and <b>${proper(Cat.LISTS.trail.find(t => t.id === 'phoenix').name)}</b>.</li>
+<li>Five light trails with a ragged top edge instead of a straight one: <b>Ink Brush</b>, <b>Ice Spikes</b>, <b>Hellfire</b>, <b>Thunderstorm</b> and <b>Phoenix Wing</b>.</li>
 <li>Five kill effects: <b>${['comic', 'thunder', 'meteor', 'blackhole'].map(id => proper(Cat.LISTS.feed.find(t => t.id === id).name)).join('</b>, <b>')}</b> and <b>${proper(Cat.LISTS.feed.find(t => t.id === 'phoenix').name)}</b>.</li>
 </ul>
 </div>
@@ -1268,7 +1311,7 @@ const HUB = { file: 'guides.html', title: 'Game Guides',
 <div class="card pic"><a href="weapons-guide.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/rocket.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="weapons-guide.html">Weapons Guide</a></b><br>The Homing Rocket and the Sticky Mine: exact numbers, the best tactics, and how to survive them.</div></div>
 <div class="card pic"><a href="arena.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/portal.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="arena.html">The Arena</a></b><br>A tour of both maps: arena sizes, the giant middle ramps, the corner ramps, the portals and the barrier.</div></div>
 <div class="card pic"><a href="game-modes.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/dragon.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="game-modes.html">Game Modes</a></b><br>Quick Play rounds, Teams with five against five, the Dragon Fight, private rooms with Kills, Timer or Core Heist, the Crown, Practice and Survival.</div></div>
-<div class="card pic"><a href="trails-and-crashes.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/kraken.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div></div>
+<div class="card pic"><a href="trails-and-crashes.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/wolves.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="trails-and-crashes.html">Trails, Crashes &amp; Kills</a></b><br>The exact rules: how long trails last, what crashes you, how kills count and how protection works.</div></div>
 <div class="card pic"><a href="garage.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/shop.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="garage.html">Garage &amp; Rewards</a></b><br>Bikes, outfits and light-trail styles, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.</div></div>
 <div class="card pic"><a href="light-bike-games.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/first-version.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="light-bike-games.html">A Short History of Light-Bike Games</a></b><br>From 1970s arcade wall-builders to 3D browser games, and what Turbo Trails adds to the idea.</div></div>
 <div class="card pic"><a href="updates.html" tabindex="-1" aria-hidden="true"><img src="assets/guide/knockout.webp" width="1120" height="630" loading="lazy" alt=""></a><div><b><a href="updates.html">Update Log</a></b><br>What is new in the game, newest first.</div></div>

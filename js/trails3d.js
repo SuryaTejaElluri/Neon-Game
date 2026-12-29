@@ -1,7 +1,7 @@
 // =====================================================================
-// 3D light trails: not a drawing on a thin wall (js/trails.js) but a body of its own, made to fit the bike.
-// The measure (2026-12-28): a bike with its rider is 0.75 m wide and 2.05 m high. A trail is as wide as the bike and half as high as both
-// together: 0.75 m x 1 m, single tips up to 1.15 m. Bigger ones made the bike look like a toy.
+// 3D light trails: not a drawing on a thin wall but a body of its own, made to fit the bike.
+// The measure: a bike with its rider is 0.75 m wide and 2.05 m high. A trail is as wide as the bike and about 1.2 m high, single tips up to
+// 1.35 m. Bigger ones made the bike look like a toy, lower ones (1 m) were hard to see from far away.
 // The line that counts in a race (js/sim.js) is still the one in the middle, so a 3D trail is worth no more and no less than a flat
 // one.
 //   NRTrails.wide(id) -> is it one of these?
@@ -119,16 +119,16 @@
       },
       vs: `
         void main(){
-          float g = floor(head / DS) - float(gl_InstanceID), wire = step(19.5, q.x) * step(q.x, 50.0), cap = step(99.0, q.x), high = 1.0 + 0.09 * sin(g * 0.55 - time * 2.4), s = (g + q.y) * DS;
+          float g = floor(head / DS) - float(gl_InstanceID), wire = step(19.5, q.x) * step(q.x, 50.0), cap = step(99.0, q.x), high = 1.22 + 0.11 * sin(g * 0.55 - time * 2.4), s = (g + q.y) * DS;
           spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * size, puls = smoothstep(0.86, 1.0, fract((s - time * 26.0) / 21.0)); vF = vec4(floor(mod(q.x, 100.0) * 0.5), g, wire, cap);
-          if (wire > 0.5) { float a = q.z * 6.2832, r = 0.024 + 0.028 * puls; vec3 n = R * cos(a) + U * sin(a); vW = P + U * 0.40 * k + n * r * (0.3 + 0.7 * k) * step(0.001, k); vA = vec4(n, 0.0); vB = vec4(0.0); }
-          else { vec2 p = vec2(q.z, 0.40 + (q.w - 0.40) * (q.w > 0.40 ? high : 1.0)) * k; vW = P + R * p.x + U * p.y; vA = vec4(s, p, mod(q.x, 2.0)); vB = vec4(R.x, R.z, k, abs(q.z) + abs(q.w - 0.40)); }
+          if (wire > 0.5) { float a = q.z * 6.2832, r = 0.024 + 0.028 * puls; vec3 n = R * cos(a) + U * sin(a); vW = P + U * 0.50 * k + n * r * (0.3 + 0.7 * k) * step(0.001, k); vA = vec4(n, 0.0); vB = vec4(0.0); }
+          else { vec2 p = vec2(q.z, 0.50 + (q.w - 0.40) * (q.w > 0.40 ? high : 1.18)) * k; vW = P + R * p.x + U * p.y; vA = vec4(s, p, mod(q.x, 2.0)); vB = vec4(R.x, R.z, k, abs(q.z) + abs(q.w - 0.40)); }
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
         void main(){
           vec3 V = normalize(vW - cameraPosition), hot = mix(color, vec3(1.0), 0.78); if (vF.z > 0.5) { done(vec3(1.0), 1.0); return; }
           // what you see through the glass: how far this look passes by the wire inside, and at which metre. Its reflections in the other walls stand beside it
-          vec2 d = vec2(dot(V.xz, vB.xy), V.y), c = vec2(0.0, 0.40 * vB.z) - vA.yz; float dd = max(dot(d, d), 1e-4), off = abs(c.x * d.y - c.y * d.x) / sqrt(dd), sc = vA.x + clamp(dot(c, d) / dd, -1.5, 1.5) * dot(V, vec3(vB.y, 0.0, -vB.x)), puls = smoothstep(0.80, 1.0, fract((sc - time * 26.0) / 21.0));
+          vec2 d = vec2(dot(V.xz, vB.xy), V.y), c = vec2(0.0, 0.50 * vB.z) - vA.yz; float dd = max(dot(d, d), 1e-4), off = abs(c.x * d.y - c.y * d.x) / sqrt(dd), sc = vA.x + clamp(dot(c, d) / dd, -1.5, 1.5) * dot(V, vec3(vB.y, 0.0, -vB.x)), puls = smoothstep(0.80, 1.0, fract((sc - time * 26.0) / 21.0));
           vec3 N = flatN(); float li = dot(N, SUN), rim = 1.0 - abs(dot(N, V)), w = 0.018 + 0.030 * puls, back = vF.w;
           vec3 col = color * mix(0.030, 0.10, smoothstep(0.0, 1.0, vA.z)) + vec3(0.002, 0.003, 0.014); col += color * (1.05 * exp(-off * 13.0) + 0.34 * exp(-off * 3.6)) * (0.80 + 1.1 * puls) * (1.0 + 0.5 * back); col = mix(col, color * 0.9 + hot * 0.12, 0.65 * aa(abs(off - 0.150) - 0.010)); col = mix(col, color * 0.6, 0.5 * aa(abs(off - 0.235) - 0.007));
           col = mix(col, hot, cut(off, w + 0.026)); col = mix(col, vec3(1.0), cut(off, w)); float shine = cut(0.42, li); col += color * 0.115 * cut(-0.02, li); col += color * 0.17 * shine + color * 0.20 * pow(rim, 3.0);
@@ -147,7 +147,7 @@
           w = -s * 1.35 + time * 3.4; return vec2(0.34 * cos(w), 0.54 + 0.36 * sin(w)) + vec2(-sin(w), cos(w)) * v * 0.020; }
         void main(){
           float g = floor(head / DS) - float(gl_InstanceID), s = clamp((g + q.y) * DS, tail, head); spot(s); float k = grown(s) * size, j = step(0.001, k); vec2 c = cloth(s, q.z), cs = cloth(s + 0.12, q.z), cv = cloth(s, q.z + 0.08); vec2 z0 = vec2(0.0, 0.10);
-          c = z0 + (c - z0) * (0.12 + 0.88 * k / size); c.y = max(c.y, 0.03); vW = P + (R * c.x + U * c.y) * size * j * min(1.0, k * 6.0);
+          c = z0 + (c - z0) * (0.12 + 0.88 * k / size); c.y = max(c.y, 0.03); vW = P + (R * c.x + U * c.y * 1.20) * size * j * min(1.0, k * 6.0);
           vec3 ds = T * 0.12 + R * (cs.x - cloth(s, q.z).x) + U * (cs.y - cloth(s, q.z).y), dv = R * (cv.x - cloth(s, q.z).x) + U * (cv.y - cloth(s, q.z).y); vB = vec4(normalize(cross(ds, dv) + 1e-6), k); vA = vec4(s, q.z, 0.0, 0.0); vF = vec4(q.x, g, 0.0, 0.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
@@ -168,7 +168,7 @@
         void main(){
           float g = floor(head / DS) - float(gl_InstanceID), row = g * 3.0 + q.y, c = q.z, m = abs(c), r1 = rnd(row, c + 9.0), r2 = rnd(row, c + 19.0), s = (row + (m > 1.5 ? 0.0 : (r1 - 0.5) * 0.24)) * 0.42; spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * size;
           float bt = fract(time * 1.9), beat = smoothstep(0.0, 0.20, bt) * exp(-3.2 * max(bt - 0.20, 0.0)) * smoothstep(1.0, 0.90, bt), slow = 0.5 + 0.5 * sin(s * 0.42 - time * 2.4), alt = mod(row, 2.0), H = m < 0.5 ? mix(0.78, 1.10, r2) * (alt < 0.5 ? 1.0 : 0.66) : m < 1.5 ? mix(0.30, 0.70, r2) * (alt < 0.5 ? 0.62 : 1.0) : 0.0; H *= 0.74 + 0.24 * slow + 0.20 * beat * step(0.5, r1);
-          vW = P + (R * (c * 0.195 + (m > 1.5 ? 0.0 : (r2 - 0.5) * 0.09)) * (0.25 + 0.75 * k / size) * step(0.001, k)) * size + vec3(0.0, H * k + 0.01, 0.0); vA = vec4(row, c, H, s); vB = vec4(0.0); vF = vec4(0.0, g, 0.0, 0.0);
+          vW = P + (R * (c * 0.195 + (m > 1.5 ? 0.0 : (r2 - 0.5) * 0.09)) * (0.25 + 0.75 * k / size) * step(0.001, k)) * size + vec3(0.0, H * 1.20 * k + 0.01, 0.0); vA = vec4(row, c, H, s); vB = vec4(0.0); vF = vec4(0.0, g, 0.0, 0.0);
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
         float near(float x){ return abs(fract(x + 0.5) - 0.5); }
@@ -194,13 +194,13 @@
       vs: `
         attribute vec4 qa, qb;
         float swell(float s, float m){ return 0.5 + 0.5 * sin(s * 0.62 - time * 2.6 + m * 2.1 + 1.3 * sin(s * 0.21 + time * 0.6 + m)); }
-        vec2 prof(vec4 t, float s, float m, float k, out float C){ C = smoothstep(0.02, 0.92, swell(s, m)); vec2 z = mix(t.xy, t.zw, C); return vec2(z.x * (0.25 + 0.75 * k) * step(0.001, k), z.y * k * (1.0 + C * (0.055 * sin(s * 3.7 - time * 5.2 + m) + 0.035 * sin(s * 7.9 + time * 3.1)))); }
+        vec2 prof(vec4 t, float s, float m, float k, out float C){ C = smoothstep(0.02, 0.92, swell(s, m)); vec2 z = mix(t.xy, t.zw, C); return vec2(z.x * (0.25 + 0.75 * k) * step(0.001, k), z.y * k * 1.20 * (1.0 + C * (0.055 * sin(s * 3.7 - time * 5.2 + m) + 0.035 * sin(s * 7.9 + time * 3.1)))); }
         void main(){
           float g = floor(head / DS) - float(gl_InstanceID), i = q.x, m = mod(i, 2.0), sd = m < 0.5 ? 1.0 : -1.0, drop = step(3.5, i), r1 = rnd(g, i + 5.0), r2 = rnd(g, i + 25.0), s0 = (g + mix(q.y, r1, drop)) * DS, s = clamp(s0, tail, head), C; vF = vec4(i, g, sd, 0.0);
           spot(s); float k = grown(s) * step(tail, s0); vec2 z = prof(qa, s, m, k, C);
           if (i < 1.5) { float C2; vec2 z2 = prof(qa, s + 0.25, m, k, C2), e = mix(qb.xy, qb.zw, C) * vec2(0.25 + 0.75 * k, k); vW = P + (R * z.x * sd + U * z.y) * size; vec3 du = R * e.x * sd + U * e.y, ds = T * 0.25 + R * (z2.x - z.x) * sd + U * (z2.y - z.y), n = cross(ds, du) * sd; vB = vec4(dot(n, n) > 1e-9 ? normalize(n) : vec3(0.0, 1.0, 0.0), C); vA = vec4(s, q.z, z.y, k); }
           else if (drop < 0.5) { float l = 0.26 * C * k; vW = P + (R * (z.x + 0.012 + (0.07 - 0.03 * q.z) * q.z * C) * sd + U * (z.y + 0.02 - q.z * l)) * size; vA = vec4(s, q.z, C, l); vB = vec4(0.0); }          // the fingers of foam on its lip
-          else { float L = time * 1.5 + r2 * 7.0, f = fract(L), r3 = rnd(g + mod(floor(L), 61.0) * 7.0, i + 45.0), r = (0.022 + 0.036 * r3) * sqrt(max(0.0, 1.0 - f)) * smoothstep(0.1, 0.5, k) * step(s0, head - 0.3); vec3 at = P + (R * (0.22 + (0.12 + 0.34 * r3) * f) * sd + T * (r2 - 0.5) * f + U * max(0.03, (0.55 + 0.35 * C) * k + 0.95 * r3 * f - 1.5 * f * f)) * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * r * size; vA = vec4(q.y, q.z * 2.0 - 1.0, 0.0, 0.0); vB = vec4(0.0); }
+          else { float L = time * 1.5 + r2 * 7.0, f = fract(L), r3 = rnd(g + mod(floor(L), 61.0) * 7.0, i + 45.0), r = (0.022 + 0.036 * r3) * sqrt(max(0.0, 1.0 - f)) * smoothstep(0.1, 0.5, k) * step(s0, head - 0.3); vec3 at = P + (R * (0.22 + (0.12 + 0.34 * r3) * f) * sd + T * (r2 - 0.5) * f + U * max(0.03, (0.66 + 0.42 * C) * k + 0.95 * r3 * f - 1.5 * f * f)) * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * r * size; vA = vec4(q.y, q.z * 2.0 - 1.0, 0.0, 0.0); vB = vec4(0.0); }
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
         void main(){
@@ -208,7 +208,7 @@
           if (vF.x > 3.5) { float d = length(vA.xy); done(mix(foam, aqua, cut(0.1, dot(vA.xy, vec2(0.5, -0.8)))), aa(d - 0.96)); return; }
           if (vF.x > 1.5) { float s = vA.x + 0.05 * sin(vA.y * 3.0 + vA.x), y = vA.y * vA.w, d = 9.0; for (int j = 0; j < 2; j++) { float w = 0.085 + 0.03 * float(j), x = s / w + float(j) * 0.37, i = floor(x), r = rnd(i, 7.0 + float(j) + vF.x), l = (0.25 + 0.75 * r) * vA.w * (0.75 + 0.25 * sin(time * 6.0 + r * 20.0)), X = (fract(x) - 0.5) * w; d = min(d, length(vec2(X, max(0.0, y - l + 0.036))) - 0.018 - 0.015 * r - 0.014 * (1.0 - y / max(l, 0.01))); }
             done(mix(foam, mix(aqua, foam, 0.45), cut(0.40, vA.y)), aa(d) * step(0.05, vA.z)); return; }
-          float s = vA.x, u = vA.y, y = vA.z, C = vB.w, L = dot(toward(vB.xyz), SUN), a = 0.5 + 0.5 * sin(s * 1.6 + 2.2 * sin(u * 7.0 + s * 1.5)), b = 0.5 + 0.30 * sin(s * 7.6 - time * 3.2 + 3.0 * a) + 0.20 * sin(s * 17.0 + u * 21.0 + time * 2.7), m = 0.5 + 0.5 * sin(s * 29.0 - time * 7.0 + 4.0 * b), in_ = step(u, 0.52);
+          float s = vA.x, u = vA.y, y = vA.z / 1.2, C = vB.w, L = dot(toward(vB.xyz), SUN), a = 0.5 + 0.5 * sin(s * 1.6 + 2.2 * sin(u * 7.0 + s * 1.5)), b = 0.5 + 0.30 * sin(s * 7.6 - time * 3.2 + 3.0 * a) + 0.20 * sin(s * 17.0 + u * 21.0 + time * 2.7), m = 0.5 + 0.5 * sin(s * 29.0 - time * 7.0 + 4.0 * b), in_ = step(u, 0.52);
           float tone = 0.30 * y + 0.26 * L + 0.16 * a + 0.20 * in_; vec3 c = mix(mix(deep, mid, cut(0.20, tone)), aqua, cut(0.52, tone) * 0.75);
           float up = clamp(y, 0.0, 1.0), q = s * 2.6 + (in_ > 0.5 ? 5.0 : -4.0) * u + 0.45 * sin(u * 8.0 + s) + time * 1.6, w = abs(fract(q) - 0.5), w2 = abs(fract(q * 2.0 + 0.3) - 0.5); c = mix(c, deep, aa(w2 - 0.10 * (1.0 - up)) * 0.5); c = mix(c, mix(aqua, foam, 0.6), aa(w - 0.085 * (1.0 - 0.6 * up) - 0.015));          // streaks thrown up and back
           float top = u - (0.505 - 0.05 * b - 0.03 * m - 0.05 * C), low_ = (0.66 + 0.03 * b + 0.02 * m) - u, cap = min(top, low_) * 6.0, foot = in_ > 0.5 ? (0.10 + 0.07 * b + 0.03 * m - u) * 6.0 : (0.045 + 0.075 * b + 0.030 * m - y) * 5.0, fo = max(cap, foot);          // foam on the lip, where the wheel ran, and at the feet
@@ -225,14 +225,14 @@
       },
       vs: `
         void main(){
-          float g = floor(head / DS) - float(gl_InstanceID), i = q.x - 1.0; vF = vec4(q.x, g, 0.0, 0.0);
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x - 1.0, r1 = rnd(g, i), s = q.x < 0.5 ? clamp((g + q.y) * DS, tail, head) : (g + (i + r1) / q.w) * DS; vF = vec4(q.x, g, 0.0, 0.0); spot(clamp(s, tail, head));
           if (q.x < 0.5) {                                          // the hot stream
-            float s = clamp((g + q.y) * DS, tail, head), a = q.z * 6.2832; spot(s); float k = grown(s), x = fract((s + time * 2.2) / 1.55), knot = pow(abs(cos(x * 3.14159)), 3.0), far = smoothstep(2.0, 16.0, head - s), r = (0.205 + 0.065 * (1.0 - knot) + 0.03 * sin(s * 5.0 + time * 9.0 + a * 2.0) * far) * (0.35 + 0.65 * k) * step(0.001, k);
-            vec3 n = R * cos(a) + U * sin(a); vW = P + (U * mix(0.12, 0.33 - 0.05 * far, k) + (R * cos(a) + U * sin(a) * mix(1.0, 1.12, far)) * r) * size; vA = vec4(s, 0.0, head - s, knot); vB = vec4(n, k); vF.zw = T.xz; }
+            float a = q.z * 6.2832, k = grown(s), x = fract((s + time * 2.2) / 1.55), knot = pow(abs(cos(x * 3.14159)), 3.0), far = smoothstep(2.0, 16.0, head - s), r = (0.205 + 0.065 * (1.0 - knot) + 0.03 * sin(s * 5.0 + time * 9.0 + a * 2.0) * far) * (0.35 + 0.65 * k) * step(0.001, k);
+            vec3 n = R * cos(a) + U * sin(a); vW = P + (U * mix(0.12, 0.40 - 0.05 * far, k) + (R * cos(a) + U * sin(a) * mix(1.12, 1.30, far)) * r) * size; vA = vec4(s, 0.0, head - s, knot); vB = vec4(n, k); vF.zw = T.xz; }
           else {
-            float r1 = rnd(g, i), r2 = rnd(g, i + 20.0), r3 = rnd(g, i + 40.0), L = time * (1.5 + 0.7 * r3) + r2 * 9.0, f = fract(L), c = rnd(g * 5.0 + mod(floor(L), 97.0), i + 60.0), s = (g + (i + r1) / q.w) * DS; spot(clamp(s, tail, head)); float lead = head - s, k = grown(clamp(s, tail, head)) * step(tail, s) * step(0.3, lead) * smoothstep(0.5, 6.0, lead + 1.5);
-            float t = q.y, a = q.z * 6.2832, up = smoothstep(0.0, 0.30, f), gone = smoothstep(0.60, 1.0, f), leap = 0.82 + 0.20 * sin(s * 0.62 - time * 3.0), H = mix(0.56, 0.98, c) * leap * up, back = mix(0.55, 0.95, r3) * up, z0 = (mod(i, 3.0) - 1.0) * 0.17 + (r1 - 0.5) * 0.08;
-            float x = t * (1.0 - 0.25 * gone) + gone * 0.55, wob = sin(x * 4.2 - time * 7.0 + r2 * 20.0) * 0.10 * x; vec3 C = U * (0.24 + H * pow(x, 0.85)) - T * back * pow(x, 1.4) + R * (z0 * (1.0 - 0.35 * x) + wob), ax = normalize(U * H * 0.9 - T * back * (0.5 + x) + R * 0.1), n1 = normalize(cross(ax, R)), n2_ = cross(n1, ax);
+            float r2 = rnd(g, i + 20.0), r3 = rnd(g, i + 40.0), L = time * (1.5 + 0.7 * r3) + r2 * 9.0, f = fract(L), c = rnd(g * 5.0 + mod(floor(L), 97.0), i + 60.0); float lead = head - s, k = grown(clamp(s, tail, head)) * step(tail, s) * step(0.3, lead) * smoothstep(0.5, 6.0, lead + 1.5);
+            float t = q.y, a = q.z * 6.2832, up = smoothstep(0.0, 0.30, f), gone = smoothstep(0.60, 1.0, f), leap = 0.82 + 0.20 * sin(s * 0.62 - time * 3.0), H = mix(0.68, 1.14, c) * leap * up, back = mix(0.55, 0.95, r3) * up, z0 = (mod(i, 3.0) - 1.0) * 0.17 + (r1 - 0.5) * 0.08;
+            float x = t * (1.0 - 0.25 * gone) + gone * 0.55, wob = sin(x * 4.2 - time * 7.0 + r2 * 20.0) * 0.10 * x; vec3 C = U * (0.30 + H * pow(x, 0.85)) - T * back * pow(x, 1.4) + R * (z0 * (1.0 - 0.35 * x) + wob), ax = normalize(U * H * 0.9 - T * back * (0.5 + x) + R * 0.1), n1 = normalize(cross(ax, R)), n2_ = cross(n1, ax);
             float rad = mix(0.150, 0.225, r2) * pow(max(1.0 - t, 0.0), 0.75) * (0.12 + 1.10 * sin(3.14159 * min(t * 1.45 + 0.04, 0.80))) * (1.0 - gone) * (t < 0.01 && gone > 0.0 ? 1.0 - gone : 1.0); vec3 n = n1 * cos(a) + n2_ * sin(a);
             vW = P + (C + n * rad) * k * size; vA = vec4(s, t, lead, x); vB = vec4(n, r3); vF.zw = T.xz; }
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
@@ -258,11 +258,11 @@
           vec3 l = q.yzw; float heave = 0.03 * sin(time * 3.0 + g * 1.9 + i);
           if (crack > 0.5) { float k2 = grown(clamp(s, tail, head)); vW = P + R * q.z * 0.17 * k2 * size + U * (0.025 + 0.34 * (1.0 - abs(q.z)) * k2) * size; vA = vec4(s, q.z, 0.0, k2); vB = vec4(0.0); }
           else if (slab + rub > 0.5) {                              // a slab: thick at its foot, broken off slantwise to a point, leaning out
-            float big = slab > 0.5 ? 1.0 : 0.36, H = mix(0.72, 1.12, r2) * big * (k + heave * step(0.5, k)), W = mix(0.28, 0.37, r3) * mix(1.0, 0.55, rub), D = mix(0.080, 0.125, r1) * mix(1.0, 0.7, rub), pt = r3 > 0.5 ? 1.0 : -1.0, top = l.y > 0.0 ? 1.0 : 0.0, hi = l.x * pt > 0.0 ? 1.0 : mix(0.48, 0.80, fract(r1 * 7.0)), y = mix(-0.06, hi - 0.10 * step(0.0, l.z), top), thin = mix(1.0, mix(0.55, 0.85, r2), top);
+            float big = slab > 0.5 ? 1.0 : 0.36, H = mix(0.88, 1.32, r2) * big * (k + heave * step(0.5, k)), W = mix(0.28, 0.37, r3) * mix(1.0, 0.55, rub), D = mix(0.080, 0.125, r1) * mix(1.0, 0.7, rub), pt = r3 > 0.5 ? 1.0 : -1.0, top = l.y > 0.0 ? 1.0 : 0.0, hi = l.x * pt > 0.0 ? 1.0 : mix(0.48, 0.80, fract(r1 * 7.0)), y = mix(-0.06, hi - 0.10 * step(0.0, l.z), top), thin = mix(1.0, mix(0.55, 0.85, r2), top);
             float lean = mix(0.14, 0.36, r1) * (rub > 0.5 ? 1.8 : 1.0), yaw = (r2 - 0.5) * 0.5; vec3 A = F * cos(yaw) + R * sin(yaw), B = (R * cos(yaw) - F * sin(yaw)) * sd, foot = P + (R * sd * (slab > 0.5 ? 0.135 : 0.33) + F * (rub * (r3 - 0.5) * 0.3)) * size;
-            vW = foot + (A * (l.x * W * thin + top * pt * 0.07) + B * (l.z * D * mix(1.0, 0.62, top) + y * H * tan(lean) * 0.80) + vec3(0.0, y * H, 0.0)) * size * smoothstep(0.0, 0.15, k); vA = vec4(l.x, l.y, l.z * sd, y * H); vB = vec4(H, W, l.z, k); }
+            vW = foot + (A * (l.x * W * thin + top * pt * 0.07) + B * (l.z * D * mix(1.0, 0.62, top) + y * H * tan(lean) * 0.66) + vec3(0.0, y * H, 0.0)) * size * smoothstep(0.0, 0.15, k); vA = vec4(l.x, l.y, l.z * sd, y * H); vB = vec4(H, W, l.z, k); }
           else {                                                    // a stone that hangs in the air and turns
-            float j = i - 10.0, u = time * (0.7 + r2) + r1 * 20.0, y = mix(0.66, 1.14, fract(r2 + j * 0.37)) + 0.05 * sin(time * 2.1 + r1 * 30.0), sz = mix(0.045, 0.100, r3 * r3); vec3 n = l; n.xy = mat2(cos(u), sin(u), -sin(u), cos(u)) * n.xy; n.yz = mat2(cos(u * 0.7), sin(u * 0.7), -sin(u * 0.7), cos(u * 0.7)) * n.yz;
+            float j = i - 10.0, u = time * (0.7 + r2) + r1 * 20.0, y = mix(0.80, 1.38, fract(r2 + j * 0.37)) + 0.05 * sin(time * 2.1 + r1 * 30.0), sz = mix(0.045, 0.100, r3 * r3); vec3 n = l; n.xy = mat2(cos(u), sin(u), -sin(u), cos(u)) * n.xy; n.yz = mat2(cos(u * 0.7), sin(u * 0.7), -sin(u * 0.7), cos(u * 0.7)) * n.yz;
             vec3 b = floor(l * 9.0 + 0.5); vW = P + (R * (r1 - 0.5) * 0.50 + vec3(0.0, y * k, 0.0) + (F * n.x + vec3(0.0, n.y, 0.0) + R * n.z) * sz * (0.72 + 0.5 * rnd(b.x * 7.0 + b.y * 31.0, b.z * 13.0 + mod(g, 17.0))) * k) * size; vA = vec4(0.0); vB = vec4(1.0, r2, 0.0, k); }
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
@@ -285,11 +285,11 @@
       vs: `
         float bulge(float s, float o){ float a = sin(s * 1.25 - time * 2.1 + 1.4 * sin(s * 0.41 + time * 0.7) + o), b = sin(s * 2.7 + time * 2.6 + o * 2.0); return 0.5 + 0.38 * a + 0.12 * b; }
         vec2 skin(float s, float a, float k){                       // across and up: a drop shape, broad below, with a crest that wanders
-          float b = bulge(s, 0.0), sw = 0.07 * sin(s * 0.8 - time * 1.8), c = cos(a), e = sin(a), top = mix(0.62, 1.12, b * b), wide = mix(0.27, 0.375, bulge(s, 1.7)), y = 0.5 + 0.5 * e, w = wide * mix(1.0, 0.52, y * y) * (1.0 + 0.10 * sin(a * 3.0 + s * 2.2 - time * 3.0)); return vec2(c * w + sw * y, 0.02 + y * top) * vec2(0.2 + 0.8 * k, k); }
+          float b = bulge(s, 0.0), sw = 0.07 * sin(s * 0.8 - time * 1.8), c = cos(a), e = sin(a), top = mix(0.76, 1.33, b * b), wide = mix(0.27, 0.375, bulge(s, 1.7)), y = 0.5 + 0.5 * e, w = wide * mix(1.0, 0.52, y * y) * (1.0 + 0.10 * sin(a * 3.0 + s * 2.2 - time * 3.0)); return vec2(c * w + sw * y, 0.02 + y * top) * vec2(0.2 + 0.8 * k, k); }
         void main(){
-          float g = floor(head / DS) - float(gl_InstanceID), i = q.x - 1.0; vF = vec4(q.x, g, 0.0, 0.0);
-          if (q.x < 0.5) { float s = clamp((g + q.y) * DS, tail, head), a = q.z * 6.2832; spot(s); float k = grown(s); vec2 p = skin(s, a, k), pa = skin(s, a + 0.05, k), ps = skin(s + 0.08, a, k); vW = P + (R * p.x + U * p.y) * size * step(0.001, k); vec3 n = cross(R * (pa.x - p.x) + U * (pa.y - p.y), T * 0.08 + R * (ps.x - p.x) + U * (ps.y - p.y)); vB = vec4(normalize(-n + (R * cos(a) + U * sin(a)) * 1e-5), k); vA = vec4(s, q.z, p.y, 0.0); }
-          else { float r1 = rnd(g, i), r2 = rnd(g, i + 20.0), L = time * (0.75 + 0.3 * r2) + r1 * 9.0, f = fract(L), r3 = rnd(g + mod(floor(L), 61.0) * 7.0, i + 40.0), s = (g + r1) * DS; spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * step(tail, s) * step(s, head - 0.4), b = bulge(s, 0.0), y = mix(0.5, 0.9, b) + 2.0 * r2 * f * (1.0 - f) + 0.55 * f * (1.0 - f) - 0.30 * f, r = mix(0.030, 0.075, r3) * smoothstep(0.0, 0.12, f) * smoothstep(1.0, 0.85, f);
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x - 1.0, r1 = rnd(g, i), s = q.x < 0.5 ? clamp((g + q.y) * DS, tail, head) : (g + r1) * DS; vF = vec4(q.x, g, 0.0, 0.0); spot(clamp(s, tail, head));
+          if (q.x < 0.5) { float a = q.z * 6.2832, k = grown(s); vec2 p = skin(s, a, k), pa = skin(s, a + 0.05, k), ps = skin(s + 0.08, a, k); vW = P + (R * p.x + U * p.y) * size * step(0.001, k); vec3 n = cross(R * (pa.x - p.x) + U * (pa.y - p.y), T * 0.08 + R * (ps.x - p.x) + U * (ps.y - p.y)); vB = vec4(normalize(-n + (R * cos(a) + U * sin(a)) * 1e-5), k); vA = vec4(s, q.z, p.y, 0.0); }
+          else { float r2 = rnd(g, i + 20.0), L = time * (0.75 + 0.3 * r2) + r1 * 9.0, f = fract(L), r3 = rnd(g + mod(floor(L), 61.0) * 7.0, i + 40.0); float k = grown(clamp(s, tail, head)) * step(tail, s) * step(s, head - 0.4), b = bulge(s, 0.0), y = mix(0.62, 1.08, b) + 2.0 * r2 * f * (1.0 - f) + 0.55 * f * (1.0 - f) - 0.30 * f, r = mix(0.030, 0.075, r3) * smoothstep(0.0, 0.12, f) * smoothstep(1.0, 0.85, f);
             vec3 at = P + (R * ((r3 - 0.5) * 0.75 * f + 0.05 * (r1 - 0.5)) + U * y * k + T * (r2 - 0.5) * 0.5 * f) * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vec2 st = vec2(1.0, 1.0 + 0.35 * abs(1.0 - 2.0 * f)); vW = at + (sx * q.y * st.x + sy * (q.z * 2.0 - 1.0) * st.y) * r * k * size; vA = vec4(q.y, q.z * 2.0 - 1.0, 0.0, 0.0); vB = vec4(sx, k); }
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
@@ -300,38 +300,6 @@
         void main(){
           vec3 V = normalize(cameraPosition - vW), N; if (vF.x > 0.5) { float d = length(vA.xy); vec3 X = normalize(vB.xyz), Y = normalize(cross(V, X)); N = normalize(X * vA.x + Y * vA.y + V * sqrt(max(0.0, 1.0 - d * d))); done(mirror(N, V, vF.y), aa(d - 0.96)); return; }
           N = toward(vB.xyz); done(mirror(N, V, vA.x), 1.0); }`,
-    },
-
-    // ============ lotus flowers of light: a bud comes up, opens behind you petal by petal, and sparks rise out of its golden heart
-    lotus: {
-      DS: 0.74, glow: 'mix(color, vec3(1.0, 0.45, 0.75), 0.4)', ends: [5, 6],
-      pile(low) {
-        const o = piece(), petal = (id, n) => { const T = low ? 2 : 3; for (let k = 0; k < n; k++) { const b = o.v.length / 4; for (let t = 0; t < T; t++) for (const v of [-1, 0, 1]) o.v.push(id, t / T, v, k / n); o.v.push(id, 1, 0, k / n); for (let t = 0; t < T - 1; t++) for (const c of [0, 1]) quad(o, b + t * 3 + c, b + t * 3 + c + 1, b + t * 3 + c + 3, b + t * 3 + c + 4); const e = b + (T - 1) * 3; o.i.push(e, e + 1, b + T * 3, e + 1, e + 2, b + T * 3); } };
-        petal(0, low ? 6 : 7); petal(1, low ? 5 : 6); if (!low) petal(2, 5); ball(o, 4, 0); { const n = o.v.length / 4, N = low ? 8 : 12; o.v.push(6, 0, 0, 0); for (let k = 0; k <= N; k++) o.v.push(6, 1, k / N, 0); for (let k = 0; k < N; k++) o.i.push(n, n + 1 + k, n + 2 + k); } for (let k = 0; k < (low ? 2 : 5); k++) card(o, 10 + k); return o;
-      },
-      vs: `
-        void main(){
-          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, 1.0), r2 = rnd(g, 2.0), r3 = rnd(g, 3.0), s = (g + 0.5 + (r1 - 0.5) * 0.2) * DS; spot(clamp(s, tail, head)); vF = vec4(i, g, r1, r2);
-          float lead = head - s - 0.3, k = min(smoothstep(0.0, 2.2, lead) * smoothstep(0.0, ends.y, s - tail), room()) * ON * step(tail, s) * step(0.0, lead), open = smoothstep(1.2, 1.2 + ends.x, lead) * smoothstep(0.0, ends.y * 1.3, s - tail), big = mix(0.98, 1.14, r2) * mix(0.80, 1.0, mod(g, 2.0)), z = k * big * size, breathe = 0.5 + 0.5 * sin(s * 0.60 - time * 2.2);
-          vec3 up = normalize(vec3(0.0, 1.0, 0.0) + R * (0.08 * sin(time * 1.6 + s * 0.7) + (r1 - 0.5) * 0.40) + F * (r3 - 0.5) * 0.30), ax = normalize(cross(up, R)), az = cross(ax, up), heart = P + (R * (r2 - 0.5) * 0.12 + vec3(0.0, 0.13 + 0.05 * breathe, 0.0)) * z, n = up; vA = vec4(0.0);
-          if (i < 2.5) {
-            float a = (q.w + i * 0.071) * 6.2832 + r1 * 6.2832 + time * 0.10, t = q.y, v = q.z, L = i < 0.5 ? 0.60 : i < 1.5 ? 0.70 : 0.66, e0 = mix(1.30, (i < 0.5 ? 0.08 : i < 1.5 ? 0.50 : 0.92) + 0.14 * (1.0 - breathe), open), bend = mix(0.35, i < 0.5 ? 1.05 : i < 1.5 ? 0.80 : 0.45, open), w = L * (i < 0.5 ? 0.285 : 0.265) * mix(0.70, 1.0, open) * (t > 0.99 ? 0.0 : pow(sin(3.14159 * pow(0.05 + 0.93 * t, 0.92)), 0.72));
-            // along a petal: it leaves the heart flat and bends upwards (the integral of a slowly rising angle)
-            float e = e0 + bend * t, m = e0 + bend * t * 0.5; vec3 dir = ax * cos(a) + az * sin(a), sid = az * cos(a) - ax * sin(a), pn = up * cos(e) - dir * sin(e); vW = heart + (dir * 0.03 + (dir * cos(m) + up * sin(m)) * t * L + sid * v * w + pn * v * v * w * 0.55) * z; n = normalize(pn - sid * v * 0.95); vA = vec4(t, v, i, open); }
-          else if (i < 4.5) { n = q.yzw; vW = heart + (up * 0.10 + (ax * n.x + up * n.y * 0.9 + az * n.z) * 0.090) * z; }
-          else if (i < 6.5) { float a = q.z * 6.2832 + r2 * 6.2832, rr = q.y * 0.36; vW = P + (R * (r2 - 0.5) * 0.10 + (F * cos(a) + R * sin(a)) * rr + vec3(0.0, 0.035 + 0.060 * q.y * q.y, 0.0)) * z; vA = vec4(q.y, q.z, 0.0, 0.0); }
-          else { float j = i - 10.0, u = rnd(g, j + 30.0), L = time * (0.45 + 0.25 * u) + u * 7.0, f = fract(L), x = rnd(g + mod(floor(L), 61.0), j + 50.0) - 0.5; vec3 at = heart + (R * (x * (0.16 + 0.46 * f) + 0.05 * sin(f * 7.0 + u * 9.0)) + F * (u - 0.5) * 0.4 * f + vec3(0.0, 0.12 + 0.90 * f, 0.0)) * size * k, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * 0.046 * size * open * k * sin(3.14159 * f); vA = vec4(q.y, q.z * 2.0 - 1.0, 0.0, 0.0); }
-          vB = vec4(n, k); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
-      fs: `
-        void main(){
-          vec3 gold = vec3(1.0, 0.62, 0.12), hot = mix(color, vec3(1.0), 0.72); float i = vF.x;
-          if (i > 9.5) { vec2 p = abs(vA.xy); done(mix(gold, vec3(1.0, 0.96, 0.80), cut(p.x + p.y, 0.5)), aa(sqrt(p.x) + sqrt(p.y) - 0.92)); return; }          // a spark with four points
-          vec3 V = normalize(cameraPosition - vW), N = toward(vB.xyz); float li = dot(N, SUN);
-          if (i > 5.5) { float d = vA.x, ve = abs(fract(vA.y * 8.0) - 0.5); vec3 leaf = mix(color * 0.05 + vec3(0.004, 0.020, 0.040), color * 0.22 + vec3(0.004, 0.030, 0.050), aa((0.5 - ve) * d - 0.030)); done(mix(leaf, hot, cut(0.90, d)), 1.0); return; }
-          if (i > 3.5) { done(mix(mix(vec3(0.85, 0.30, 0.02), gold, cut(0.0, li)), vec3(1.0, 0.95, 0.70), cut(0.5, li)), 1.0); return; }
-          float t = vA.x, v = abs(vA.y), in_ = dot(vB.xyz, cameraPosition - vW) > 0.0 ? 1.0 : 0.0, h = t + 0.10 * v * v; vec3 tip = vec3(1.0, 0.060, 0.330), pink = vec3(1.0, 0.340, 0.600), pale = vec3(1.0, 0.800, 0.880), c = mix(pale, pink, cut(0.50, h)); c = mix(c, tip, cut(0.76, h));
-          float ve = abs(fract(vA.y * 2.5 + 0.5) - 0.5); c = mix(c, mix(c, tip, 0.45), aa(ve * 0.10 - 0.0055) * step(0.12, t) * step(t, 0.88)); vec3 sh = mix(vec3(0.52, 0.34, 0.74), vec3(1.0), cut(-0.05, li)); c *= mix(sh, vec3(1.0), 0.45 * in_); c = mix(c, vec3(1.0, 0.97, 0.99), 0.75 * cut(0.70, li) * step(h, 0.76));
-          c = mix(c, vec3(1.0, 0.82, 0.42), 0.85 * in_ * cut(t, 0.30)); c = mix(c, color * 0.9, (1.0 - in_) * cut(t, 0.20) * 0.85); c = mix(c, mix(color, vec3(1.0), 0.35), (1.0 - in_) * cut(t, 0.09)); c = mix(c, vec3(1.0, 0.93, 0.97), cut(0.86, v) * step(t, 0.98)); done(c, 1.0); }`,
     },
 
     // ============ a steel serpent: armour plates that slide over each other, light in every joint, fins that snap up one after the other, and its head at your back wheel
@@ -348,16 +316,16 @@
         return o;
       },
       vs: `
-        vec3 mid(float s){ return R * 0.075 * sin(s * 0.75 - time * 2.6) + U * (0.045 * sin(s * 0.95 - time * 3.3) - 0.02); }
+        vec3 mid(float s){ return R * 0.075 * sin(s * 0.75 - time * 2.6) + U * (0.055 * sin(s * 0.95 - time * 3.3) + 0.12); }
         void main(){
           float g = floor(head / DS) - float(gl_InstanceID), i = q.x, skull = step(9.5, i), core = step(i, 0.5); vF = vec4(i, g, mod(g, 3.0), 0.0); vB = vec4(0.0);
           float hs = max(head - 2.35, tail), s = skull > 0.5 ? hs : core > 0.5 ? clamp((g + q.y) * DS, tail, max(tail, head)) : (g + 0.5) * DS; spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * step(tail, s), lead = head - s; vec3 w = mid(s), dw = (mid(s + 0.2) - w) / 0.2, X = normalize(T + dw), Z = normalize(cross(X, U)), Y = cross(Z, X), l = q.yzw;
-          if (core > 0.5) { float a = q.z * 6.2832, r = 0.135 * smoothstep(0.0, 0.4, k); vec3 n = R * cos(a) + U * sin(a); r *= mix(0.4, 1.0, smoothstep(2.2, 3.2, lead)); vW = P + (w + U * 0.5 * mix(0.5, 1.0, smoothstep(0.0, 3.0, lead)) * min(1.0, k * 1.6) + n * r) * size * step(0.001, k); vA = vec4(s, q.z, lead, 0.0); vB = vec4(n, 0.0); }
-          else if (skull > 0.5) { float on = step(5.0, head - tail) * ON * room(); if (i > 10.5 && i < 11.5) { float a = 0.08 + 0.30 * max(0.0, sin(time * 5.5)), c = cos(a), e = sin(a); vec2 p = l.xy - vec2(-0.24, -0.10); l.xy = vec2(-0.24, -0.10) + vec2(p.x * c + p.y * e, -p.x * e + p.y * c); } l.y += 0.52; vW = P + (w + X * l.x + Y * l.y + Z * l.z) * size * on * 0.98; vA = vec4(q.yzw, lead); }
+          if (core > 0.5) { float a = q.z * 6.2832, r = 0.135 * smoothstep(0.0, 0.4, k); vec3 n = R * cos(a) + U * sin(a); r *= mix(0.4, 1.0, smoothstep(2.2, 3.2, lead)); vW = P + (w + U * 0.53 * mix(0.4, 1.0, smoothstep(0.0, 3.0, lead)) * min(1.0, k * 1.6) + n * r) * size * step(0.001, k); vA = vec4(s, q.z, lead, 0.0); vB = vec4(n, 0.0); }
+          else if (skull > 0.5) { float on = step(5.0, head - tail) * ON * room(); if (i > 10.5 && i < 11.5) { float a = 0.08 + 0.30 * max(0.0, sin(time * 5.5)), c = cos(a), e = sin(a); vec2 p = l.xy - vec2(-0.24, -0.10); l.xy = vec2(-0.24, -0.10) + vec2(p.x * c + p.y * e, -p.x * e + p.y * c); } l.y += 0.52; vW = P + (w + X * l.x + Y * l.y + Z * l.z) * size * on * 1.06; vA = vec4(q.yzw, lead); }
           else {
             float seg = step(2.75, lead) * smoothstep(0.0, 0.35, k), z = seg * min(1.0, 0.72 + 0.28 * smoothstep(2.7, 4.5, lead)) * smoothstep(0.0, ends.y * 0.7, s - tail); float snap = pow(0.5 + 0.5 * sin(s * 0.62 - time * 4.2), 3.0);
             if (i > 1.5 && i < 2.5) { float a = -0.62 + 0.62 * snap, c = cos(a), e = sin(a); l.xy = mat2(c, -e, e, c) * l.xy; l.y += 0.86; l.x -= 0.02; } else if (i > 2.5) l.z += sign(l.z) * 0.05 * snap;
-            vW = P + (w + X * l.x + Y * l.y + Z * l.z) * z * size; vA = vec4(q.yzw, lead); vB.w = snap; }
+            vW = P + (w * vec3(1.0) + X * l.x * 1.04 + Y * l.y * 1.10 + Z * l.z) * z * size; vA = vec4(q.yzw, lead); vB.w = snap; }
           gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
         void main(){
@@ -391,19 +359,19 @@
         return o;
       },
       vs: `
-        vec3 mid(float s){ return R * 0.150 * sin(s * 0.80 - time * 2.7) + U * (0.545 + 0.205 * sin(s * 0.78 - time * 2.4 + 1.0)); }
+        vec3 mid(float s){ return R * 0.150 * sin(s * 0.80 - time * 2.7) + U * (0.70 + 0.215 * sin(s * 0.78 - time * 2.4 + 1.0)); }
         void main(){
           float g = floor(head / DS) - float(gl_InstanceID), i = q.x, hd = step(9.5, i) * step(i, 15.5), cloud = step(19.5, i); vF = vec4(i, g, 0.0, 0.0); vA = vB = vec4(0.0);
           float s = hd > 0.5 ? max(head - 2.25, tail) : cloud > 0.5 ? (g + (i - 20.0 + rnd(g, i)) / 4.0) * DS : clamp((g + q.y) * DS, tail, max(head - 2.45, tail)); spot(clamp(s, tail, head)); float lead = head - s, k = min(smoothstep(0.0, ends.y, s - tail), room()) * ON; vec3 w = mid(s), dw = (mid(s + 0.2) - w) / 0.2, X = normalize(T + dw), Z = normalize(cross(X, U)), Y = cross(Z, X), n = Y, l = q.yzw;
           if (hd > 0.5) {
-            float on = step(6.0, head - tail) * ON * room(), nod = 0.09 * sin(time * 2.6), z = size * on; if (i > 10.5 && i < 11.5) { float a = 0.10 + 0.22 * (0.5 + 0.5 * sin(time * 3.4)), c = cos(a), e = sin(a); vec2 p = l.xy - vec2(-0.26, -0.06); l.xy = vec2(-0.26, -0.06) + vec2(p.x * c + p.y * e, -p.x * e + p.y * c); }
+            float on = step(6.0, head - tail) * ON * room(), nod = 0.09 * sin(time * 2.6), z = size * on * 1.08; if (i > 10.5 && i < 11.5) { float a = 0.10 + 0.22 * (0.5 + 0.5 * sin(time * 3.4)), c = cos(a), e = sin(a); vec2 p = l.xy - vec2(-0.26, -0.06); l.xy = vec2(-0.26, -0.06) + vec2(p.x * c + p.y * e, -p.x * e + p.y * c); }
             if (i > 12.5 && i < 13.5) l += vec3(0.0, 0.045 * sin(time * 7.0 + l.x * 9.0 + l.z * 5.0), l.z * 0.10 * sin(time * 6.0 + l.x * 7.0)) * smoothstep(-0.25, -0.7, l.x);
             if (i > 13.5 && i < 14.5) { float t = q.y; l = vec3(0.60 - 1.25 * t + 0.10 * sin(t * 3.0), 0.02 + 0.20 * sin(t * 5.0 - time * 4.0) * t + 0.16 * t + q.z * 0.017 * (1.0 - t), q.w * (0.15 + 0.30 * sin(t * 2.4) + 0.05 * sin(t * 7.0 - time * 5.0))); vA = vec4(t, 0.0, 0.0, 0.0); } else vA = vec4(q.yzw, 0.0);
             l.y += l.x * nod; vW = P + (w + X * l.x + Y * l.y + Z * l.z) * z; n = Y; }
           else if (cloud > 0.5) {                                    // little drawn clouds it rides on
-            float r1 = rnd(g, i + 30.0), r2 = rnd(g, i + 50.0), kk = k * smoothstep(0.6, 3.6, lead) * step(tail, s), r = mix(0.12, 0.215, r2) * (0.92 + 0.08 * sin(time * 2.0 + r1 * 9.0)) * kk; vec3 at = P + (R * ((r1 - 0.5) * 0.52) + U * (r * 0.72 + 0.03 * sin(time * 1.6 + r2 * 9.0) * kk)) * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y * 1.35 + sy * (q.z * 2.0 - 1.0)) * r * size; vA = vec4(q.y * 1.35, q.z * 2.0 - 1.0, r1, r2); }
-          else if (i < 0.5) { float a = q.z * 6.2832, r = mix(0.205, 0.225, smoothstep(2.4, 5.0, lead)) * (0.22 + 0.78 * k) * step(0.001, k); n = Z * cos(a) + Y * sin(a); vW = P + (w * vec3(1.0) + n * r) * size - U * (1.0 - k) * 0.42 * size; vA = vec4(s, q.z, lead, 0.0); }
-          else { float r = 0.205 * (0.22 + 0.78 * k), lick = 0.30 * (0.80 + 0.30 * sin(s * 1.9 - time * 5.0)) * k * smoothstep(2.4, 3.2, lead); vW = P + (w + Y * (r - 0.02 + q.z * lick * 1.25) - X * q.z * 0.24 + Z * q.z * 0.05 * sin(s * 3.0 - time * 7.0)) * size * step(0.001, k) - U * (1.0 - k) * 0.42 * size; vA = vec4(s, q.z, lead, 0.0); n = Z; }
+            float r1 = rnd(g, i + 30.0), r2 = rnd(g, i + 50.0), kk = k * smoothstep(0.6, 3.6, lead) * step(tail, s), r = mix(0.14, 0.245, r2) * (0.92 + 0.08 * sin(time * 2.0 + r1 * 9.0)) * kk; vec3 at = P + (R * ((r1 - 0.5) * 0.52) + U * (r * 0.80 + 0.03 * sin(time * 1.6 + r2 * 9.0) * kk)) * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y * 1.35 + sy * (q.z * 2.0 - 1.0)) * r * size; vA = vec4(q.y * 1.35, q.z * 2.0 - 1.0, r1, r2); }
+          else if (i < 0.5) { float a = q.z * 6.2832, r = mix(0.215, 0.240, smoothstep(2.4, 5.0, lead)) * (0.22 + 0.78 * k) * step(0.001, k); n = Z * cos(a) + Y * sin(a); vW = P + (w * vec3(1.0) + n * r) * size - U * (1.0 - k) * 0.52 * size; vA = vec4(s, q.z, lead, 0.0); }
+          else { float r = 0.218 * (0.22 + 0.78 * k), lick = 0.30 * (0.80 + 0.30 * sin(s * 1.9 - time * 5.0)) * k * smoothstep(2.4, 3.2, lead); vW = P + (w + Y * (r - 0.02 + q.z * lick * 1.25) - X * q.z * 0.24 + Z * q.z * 0.05 * sin(s * 3.0 - time * 7.0)) * size * step(0.001, k) - U * (1.0 - k) * 0.52 * size; vA = vec4(s, q.z, lead, 0.0); n = Z; }
           vB = vec4(n, k); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
       fs: `
         vec3 flame(float h){ vec3 c = mix(vec3(0.62, 0.035, 0.010), vec3(1.0, 0.22, 0.015), cut(0.22, h)); c = mix(c, vec3(1.0, 0.52, 0.05), cut(0.48, h)); return mix(c, vec3(1.0, 0.88, 0.40), cut(0.78, h)); }
@@ -420,6 +388,162 @@
           if (i < 10.5) { float az = abs(l.z), low_ = l.y - (-0.015 + 0.05 * step(0.45, l.x)); c = mix(body, bone, cut(low_, 0.0)); vec2 p = vec2(l.x - 0.115, l.y - 0.165 + (l.x - 0.115) * 0.30); float eye = max(length(p / vec2(0.090, 0.046)) - 1.0, (p.y - 0.020 + p.x * 0.10) * 26.0), brow = max(abs(p.y - 0.040 + p.x * 0.10 - 0.02 * p.x) - 0.022 - 0.06 * max(-p.x, 0.0), abs(p.x) - 0.14); c = mix(c, ink, aa((eye - 0.22) * 0.06) * step(0.10, az)); c = mix(c, vec3(1.0, 0.88, 0.30), aa(eye * 0.06) * step(0.10, az)); c = mix(c, ink, aa((length((p - vec2(0.012, 0.0)) / vec2(0.020, 0.042)) - 1.0) * 0.03) * step(0.10, az)); c = mix(c, flame(0.62), aa(brow) * step(0.07, az)); float no = length((l.xy - vec2(0.665, 0.125)) / vec2(0.034, 0.024)) - 1.0; c = mix(c, ink, aa(no * 0.03) * step(0.04, az)); c = mix(c, hot, cut(0.13, l.y) * step(0.45, l.x) * 0.0); }
           else if (i < 11.5) c = l.y > -0.11 ? mix(vec3(0.42, 0.02, 0.03), vec3(0.85, 0.10, 0.10), cut(0.2, li)) : mix(bone, body, step(l.x, -0.12)); else if (i < 12.5) c = mix(vec3(0.70, 0.34, 0.06), vec3(1.0, 0.82, 0.36), cut(0.15, li)); else if (i < 13.5) c = flame(smoothstep(-0.85, -0.25, l.x) * 0.80 + 0.22 * li + 0.05); else if (i < 14.5) c = mix(vec3(1.0, 0.80, 0.34), vec3(1.0, 0.95, 0.75), vA.x); else c = vec3(1.0, 0.97, 0.90);
           done(c, 1.0); }`,
+    },
+
+    // ============ a pack of wolves made of light hunts after you, one behind the other: they really gallop, and dust flies up under their paws
+    wolves: {
+      DS: 2.05, glow: 'color', ends: [3, 6],
+      pile(low) {                                                  // x: forwards, y: up, z: to the right (m)
+        const o = piece(), n = low ? 5 : 7; loft(o, 0, [[-0.62, 0.74, 0, 0.070, 0.100], [-0.46, 0.75, 0, 0.165, 0.200], [-0.20, 0.73, 0, 0.160, 0.180], [0.10, 0.74, 0, 0.205, 0.255], [0.30, 0.81, 0, 0.215, 0.275], [0.47, 0.93, 0, 0.180, 0.225], [0.62, 1.03, 0, 0.130, 0.150]], n);
+        loft(o, 1, [[0.50, 1.04, 0, 0.130, 0.140], [0.63, 1.10, 0, 0.172, 0.148], [0.77, 1.085, 0, 0.140, 0.116], [0.85, 1.045, 0, 0.082, 0.074], [1.00, 1.020, 0, 0.060, 0.054], [1.06, 1.028, 0, 0.030, 0.030]], n); loft(o, 2, [[0.66, 0.985, 0, 0.090, 0.036], [0.84, 0.955, 0, 0.058, 0.026], [0.99, 0.955, 0, 0.030, 0.016]], 4);
+        for (const z of [-1, 1]) loft(o, 3, [[0.60, 1.185, z * 0.100, 0.052, 0.036], [0.565, 1.285, z * 0.118, 0.034, 0.024], [0.520, 1.385, z * 0.124, 0.002, 0.002]], 4);
+        loft(o, 4, [[-0.54, 0.79, 0, 0.055, 0.055], [-0.74, 0.85, 0, 0.125, 0.125], [-0.97, 0.89, 0, 0.115, 0.115], [-1.24, 0.90, 0, 0.004, 0.004]], low ? 4 : 6);
+        for (const [x, y, l, h] of low ? [[0.40, 1.10, 0.24, 0.10], [0.14, 0.98, 0.24, 0.08]] : [[0.52, 1.14, 0.20, 0.10], [0.38, 1.09, 0.24, 0.12], [0.22, 1.01, 0.24, 0.11], [0.05, 0.95, 0.22, 0.08], [-0.14, 0.91, 0.20, 0.06]]) loft(o, 5, [[x + 0.02, y - 0.03, 0, 0.085, 0.045], [x - l, y + h, 0, 0.002, 0.002]], 4);          // the fur on its neck stands up
+        const S = low ? 4 : 6, B = low ? 3 : 5; for (let k = 0; k < 4; k++) { const a = o.v.length / 4; for (let t = 0; t <= S; t++) for (let b = 0; b < B; b++) o.v.push(10 + k, t / S, b / B, 0); for (let t = 0; t < S; t++) for (let b = 0; b < B; b++) { const e = (b + 1) % B; quad(o, a + t * B + b, a + t * B + e, a + (t + 1) * B + b, a + (t + 1) * B + e); } }
+        for (let k = 0; k < (low ? 3 : 6); k++) card(o, 20 + k); return o;
+      },
+      vs: `
+        void main(){
+          float go = time * 2.3, g0 = floor(head / DS - fract(go)) - float(gl_InstanceID), g = g0 - floor(go), i = q.x, r1 = rnd(g, 1.0), r2 = rnd(g, 2.0), s = (g0 + fract(go)) * DS; vB = vec4(0.0); vA = vec4(q.yzw, 0.0); vF = vec4(i, g, r1, r2);
+          float j20 = i - 20.0, gg = floor(head / DS) - float(gl_InstanceID), u1 = rnd(gg, j20 + 30.0), u2 = rnd(gg, j20 + 50.0), s2 = (gg + (j20 + u1) / (6.0)) * DS, at_ = i > 19.5 ? s2 : s; spot(clamp(at_, tail, head));          // (looked up once for both: that is the dear part)
+          if (i > 19.5) {                                            // dust: it stays where it was kicked up
+            float k = grown(clamp(s2, tail, head)) * step(tail, s2), f = fract(time * (0.9 + 0.4 * u2) + u1 * 9.0), r = mix(0.09, 0.19, u2) * (0.55 + 0.6 * f) * smoothstep(1.0, 0.70, f) * k; vec3 at = P + (R * (u1 - 0.5) * 0.46 - F * 0.3 * f + U * (r * 0.8 + 0.16 * f * k)) * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * r * size; vA = vec4(q.y, q.z * 2.0 - 1.0, u1, u2); }
+          else {
+            float lead = head - s, k = min(smoothstep(1.2, 3.6, lead) * smoothstep(0.0, ends.y, s - tail), room()) * ON * step(tail, s) * step(0.0, lead), ph = time * 14.5 + r1 * 6.2832, rock = 0.13 * sin(ph + 0.6), hop = 0.075 * sin(ph - 0.9), z = k * size * mix(0.94, 1.04, r2); vec3 l;
+            if (i > 9.5) {                                           // a leg: hip, knee and paw, swinging through
+              float j = i - 10.0, fr = step(1.5, j), sd = mod(j, 2.0) < 0.5 ? 1.0 : -1.0, p = ph + (fr > 0.5 ? 2.6 : 0.0) + (sd > 0.0 ? 0.0 : 0.75), t = q.y, a = q.z * 6.2832, hx = fr > 0.5 ? 0.27 : -0.43; vec3 H = vec3(hx, 0.72 + hop + rock * hx, sd * 0.115), P2 = vec3(hx + 0.06 + 0.44 * cos(p), 0.045 + 0.28 * max(0.0, -sin(p)), sd * 0.125), M = mix(H, P2, 0.5) + vec3(fr > 0.5 ? 0.09 : -0.17, 0.03, 0.0), c = mix(mix(H, M, t), mix(M, P2, t), t), d = normalize(mix(M - H, P2 - M, t)); float w = (t < 0.5 ? mix(0.135, 0.062, t * 2.0) : 0.054) * (t > 0.93 ? 1.45 : 1.0); vec3 e = normalize(cross(d, vec3(0.0, 0.0, 1.0))); l = c + (e * cos(a) + vec3(0.0, 0.0, 1.0) * sin(a) * 0.85) * w; vA = vec4(0.0, l.y, sd * 0.2, t); }
+            else { l = q.yzw; if (i > 1.5 && i < 2.5) l.y -= 0.20 * (l.x - 0.62) * (0.5 + 0.5 * sin(time * 9.0 + r1 * 9.0)); if (i > 3.5 && i < 4.5) { l.y += (0.10 * sin(ph * 0.5 + l.x * 4.0)) * (-0.5 - l.x); l.z += 0.10 * sin(ph * 0.5 + l.x * 5.0) * (-0.5 - l.x); } l.y += hop + rock * l.x * (l.x > 0.45 ? 0.6 : 1.0); }
+            vW = P + (F * l.x + U * l.y + R * (l.z + 0.05 * sin(time * 1.1 + r2 * 20.0))) * z; }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 V = normalize(cameraPosition - vW), hot = mix(color, vec3(1.0), 0.62), pale = mix(color, vec3(1.0), 0.86), deep = color * vec3(0.16, 0.13, 0.22) + vec3(0.003, 0.003, 0.018); float i = vF.x;
+          if (i > 19.5) { vec2 p = vA.xy; float e = vA.z * 6.28, d = length(p + vec2(0.0, 0.1)) - 0.55; vec2 l = p; for (int j = 0; j < 4; j++) { float a = float(j) * 1.571 + e, r = 0.36 + 0.10 * sin(e + float(j) * 2.0); vec2 c = vec2(cos(a), sin(a) * 0.7) * (0.95 - r); float q = length(p - c) - r; if (q < d) l = (p - c) / r; d = min(d, q); } done(mix(mix(color, vec3(1.0), 0.50), pale, cut(0.0, l.y - 0.4 * l.x)), aa(d)); return; }
+          vec3 N = flatN(), l = vA.xyz; float li = dot(N, SUN), rim = 1.0 - abs(dot(N, V)), fur = 0.035 * sin(l.x * 46.0 + l.y * 20.0) + 0.02 * sin(l.x * 90.0 - l.y * 60.0);
+          vec3 c = mix(deep, color * 0.34 + vec3(0.002, 0.002, 0.016), cut(-0.20, li)); c = mix(c, color * 0.72, cut(0.20, li)); c = mix(c, mix(color, vec3(1.0), 0.22), cut(0.66, li)); c = mix(c, c * 0.45, cut(0.0, l.y - 0.86 - 0.28 * smoothstep(0.1, 0.6, l.x) + fur) * (i < 0.5 ? 1.0 : 0.0));          // a dark saddle over its back float belly = i < 0.5 ? 0.660 + 0.14 * smoothstep(0.1, 0.5, l.x) + fur : i < 1.5 ? 1.030 + fur * 0.4 : -9.0; c = mix(c, mix(mix(color, vec3(1.0), 0.45), pale, cut(-0.1, li)), cut(l.y, belly));
+          if (i > 9.5) c = mix(c, pale, cut(0.80, vA.w)); if (i > 3.5 && i < 4.5) c = mix(c, pale, cut(l.x, -1.05 + fur));
+          if (i > 0.5 && i < 1.5) { float az = abs(l.z); vec2 e = vec2(l.x - 0.755, l.y - 1.125 + (l.x - 0.755) * 0.60); float eye = max(abs(e.y) - 0.024, abs(e.x) - 0.052 + abs(e.y) * 0.9); c = mix(c, deep, aa(eye - 0.018) * step(0.05, az)); c = mix(c, vec3(1.0), aa(eye) * step(0.05, az)); c = mix(c, deep, cut(1.022, l.x)); }
+          if (i > 1.5 && i < 2.5) c = mix(deep, vec3(1.0), step(0.978, l.y + 0.1 * (l.x - 0.66)) * step(0.5, fract(l.x * 22.0)));
+          c = mix(c, hot, cut(0.72, rim) * (i < 5.5 ? 1.0 : 0.0)); done(c, 1.0); }`,
+    },
+
+    // ============ a squadron of drones flies up behind you and hangs a fence of laser beams between them
+    drones: {
+      DS: 1.7, glow: 'color', ends: [3, 6],
+      pile(low) {                                                  // the middle of a drone is 0 0 0
+        const o = piece(), n = low ? 6 : 8; loft(o, 0, [[-0.27, 0.02, 0, 0.040, 0.030], [-0.19, 0.03, 0, 0.115, 0.066], [0.02, 0.03, 0, 0.150, 0.082], [0.19, 0.01, 0, 0.105, 0.062], [0.29, -0.01, 0, 0.040, 0.030]], n); ball(o, 1, 0);
+        for (const x of [-1, 1]) for (const z of [-1, 1]) { loft(o, 2, [[x * 0.08, 0.03, z * 0.09, 0.030, 0.024], [x * 0.235, 0.075, z * 0.27, 0.022, 0.018]], 4); const a = o.v.length / 4, N = low ? 8 : 14; for (let k = 0; k <= N; k++) for (const r of [0, 1, 2]) o.v.push(3, k / N, r, x * 2 + z); for (let k = 0; k < N; k++) for (const r of [0, 1]) quad(o, a + k * 3 + r, a + k * 3 + r + 1, a + k * 3 + r + 3, a + k * 3 + r + 4);          // a rotor in its ring
+          const b = o.v.length / 4; for (let k = 0; k < 4; k++) o.v.push(4, k, 0, x * 2 + z); quad(o, b, b + 1, b + 2, b + 3); }
+        const B = low ? 4 : 6; for (let k = 0; k < (low ? 4 : 6); k++) { const a = o.v.length / 4; for (const t of [0, 1]) for (let b = 0; b <= B; b++) o.v.push(10 + k, t, b / B, 0); for (let b = 0; b < B; b++) quad(o, a + b, a + b + 1, a + B + 1 + b, a + B + 2 + b); } for (let k = 0; k < (low ? 1 : 3); k++) card(o, 30 + k); return o;
+      },
+      vs: `
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, 1.0), r2 = rnd(g, 2.0), s = (g + 0.5) * DS; spot(clamp(s, tail, head)); vF = vec4(i, g, r1, 0.0); vB = vec4(0.0);
+          float lead = head - s, t = clamp((lead - 0.9) / 2.6, 0.0, 1.0), pop = 1.0 + 1.9 * pow(t - 1.0, 3.0) + 0.9 * pow(t - 1.0, 2.0), end = smoothstep(0.0, ends.y, s - tail), k = min(smoothstep(0.7, 1.6, lead) * end, room()) * ON * step(tail, s) * step(0.0, lead), up = mix(0.15, 1.0, pop) * (0.35 + 0.65 * end);
+          float hy = (1.13 + 0.045 * sin(time * 2.7 + r1 * 20.0)) * up, tz = 0.16 * sin(time * 1.9 + r2 * 20.0), tx = 0.12 * sin(time * 2.3 + r1 * 9.0) + 0.55 * (1.0 - t); vec3 X = normalize(F - U * tx), Z = normalize(R + U * tz), Y = normalize(cross(Z, X)), C = P + (R * 0.05 * sin(time * 1.5 + r1 * 30.0) + U * hy) * size;
+          if (i < 9.5) {
+            vec3 l = q.yzw; if (i < 0.5) l.y = 0.03 + (l.y - 0.03) * 1.45; if (i > 0.5 && i < 1.5) l = l * vec3(0.050, 0.050, 0.060) + vec3(0.225, -0.052, 0.0);
+            else if (i > 2.5) { float sx = q.w > 0.0 ? 1.0 : -1.0, sz = q.w - 2.0 * sx, a = q.y * 6.2832; vec3 c = vec3(sx * 0.235, 0.085, sz * 0.27); if (i < 3.5) { float r = q.z < 0.5 ? 0.128 : q.z < 1.5 ? 0.156 : 0.150; l = c + vec3(cos(a) * r, q.z < 1.5 ? 0.014 : -0.022, sin(a) * r); vA.w = q.z; } else { float e = time * 31.0 * sx * sz + r1 * 9.0, u = q.y < 1.5 ? -1.0 : 1.0, v = mod(q.y, 2.0) < 0.5 ? -1.0 : 1.0; l = c + vec3(cos(e), 0.0, sin(e)) * u * 0.120 + vec3(-sin(e), 0.06, cos(e)) * v * 0.020; } }
+            vW = C + (X * l.x + Y * l.y + Z * l.z) * 1.24 * k * size; vA.xyz = l; if (i < 2.5 || i > 3.5) vA.w = 0.0; }
+          else if (i < 29.5) {                                       // the beams: down to the ground and up again, one along the top and two between
+            float j = i - 10.0, a = q.z * 6.2832, on = smoothstep(2.2, 3.4, lead) * end, fl = 0.90 + 0.10 * sin(time * 40.0 + j * 2.0 + g); vec3 A, B; float h = DS * 0.5;
+            if (j < 0.5) { A = vec3(0.0, hy - 0.06, 0.0); B = vec3(h, 0.02, 0.0); } else if (j < 1.5) { A = vec3(0.0, hy - 0.06, 0.0); B = vec3(-h, 0.02, 0.0); } else if (j < 2.5) { A = vec3(-h - 0.03, 0.42, 0.0); B = vec3(h + 0.03, 0.42, 0.0); } else if (j < 3.5) { A = vec3(-h - 0.03, 0.78, 0.0); B = vec3(h + 0.03, 0.78, 0.0); } else if (j < 4.5) { A = vec3(0.0, hy - 0.06, 0.0); B = vec3(0.0, 0.02, 0.30 * sin(time * 2.4 + g * 1.3)); } else { A = vec3(-h - 0.03, 0.08, 0.0); B = vec3(h + 0.03, 0.08, 0.0); }
+            vec3 c = mix(A, B, q.y), d = normalize(B - A), e = normalize(cross(d, vec3(0.0, 0.0, 1.0)) + vec3(1e-5, 0.0, 0.0)), f = cross(d, e), n = e * cos(a) + f * sin(a); float rr = (j > 1.5 && j < 3.9 || j > 4.5 ? 0.026 : 0.040) * fl * on; vec3 l = c + n * rr; vW = P + (F * l.x + U * l.y * mix(1.0, up, step(1.5, j)) + R * l.z) * size * step(0.01, k * on); vB = vec4(F * n.x + U * n.y + R * n.z, 0.0); vA = vec4(q.y, 0.0, 0.0, 0.0); }
+          else { float j = i - 30.0, u = rnd(g, j + 30.0), L = time * 3.1 + u * 9.0, f = fract(L), r3 = rnd(g + mod(floor(L), 61.0) * 7.0, j + 50.0); vec3 at = P + (F * (0.85 * (j < 0.5 ? 1.0 : j < 1.5 ? -1.0 : 0.0) + (r3 - 0.5) * 0.5 * f) + R * (r3 * 2.0 - 1.0) * 0.30 * f * (u > 0.5 ? 1.0 : -1.0) + U * (0.04 + 0.45 * u * f)) * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * 0.060 * (1.0 - f) * step(2.8, lead) * end * k * size; vA = vec4(q.y, q.z * 2.0 - 1.0, 0.0, 0.0); }          // sparks where they hit the ground
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 V = normalize(cameraPosition - vW), hot = mix(color, vec3(1.0), 0.70); float i = vF.x; if (i > 29.5) { vec2 p = abs(vA.xy); done(mix(hot, vec3(1.0), cut(p.x + p.y, 0.45)), aa(sqrt(p.x) + sqrt(p.y) - 0.95)); return; }
+          if (i > 9.5) { float f = abs(dot(normalize(vB.xyz), V)); done(mix(color * 0.85, mix(mix(color, vec3(1.0), 0.35), vec3(1.0), cut(0.86, f)), cut(0.60, f)), 1.0); return; }
+          vec3 N = flatN(), l = vA.xyz; float li = dot(N, SUN); vec3 white = mix(vec3(0.20, 0.22, 0.34), vec3(0.58, 0.62, 0.74), cut(-0.05, li)); white = mix(white, vec3(0.94, 0.97, 1.0), cut(0.38, li)); vec3 steel = mix(vec3(0.012, 0.013, 0.028), vec3(0.050, 0.054, 0.095), cut(0.0, li)); steel = mix(steel, vec3(0.170, 0.185, 0.270), cut(0.55, li)); vec3 ink = vec3(0.005, 0.005, 0.014), c;
+          if (i < 0.5) { c = l.y > 0.028 ? white : steel; float az = abs(l.z); c = mix(c, ink, aa(abs(l.y - 0.028) - 0.0045)); if (l.y > 0.028 && az < 0.045) c = mix(color * 0.45, color, cut(0.1, li)); c = mix(c, ink, aa(abs(az - 0.045) - 0.004) * step(0.028, l.y)); float strip = max(abs(l.y + 0.002) - 0.010, abs(l.x) - 0.16); c = mix(c, hot, aa(strip)); if (l.x < -0.205) c = hot; }
+          else if (i < 1.5) { vec3 n = normalize(l - vec3(0.225, -0.052, 0.0)); float e = length(n.yz); c = steel; c = mix(c, color, step(0.0, n.x) * cut(e, 0.72)); c = mix(c, vec3(1.0), step(0.0, n.x) * cut(e, 0.38)); }
+          else if (i < 2.5) c = steel; else if (i < 3.5) c = vA.w < 1.0 ? mix(color, hot, 0.5) : steel; else c = mix(steel, vec3(0.6, 0.65, 0.8), 0.6);
+          done(c, 1.0); }`,
+    },
+
+    // ============ three rings in each other, each turning its own way round a burning core, and a bolt of light from core to core
+    quantum: {
+      DS: 1.24, glow: 'color', ends: [3, 6],
+      pile(low) { const o = piece(), T = low ? [14, 11, 9] : [26, 22, 18], B = low ? 4 : 6; T.forEach((A, id) => { const n = o.v.length / 4; for (let a = 0; a <= A; a++) for (let b = 0; b <= B; b++) o.v.push(id, a / A, b / B, 0); for (let a = 0; a < A; a++) for (let b = 0; b < B; b++) { const k = n + a * (B + 1) + b; quad(o, k, k + 1, k + B + 1, k + B + 2); } }); ball(o, 5, low ? 0 : 1); { const n = o.v.length / 4, N = low ? 5 : 9, C = low ? 3 : 5; for (let a = 0; a <= N; a++) for (let b = 0; b <= C; b++) o.v.push(6, a / N, b / C, 0); for (let a = 0; a < N; a++) for (let b = 0; b < C; b++) { const k = n + a * (C + 1) + b; quad(o, k, k + 1, k + C + 1, k + C + 2); } } for (let k = 0; k < (low ? 1 : 3); k++) card(o, 10 + k); return o; },
+      vs: `
+        vec3 spin(vec3 v, vec3 a, float w){ float c = cos(w), e = sin(w); return v * c + cross(a, v) * e + a * dot(a, v) * (1.0 - c); }
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, 1.0), s = (g + 0.5) * DS; spot(clamp(s, tail, head)); vF = vec4(i, g, r1, 0.0); vB = vec4(0.0);
+          float lead = head - s, t = clamp((lead - 0.6) / 2.7, 0.0, 1.0), pop = 1.0 + 2.2 * pow(t - 1.0, 3.0) + 1.2 * pow(t - 1.0, 2.0), k = min(pop * step(0.6, lead) * smoothstep(0.0, ends.y, s - tail), room()) * ON * step(tail, s); vec3 C = P + U * (0.66 + 0.035 * sin(time * 2.1 + g * 0.9)) * (0.25 + 0.75 * k) * size;
+          if (i < 2.5) {                                             // a ring: flat metal with a groove of light. Outer, middle, inner
+            float a = q.y * 6.2832, b = q.z * 6.2832 + 0.785, Rr = i < 0.5 ? 0.565 : i < 1.5 ? 0.425 : 0.290, w = i < 0.5 ? 0.072 : i < 1.5 ? 0.060 : 0.050, h = i < 0.5 ? 0.036 : 0.030, dir = i < 0.5 ? 1.0 : i < 1.5 ? -1.35 : 1.9, w0 = time * dir * 1.15 + g * 0.55; vec3 ax = i < 0.5 ? vec3(0.0, 1.0, 0.0) : i < 1.5 ? normalize(vec3(0.75, 0.25, 0.55)) : normalize(vec3(0.2, 0.55, -0.8));
+            vec3 e = vec3(cos(a), sin(a), 0.0), n = e * cos(b) * 0.8 + vec3(0.0, 0.0, 1.0) * sin(b), l = e * (Rr + clamp(cos(b) * 1.5, -1.0, 1.0) * h) + vec3(0.0, 0.0, clamp(sin(b) * 1.5, -1.0, 1.0) * w); l = spin(l, ax, w0); n = spin(n, ax, w0); vW = C + (F * l.x + U * l.y + R * l.z) * k * size; vB = vec4(normalize(F * n.x + U * n.y + R * n.z), 0.0); vA = vec4(q.y, clamp(sin(b) * 1.5, -1.0, 1.0), cos(b), 0.0); }
+          else if (i < 5.5) { vec3 n = q.yzw; float r = 0.120 + 0.018 * sin(time * 9.0 + g * 1.7); vW = C + (F * n.x + U * n.y + R * n.z) * r * k * size; vB = vec4(F * n.x + U * n.y + R * n.z, 0.0); }
+          else if (i < 6.5) { float x = q.y, a = q.z * 6.2832, e = 4.0 * x * (1.0 - x), L = floor(time * 16.0), y = (rnd(floor(x * 9.0 + 0.5) + g * 9.0, mod(L, 53.0)) - 0.5) * 0.20 * e, zz = (rnd(floor(x * 9.0 + 0.5) + g * 9.0, mod(L, 47.0) + 60.0) - 0.5) * 0.20 * e, r = (0.018 + 0.014 * rnd(g, mod(L, 31.0))) * step(3.4, lead) * step(0.5, k); vec3 n = U * cos(a) + R * sin(a); vW = C + (F * (x * DS) + U * y + R * zz + n * r) * size; vB = vec4(n, 0.0); }
+          else { float j = i - 10.0, u = rnd(g, j + 30.0), a = time * (3.0 + u) + u * 20.0, r = 0.62 + 0.10 * u; vec3 at = C + (F * cos(a) * r * 0.9 + U * sin(a) * r + R * sin(a * 0.7 + u * 9.0) * 0.34) * k * size, sx = side3(at), sy = normalize(cross(cameraPosition - at, sx)); vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * 0.050 * k * size; vA = vec4(q.y, q.z * 2.0 - 1.0, 0.0, 0.0); }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 V = normalize(cameraPosition - vW), hot = mix(color, vec3(1.0), 0.72); float i = vF.x;
+          if (i > 9.5) { vec2 p = abs(vA.xy); done(mix(hot, vec3(1.0), cut(p.x + p.y, 0.45)), aa(sqrt(p.x) + sqrt(p.y) - 0.95)); return; } float f = abs(dot(normalize(vB.xyz + 1e-6), V));
+          if (i > 5.5) { done(mix(hot, vec3(1.0), cut(0.45, f)), 1.0); return; } if (i > 2.5) { done(mix(color, mix(hot, vec3(1.0), cut(0.72, f)), cut(0.40, f)), 1.0); return; }
+          vec3 N = toward(vB.xyz), r = reflect(-V, N); float li = dot(N, SUN), y = r.y + 0.10 * sin(vA.x * 12.566);
+          vec3 c = i < 0.5 ? mix(vec3(0.020, 0.022, 0.046), vec3(0.120, 0.130, 0.200), cut(-0.05, li)) : i < 1.5 ? mix(vec3(0.20, 0.075, 0.018), vec3(0.72, 0.36, 0.08), cut(-0.10, li)) : mix(vec3(0.19, 0.21, 0.32), vec3(0.62, 0.66, 0.78), cut(-0.05, li)); vec3 lt = i < 0.5 ? vec3(0.42, 0.46, 0.62) : i < 1.5 ? vec3(1.0, 0.76, 0.32) : vec3(0.96, 0.98, 1.0); c = mix(c, lt, cut(0.42, li)); c = mix(c, vec3(1.0), 0.85 * cut(abs(y - 0.55), 0.07));
+          float outer = step(0.0, vA.z), g = abs(vA.y), seg = abs(fract(vA.x * (i < 0.5 ? 12.0 : 8.0)) - 0.5); c = mix(c, vec3(0.006, 0.006, 0.016), aa(g - 0.42)); c = mix(c, mix(color, hot, 0.55 + 0.45 * sin(time * 6.0 + vA.x * 25.0)), aa(g - 0.26) * step(0.07, seg)); c = mix(c, vec3(0.006, 0.006, 0.016), aa((seg - 0.030) * 0.6) * step(0.42, g)); done(c, 1.0); }`,
+    },
+
+    // ============ a swarm of little metal cubes: they come flying in behind your wheel, lock into a wall that ripples, and fall apart again at its end
+    nano: {
+      DS: 0.44, glow: 'color', ends: [3.4, 7],
+      pile(low) { const o = piece(), box6 = (id, z, y, w) => { const n = o.v.length / 4; for (let k = 0; k < 8; k++) o.v.push(id * 8 + k, z, y, w); for (const [a, b, c, d] of [[0, 2, 4, 6], [1, 3, 5, 7], [0, 1, 2, 3], [4, 5, 6, 7], [2, 3, 6, 7]]) quad(o, n + a, n + b, n + c, n + d); }; let id = 0; if (low) for (const [z, y] of [[-0.5, 0], [0.5, 0], [-0.5, 1], [0.5, 1], [0, 2.1]]) box6(id++, z, y, -1); else for (let sl = 0; sl < 2; sl++) for (const [z, y] of [[-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-0.5, 2], [0.5, 2], [-0.5, 3], [0.5, 3], [0, 4]]) box6(id++, z, y, sl); return o; },
+      vs: `
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), id = floor(q.x / 8.0 + 0.01), c = q.x - id * 8.0; vec3 l = vec3(mod(c, 2.0) < 0.5 ? -1.0 : 1.0, mod(floor(c / 2.0), 2.0) < 0.5 ? -1.0 : 1.0, c < 3.5 ? -1.0 : 1.0);
+          float fine = step(-0.5, q.w), sl = max(q.w, 0.0), cell = mix(0.36, 0.235, fine), tall = mix(0.42, 0.250, fine);          // (many small cubes on High, a few big ones on Low)
+          float r1 = rnd(g * 2.0 + sl, id), r2 = rnd(g * 2.0 + sl, id + 40.0), r3 = rnd(g * 2.0 + sl, id + 80.0), s = (g + 0.25 + 0.5 * sl) * DS; spot(clamp(s, tail, head)); float lead = head - s, k = min(smoothstep(0.1, 0.9, lead) * smoothstep(0.0, 1.5, s - tail), room()) * ON * step(tail, s) * step(0.0, lead);
+          float in_ = smoothstep(0.8 + 1.8 * r1, 2.4 + 2.2 * r1, lead), out_ = smoothstep(0.5 + 3.5 * r2, 2.5 + 4.5 * r2, s - tail), home = in_ * out_, w1 = sin(s * 0.85 - time * 3.2), w2 = sin(s * 2.1 + time * 2.3), swell = 0.5 + 0.5 * w1; vec3 h = vec3(0.0, (q.z + 0.5) * tall * (0.76 + 0.30 * swell) + 0.015, q.y * cell * (1.04 - 0.05 * q.z) + 0.045 * w2 * q.z * 0.5);
+          float pulse = smoothstep(0.62, 0.98, sin(s * 1.3 - time * 5.0 + q.z * 0.9 + q.y * 0.7)), jit = step(0.72, r3) * pulse; h.z += sign(q.y + 0.001) * 0.07 * jit; h.y += 0.05 * pulse * step(3.5, q.z);
+          vec3 far = vec3(-0.6 - 1.2 * r2 + 0.5 * sin(time * 3.0 + r1 * 20.0), 0.12 + 1.25 * r3 + 0.10 * sin(time * 4.0 + r2 * 20.0), (r1 - 0.5) * 1.15); far.y *= mix(0.15, 1.0, out_); vec3 at = mix(far, h, home); float a = (1.0 - home) * (r1 * 9.0 + time * (3.0 + 4.0 * r2)) + 0.10 * w2 * (r2 - 0.5), b = (1.0 - home) * (r3 * 9.0 + time * 3.0); l.xy = mat2(cos(a), sin(a), -sin(a), cos(a)) * l.xy; l.yz = mat2(cos(b), sin(b), -sin(b), cos(b)) * l.yz;
+          float z = cell * 0.455 * mix(0.62, 1.0, home); vec3 z3 = mix(vec3(z), vec3(DS * (0.5 - 0.27 * fine) * 0.96, tall * 0.455, z), home); vW = P + (F * (at.x + l.x * z3.x) + U * (at.y + l.y * z3.y) + R * (at.z + l.z * z3.z)) * k * size;
+          vA = vec4(mod(c, 2.0) < 0.5 ? -1.0 : 1.0, mod(floor(c / 2.0), 2.0) < 0.5 ? -1.0 : 1.0, c < 3.5 ? -1.0 : 1.0, home); vB = vec4(pulse, r3, s, 0.0); vF = vec4(id, g, r1, r2); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        void main(){
+          vec3 N = flatN(), l = abs(vA.xyz), hot = mix(color, vec3(1.0), 0.72), V = normalize(cameraPosition - vW); float li = dot(N, SUN), m = max(l.x, max(l.y, l.z)), lo = min(l.x, min(l.y, l.z)), md = l.x + l.y + l.z - m - lo, e = 1.0 - md, tone = 0.8 + 0.5 * vF.z;
+          vec3 c = mix(vec3(0.006, 0.006, 0.016), vec3(0.020, 0.022, 0.044) * tone, cut(-0.10, li)); c = mix(c, vec3(0.062, 0.068, 0.118) * tone, cut(0.30, li)); c = mix(c, vec3(0.260, 0.285, 0.410), cut(0.72, li)); float gl = fract((vW.x + vW.z) * 0.8 + vW.y * 0.9 - time * 0.25); c = mix(c, c * 1.7 + 0.02, aa(abs(gl - 0.5) - 0.05) * step(0.0, li));
+          c = mix(c, mix(color * 0.55, vec3(0.62, 0.68, 0.85), step(0.55, li) * 0.7), cut(e, 0.10)); float lit = max(vB.x * step(0.30, vB.y), (1.0 - vA.w) * 0.9), ins = cut(0.24, e); c = mix(c, color, ins * cut(0.30, lit)); c = mix(c, hot, ins * cut(0.75, lit)); c = mix(c, color * 0.9, cut(e, 0.10) * cut(0.30, lit) * 0.8);
+          done(c, 1.0); }`,
+    },
+
+    // ============ a dragon's treasure pours out behind you: heaps of gold coins, cut gems and crowns, and more coins jumping out of it all the time
+    hoard: {
+      DS: 1, glow: 'vec3(1.0, 0.62, 0.12)', ends: [2.8, 7],
+      pile(low) {
+        const o = piece(), M = low ? 6 : 8; sheet(o, 0, low ? 3 : 5, low ? [-1, -0.6, -0.2, 0.2, 0.6, 1] : [-1, -0.78, -0.52, -0.26, 0, 0.26, 0.52, 0.78, 1]);
+        const coin = id => { const n = o.v.length / 4; for (const y of [0, 1]) for (let k = 0; k < M; k++) o.v.push(id, y, k / M, 0); for (let k = 0; k < M; k++) quad(o, n + k, n + (k + 1) % M, n + M + k, n + M + (k + 1) % M); for (const b of [0, M]) for (let k = 1; k < M - 1; k++) o.i.push(n + b, n + b + k, n + b + k + 1); };
+        for (let k = 0; k < (low ? 4 : 12); k++) coin(10 + k); for (let k = 0; k < (low ? 1 : 4); k++) coin(40 + k);
+        for (let k = 0; k < (low ? 1 : 3); k++) { const n = o.v.length / 4; for (let c = 0; c < 6; c++) o.v.push(60 + k, 0, c / 6, 0); for (let c = 0; c < 6; c++) o.v.push(60 + k, 1, c / 6, 0); o.v.push(60 + k, 2, 0, 0); for (let c = 0; c < 6; c++) { const e = (c + 1) % 6; quad(o, n + c, n + e, n + 6 + c, n + 6 + e); o.i.push(n + 6 + c, n + 6 + e, n + 12); } for (let c = 1; c < 5; c++) o.i.push(n, n + c, n + c + 1); }          // a cut gem: table, girdle, point
+        { const n = o.v.length / 4, N = low ? 10 : 16; for (let k = 0; k <= N; k++) for (const y of [0, 1]) o.v.push(80, k / N, y, k % 2); for (let k = 0; k < N; k++) quad(o, n + k * 2, n + k * 2 + 1, n + k * 2 + 2, n + k * 2 + 3); } for (let k = 0; k < (low ? 1 : 3); k++) card(o, 90 + k); return o;
+      },
+      vs: `
+        float heap(float s, float z){ float w = 0.5 + 0.5 * sin(s * 1.05 + 1.3 * sin(s * 0.37)), n = 0.5 + 0.5 * sin(s * 3.1 + z * 4.0) * cos(z * 5.0 - s * 1.7); return mix(0.50, 0.94, w) * pow(max(1.0 - z * z, 0.0), 0.72) + 0.07 * n * (1.0 - z * z); }
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, i), s = i < 0.5 ? clamp((g + q.y) * DS, tail, head) : (g + (i > 79.5 && i < 89.5 ? 0.5 : r1)) * DS; vF = vec4(i, g, 0.0, 0.0); vB = vec4(0.0); spot(clamp(s, tail, head));          // (looked up once for all: that is the dear part)
+          if (i < 0.5) { float z = q.z; float k = grown(s); vec2 p = vec2(z * 0.40, heap(s, z)); vec3 dz = R * 0.40 * 0.06 + U * (heap(s, z + 0.06) - p.y), ds = T * 0.06 + U * (heap(s + 0.06, z) - p.y); vW = P + (R * p.x * (0.15 + 0.85 * k) * step(0.001, k) + U * p.y * k) * size; vB = vec4(normalize(cross(ds, dz) * -1.0), k); vA = vec4(s, z, p.y, 0.0); }
+          else {
+            float r2 = rnd(g, i + 100.0), r3 = rnd(g, i + 200.0), lead = head - s, k = grown(clamp(s, tail, head)) * step(tail, s) * step(0.2, lead); vF.zw = vec2(r2, r3);
+            if (i < 39.5) { float z = (r2 * 2.0 - 1.0) * 0.93, y = heap(s, z); vec3 n0 = normalize(U * 0.5 + R * z * 0.9 + (F * (r3 - 0.5) + R * (fract(r1 * 7.0) - 0.5)) * 1.3), e1 = normalize(cross(n0, F + R * 0.3)), e2 = cross(n0, e1); float a = q.z * 6.2832, rad = 0.096; vec3 l = e1 * cos(a) * rad + e2 * sin(a) * rad + n0 * (q.y * 0.026 + 0.004); vW = P + (R * z * 0.40 * (0.15 + 0.85 * k) + U * y * k + l * smoothstep(0.0, 0.5, k)) * size; vA = vec4(q.y, cos(a), sin(a), 1.0); vB = vec4(n0, 0.0); }
+            else if (i < 59.5) { float L = time * (0.85 + 0.35 * r2) + r3 * 9.0, f = fract(L), r4 = rnd(g + mod(floor(L), 61.0) * 7.0, i + 40.0), a = q.z * 6.2832, sp = time * (9.0 + 5.0 * r4) + r2 * 20.0, top = heap(s, 0.0); vec3 n0 = normalize(U * cos(sp) + F * sin(sp) + R * 0.35 * sin(r4 * 9.0)), e1 = normalize(cross(n0, R + 1e-3)), e2 = cross(n0, e1); vec3 at = R * (r4 - 0.5) * 0.85 * f + T * (r3 - 0.5) * 0.7 * f + U * (top - 0.05 + (2.0 + 1.0 * r4) * f * (1.0 - f) - 0.25 * f * f); vW = P + (at + (e1 * cos(a) + e2 * sin(a)) * 0.092 + n0 * (q.y - 0.5) * 0.026) * k * size * step(1.0, lead); vA = vec4(q.y, cos(a), sin(a), 1.0); vB = vec4(n0, 0.0); }          // coins in the air
+            else if (i < 79.5) { float z = (r2 * 2.0 - 1.0) * 0.70, y = heap(s, z), a = q.z * 6.2832 + r3 * 6.0, sz = mix(0.085, 0.145, r3), tw = 0.9 * (r1 - 0.5); vec3 up = normalize(U + R * z * 0.9 + F * tw), e1 = normalize(cross(up, F)), e2 = cross(up, e1); float rr = q.y < 0.5 ? 0.60 : q.y < 1.5 ? 1.0 : 0.0, hh = q.y < 0.5 ? 0.85 : q.y < 1.5 ? 0.45 : -0.55; vW = P + (R * z * 0.40 * (0.15 + 0.85 * k) + U * (y + 0.02) * k + ((e1 * cos(a) + e2 * sin(a)) * rr + up * hh) * sz * smoothstep(0.0, 0.5, k)) * size; vA = vec4(q.y, q.z, 0.0, 0.0); }
+            else if (i < 89.5) { float on = step(mod(g, 4.0), 0.5), a = q.y * 6.2832; k *= step(0.5, lead) * on; vec3 up = normalize(U + R * 0.30 * (r2 - 0.5) + F * 0.4 * (r3 - 0.5)), e1 = normalize(cross(up, F)), e2 = cross(up, e1); float rr = mix(0.140, 0.180, q.z), hh = q.z * (q.w > 0.5 ? 0.115 : 0.225); vW = P + (U * (heap(s, 0.0) - 0.02) * k + ((e1 * cos(a) + e2 * sin(a)) * rr + up * hh) * k) * size; vA = vec4(q.y, q.z, q.w, 0.0); vB = vec4(e1 * cos(a) + e2 * sin(a), 0.0); }          // a crown
+            else { float f = fract(time * 0.8 + r3 * 9.0), z = (r2 * 2.0 - 1.0) * 0.8; vec3 at = P + (R * z * 0.42 + U * (heap(s, z) + 0.05)) * k * size, V = normalize(cameraPosition - at), sx = side3(at), sy = normalize(cross(V, sx)); at += V * 0.10; vW = at + (sx * q.y + sy * (q.z * 2.0 - 1.0)) * 0.105 * sin(3.14159 * f) * k * size; vA = vec4(q.y, q.z * 2.0 - 1.0, 0.0, 0.0); } }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        vec3 gold(float li, float sh){ vec3 c = mix(vec3(0.200, 0.045, 0.005), vec3(0.56, 0.185, 0.012), cut(-0.12, li)); c = mix(c, vec3(0.98, 0.44, 0.025), cut(0.22, li)); c = mix(c, vec3(1.0, 0.68, 0.10), cut(0.62, li)); return mix(c, vec3(1.0, 0.95, 0.62), cut(0.93, max(li, sh))); }
+        void main(){
+          float i = vF.x; vec3 V = normalize(cameraPosition - vW); if (i > 89.5) { vec2 p = abs(vA.xy); done(vec3(1.0, 0.98, 0.86), aa(sqrt(p.x) + sqrt(p.y) - 0.95)); return; }
+          if (i < 0.5) {                                             // the heap itself: coins lying over each other like scales
+            vec2 u = vec2(vA.x * 7.0, vA.y * 4.4), b = vec2(0.0); float best = -1.0, dd = 1.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = floor(u) + vec2(float(x), float(y)), o = vec2(rnd(c.x, c.y + 7.0), 0.0), p = u - c - 0.5 - (vec2(o.x, fract(o.x * 57.31)) - 0.5) * 0.8; float d = length(p * vec2(1.0, 0.8 + 0.5 * o.x)), h = fract(o.x * 113.7); if (d < 0.74 && h > best) { best = h; dd = d / 0.74; b = p; } }
+            vec3 N = toward(vB.xyz); float li = dot(N, SUN) + (best < 0.0 ? -0.5 : 0.80 * (best - 0.62)) + 0.18 * dot(b, vec2(-0.7, 0.7)); vec3 c = gold(li, 0.0); c = mix(c, vec3(0.13, 0.034, 0.006), cut(0.90, dd)); c = mix(c, c * 0.72, aa(abs(dd - 0.68) - 0.05)); c = mix(c, vec3(0.09, 0.024, 0.006), smoothstep(0.30, 0.0, vA.z) * 0.6); done(c, 1.0); return; }
+          vec3 N = flatN(), H = normalize(V + SUN); float li = dot(N, SUN), sp = pow(max(dot(N, H), 0.0), 24.0);
+          if (i < 59.5) { float r = length(vA.yz), flat_ = step(0.75, abs(dot(N, normalize(vB.xyz)))); vec3 c = gold(li, sp); vec2 p = vA.yz; float star = abs(p.x) + abs(p.y) - 0.42; c = mix(c, gold(li - 0.42, 0.0), flat_ * max(aa((abs(r - 0.74) - 0.05) * 0.1), aa(star * 0.1))); done(c, 1.0); return; }
+          if (i < 79.5) { float h = vF.z; vec3 A = h < 0.33 ? vec3(0.95, 0.02, 0.10) : h < 0.66 ? vec3(0.02, 0.62, 0.24) : vec3(0.05, 0.22, 1.0); A = mix(A, color, step(0.5, vF.w) * 0.85); vec3 c = mix(A * 0.22, A * 0.75, cut(-0.15, li)); c = mix(c, mix(A, vec3(1.0), 0.30), cut(0.25, li)); c = mix(c, mix(A, vec3(1.0), 0.80), cut(0.62, li)); c = mix(c, vec3(1.0), cut(0.5, sp)); if (vA.x < 0.02) c = mix(c, vec3(1.0), 0.5); done(c, 1.0); return; }
+          float li2 = dot(toward(vB.xyz), SUN); vec3 c = gold(li2 + 0.10 * sin(vA.x * 60.0), 0.0); c = mix(c, vec3(0.13, 0.034, 0.006), aa(abs(vA.y - 0.26) - 0.03)); vec2 j = vec2(fract(vA.x * 8.0) - 0.5, (vA.y - 0.13) * 1.6); c = mix(c, vec3(0.95, 0.04, 0.12), aa(length(j) - 0.14)); c = mix(c, vec3(1.0, 0.98, 0.8), cut(0.93, vA.y)); done(c, 1.0); }`,
     },
   };
 
@@ -485,8 +609,12 @@
     burner: { rate: 28, col: [1, 0.5, 0.12],   grav: -2.6, up: [1, 3],     spread: 1,   life: [0.35, 0.8] },
     quake: { rate: 18, col: [0.75, 0.72, 0.8], grav: 13,  up: [2, 5],     spread: 1.8, life: [0.35, 0.7] },
     mercury: { rate: 12, col: [0.9, 0.95, 1],   grav: 11,   up: [1.4, 3.4], spread: 1.2, life: [0.3, 0.6] },
-    lotus: { rate: 14, col: [1, 0.86, 0.55],  grav: -1.4, up: [0.4, 1.6], spread: 0.9, life: [0.9, 1.6] },
     mecha: { rate: 16, col: null,             grav: 9,    up: [1.2, 3.4], spread: 2,   life: [0.2, 0.45] },
     ryu: { rate: 12, col: [1, 0.8, 0.35],   grav: -1.2, up: [0.6, 2],   spread: 1,   life: [0.6, 1.1] },
+    wolves: { rate: 14, col: null,             grav: -0.4, up: [0.4, 1.8], spread: 1.2, life: [0.4, 0.8] },
+    drones: { rate: 16, col: null,             grav: 6,    up: [0.6, 2.2], spread: 2,   life: [0.2, 0.45] },
+    quantum: { rate: 14, col: null,             grav: 0,    up: [0.3, 1.6], spread: 1.2, life: [0.3, 0.6] },
+    nano: { rate: 20, col: null,             grav: 3,    up: [0.8, 2.8], spread: 2,   life: [0.3, 0.6] },
+    hoard: { rate: 18, col: [1, 0.78, 0.2],   grav: 12,   up: [2.2, 4.8], spread: 1.7, life: [0.4, 0.8] },
   });
 })();

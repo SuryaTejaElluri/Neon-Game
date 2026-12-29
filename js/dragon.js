@@ -1,16 +1,23 @@
 // =====================================================================
 // Dragon fight: everyone together against one giant dragon. Its rules, shared by the race page and the server
-// (UMD: window.NRDragon / require()). How it looks: js/dragon-view.js, the two weapons and the explosions: js/dragon-fx.js.
+// (UMD: window.NRDragon / require()). How it looks: js/dragon-view.js, the weapons and the explosions: js/dragon-fx.js.
 //
-// All riders are one side (team 0), so no trail hurts a rider (js/sim.js mates). Three things hurt the DRAGON: every trail its head
-// runs into, the cannon and the rocket (the only two powers here). It gets shorter with its health.
+// All riders are one side (team 0), so no trail hurts a rider (js/sim.js mates). Every trail its head runs into hurts the DRAGON, and
+// the seven powers there are only here (POWERS). It gets shorter with its health.
+//   cannon : three shots             rocket : finds it by itself, best on the weak spot
+//   swarm  : eight small missiles at once, each for another part of its body
+//   gatling: two long bursts, all the time at the part he had in his sights
+//   spear  : sticks in it and calls lightning down on it, a few times
+//   comet  : no gun. The rider burns for some seconds, nothing can hurt him, and riding right through the dragon hurts it a lot
+//   bait   : no gun. It is thrown ahead. The dragon goes for it rather than for a rider, swallows it, and then it blows up inside
 // It knocks riders out with its bite, its body, its fire and its dive.
 //   hunt : goes after one rider. A trail in its way it sees in time, it leaps over ...
 //   leap : ... high through the air. After that it is tired for a while and can't leap: the moment to cut it off
 //   warn : it stops short, throws its head up (a red fan on the floor shows where the fire will go), then
 //   fire : ... it breathes fire. The fire burns trails away too
 //   hurt : it ran into a trail; then it leaps away (no trail can hurt it until it has landed)
-//   stun : boxed in by trails on all sides, or shot out of the sky: it lies there for a moment. Cannon shots do three times the damage now
+//   stun : boxed in by trails on all sides, shot out of the sky, or it has swallowed a bait: it lies there for a moment. Cannon and gatling do
+//          three times the damage now
 //   rise, sky : at half its health it takes to the air and circles over the arena. No trail reaches it there: it has to be shot down in time
 //   aim, dive : ... or it picks a rider (a red circle on the floor) and comes down on him. Whoever is in the circle is out
 //   fall : shot down. It drops to the floor and is stunned
@@ -18,7 +25,8 @@
 // Weak spot: now and then a patch on its body glows for some seconds. A rocket there does three times the damage, and puts the light out.
 //
 //   const D = NRDragon.create(Sim)
-//   D.start(w, level)            a new dragon for this round -> w.dragon. It comes down from the sky during the countdown
+//   D.start(w, level, riders)    a new dragon for this round -> w.dragon (fewer riders than six: it has less health). It comes down from the sky
+//                                during the countdown
 //   D.fly(w, left)               before GO: where it is `left` seconds before the start (the same on every machine)
 //   D.tick(w, T)                 one step (practice and the server) -> events: { e: 'hit' | 'leap' | 'land' | 'stun' | 'rise' | 'slam' | 'dying' | 'down' ... }
 //   D.spine(d)                   its body: d.S, a point every SP metres from the head back (x, y, z), d.sn of them
@@ -32,6 +40,9 @@
 //   D.weaponTick(w, T, opt)      moves the shots -> events: { e: 'boom', why: 'dragon' | 'ground' | 'wall' | 'fuel' ... } and what they did to the dragon
 //                                (opt.judge false: a page online. Its shots fly and burst, but only the server's count)
 //   D.aiWeapon(w, b, T)          a computer rider with a weapon: fire now? -> { u, weak, yaw } or null
+//   D.throwBait(w, b, x, z, h, ev)   a bait, thrown ahead from there. D.baitSpot(w, x, z, h): where it lands
+//   D.ram(w, b, ev)              a burning rider (b.fx.comet) after his step: did he go right through it?
+//   D.ramHit(d, x0, y0, z0, x, y, z) -> where on its body, or -1 (a page online asks for its own rider), D.rammed: ... and what that does
 //   D.pack(d) / D.unpack(d, m)   what the server tells the pages about it (D.adopt: to one who comes in while the fight is on)
 // =====================================================================
 (function (root, factory) {
@@ -43,28 +54,39 @@
   // how long until its next fire (s); dash: the same for its quick bites; len: its length in metres with its last bit of health and with all of it;
   // weak: its weak spot glows so long, then not for so long (s); sky: so long it circles (s), so many hits bring it down; stun: how long it lies there (s)
   const LEVELS = [
-    { name: 'GOLDEN DRAGON', hp: 2300, speed: 42, turn: 1.15, rest: 4.5, fire: [7, 11],    dash: [4, 7],     len: [36, 92],  weak: [5.5, 7],  sky: [15, 9], stun: 4 },
-    { name: 'ICE DRAGON',    hp: 2900, speed: 46, turn: 1.35, rest: 3.6, fire: [4.5, 7.5], dash: [2.6, 5],   len: [38, 108], weak: [4.8, 8],  sky: [14, 11], stun: 3.5 },
-    { name: 'SHADOW DRAGON', hp: 3400, speed: 50, turn: 1.55, rest: 2.8, fire: [3, 5.5],   dash: [1.6, 3.6], len: [40, 124], weak: [4.2, 9],  sky: [13, 12], stun: 3 },
+    { name: 'GOLDEN DRAGON', hp: 2400, speed: 42, turn: 1.15, rest: 4.5, fire: [7, 11],    dash: [4, 7],     len: [36, 92],  weak: [5.5, 7],  sky: [15, 9], stun: 4 },
+    { name: 'ICE DRAGON',    hp: 3200, speed: 46, turn: 1.35, rest: 3.6, fire: [4.5, 7.5], dash: [2.6, 5],   len: [38, 108], weak: [4.8, 8],  sky: [14, 11], stun: 3.5 },
+    { name: 'SHADOW DRAGON', hp: 4000, speed: 50, turn: 1.55, rest: 2.8, fire: [3, 5.5],   dash: [1.6, 3.6], len: [40, 124], weak: [4.2, 9],  sky: [13, 12], stun: 3 },
   ];
   const RULES = {
     HALF: 246,                       // the arena is a little smaller than usual: the dragon is never far
     LIVES: 10, MORE: 2,              // every knockout costs the team a life; when they are gone, the dragon wins. MORE: for every further person in the team
     BACK_MS: 4000,                   // so long until a rider comes back
     INTRO_MS: 6400,                  // before a round: it comes down from the sky, then 3, 2, 1
+    ALONE: 0.25,                     // so much of its health is always there, the rest comes with the riders (six: all of it)
     SPOT: 10,                        // so long until a spot has a new weapon (s)
     AFTER_MS: 7200,                  // after a dragon is down: its last blow once more in slow motion, then the next one comes
   };
-  // What hurts it how much. BRAVE: a trail laid right in front of its nose. CRIT: a rocket on the weak spot, a cannon shot while it is stunned
-  const HURTS = { trail: 120, cannon: 30, rocket: 80, freeze: 50, BRAVE: 2, CRIT: 3 };
-  // Freeze: so long it is slow and stiff and cannot leap (s), and how much of its speed and its turning is left. Light Wall: a trail like any other
-  const ICE = { T: 3.4, SPEED: 0.5, TURN: 0.6, FAR: 56 };
-  // The two weapons (how many shots, how quickly one after the other: js/sim.js WPN). FAR: how far they reach (m), CONE: how far off the way you look
+  // What hurts it how much. BRAVE: a trail laid right in front of its nose, a comet right through its head. CRIT: a rocket on the weak spot,
+  // cannon and gatling while it is stunned. swarm, gatling: every single one of them. bolt: every lightning of a spear
+  const HURTS = { trail: 120, cannon: 30, rocket: 80, swarm: 17, gatling: 4, spear: 25, bolt: 30, comet: 150, bait: 130, BRAVE: 2, CRIT: 3 };
+  // The weapons (how many shots, how quickly one after the other: js/sim.js WPN). FAR: how far they reach (m), CONE: how far off the way you look
   // they still find it (radians), TURN: how sharply a shot follows it (radians/s), SKY: for how many hits it counts while the dragon is in the air
+  // LOCK: it finds the dragon by itself, after so long in the sights (s). N, GAP: so many with one press, one every GAP seconds
   const GUNS = {
     cannon: { SPEED: 210, FAR: 170, CONE: 0.4, TURN: 1.5, LIFE: 1.15, R: 0.9, SKY: 1 },
     rocket: { SPEED: 104, FAR: 270, CONE: 0.55, TURN: 3.3, LIFE: 6, R: 0.9, SKY: 2, ACC: 130, POP: 0.24, LOCK: 0.35 },
+    swarm: { SPEED: 88, FAR: 230, CONE: 0.6, TURN: 4.4, LIFE: 5, R: 0.8, SKY: 0.4, ACC: 95, LOCK: 0.3, N: 8, GAP: 0.055, FREE: 0.2 },      // (FREE: so long they fan out before they turn towards it)
+    gatling: { SPEED: 185, FAR: 150, CONE: 0.42, TURN: 0.8, LIFE: 0.95, R: 0.7, SKY: 0.2, N: 20, GAP: 0.06 },
+    spear: { SPEED: 150, FAR: 200, CONE: 0.45, TURN: 2, LIFE: 1.7, R: 1.1, SKY: 1, BOLTS: 4, WAIT: 0.55, EVERY: 0.65, BOLT_SKY: 0.7 },      // (BOLTS lightnings, the first one after WAIT seconds)
   };
+  // Comet: once in so long it can hurt the dragon (s), how wide it is (m). How long it burns: js/sim.js PW.DUR
+  const COMET = { EVERY: 0.9, R: 1.7 };
+  // Bait: it is so greedy that it no longer looks out for trails on its way there. So far ahead it lands (m), after FLY seconds, and lies there for LIFE. BITE: so near its mouth has to come (m), BELLY: then it is so long until it
+  // goes off (s), SKY: for so many hits that counts in the air
+  const BAIT = { FAR: 38, FLY: 0.8, LIFE: 11, BITE: 7, BELLY: 1.15, SKY: 4, MAX: 3 };
+  // So much of its health and of the hits in the air it has with fewer than six riders
+  const share = (n, least) => least + (1 - least) * clamp((n || 6) / 6, 0, 1);
   const SHOULDER = [0.35, 1.95, 0.95];   // where a weapon floats beside its rider: in front, up, to his right (m)
   const SP = 1.6, MAXN = 84;         // its spine: a point every SP metres, so many at most
   const HOVER = 3.2, BODY = 2.4;     // how high it swims over the floor, how thick it is (radius)
@@ -128,11 +150,11 @@
 
     // ---------------------------------------------------------------- the start: it comes down from the sky in a spiral
     // The whole way is known beforehand, so every machine shows the same. The head follows it until GO.
-    function start(w, lv) {
+    function start(w, lv, riders) {
       lv = clamp(lv | 0, 1, LEVELS.length);
-      const P = LEVELS[lv - 1], d = {
-        lv, hp: P.hp, max: P.hp, x: 0, y: 0, z: 0, h: 0, s: SKY.SPEED, tr: 0, vy: 0, mode: 'intro', t: 0, clock: 0, tgt: -1, tgtT: 0, mad: -1, madT: 0,
-        rest: 0, ice: 0, fireIn: 6, dash: 0, dashIn: 4, safe: 0, len: P.len[1], px: [], py: [], pz: [], pd: [], n: 0, odo: 0, S: new Float32Array(MAXN * 3), sn: 0, ex: null, exN: 0, x0: 0, y0: 0, z0: 0, h0: 0, burnT: 0, past: [],
+      const P = LEVELS[lv - 1], hp = Math.round(P.hp * share(riders, RULES.ALONE) / 10) * 10, d = {
+        lv, hp, max: hp, riders: riders || 6, x: 0, y: 0, z: 0, h: 0, s: SKY.SPEED, tr: 0, vy: 0, mode: 'intro', t: 0, clock: 0, tgt: -1, tgtT: 0, mad: -1, madT: 0,
+        rest: 0, spears: [], baits: [], belly: null, lure: null, fireIn: 6, dash: 0, dashIn: 4, safe: 0, len: P.len[1], px: [], py: [], pz: [], pd: [], n: 0, odo: 0, S: new Float32Array(MAXN * 3), sn: 0, ex: null, exN: 0, x0: 0, y0: 0, z0: 0, h0: 0, burnT: 0, past: [],
         weakU: 0.3, weakT: 0, weakIn: 7, cage: 0, cageT: 0, cageIn: 3, stunFor: 0, big: false, flown: false, sky: 0, skyT: 0, cx: 0, cz: 0, round: 1, mark: null,
       };
       // from the landing place back up: east of the big ramp, looking at the riders in the south
@@ -221,20 +243,15 @@
     const inReach = (w, d) => w.bikes.some(b => { if (!b.alive || Sim.shielded(b)) return false; const dx = b.x - d.x, dz = b.z - d.z, q = Math.hypot(dx, dz); return q > 13 && q < 42 && Math.abs(angle(Math.atan2(-dz, dx) - d.h)) < 0.5; });
     function leap(d, forced, ev) { d.mode = 'leap'; d.t = 0; d.vy = forced ? FLEE : LEAP; d.forced = forced; ev.push({ e: 'leap', x: d.x, y: d.y, z: d.z }); }
     function breathe(d, ev) { d.mode = 'warn'; d.t = 0; d.dash = 0; ev.push({ e: 'warn', x: d.x, z: d.z }); }
-    // An ice wave of b from (x, z) reaches it. In the air it is out of its reach
-    function chill(w, b, x, z, ev) {
-      const d = w.dragon; if (!d || d.y > 12 || !['hunt', 'leap', 'warn', 'fire', 'hurt', 'stun'].includes(d.mode)) return false; let near = 1e9; for (let i = 0; i < d.sn; i += 2) near = Math.min(near, Math.hypot(d.S[i * 3] - x, d.S[i * 3 + 2] - z)); if (near > ICE.FAR) return false;
-      d.ice = ICE.T; d.dash = 0; d.fireIn = Math.max(d.fireIn, ICE.T); if (d.mode === 'warn') { d.mode = 'hunt'; d.t = 0; } harm(d, b.id, HURTS.freeze, 'freeze', undefined, d.x, d.y, d.z, ev); return true;
-    }
-    // It lies there. big: it fell out of the sky (that takes longer)
-    function stun(w, d, big, ev) {
+    // It lies there. big: it fell out of the sky (that takes longer). by: it has swallowed his bait
+    function stun(w, d, big, ev, by) {
       d.mode = 'stun'; d.t = 0; d.big = big; d.dash = 0; d.cage = 0; d.cageIn = CAGE.PAUSE; d.stunFor = LEVELS[d.lv - 1].stun + (big ? 1.5 : 0);
-      if (w.spots) w.spots.only = null; ev.push({ e: 'stun', x: d.x, y: d.y, z: d.z, big: big ? 1 : undefined, h: d.h, ends: big ? undefined : d.ends.map(v => Math.round(v * 10) / 10) });
+      if (w.spots) w.spots.only = null; ev.push({ e: 'stun', x: d.x, y: d.y, z: d.z, big: big ? 1 : undefined, by, h: d.h, ends: big || by !== undefined ? undefined : d.ends.map(v => Math.round(v * 10) / 10) });
     }
     const wantsUp = d => !d.flown && d.hp <= d.max / 2;
     // Up into the air. All power spots come back at once: everybody needs something to shoot with
     function rise(w, d, ev) {
-      const P = LEVELS[d.lv - 1]; d.mode = 'rise'; d.t = 0; d.flown = true; d.sky = P.sky[1]; d.skyT = P.sky[0]; d.dash = d.cage = d.safe = 0; d.vy = 4; middle(w, d, 1);
+      const P = LEVELS[d.lv - 1]; d.mode = 'rise'; d.t = 0; d.flown = true; d.sky = Math.max(3, Math.round(P.sky[1] * share(d.riders, 0.35))); d.skyT = P.sky[0]; d.dash = d.cage = d.safe = 0; d.vy = 4; middle(w, d, 1);
       const a = Math.atan2(d.z - d.cz, d.x - d.cx); d.round = -Math.sin(a) * Math.cos(d.h) - Math.cos(a) * Math.sin(d.h) >= 0 ? 1 : -1;
       if (w.spots) w.spots.only = Object.keys(GUNS); for (const s of w.spots || []) if (!s.active || !GUNS[s.type]) { s.active = false; s.timer = 0; } ev.push({ e: 'rise', x: d.x, y: d.y, z: d.z });
     }
@@ -250,6 +267,46 @@
       if (!best) return false; const t = AIR.WARN + Math.hypot(best.x - d.x, best.z - d.z, AIR.H) / AIR.DIVE, E = w.HALF - 16;
       d.mark = { x: clamp(best.x + Math.cos(best.h) * best.speed * t, -E, E), z: clamp(best.z - Math.sin(best.h) * best.speed * t, -E, E) }; d.tgt = best.id; d.mode = 'aim'; d.t = 0; ev.push({ e: 'aim', x: d.mark.x, z: d.mark.z }); return true;
     }
+    // ---- Bait. Where it lands: straight ahead, on flat ground inside the fence
+    function baitSpot(w, x, z, h) {
+      const E = w.HALF - 26; for (let f = BAIT.FAR; f >= 5; f -= 5.5) { const X = x + Math.cos(h) * f, Z = z - Math.sin(h) * f; if (Math.abs(X) < E && Math.abs(Z) < E && !Sim.nearRamp(w, X, Z, 6)) return { x: X, z: Z }; }
+      return { x: clamp(x, -E, E), z: clamp(z, -E, E) };
+    }
+    function throwBait(w, b, x, z, h, ev) {
+      const d = w.dragon; if (!d) return null; const p = baitSpot(w, x, z, h), q = { id: (w.baitSeq = (w.baitSeq || 0) + 1), own: b.id, x: p.x, z: p.z, t: 0 };
+      d.baits.push(q); if (d.baits.length > BAIT.MAX) ev.push({ e: 'nobait', id: d.baits.shift().id }); ev.push({ e: 'bait', id: q.id, by: b.id, x0: x, z0: z, x: q.x, z: q.z }); return q;
+    }
+    // the nearest one that has landed: that is where it wants to go
+    function lureOf(d) { let best = null, bs = 1e9; if (d.belly) return null; for (const q of d.baits) { const s = q.t < BAIT.FLY ? 1e9 : Math.hypot(q.x - d.x, q.z - d.z); if (s < bs) { bs = s; best = q; } } return best; }
+    function gulp(d, q, ev) { d.baits = d.baits.filter(o => o !== q); d.belly = { t: 0, own: q.own }; d.lure = null; ev.push({ e: 'gulp', id: q.id, by: q.own, x: d.x, y: d.y, z: d.z }); }
+    // ---- hit while it is in the air: enough of that, and it falls
+    function airHit(d, by, n, ev) { if ((d.mode === 'sky' || d.mode === 'aim') && (d.sky -= n) <= 0.001) { d.mode = 'fall'; d.t = 0; d.vy = 3; d.mark = null; ev.push({ e: 'shotdown', by, x: d.x, y: d.y, z: d.z }); } }
+    // what goes on in and on it: spears with their lightning, the bait in its belly
+    function troubles(w, d, T, ev) {
+      if (d.mode === 'dying') { d.spears.length = d.baits.length = 0; d.belly = d.lure = null; return; } const G = GUNS.spear;
+      for (const q of d.baits) if ((q.t += T) > BAIT.FLY + BAIT.LIFE) { q.gone = true; ev.push({ e: 'nobait', id: q.id }); } if (d.baits.some(q => q.gone)) d.baits = d.baits.filter(q => !q.gone); d.lure = lureOf(d);
+      for (const q of d.spears) {
+        if ((q.t -= T) > 0) continue; q.t += G.EVERY; q.n--; place(d, q.u, Q); if (!harm(d, q.own, HURTS.bolt, 'bolt', undefined, Q.x, Q.y, Q.z, ev, { u: q.u, id: q.id, n2: q.n })) return;
+        if (!UP[d.mode]) d.s = Math.min(d.s, 20); airHit(d, q.own, G.BOLT_SKY, ev);      // (it stumbles)
+      }
+      if (d.spears.some(q => q.n <= 0)) d.spears = d.spears.filter(q => q.n > 0);
+      if (d.belly && (d.belly.t += T) >= BAIT.BELLY) {
+        const by = d.belly.own; d.belly = null; place(d, 0.2, Q); if (!harm(d, by, HURTS.bait, 'bait', undefined, Q.x, Q.y, Q.z, ev, { u: 0.2 })) return;
+        if (UP[d.mode]) airHit(d, by, BAIT.SKY, ev); else if (d.mode !== 'stun') stun(w, d, false, ev, by);
+      }
+    }
+    // ---- Comet: right through it. ramHit: where on its body somebody meets it on this way, or -1
+    const RAM = { u: 0, x: 0, y: 0, z: 0 };
+    function ramHit(d, x0, y0, z0, x, y, z) { const f = strike(d, x0, y0 + 1.2, z0, x, y + 1.2, z, COMET.R); if (f < 0) return -1; RAM.x = x0 + (x - x0) * f; RAM.y = y0 + (y - y0) * f + 2; RAM.z = z0 + (z - z0) * f; return RAM.u = BIT.u; }
+    function rammed(w, b, u, x, y, z, ev) {
+      const d = w.dragon, head = u < 0.06, M = d.mode; b.ramAt = w.time + COMET.EVERY; d.mad = b.id; d.madT = 5;
+      if (!harm(d, b.id, HURTS.comet * (head ? HURTS.BRAVE : 1), 'comet', head ? 'head' : undefined, x, y, z, ev, { u: Math.round(u * 1000) / 1000 })) return;
+      if (head && (M === 'hunt' || M === 'warn' || M === 'fire')) { d.mode = 'hurt'; d.t = 0; d.safe = 9; } else if (!UP[M]) d.s = Math.min(d.s, 16);      // (its fire goes out)
+    }
+    function ram(w, b, ev) {
+      const d = w.dragon; if (!d || !b.alive || !(b.fx.comet > 0) || w.time < (b.ramAt || 0)) return false; const y = Sim.bikeY(w, b);
+      if (Math.hypot(b.x - b.px0, b.z - b.pz0) > 12 || ramHit(d, b.px0, y, b.pz0, b.x, y, b.z) < 0) return false; rammed(w, b, RAM.u, RAM.x, RAM.y, RAM.z, ev); return true;
+    }
     // Fire: every trail in the fan burns away
     function burn(w, d) {
       const N = w.GN, H = w.HALF, cl = v => clamp(Math.floor((v + H) / C.GC), 0, N - 1), R = FLAME * Math.min(1, d.t / 0.35), fx = Math.cos(d.h), fz = -Math.sin(d.h), mx = d.x + fx * R / 2, mz = d.z + fz * R / 2, Q = R / 2 + 6; let out = null;
@@ -259,7 +316,7 @@
       }
       return out;
     }
-    // It loses n of its health. how: 'trail' | 'cannon' | 'rocket', crit: 'brave' | 'weak' | 'stun'. false: that was the last blow
+    // It loses n of its health. how: 'trail', 'bolt' or a power, crit: 'brave' | 'weak' | 'stun' | 'head'. false: that was the last blow
     function harm(d, by, n, how, crit, x, y, z, ev, more) {
       n = Math.min(n, d.hp); d.hp -= n; ev.push({ e: 'hit', by, n, w: how, c: crit, x, y, z, hp: d.hp, ...more });
       if (d.hp > 0) return true; d.mode = 'dying'; d.t = 0; d.mark = null; d.weakT = 0; ev.push({ e: 'dying', by, w: how, x, y, z }); return false;
@@ -273,7 +330,7 @@
       const d = w.dragon, ev = []; if (!d || d.mode === 'intro' || d.mode === 'dead') return ev;
       const P = LEVELS[d.lv - 1], rage = d.hp <= d.max / 3, wild = rage ? 1.1 : 1; d.rage = rage;
       d.x0 = d.x; d.y0 = d.y; d.z0 = d.z; d.h0 = d.h; d.t += T; d.clock += T;
-      if (d.mode !== 'leap' && d.rest > 0) d.rest = Math.max(0, d.rest - T); if (d.fireIn > 0 && d.mode === 'hunt') d.fireIn -= T; if (d.safe > 0) d.safe -= T; if (d.dashIn > 0) d.dashIn -= T; if (d.dash > 0) d.dash = d.mode === 'hunt' ? d.dash - T : 0; if (d.madT > 0) d.madT -= T; if (d.ice > 0) d.ice -= T; const cold = d.ice > 0;
+      if (d.mode !== 'leap' && d.rest > 0) d.rest = Math.max(0, d.rest - T); if (d.fireIn > 0 && d.mode === 'hunt') d.fireIn -= T; if (d.safe > 0) d.safe -= T; if (d.dashIn > 0) d.dashIn -= T; if (d.dash > 0) d.dash = d.mode === 'hunt' ? d.dash - T : 0; if (d.madT > 0) d.madT -= T;
       { const L = lengthOf(d); d.len += clamp(L - d.len, -26 * T, 26 * T); }
       // the weak spot: lit for a while, then somewhere else
       if (d.weakT > 0) { if ((d.weakT -= T) <= 0) { d.weakT = 0; d.weakIn = P.weak[1]; } } else if (d.mode !== 'dying' && (d.weakIn -= T) <= 0) { d.weakT = P.weak[0]; d.weakU = between(WEAK.FROM, WEAK.TO); ev.push({ e: 'weak' }); }
@@ -281,22 +338,24 @@
       // boxed in on all sides? Then it lies down
       if (d.cageIn > 0) d.cageIn -= T;
       if ((d.mode === 'hunt' || d.mode === 'warn' || d.mode === 'fire') && d.cageIn <= 0 && d.y < 6) { if ((d.cageT -= T) <= 0) { d.cageT = 0.1; d.cage = boxed(w, d); if (d.cage >= 1) stun(w, d, false, ev); } } else d.cage = 0;
-      const o = target(w, d), fx0 = Math.cos(d.h), fz0 = -Math.sin(d.h); let want = d.h, turn = P.turn * wild * (cold ? ICE.TURN : 1), speed = P.speed * wild * (cold ? ICE.SPEED : 1), up = HOVER + 0.4 * Math.sin(d.clock * 2.1), away = 1e9, off = 0;
+      troubles(w, d, T, ev); const lure = d.lure, hungry = !!lure && (d.mode === 'hunt' || d.mode === 'leap');
+      const o = target(w, d), fx0 = Math.cos(d.h), fz0 = -Math.sin(d.h); let want = d.h, turn = P.turn * wild, speed = P.speed * wild, up = HOVER + 0.4 * Math.sin(d.clock * 2.1), away = 1e9, off = 0;
       if (o) {                                                     // where he will be, not where he is
         const q = Math.hypot(o.x - d.x, o.z - d.z), lead = Math.min(0.8, q / (d.s * 1.8)), ax = o.x + Math.cos(o.h) * o.speed * lead, az = o.z - Math.sin(o.h) * o.speed * lead;
         want = Math.atan2(-(az - d.z), ax - d.x) + 0.2 * Math.sin(d.clock * 1.6); away = Math.hypot(o.x - d.x, o.z - d.z); off = Math.abs(angle(Math.atan2(-(o.z - d.z), o.x - d.x) - d.h));
       } else want = Math.atan2(d.z, -d.x) + 0.6 * Math.sin(d.clock * 0.7);         // nobody there: it circles
+      if (hungry) { const q = Math.hypot(lure.x - d.x, lure.z - d.z), a = Math.abs(angle(Math.atan2(-(lure.z - d.z), lure.x - d.x) - d.h)); want = Math.atan2(-(lure.z - d.z), lure.x - d.x); turn *= 2; if (a > 0.35 && q < 90) speed = q < 30 ? 17 : 26; }      // something to eat: straight there
       if (d.mode === 'hunt' && wantsUp(d) && d.y < 6) rise(w, d, ev);
       else if (d.mode === 'hunt') {
         const see = trailAt(w, d.x + fx0 * NOSE, d.z + fz0 * NOSE, d.x + fx0 * (NOSE + SEE), d.z + fz0 * (NOSE + SEE), d.y) * SEE;
-        if (see <= SEE && see > SHORT && d.rest <= 0 && !cold) { if (d.fireIn <= 0) breathe(d, ev); else leap(d, false, ev); }      // over it, or burn it away
-        else if (d.rest > 0 || cold) {                                     // tired: slower, and all it can do is brake and turn away
+        if (hungry) { /* it doesn't look where it goes: trails in its way hurt it now */ } else if (see <= SEE && see > SHORT && d.rest <= 0) { if (d.fireIn <= 0) breathe(d, ev); else leap(d, false, ev); }      // over it, or burn it away
+        else if (d.rest > 0) {                                     // tired: slower, and all it can do is brake and turn away
           speed *= 0.88; if (see <= SEE) {
             let best = -1e9; for (const k of AROUND) { const a = d.h + k, v = Math.min(1, trailAt(w, d.x, d.z, d.x + Math.cos(a) * 46, d.z - Math.sin(a) * 46, d.y)) - Math.abs(k) * 0.12; if (v > best) { best = v; want = a; } }
             if (see < 20) { speed = 24; turn *= 1.25; }
           }
         } else if (d.fireIn <= 0 && inReach(w, d)) breathe(d, ev);
-        else if (d.dashIn <= 0 && !cold && o && away < 34 && off < 0.3 && see > SEE) { d.dash = DASH; d.dashIn = between(...P.dash); ev.push({ e: 'dash', x: d.x, z: d.z }); }
+        else if (d.dashIn <= 0 && o && away < 34 && off < 0.3 && see > SEE) { d.dash = DASH; d.dashIn = between(...P.dash); ev.push({ e: 'dash', x: d.x, z: d.z }); }
         if (d.dash > 0) { speed += RUSH; turn *= 1.15; }
       }
       if (d.mode === 'warn') { speed = 24; turn *= 0.8; up += 2.4; if (d.t >= WARN) { d.mode = 'fire'; d.t = 0; d.burnT = 0; ev.push({ e: 'fire', x: d.x, z: d.z }); } }
@@ -311,7 +370,9 @@
       if (d.mode === 'rise' || d.mode === 'sky') {
         middle(w, d, T * 0.4); const rx = d.x - d.cx, rz = d.z - d.cz, r = Math.hypot(rx, rz) || 1, k = clamp((r - AIR.R) / 28, -1, 1), vx = -rz / r * d.round - rx / r * k, vz = rx / r * d.round - rz / r * k;
         want = Math.atan2(-vz, vx); speed = P.speed + 4; turn = 1.5; up = AIR.H + 3 * Math.sin(d.clock * 0.9);
-        if (d.mode === 'rise') { if (d.y > AIR.H - 6 || d.t > 3) { d.mode = 'sky'; d.t = 0; } } else if ((d.skyT -= T) <= 0 && !choose(w, d, ev)) d.skyT = 0.5;
+        if (d.mode === 'rise') { if (d.y > AIR.H - 6 || d.t > 3) { d.mode = 'sky'; d.t = 0; } }
+        else if (lure && d.t > 0.8) { d.mark = { x: lure.x, z: lure.z }; d.tgt = -1; d.mode = 'aim'; d.t = 0; ev.push({ e: 'aim', x: d.mark.x, z: d.mark.z }); }      // (it comes down for a bait)
+        else if ((d.skyT -= T) <= 0 && !choose(w, d, ev)) d.skyT = 0.5;
       } else if (d.mode === 'aim') { want = Math.atan2(-(d.mark.z - d.z), d.mark.x - d.x); speed = 34; turn = 2.6; up = AIR.H + 5; if (d.t >= AIR.WARN) { d.mode = 'dive'; d.t = 0; ev.push({ e: 'dive', x: d.x, y: d.y, z: d.z }); } }
       // keep off the fence
       if (d.mode !== 'dive' && d.mode !== 'fall' && d.mode !== 'stun') { const E = w.HALF - 20, k = 46, ax = d.x + fx0 * k, az = d.z + fz0 * k; if (Math.abs(ax) > E || Math.abs(az) > E) { want = Math.atan2(d.z, -d.x); turn *= 1.35; } }
@@ -321,7 +382,7 @@
         if (q > 1) d.h += angle(Math.atan2(-dz, dx) - d.h) * Math.min(1, T * 14); d.tr = 0; d.s = AIR.DIVE * q / L; d.x += dx * k; d.y += dy * k; d.z += dz * k;
         if (k >= 1 || d.t > 2.5) {
           if (w.spots) w.spots.only = null; const m = d.mark; d.mode = 'hunt'; d.t = 0; d.mark = null; d.s = 40; d.vy = 0; d.rest = d.restMax = P.rest; d.safe = 0.4; d.fireIn = Math.max(d.fireIn, 3); d.cageIn = 1;
-          ev.push({ e: 'slam', x: m.x, z: m.z, holes: Sim.holeAt(w, m.x, m.z, null, AIR.SLAM * 0.8) });
+          ev.push({ e: 'slam', x: m.x, z: m.z, holes: Sim.holeAt(w, m.x, m.z, null, AIR.SLAM * 0.8) }); if (lure && Math.hypot(lure.x - m.x, lure.z - m.z) < BAIT.BITE) gulp(d, lure, ev);
         }
       } else {
         if (d.mode === 'fall') { d.tr += (2.4 * d.round - d.tr) * Math.min(1, T * 4); speed = 16; } else { const tr = clamp(angle(want - d.h) * 2.6, -turn, turn); d.tr += (tr - d.tr) * Math.min(1, T * 7); }
@@ -339,6 +400,7 @@
       }
       const L = d.n - 1; if (Math.hypot(d.x - d.px[L], d.y - d.py[L], d.z - d.pz[L]) >= SP) point(d, d.x, d.y, d.z);
       spine(d); d.vyNow = (d.y - y0) / T;
+      if (lure && d.lure === lure && d.y < 8 && (d.mode === 'hunt' || d.mode === 'leap') && Math.hypot(lure.x - d.x - Math.cos(d.h) * 3, lure.z - d.z + Math.sin(d.h) * 3) < BAIT.BITE) gulp(d, lure, ev);
       // its nose ran into a trail
       if (d.safe <= 0 && (d.mode === 'hunt' || d.mode === 'leap' || d.mode === 'warn')) {
         const bx = d.x + Math.cos(d.h) * NOSE, bz = d.z - Math.sin(d.h) * NOSE; if (trailAt(w, nx0, nz0, bx, bz, d.y) <= 1) cut(w, d, HIT.o, HIT.g, nx0 + (bx - nx0) * HIT.t, nz0 + (bz - nz0) * HIT.t, ev);
@@ -361,7 +423,7 @@
       return false;
     }
 
-    // ---------------------------------------------------------------- the two weapons
+    // ---------------------------------------------------------------- the weapons
     // (Here and not in js/sim.js: they have one target only, and they shoot up into the sky as well.)
     const Q = { x: 0, y: 0, z: 0 };
     // was: the place he had in his sights a moment ago (it stays there rather than hop to and fro)
@@ -383,14 +445,29 @@
       const X = s.ux * p + dx * q, Y = s.uy * p + dy * q, Z = s.uz * p + dz * q, l = Math.hypot(X, Y, Z) || 1; s.ux = X / l; s.uy = Y / l; s.uz = Z / l;
     }
     const facing = s => { s.h = Math.atan2(-s.uz, s.ux); s.pitch = Math.asin(clamp(s.uy, -1, 1)); };
+    // o.id: the number of the shot. Of a whole volley: they are id.0, id.1 ... (s.base: the number itself). Returns the first one
     function fireWeapon(w, b, type, o) {
-      const G = GUNS[type], d = w.dragon; if (!G) return null; const shots = w.shots || (w.shots = []), fx = Math.cos(o.h), fz = -Math.sin(o.h), yaw = o.yaw === undefined ? o.h : o.yaw;
-      const s = { id: o.id !== undefined ? o.id : (w.shotSeq = (w.shotSeq || 0) + 1), type, own: b.id, age: 0, life: G.LIFE, dead: false, st: 'fly', u: o.u >= 0 ? Math.min(1, o.u) : -1, weak: !!o.weak, tgt: -1,
-        x: o.x + fx * SHOULDER[0] - fz * SHOULDER[2], y: (o.y || 0) + SHOULDER[1], z: o.z + fz * SHOULDER[0] + fx * SHOULDER[2], s: G.SPEED, ux: Math.cos(yaw), uy: 0.02, uz: -Math.sin(yaw), h: yaw, pitch: 0 };
-      if (type === 'cannon') {                                         // to where that part of it will be when the shot gets there
-        if (s.u >= 0 && d) { let t = 0.2; for (let k = 0; k < 3; k++) { later(d, s.u, t, Q); t = Math.hypot(Q.x - s.x, Q.y - s.y, Q.z - s.z) / G.SPEED; } steer(s, Q.x, Q.y, Q.z, 9); }
-      } else { s.s = Math.max(20, o.s || C.CRUISE); s.vh = o.h; const l = Math.hypot(1, 0.55); s.ux /= l; s.uy = 0.55 / l; s.uz /= l; if (s.u < 0) s.u = 0.2; }      // it pops up first, then it lights up. (Fired at nothing: it finds the dragon by itself)
-      facing(s); shots.push(s); return s;
+      const G = GUNS[type]; if (!G) return null; const id = o.id !== undefined ? o.id : (w.shotSeq = (w.shotSeq || 0) + 1); let first = null;
+      for (let k = 0; k < (G.N || 1); k++) { const s = oneShot(w, b, type, o, G.N ? id + '.' + k : id, k); s.base = id; first = first || s; } return first;
+    }
+    const chance = (k, q) => { const v = Math.sin((k + 1) * 12.9898 + q * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };      // (the same on every machine)
+    function oneShot(w, b, type, o, id, k) {
+      const G = GUNS[type], d = w.dragon, shots = w.shots || (w.shots = []), yaw = o.yaw === undefined ? o.h : o.yaw;
+      const s = { id, type, own: b.id, age: 0, life: G.LIFE, dead: false, st: 'fly', u: o.u >= 0 ? Math.min(1, o.u) : -1, weak: !!o.weak, tgt: -1, k, wait: G.N ? k * G.GAP : 0, off: angle(yaw - o.h), x: 0, y: 0, z: 0, s: G.SPEED, ux: 1, uy: 0, uz: 0, h: yaw, pitch: 0 };
+      leave(w, s, o.x, o.y || 0, o.z, o.h, o.s || C.CRUISE); shots.push(s); return s;
+    }
+    // it leaves its weapon, which is on the bike at (x, y, z), heading h, speed v
+    function leave(w, s, x, y, z, h, v) {
+      const G = GUNS[s.type], d = w.dragon, fx = Math.cos(h), fz = -Math.sin(h), yaw = h + s.off, k = s.k;
+      s.x = x + fx * SHOULDER[0] - fz * SHOULDER[2]; s.y = y + SHOULDER[1]; s.z = z + fz * SHOULDER[0] + fx * SHOULDER[2]; s.ux = Math.cos(yaw); s.uy = 0.02; s.uz = -Math.sin(yaw);
+      if (!G.LOCK) {                                                   // to where that part of it will be when the shot gets there
+        if (s.u >= 0 && d) { let t = 0.2; for (let i = 0; i < 3; i++) { later(d, s.u, t, Q); t = Math.hypot(Q.x - s.x, Q.y - s.y, Q.z - s.z) / G.SPEED; } steer(s, Q.x, Q.y, Q.z, 9); }
+        if (s.type === 'gatling') { const a = Math.atan2(-s.uz, s.ux) + chance(k, 1) * 0.021, p = Math.asin(clamp(s.uy, -1, 1)) + chance(k, 2) * 0.014; s.ux = Math.cos(a) * Math.cos(p); s.uy = Math.sin(p); s.uz = -Math.sin(a) * Math.cos(p); }
+      } else if (s.type === 'swarm') {                                 // they fan out to both sides, and every one is for another part of it
+        const f = (k - (G.N - 1) / 2) / ((G.N - 1) / 2), side = k % 2 ? 1 : -1, a = yaw + side * (0.12 + 0.5 * Math.abs(f)), p = 0.16 + 0.4 * (1 - Math.abs(f)); s.ux = Math.cos(a) * Math.cos(p); s.uy = Math.sin(p); s.uz = -Math.sin(a) * Math.cos(p);
+        s.s = v * 0.9 + 14; s.u = clamp((s.u < 0 ? 0.32 : s.u) + f * 0.3, 0.02, 0.86);
+      } else { s.s = Math.max(20, v); s.vh = h; const l = Math.hypot(1, 0.55); s.ux /= l; s.uy = 0.55 / l; s.uz /= l; if (s.u < 0) s.u = 0.2; }      // it pops up first, then it lights up. (Fired at nothing: it finds the dragon by itself)
+      facing(s);
     }
     // How far along a step (0..1) a shot of radius r meets its body, or -1. BIT.u: where on its body
     const BIT = { u: 0 };
@@ -404,24 +481,29 @@
     }
     // a shot has hit it (the server's word, or practice)
     function wound(d, s, u, x, y, z, ev) {
-      const weak = s.type === 'rocket' && d.weakT > 0 && Math.abs(u - d.weakU) * d.len < WEAK.WIDE, still = s.type === 'cannon' && d.mode === 'stun', M = d.mode;
+      const weak = s.type === 'rocket' && d.weakT > 0 && Math.abs(u - d.weakU) * d.len < WEAK.WIDE, still = (s.type === 'cannon' || s.type === 'gatling') && d.mode === 'stun', G = GUNS[s.type];
       if (weak) { d.weakT = 0; d.weakIn = LEVELS[d.lv - 1].weak[1] + 2; } d.mad = s.own; d.madT = 5;
       if (!harm(d, s.own, HURTS[s.type] * (weak || still ? HURTS.CRIT : 1), s.type, weak ? 'weak' : still ? 'stun' : undefined, x, y, z, ev, { u: Math.round(u * 1000) / 1000 })) return;
-      if ((M === 'sky' || M === 'aim') && (d.sky -= GUNS[s.type].SKY * (weak ? 2 : 1)) <= 0) { d.mode = 'fall'; d.t = 0; d.vy = 3; d.mark = null; ev.push({ e: 'shotdown', by: s.own, x: d.x, y: d.y, z: d.z }); }
+      if (G.BOLTS) d.spears.push({ id: s.base, own: s.own, u, n: G.BOLTS, t: G.WAIT }); airHit(d, s.own, G.SKY * (weak ? 2 : 1), ev);
     }
     function weaponTick(w, dt, opt) {
       const shots = w.shots, ev = [], d = w.dragon, judge = !opt || opt.judge !== false; if (!shots || !shots.length) return ev;
       const boom = (s, x, y, z, why) => { s.dead = true; s.x = x; s.y = y; s.z = z; ev.push({ e: 'boom', id: s.id, type: s.type, own: s.own, x, y, z, why, kills: [], local: !judge }); };
       for (const s of shots) {
-        if (s.dead) continue; const G = GUNS[s.type], x0 = s.x, y0 = s.y, z0 = s.z; s.age += dt;
+        if (s.dead) continue; const G = GUNS[s.type];
+        if (s.wait > 0) {                                              // (of a volley: still in the weapon, which goes on with the bike)
+          const b = w.bikes[s.own]; if (!b || !b.alive) { s.dead = true; continue; } if ((s.wait -= dt) > 0) continue; s.wait = 0; leave(w, s, b.x, Sim.bikeY(w, b), b.z, b.h, b.speed);
+        }
+        const x0 = s.x, y0 = s.y, z0 = s.z; s.age += dt;
         if (s.type === 'rocket' && s.age < G.POP) {                    // thrown up beside the bike, not burning yet
           s.x += Math.cos(s.vh) * s.s * dt; s.z -= Math.sin(s.vh) * s.s * dt; s.y += (1 - s.age / G.POP) * 11 * dt;
         } else {
-          if (s.type === 'rocket') s.s = Math.min(G.SPEED, s.s + G.ACC * dt);
+          if (G.ACC) s.s = Math.min(G.SPEED, s.s + G.ACC * dt);
           if (s.weak && d) { if (d.weakT > 0) s.u = d.weakU; else s.weak = false; }
-          if (s.u >= 0 && d && d.mode !== 'dying' && d.mode !== 'dead') {
+          if (s.u >= 0 && d && d.mode !== 'dying' && d.mode !== 'dead' && s.age > (G.FREE || 0)) {
             place(d, s.u, Q); const q = Math.hypot(Q.x - s.x, Q.y - s.y, Q.z - s.z); later(d, s.u, Math.min(0.9, q / s.s), Q);
-            if (s.type === 'cannon') steer(s, Q.x, Q.y, Q.z, G.TURN * dt);
+            if (s.type === 'swarm') { const a = s.age * 8 + s.k * 2.3, r = Math.min(8, q * 0.13), l = Math.hypot(Q.x - s.x, Q.z - s.z) || 1; const ox = -(Q.z - s.z) / l * Math.sin(a) * r, oz = (Q.x - s.x) / l * Math.sin(a) * r; Q.x += ox; Q.z += oz; Q.y += Math.max(0, Math.cos(a)) * r * 0.7; }      // (each one on a way of its own, in curls)
+            if (!G.LOCK) steer(s, Q.x, Q.y, Q.z, G.TURN * dt);
             else {                                                     // a rocket comes down on it from above, and over a ramp in its way
               const over = Q.y < 12 && q > 26 ? Math.min(11, (q - 26) * 0.2) : 0; let hill = 0; const tx = (Q.x - s.x) / q, tz = (Q.z - s.z) / q;
               for (let m = 4; m <= 36 && m < q; m += 4) { const line = s.y + (Q.y + over - s.y) * m / q - 2, g = Math.max(Sim.rampY(w, s.x + s.ux * m, s.z + s.uz * m), Sim.rampY(w, s.x + tx * m, s.z + tz * m)); if (g > 0.5 && g > line) hill = Math.max(hill, g); }
@@ -429,7 +511,7 @@
             }
           }
           s.x += s.ux * s.s * dt; s.y += s.uy * s.s * dt; s.z += s.uz * s.s * dt; facing(s);
-          if (s.type === 'rocket') { const g = Sim.rampY(w, s.x, s.z); if (s.y < g + 1.4 && g - Sim.rampY(w, x0, z0) < 1.8) { s.y = g + 1.4; if (s.uy < 0) { s.uy *= 0.3; const l = Math.hypot(s.ux, s.uy, s.uz); s.ux /= l; s.uy /= l; s.uz /= l; } } }      // (it never dives into the floor: it skims along it)
+          if (G.LOCK) { const g = Sim.rampY(w, s.x, s.z); if (s.y < g + 1.4 && g - Sim.rampY(w, x0, z0) < 1.8) { s.y = g + 1.4; if (s.uy < 0) { s.uy *= 0.3; const l = Math.hypot(s.ux, s.uy, s.uz); s.ux /= l; s.uy /= l; s.uz /= l; } } }      // (it never dives into the floor: it skims along it)
         }
         const f = strike(d, x0, y0, z0, s.x, s.y, s.z, G.R), u = BIT.u, g = Sim.rampY(w, s.x, s.z);
         if (f >= 0) { const x = x0 + (s.x - x0) * f, y = y0 + (s.y - y0) * f, z = z0 + (s.z - z0) * f; boom(s, x, y, z, 'dragon'); if (judge) wound(d, s, u, x, y, z, ev); continue; }
@@ -440,17 +522,19 @@
       if (shots.some(s => s.dead)) w.shots = shots.filter(s => !s.dead); return ev;
     }
     // A computer rider with a weapon. He looks eight times a second, needs a moment to take aim, and now and then he misses
+    // [how far he shoots on the ground, how long he waits for a good moment, how often he misses]
+    const HABITS = { cannon: [105, 5, 0.42], rocket: [170, 10, 0], swarm: [150, 2.5, 0], gatling: [85, 4, 0.35], spear: [120, 1.5, 0.35] };
     function aiWeapon(w, b, dt) {
-      const d = w.dragon, t = b.pw; if (!d || !GUNS[t] || !b.alive || b.safe > 0 || b.wcd > 0) return null; b.holdT = (b.holdT || 0) + dt; if ((b.gunT = (b.gunT || 0) - dt) > 0) return null; b.gunT = 0.125;
-      const q = aim(d, t, b.x, 1.5, b.z, b.h); if (!q || q.a > 0.36 || q.q > (UP[d.mode] ? 240 : t === 'cannon' ? 105 : 170)) { b.eye = 0; return null; } b.eye = (b.eye || 0) + 0.125;
-      const good = UP[d.mode] || (t === 'cannon' ? d.mode === 'stun' : q.weak), ready = good ? 0.5 + 1.2 * (1 - b.aggro) : b.holdT > (t === 'cannon' ? 5 : 10) ? 0.7 : 99; if (b.eye < ready || (t === 'cannon' && !clear(w, b.x, 1.9, b.z, q.x, q.y, q.z))) return null;
-      b.eye = 0; if (t === 'cannon' && Math.random() < 0.42) return { u: -1, yaw: b.h + (Math.random() - 0.5) * 0.3 }; return { u: Math.round(q.u * 1000) / 1000, weak: q.weak, yaw: Math.atan2(-(q.z - b.z), q.x - b.x) };
+      const d = w.dragon, t = b.pw, G = GUNS[t]; if (!d || !G || !b.alive || b.safe > 0 || b.wcd > 0) return null; b.holdT = (b.holdT || 0) + dt; if ((b.gunT = (b.gunT || 0) - dt) > 0) return null; b.gunT = 0.125;
+      const H = HABITS[t], q = aim(d, t, b.x, 1.5, b.z, b.h); if (!q || q.a > 0.36 || q.q > (UP[d.mode] ? Math.min(240, G.FAR) : H[0])) { b.eye = 0; return null; } b.eye = (b.eye || 0) + 0.125;
+      const good = UP[d.mode] || (t === 'rocket' ? q.weak : d.mode === 'stun'), ready = good ? 0.5 + 1.2 * (1 - b.aggro) : b.holdT > H[1] ? 0.7 : 99; if (b.eye < ready || (!G.LOCK && !clear(w, b.x, 1.9, b.z, q.x, q.y, q.z))) return null;
+      b.eye = 0; if (Math.random() < H[2]) return { u: -1, yaw: b.h + (Math.random() - 0.5) * 0.3 }; return { u: Math.round(q.u * 1000) / 1000, weak: q.weak, yaw: Math.atan2(-(q.z - b.z), q.x - b.x) };
     }
-
-    // ... and with a power: the ice when it is near, the wall when it is right behind him
+    // ... and with a power that is no weapon: the comet when it is right there in front of him, the bait when it is after somebody
     function aiPower(w, b, dt) {
-      const d = w.dragon; b.holdT = (b.holdT || 0) + dt; if (!d || UP[d.mode] || d.mode === 'dying' || d.mode === 'intro') return b.holdT > 9 && !!d && !!UP[d.mode]; const dx = d.x - b.x, dz = d.z - b.z, q = Math.hypot(dx, dz);
-      if (b.pw === 'freeze') return q < 38 && (d.rest <= 0 || q < 20); return q < 26 && q > 9 && Math.abs(angle(Math.atan2(-dz, dx) - b.h)) > 1.8 && Math.abs(angle(Math.atan2(dz, -dx) - d.h)) < 0.5;
+      const d = w.dragon; b.holdT = (b.holdT || 0) + dt; if (!d || ['dying', 'dead', 'intro', 'fall', 'dive'].includes(d.mode)) return false; const k = Math.min(12, d.sn - 1) * 3, dx = d.S[k] - b.x, dz = d.S[k + 2] - b.z, q = Math.hypot(dx, dz);
+      if (b.pw === 'comet') return !UP[d.mode] && d.mode !== 'leap' && q < 80 && q > 12 && Math.abs(angle(Math.atan2(-dz, dx) - b.h)) < 0.7 && b.holdT > 0.8;
+      if (b.pw === 'bait') return !d.baits.length && !d.belly && d.mode !== 'stun' && d.mode !== 'aim' && b.holdT > 1 + 3 * b.aggro && Math.hypot(d.x - b.x, d.z - b.z) < 170; return true;
     }
 
     // ---------------------------------------------------------------- the computer riders
@@ -477,14 +561,15 @@
       const front = d.mode === 'intro' ? 60 : b.lead + d.s * 0.35, s = ahead > 6 ? b.wing * 26 : Math.sign(side || b.wing) * 34; let gx = d.x + fx * front - fz * s, gz = d.z + fz * front + fx * s;
       if (!busy || high) { const a = Math.atan2(b.z - d.z, b.x - d.x) + 0.7 * b.wing; gx = d.x + Math.cos(a) * 88; gz = d.z + Math.sin(a) * 88; }
       if (GUNS[b.pw] && d.mode !== 'dying' && dist > (high ? 24 : 38)) { const k = Math.min(24, d.sn - 1) * 3; gx = d.S[k]; gz = d.S[k + 2]; }      // towards it, until it gets too close
+      const hot = b.fx.comet > 0 && !high; if (hot) { const k = Math.min(w.time < (b.ramAt || 0) ? 26 : 8, d.sn - 1) * 3; gx = d.S[k]; gz = d.S[k + 2]; }      // (burning: right through it)
       if (d.mode === 'dying') { gx = d.x + Math.cos(b.id) * 60; gz = d.z + Math.sin(b.id) * 60; }
       if (!b.pw && w.spots) for (const p of w.spots) { const q = p.active ? Math.hypot(p.x - b.x, p.z - b.z) : 1e9; if (q < (high ? 260 : 100) && !w.bikes.some(m => m !== b && m.alive && !m.pw && Math.hypot(p.x - m.x, p.z - m.z) < q)) { gx = p.x; gz = p.z; } }
       const lim = w.HALF - 26; gx = clamp(gx, -lim, lim); gz = clamp(gz, -lim, lim);
       NEAR.length = 0; { const R = b.speed * 1.2 + 9; for (let k = 2; k < d.sn; k += 2) { const o = k * 3, r = BODY * fat(k * SP / d.len) + 4.6; if (d.S[o + 1] <= r + 1 && Math.abs(d.S[o] - b.x) < R && Math.abs(d.S[o + 2] - b.z) < R) NEAR.push(d.S[o], d.S[o + 2], r); } }
       const go = Math.atan2(-(gz - b.z), gx - b.x); let best = -1e9, off = 0;
       for (const o of OFFS) {
-        const a = b.h + o, free = Sim.ray(w, b, b.x, b.z, a, 60), tx = b.x + Math.cos(a) * 20, tz = b.z - Math.sin(a) * 20;
-        const v = free * 0.8 - Math.abs(o) * 4 + Math.random() * (4 + b.chaos) + 36 * Math.max(0, 1 - Math.abs(angle(go - a)) / 1.5) - Math.max(0, Math.max(Math.abs(tx), Math.abs(tz)) - (w.HALF - 34)) * 0.9 - danger(d, b, a);
+        const a = b.h + o, free = hot ? 40 : Sim.ray(w, b, b.x, b.z, a, 60), tx = b.x + Math.cos(a) * 20, tz = b.z - Math.sin(a) * 20;
+        const v = free * 0.8 - Math.abs(o) * 4 + Math.random() * (4 + b.chaos) + 36 * Math.max(0, 1 - Math.abs(angle(go - a)) / 1.5) - Math.max(0, Math.max(Math.abs(tx), Math.abs(tz)) - (w.HALF - 34)) * 0.9 - (hot ? 0 : danger(d, b, a));
         if (v > best) { best = v; off = o; }
       }
       const front0 = Sim.ray(w, b, b.x, b.z, b.h, 40); b.aiSteer = -clamp(off / 0.5, -1, 1); b.aiBoost = false; b.aiBrake = front0 < 24;
@@ -495,7 +580,8 @@
     function pack(d, points = 6) {
       const f = Math.max(0, d.n - points), p = []; for (let g = f; g < d.n; g++) p.push(r2(d.px[g]), r2(d.py[g]), r2(d.pz[g]));
       return { x: r3(d.x), y: r3(d.y), z: r3(d.z), h: r3(angle(d.h)), s: r2(d.s), tr: r3(d.tr), v: r2(d.mode === 'leap' || d.mode === 'fall' ? d.vy : d.vyNow || 0), m: MODES.indexOf(d.mode), t: r2(d.t), hp: d.hp, r: d.rest > 0 ? r2(d.rest) : undefined, g: d.tgt, a: d.dash > 0 ? 1 : undefined, o: d.forced ? 1 : undefined,
-        w: d.weakT > 0 ? [r3(d.weakU), r2(d.weakT)] : undefined, c: d.cage > 0.3 ? r2(d.cage) : undefined, u: d.mode === 'stun' ? [r2(d.stunFor), d.big ? 1 : 0] : undefined, i: UP[d.mode] ? [d.sky, r2(Math.max(0, d.skyT))] : undefined, k: d.mark ? [r2(d.mark.x), r2(d.mark.z)] : undefined, z2: d.ice > 0 ? r2(d.ice) : undefined, f, p };
+        w: d.weakT > 0 ? [r3(d.weakU), r2(d.weakT)] : undefined, c: d.cage > 0.3 ? r2(d.cage) : undefined, u: d.mode === 'stun' ? [r2(d.stunFor), d.big ? 1 : 0] : undefined, i: UP[d.mode] ? [d.sky, r2(Math.max(0, d.skyT))] : undefined, k: d.mark ? [r2(d.mark.x), r2(d.mark.z)] : undefined,
+        l: d.spears.length ? d.spears.map(q => [q.id, q.own, r3(q.u), q.n]) : undefined, b: d.baits.length ? d.baits.map(q => [q.id, q.own, r2(q.x), r2(q.z), r2(q.t)]) : undefined, y2: d.belly ? r2(d.belly.t) : undefined, f, p };
     }
     // ... and what a page makes of it: its way first, the moment itself is up to js/remote.js
     function unpack(d, m) {
@@ -504,7 +590,8 @@
         if (g > d.n && d.n) { const n = g - d.n + 1, x0 = d.px[d.n - 1], y0 = d.py[d.n - 1], z0 = d.pz[d.n - 1]; if (n > 400) return; for (let i = 1; i < n; i++) point(d, x0 + (x - x0) * i / n, y0 + (y - y0) * i / n, z0 + (z - z0) * i / n); }      // (messages that never arrived)
         point(d, x, y, z);
       }
-      d.mode = MODES[m.m] || 'hunt'; d.hp = m.hp; d.rest = m.r || 0; d.restMax = LEVELS[d.lv - 1].rest; d.tgt = m.g; d.dash = m.a ? 1 : 0; d.forced = !!m.o; d.rage = d.hp <= d.max / 3; d.ice = m.z2 || 0;
+      d.mode = MODES[m.m] || 'hunt'; d.hp = m.hp; d.rest = m.r || 0; d.restMax = LEVELS[d.lv - 1].rest; d.tgt = m.g; d.dash = m.a ? 1 : 0; d.forced = !!m.o; d.rage = d.hp <= d.max / 3;
+      d.spears = (m.l || []).map(q => ({ id: q[0], own: q[1], u: q[2], n: q[3], t: 9 })); d.baits = (m.b || []).map(q => ({ id: q[0], own: q[1], x: q[2], z: q[3], t: q[4] })); d.belly = m.y2 !== undefined ? { t: m.y2, own: -1 } : null; d.lure = lureOf(d);
       d.weakT = m.w ? m.w[1] : 0; if (m.w) d.weakU = m.w[0]; d.cage = m.c || 0; if (m.u) { d.stunFor = m.u[0]; d.big = !!m.u[1]; } if (m.i) { d.sky = m.i[0]; d.skyT = m.i[1]; } d.mark = m.k ? { x: m.k[0], z: m.k[1] } : null;
     }
     // somebody comes in while the fight is on: only the part of its way that the message knows
@@ -519,9 +606,9 @@
       }
       return best || { x: 0, z: H * 0.6, h: Math.PI / 2 };
     }
-    return { start, fly, go, tick, spine, place, touch, slammed, think, spot, late, remember, lengthOf, aim, clear, fireWeapon, weaponTick, aiWeapon, aiPower, chill, pack, unpack, adopt };
+    return { start, fly, go, tick, spine, place, touch, slammed, think, spot, late, remember, lengthOf, aim, clear, fireWeapon, weaponTick, aiWeapon, aiPower, throwBait, baitSpot, ram, ramHit, rammed, pack, unpack, adopt, get RAM() { return RAM; } };
   }
   // the only powers here, in the order the spots hand them out (as js/sim.js PW.CYCLE). While it is in the air only weapons come up
-  const POWERS = Object.assign(['cannon', 'rocket', 'cannon', 'freeze', 'rocket', 'wall'], { back: RULES.SPOT });
-  return { create, LEVELS, RULES, POWERS, HURTS, ICE, GUNS, CAGE, AIR, UP, MODES, SHOULDER, SP, MAXN, BODY, HOVER, NOSE, FLAME, WIDE, WARN, FIRE, DYING, HURT, FALL, fat, angle };
+  const POWERS = Object.assign(['gatling', 'cannon', 'spear', 'bait', 'swarm', 'rocket', 'gatling', 'comet'], { back: RULES.SPOT });
+  return { create, LEVELS, RULES, POWERS, HURTS, GUNS, COMET, BAIT, CAGE, AIR, UP, MODES, SHOULDER, SP, MAXN, BODY, HOVER, NOSE, FLAME, WIDE, WARN, FIRE, DYING, HURT, FALL, fat, angle };
 });

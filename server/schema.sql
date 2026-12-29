@@ -92,3 +92,26 @@ CREATE TABLE IF NOT EXISTS daily_progress (
   n       INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, day, key)
 );
+
+-- Coupons (admin.html, js/gift.js): a code gives Volts and / or every item in the shop, to so many accounts at most, once each.
+-- shown: the lobby offers it to everybody in a banner until it is used up.
+CREATE TABLE IF NOT EXISTS coupons (
+  code       TEXT        PRIMARY KEY,                -- upper case, letters and digits only
+  volts      INTEGER     NOT NULL DEFAULT 0,
+  all_items  BOOLEAN     NOT NULL DEFAULT FALSE,
+  max_uses   INTEGER     NOT NULL DEFAULT 100,
+  used       INTEGER     NOT NULL DEFAULT 0,
+  active     BOOLEAN     NOT NULL DEFAULT TRUE,
+  shown      BOOLEAN     NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- net: a scrambled form of the internet address (never the address itself), so that one person cannot take many with invented emails
+CREATE TABLE IF NOT EXISTS coupon_uses (
+  code    TEXT        NOT NULL REFERENCES coupons(code) ON DELETE CASCADE,
+  user_id BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nth     INTEGER     NOT NULL,
+  net     TEXT,
+  at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (code, user_id)
+);
+CREATE INDEX IF NOT EXISTS coupon_uses_user_idx ON coupon_uses(user_id);

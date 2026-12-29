@@ -25,7 +25,7 @@
     def('cap', 'none');
     def('outfit', 'none');
     if (p.jacket) { delete p.jacket; changed = true; }            // (jackets became outfits)
-    def('trail', 'classic');
+    def('trail', 'lightcore');
     def('feed', 'standard');
     if (changed) NR.saveProfile(p);
     return p;

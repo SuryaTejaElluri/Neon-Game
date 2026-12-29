@@ -86,7 +86,6 @@ canvas.gl:active{cursor:grabbing}
 #left{left:20px}
 #right{right:20px}
 h3{font-size:11px;font-weight:700;letter-spacing:.22em;color:var(--mute);margin:0 2px;display:flex;align-items:center;gap:8px;text-transform:uppercase}
-h3::before{content:"";width:14px;height:2px;background:var(--cyan)}
 .card{padding:16px;display:flex;flex-direction:column;gap:10px}
 
 /* buttons: a slanted cut on the corners, matching the italic logo */
@@ -182,7 +181,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .pick .rar.rare{background:#2f7be0}.pick .rar.epic{background:#8b3be0}.pick .rar.legendary{background:linear-gradient(90deg,#ff9a1f,#ff3bd4)}
 .pick.locked .swatch{filter:none}
 .pick .none{aspect-ratio:16/10;display:grid;place-items:center;font-size:12px;letter-spacing:.2em;color:var(--mute);border:1px dashed var(--line2);border-radius:2px;margin-bottom:4px}
-.inv-info{padding:12px 14px;border-left:2px solid var(--cyan);background:var(--ink2);min-height:58px}
+.inv-info{padding:12px 14px;background:var(--ink2);min-height:58px}
 .inv-info b{display:block;font-size:18px;letter-spacing:.08em;font-weight:700}
 .inv-info span{font-size:13px;color:var(--mute)}
 .inv-label{position:absolute;bottom:18px;left:calc(min(560px,44vw) + 40px);right:20px;margin:0 auto;max-width:520px;padding:10px 18px;text-align:center}
@@ -193,7 +192,6 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .roommap{display:flex;align-items:center;gap:12px;padding:6px;background:var(--ink2);border:1px solid var(--line)}
 .roommap .thumb{width:104px;flex:none}
 .roommap div.txt{flex:1;min-width:0}
-.roommap h3::before{display:none}
 .roommap b{font-size:15px;letter-spacing:.08em;font-weight:700}
 .thumb{position:relative;aspect-ratio:16/9;border-radius:2px;overflow:hidden;background:#1b2742}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -204,7 +202,7 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 
 /* ---------------- windows */
 .modal{position:fixed;inset:0;z-index:30;background:rgba(4,8,22,.62);display:flex;align-items:center;justify-content:center;padding:16px}
-.win{width:min(760px,100%,calc((100vh - 170px) * 1.75));min-width:min(320px,100%);max-height:100%;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:16px;background:rgba(8,13,30,.97);border-top:2px solid var(--cyan)}
+.win{width:min(760px,100%,calc((100vh - 170px) * 1.75));min-width:min(320px,100%);max-height:100%;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:16px;background:rgba(8,13,30,.97)}
 .win-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .win-head h2{font-size:22px;letter-spacing:.16em;font-weight:700}
 .xbtn{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer;border-radius:2px;transition:color .15s,border-color .15s}
@@ -243,6 +241,10 @@ html.inv-open #left,html.inv-open #right,html.inv-open #showcase{display:none!im
 .slot .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot.empty{opacity:.45;font-weight:400}
 .slot .kick{border:0;border-radius:8px;min-width:26px;height:24px;margin:-3px -2px -3px 0;padding:0 7px;font:700 12px/1 var(--font);color:#aebfe0;background:rgba(255,255,255,.08);cursor:pointer}
+.slot .unbot{border:0;border-radius:8px;min-width:26px;height:24px;margin:-3px -2px -3px 0;padding:0 7px;font:700 12px/1 var(--font);color:#aebfe0;background:rgba(255,255,255,.08);cursor:pointer}.slot .unbot:hover{color:#fff;background:#b3303c}
+.slot .addai{flex:none;border:0;border-radius:9px;height:26px;margin:-4px -3px -4px 0;padding:1px 10px 0;font:400 13px/1 var(--candy);letter-spacing:.03em;color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 3px 0 var(--cGreenD);cursor:pointer}.slot .addai:hover{filter:brightness(1.08)}.slot .addai:active{transform:translateY(2px);box-shadow:0 1px 0 var(--cGreenD)}
+.slot.empty.can{opacity:1}.slot.empty.can .nm{opacity:.55}.slot.bot .nm{display:flex;align-items:center;gap:7px}.slot.bot .nm svg{width:17px;height:17px;flex:none}.slot.bot .gear{margin-left:0}
+.aifill{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:14px;padding:11px 12px 10px;font:400 16px var(--candy);letter-spacing:.04em;color:#fff;background:linear-gradient(180deg,#a97bff,#7a45ea);box-shadow:0 4px 0 #4f25a8;text-shadow:0 2px 0 #4f25a8;cursor:pointer}.aifill svg{width:22px;height:22px}.aifill:hover{filter:brightness(1.07)}.aifill:active{transform:translateY(3px);box-shadow:0 1px 0 #4f25a8}.aifill.off{color:#cfe0ff;background:rgba(255,255,255,.1);box-shadow:none;text-shadow:none}
 .slot .kick:hover{color:#fff;background:#b3303c}.slot .kick.sure{color:#fff;background:#e5383f}
 .tag{font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--mute)}
 .tag.host{color:var(--amber)}.tag.ok{color:var(--green)}.tag.you{color:var(--cyan)}.tag.away{color:#ff9a4a}
@@ -497,12 +499,12 @@ html.in-game #links,html.inv-open #links{display:none}
 #setWin .seg button.on,#mapWin .seg button.on,#room .seg button.on{color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 3px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-1px)}
 
 /* settings window + map window: white candy card with a blue title band and a round red close button */
-#setWin .win,#mapWin .win,#spinWin .win,#dayWin .win{background:#fff;border:0;border-radius:26px;color:var(--cInk);padding:0 22px 26px;gap:16px;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.35)}
-#setWin .win-head,#mapWin .win-head,#spinWin .win-head,#dayWin .win-head{margin:0 -22px;padding:12px 14px 14px 22px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));border-radius:26px 26px 0 0;box-shadow:inset 0 -5px 0 var(--cBlueD)}
-#setWin .win-head h2,#mapWin .win-head h2,#spinWin .win-head h2,#dayWin .win-head h2{font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD)}
-#setWin .xbtn,#mapWin .xbtn,#spinWin .xbtn,#dayWin .xbtn{width:38px;height:38px;border:0;border-radius:50%;color:#fff;background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 4px 0 var(--cRedD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
-#setWin .xbtn:active,#mapWin .xbtn:active,#spinWin .xbtn:active,#dayWin .xbtn:active{transform:translateY(2px);box-shadow:0 0 0 var(--cRedD)}
-#setWin .xbtn .ico,#mapWin .xbtn .ico,#spinWin .xbtn .ico,#dayWin .xbtn .ico{width:16px;height:16px;stroke-width:3.5}
+#setWin .win,#mapWin .win,#spinWin .win,#dayWin .win,#giftWin .win{background:#fff;border:0;border-radius:26px;color:var(--cInk);padding:0 22px 26px;gap:16px;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.35)}
+#setWin .win-head,#mapWin .win-head,#spinWin .win-head,#dayWin .win-head,#giftWin .win-head{margin:0 -22px;padding:12px 14px 14px 22px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));border-radius:26px 26px 0 0;box-shadow:inset 0 -5px 0 var(--cBlueD)}
+#setWin .win-head h2,#mapWin .win-head h2,#spinWin .win-head h2,#dayWin .win-head h2,#giftWin .win-head h2{font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD)}
+#setWin .xbtn,#mapWin .xbtn,#spinWin .xbtn,#dayWin .xbtn,#giftWin .xbtn{width:38px;height:38px;border:0;border-radius:50%;color:#fff;background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 4px 0 var(--cRedD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
+#setWin .xbtn:active,#mapWin .xbtn:active,#spinWin .xbtn:active,#dayWin .xbtn:active,#giftWin .xbtn:active{transform:translateY(2px);box-shadow:0 0 0 var(--cRedD)}
+#setWin .xbtn .ico,#mapWin .xbtn .ico,#spinWin .xbtn .ico,#dayWin .xbtn .ico,#giftWin .xbtn .ico{width:16px;height:16px;stroke-width:3.5}
 #setWin .setrow .lbl{font:400 16px var(--candy);letter-spacing:.05em;color:var(--cInk)}
 #setWin .setrow .lbl small{font:500 12px var(--font);color:var(--cMute);opacity:1}
 #setWin input[type=range]{accent-color:var(--cGreen)}
@@ -643,6 +645,7 @@ html.in-game #links,html.inv-open #links{display:none}
 #shop .pick{cursor:pointer;transition:transform .12s,border-color .15s}
 #shop .shop-cash{margin-left:auto;display:flex;align-items:center;gap:7px;padding:5px 13px 5px 6px;border-radius:22px;background:rgba(9,30,80,.42);font:400 20px var(--candy);letter-spacing:.02em;color:#fff}
 #shop .shop-cash:empty{display:none}
+#shop .shop-code{margin-left:auto;border:0;border-radius:14px;padding:8px 13px 7px;font:400 15px var(--candy);letter-spacing:.04em;color:#5a2a00;background:linear-gradient(180deg,#ffe67a,#ffb52e);box-shadow:0 4px 0 #c97a08;text-transform:none;white-space:nowrap}#shop .shop-code:hover{color:#5a2a00;filter:brightness(1.06)}#shop .shop-code+.shop-cash{margin-left:0}
 #shop .shop-bar{display:flex;align-items:center;gap:14px;min-height:92px}
 #shop .shop-bar .tx{flex:1;min-width:0}
 #shop .shop-bar .tx span{font-size:14px;line-height:1.4;color:#5b6f93}
@@ -780,7 +783,7 @@ if (D3 === 'yes') {
   <button id="setBtn" class="hud sq" title="Settings" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20.5 3h7l1.2 5.6a16 16 0 0 1 4.3 2.5l5.4-1.9 3.5 6-4.3 3.8a16 16 0 0 1 0 5l4.3 3.8-3.5 6-5.4-1.9a16 16 0 0 1-4.3 2.5L27.5 45h-7l-1.2-5.6a16 16 0 0 1-4.3-2.5l-5.4 1.9-3.5-6 4.3-3.8a16 16 0 0 1 0-5L6.1 15.2l3.5-6 5.4 1.9a16 16 0 0 1 4.3-2.5z" fill="#fff"/><circle cx="24" cy="24" r="6.5" fill="#1a2a5c"/></svg></button>
 </div>
 
-<!-- Left: shop, daily challenges, inventory, free spin -->
+<!-- Left: shop, daily challenges, inventory, free spin (and the gift codes, js/gift.js) -->
 <div id="side">
   <button class="tile" id="openShop" type="button"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gShop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9b8"/><stop offset="1" stop-color="#f3c065"/></linearGradient></defs><path d="M10 28h44v28a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="url(#gShop)" stroke="#7a3d00" stroke-width="3"/><rect x="16" y="36" width="15" height="13" rx="2" fill="#7fdcff" stroke="#7a3d00" stroke-width="2.500"/><path d="M37 59V39a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v20z" fill="#b5600a" stroke="#7a3d00" stroke-width="2.500"/><path d="M11 7h42l7 17a6.200 6.200 0 0 1-11.200 3 6.200 6.200 0 0 1-11.200 0 6.200 6.200 0 0 1-11.200 0 6.200 6.200 0 0 1-11.200 0A6.200 6.200 0 0 1 4 24z" fill="#fff"/><path d="M11 7h8.400l-4.200 20A6.200 6.200 0 0 1 4 24zM27.800 7h8.400l1.400 20a6.200 6.200 0 0 1-11.200 0zM44.600 7H53l7 17a6.200 6.200 0 0 1-11.200 3z" fill="#ff5a5f"/><path d="M11 7h42l7 17a6.200 6.200 0 0 1-11.200 3 6.200 6.200 0 0 1-11.200 0 6.200 6.200 0 0 1-11.200 0 6.200 6.200 0 0 1-11.200 0A6.200 6.200 0 0 1 4 24z" fill="none" stroke="#7a1d22" stroke-width="3" stroke-linejoin="round"/></svg><b>Shop</b></button>
   <button class="tile" id="dayTile" type="button"><span class="badge hidden" id="dayBadge">!</span><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa8ff"/><stop offset="1" stop-color="#1f6fe0"/></linearGradient></defs><rect x="7" y="11" width="50" height="47" rx="9" fill="#fff" stroke="#123c7c" stroke-width="3"/><path d="M8.500 26V20A7.500 7.500 0 0 1 16 12.500h32a7.500 7.500 0 0 1 7.500 7.500v6z" fill="url(#gDay)"/><path d="M7 26h50" stroke="#123c7c" stroke-width="3"/><path d="M20 5v11M44 5v11" stroke="#123c7c" stroke-width="6" stroke-linecap="round"/><path d="M20 6v9M44 6v9" stroke="#cfe4ff" stroke-width="2" stroke-linecap="round"/><path d="M20 42l8.500 8.500L45 34" fill="none" stroke="#1c7a34" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 42l8.500 8.500L45 34" fill="none" stroke="#4fd66d" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Challenges</b><small id="dayWhen"></small></button>
@@ -847,8 +850,8 @@ if (D3 === 'yes') {
 </div>
 <p><b>Quick Play</b> drops you into a public match with other players, with computer riders filling any empty seats. It's played in rounds: the last rider standing wins the round, and the first to five rounds wins the match.</p>
 <p><b>Teams</b> is five against five. On your screen your own team is always blue and the enemy is always red: you ride right through blue trails, even your own, while a red one knocks you out. The last team with a rider left wins the round, and the first team to five rounds wins the match.</p>
-<p><b>Dragon Fight</b> puts all six riders on the same side against a giant dragon. Shoot it with the cannon and the rocket, and make it run into your trails, which can't hurt you here. Its weak spot glows now and then, trails all around it stun it, and at half its health it flies up and has to be shot down before it dives. Your team shares its lives, and three dragons in a row are a win.</p>
-<p><b>With Friends</b> lets you create a room and gives you a four-letter code to share, or join a friend's room with theirs. Rooms play <b>Kills</b> (first to a kill target wins) or <b>Timer</b> (the most kills when the clock runs out wins), and riders come back a moment after they crash. The leader wears a crown that's worth extra kills to whoever takes it, and a rider on a streak of three kills or more gets a bounty on their head. Your own room can also play <b>Core Heist</b>: two teams, each trying to steal the glowing core from the other's base and carry it home.</p>
+<p><b>Dragon Fight</b> puts all six riders on the same side against a giant dragon. There are seven weapons just for this fight, from a swarm of eight missiles and a spear that calls down lightning to a bait it swallows whole. Make it run into your trails as well: they can't hurt you here. Its weak spot glows now and then, trails all around it stun it, and at half its health it flies up and has to be shot down before it dives. Your team shares its lives, and three dragons in a row are a win.</p>
+<p><b>With Friends</b> lets you create a room and gives you a four-letter code to share, or join a friend's room with theirs. You decide whether computer riders join in, and the teams don't have to be the same size. Rooms play <b>Kills</b> (first to a kill target wins) or <b>Timer</b> (the most kills when the clock runs out wins), and riders come back a moment after they crash. The leader wears a crown that's worth extra kills to whoever takes it, and a rider on a streak of three kills or more gets a bounty on their head. Your own room can also play <b>Core Heist</b>: two teams, each trying to steal the glowing core from the other's base and carry it home.</p>
 <p><b>Practice</b> puts you against five computer riders, in a team with some of them or against the dragon, in an extra-large arena on the map you choose, so you can learn the ramps, portals and powers at your own pace. <b>Survival</b> is the hard way: wave after wave of riders, three hearts, and an upgrade to pick after every wave.</p>
 
 <h2>Make it yours</h2>
@@ -856,7 +859,7 @@ if (D3 === 'yes') {
 <figure><img src="assets/guide/shop.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="The shop with a list of bikes on the left and a white winged bike on show"><figcaption>The Volts Shop</figcaption></figure>
 <figure><img src="assets/guide/knockout.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A green dragon of light winding up out of the ground where a rider was knocked out"><figcaption>Rising Dragon, a kill effect</figcaption></figure>
 </div>
-<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from forty-seven light-trail styles, from Classic Neon to a fire as broad as a road, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
+<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from fourteen light trails in 3D, from a blade of glass to a dragon that swims behind you, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
 <p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
@@ -868,6 +871,10 @@ if (D3 === 'yes') {
 </main>
 <div id="room" class="panel card hidden">
   <div class="code"><div><h3>ROOM CODE</h3><b id="rcode">----</b></div><button class="mini" id="copy">Copy</button></div>
+  <div class="seg who" id="whoSeg"></div>
+  <div class="seg opts" id="sizeSeg"></div>
+  <button class="aifill hidden" id="aiFill" type="button"></button>
+  <div class="slots" id="slots"></div>
   <div id="hostopts">
     <button class="gate" id="public" type="button" role="switch" aria-checked="false" aria-label="Open the room to everyone: Quick Play riders can join">
       <span class="gate-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="shackle" d="M8 11.5V8a4 4 0 0 1 8 0v3.5"/><rect x="4.8" y="10.8" width="14.4" height="10" rx="2.8"/><circle cx="12" cy="15.8" r="1.7"/></svg></span>
@@ -876,9 +883,6 @@ if (D3 === 'yes') {
     </button>
   </div>
   <div class="roommap" id="roomMap"><div class="thumb" id="roomMapImg"></div><div class="txt"><h3>MAP</h3><b id="roomMapName"></b></div><button class="mini" id="changeMap">Change</button></div>
-  <div class="seg who" id="whoSeg"></div>
-  <div class="seg opts" id="sizeSeg"></div>
-  <div class="slots" id="slots"></div>
   <div class="modebox hidden" id="modeBox">
     <h3>MATCH MODE</h3>
     <div class="seg" id="modeSeg"><button data-mode="score">SCORE TARGET</button><button data-mode="timer">TIMER</button></div>
@@ -958,7 +962,7 @@ if (D3 === 'yes') {
 if (D3 !== 'yes') noArena(D3); else NRLoader.run([
   'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/trails3d.js', 'js/sim.js', 'js/maps.js',
   'js/map-kit.js', 'js/map-harbor.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
-  'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js',
+  'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js', 'js/gift.js',
 ], () => {
 'use strict';
 const THREE = window.THREE, NR = window.NR;
@@ -1537,7 +1541,7 @@ let mapMode = null, mapChoice = 'harbor';
 // match settings picked in the window: create = new room, start = host starting the race
 const TARGET_OPTS = [5, 10, 15, 20], MINUTE_OPTS = [3, 5, 10];   // kills to win / match minutes (same lists as the server)
 const bestWave = () => { try { return +localStorage.getItem('nr_best_wave') || 0; } catch (e) { return 0; } };
-const SIZE_OPTS = [3, 4, 5, 6], CORE_OPTS = [2, 3, 5];           // riders on a side; cores to steal (Core Heist)
+const SIZE_OPTS = [2, 3, 4, 5, 6], CORE_OPTS = [2, 3, 5];           // riders on a side; cores to steal (Core Heist)
 const ms = { mode: 'score', target: 10, minutes: 5, teams: false, dragon: false, heist: false, survival: false, size: 5, cores: 3 };      // teams: side against side; heist: teams that steal each other's core (own rooms only); survival: alone against waves (practice only); dragon: all against the dragon; else everyone for themselves
 const oneOf = (l, v, d) => (l.includes(v) ? v : d);
 const cleanMs = o => ({ mode: o && o.mode === 'timer' ? 'timer' : 'score', target: oneOf(TARGET_OPTS, o && o.target, 10), minutes: oneOf(MINUTE_OPTS, o && o.minutes, 5), teams: !!(o && (o.teams || o.heist) && !o.dragon), dragon: !!(o && o.dragon), heist: !!(o && o.heist && !o.dragon), survival: false, size: oneOf(SIZE_OPTS, o && o.size, 5), cores: oneOf(CORE_OPTS, o && o.cores, 3) });
@@ -1592,7 +1596,7 @@ function renderMatchSet() {
   $('msWhoSeg').querySelectorAll('button').forEach(b => { const on = isWho(b, ms); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('msModeSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === ms.mode));
   $('msOptSeg').innerHTML = (timer ? MINUTE_OPTS : ms.heist ? CORE_OPTS : TARGET_OPTS).map(v => `<button class="${(timer ? ms.minutes : ms.heist ? ms.cores : ms.target) === v ? 'on' : ''}" data-opt="${v}">${timer ? v + ' MIN' : v + (ms.heist ? ' CORES' : ' KILLS')}</button>`).join('');
-  $('msDesc').textContent = mapMode === 'practice' && !ms.dragon ? (ms.survival ? `You alone against wave after wave of riders. Pick an upgrade after every wave. How far do you get?${bestWave() ? ` Your best: wave ${bestWave()}.` : ''}` : ms.teams ? `You and ${ms.size - 1} computer riders against ${ms.size} others. Blue is your team and can’t hurt you, red is the enemy. First team to win 5 rounds.` : 'You against five computer riders. First to win 5 rounds.') : modeText(ms);
+  $('msDesc').textContent = mapMode === 'practice' && ms.dragon ? 'You and five computer riders against a giant dragon. Shoot it, and make it run into your trails (they can’t hurt you). Beat three dragons in a row.' : mapMode === 'practice' ? (ms.survival ? `You alone against wave after wave of riders. Pick an upgrade after every wave. How far do you get?${bestWave() ? ` Your best: wave ${bestWave()}.` : ''}` : ms.teams ? `You and ${ms.size - 1} computer riders against ${ms.size} others. Blue is your team and can’t hurt you, red is the enemy. First team to win 5 rounds.` : 'You against five computer riders. First to win 5 rounds.') : modeText(ms);
 }
 $('msWhoSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { Object.assign(ms, whoOf(b)); renderMatchSet(); } });
 $('msModeSeg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (b) { ms.mode = b.dataset.mode; renderMatchSet(); } });
@@ -1649,9 +1653,9 @@ $('copy').onclick = () => {
 
 // ---------------- Match format (custom rooms; only the host can change it)
 function modeText(o) {
-  if (o.dragon) return 'Everyone together against a giant dragon. Shoot it with the cannon and the rocket, and make it run into your trails (they can’t hurt you). Beat three dragons in a row. Computer riders take the empty seats.';
-  if (o.heist) return `Two teams, two glowing cores. Ride into the red base, grab their core and carry it home, and don’t let them get yours. ${o.mode === 'timer' ? `The team with the most cores after ${o.minutes} minutes wins.` : `The first team to steal ${o.cores} cores wins.`} Computer riders take the empty seats.`;
-  if (o.teams) return `Your team is blue and can’t hurt you, the enemy is red. ${o.mode === 'timer' ? `The team with the most kills after ${o.minutes} minutes wins.` : `The first team to ${o.target} kills wins.`} Computer riders take the empty seats until a friend joins with the code.`;
+  if (o.dragon) return 'Everyone together against a giant dragon. Shoot it with the cannon and the rocket, and make it run into your trails (they can’t hurt you). Beat three dragons in a row. With fewer riders the dragons have less health.';
+  if (o.heist) return `Two teams, two glowing cores. Ride into the red base, grab their core and carry it home, and don’t let them get yours. ${o.mode === 'timer' ? `The team with the most cores after ${o.minutes} minutes wins.` : `The first team to steal ${o.cores} cores wins.`} The teams don’t have to be the same size.`;
+  if (o.teams) return `Your team is blue and can’t hurt you, the enemy is red. ${o.mode === 'timer' ? `The team with the most kills after ${o.minutes} minutes wins.` : `The first team to ${o.target} kills wins.`} The teams don’t have to be the same size: 2 against 3 is fine. Friends can join with the code mid-match.`;
   return o.mode === 'timer'
     ? `Everyone for themselves. Respawn after you crash. Most kills after ${o.minutes} minutes wins. Friends can join with the code mid-match.`
     : `Everyone for themselves. Respawn after you crash. First to ${o.target} kills wins. Friends can join with the code mid-match.`;
@@ -1688,6 +1692,11 @@ $('slots').addEventListener('click', e => {
   if (b.classList.contains('sure')) return send({ t: 'kick', id: b.dataset.id });
   b.classList.add('sure'); b.textContent = 'REMOVE?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '✕'; } }, 2600);
 });
+// The host's computer riders: one more on that side, one less, all empty seats, or none
+const SVG_BOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4" stroke="#cdb8ff" stroke-width="2.200" stroke-linecap="round"/><circle cx="12" cy="2.600" r="1.900" fill="#ffd34d"/><rect x="3.500" y="6" width="17" height="13" rx="4" fill="#cdb8ff" stroke="#4f25a8" stroke-width="1.600"/><rect x="6.500" y="9.500" width="11" height="5.500" rx="2.700" fill="#2a1660"/><circle cx="9.600" cy="12.200" r="1.500" fill="#7fe3ff"/><circle cx="14.400" cy="12.200" r="1.500" fill="#7fe3ff"/><path d="M1.500 10.500v4M22.500 10.500v4" stroke="#cdb8ff" stroke-width="2.200" stroke-linecap="round"/><path d="M8.500 21.500h7" stroke="#cdb8ff" stroke-width="2.200" stroke-linecap="round"/></svg>';
+const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet', 'Rogue', 'Pixel', 'Titan', 'Luna', 'Dash', 'Onyx'];      // (as in server/server.js, in this order)
+$('slots').addEventListener('click', e => { const b = e.target.closest('.addai,.unbot'); if (b) send({ t: 'bots', side: +b.dataset.side, n: b.classList.contains('addai') ? 1 : -1 }); });
+$('aiFill').onclick = () => send($('aiFill').classList.contains('off') ? { t: 'bots', clear: true } : { t: 'bots', fill: true });
 // Teams: change sides, or (the host) move someone. If the other side is full, two riders change places: the second one is picked next
 let swapFor = null;
 $('slots').addEventListener('click', e => {
@@ -1715,7 +1724,10 @@ function showRoom() {
   ].join('');
   const slotOf = p => `<div class="slot"><span class="dot"${room.teams ? '' : ` style="background:${esc(p.color)}"`}></span><span class="nm">${esc(p.name)}<span class="gear">${esc(CAT.bike(p.bike).name)} · ${esc(CAT.rider(p.rider).name)}</span></span>${tagsOf(p)}${moveOf(p)}${host && p.id !== myId ? `<button class="kick" data-id="${esc(p.id)}" title="Remove from the room" aria-label="Remove ${esc(p.name)} from the room">✕</button>` : ''}</div>`;
   const seek = room.isPublic && room.state === 'lobby';                    // open to Quick Play: the empty seats are looking for riders
-  const emptySlot = i => `<div class="slot empty${seek ? ' seek' : ''}" style="--i:${i}"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">${seek ? 'Looking for a rider…' : room.teams || room.dragon ? 'Computer rider' : 'Open seat…'}</span></div>`;
+  // computer riders: in Quick Play every empty seat gets one, in your own room only where the host puts one
+  const bots = room.custom ? room.bots || [0, 0] : [0, 0], canBot = host && room.custom && room.state === 'lobby', side1 = t => (room.teams ? t : 0);
+  const emptySlot = (i, t) => `<div class="slot empty${seek ? ' seek' : ''}${canBot ? ' can' : ''}" style="--i:${i}"><span class="dot" style="background:rgba(255,255,255,.25)"></span><span class="nm">${seek ? 'Looking for a rider…' : room.custom ? 'Open seat…' : 'Computer rider'}</span>${canBot ? `<button type="button" class="addai" data-side="${side1(t)}" title="Put a computer rider here">+ AI</button>` : ''}</div>`;
+  const botSlot = (t, j) => `<div class="slot bot"><span class="dot"${room.teams ? '' : ' style="background:#a97bff"'}></span><span class="nm">${SVG_BOT}${AI_NAMES[((t ? bots[0] : 0) + j) % AI_NAMES.length]}<span class="gear">Computer rider</span></span><span class="tag ai">AI</span>${canBot ? `<button type="button" class="unbot" data-side="${side1(t)}" title="Take this computer rider out" aria-label="Take this computer rider out">✕</button>` : ''}</div>`;
   // teams: your side on top in blue, the other one in red (as in the race). You can change sides, the host can move everyone
   const racing = room.state === 'racing', side = t => room.players.filter(p => p.team === t), seats = room.max / 2;
   if (!room.teams || !host || racing || (swapFor && !room.players.some(p => p.id === swapFor))) swapFor = null;
@@ -1724,10 +1736,11 @@ function showRoom() {
   const paintSlots = () => {
     let html = '';
     if (room.teams && me) html = [me.team, 1 - me.team].map((t, k) => `<div class="tside ${k ? 'them' : 'us'}"><h4><i class="mk${k ? ' foe' : ''}"></i>${k ? (room.max > 6 ? 'ENEMIES' : 'ENEMY TEAM') : 'YOUR TEAM'}${k && !racing ? `<button type="button" class="mini" data-move="${esc(myId)}"${side(t).length >= seats && !host ? ' disabled title="That team is full"' : ''}>${swapFor === myId ? 'Pick a rider' : room.max > 6 ? 'Join' : 'Join this team'}</button>` : ''}</h4>`
-      + side(t).map(slotOf).join('') + Array.from({ length: seats - side(t).length }, (_, i) => emptySlot(k * seats + i)).join('') + '</div>').join('');
-    else for (let i = 0; i < room.max; i++) html += room.players[i] ? slotOf(room.players[i]) : emptySlot(i);
+      + side(t).map(slotOf).join('') + Array.from({ length: bots[t] }, (_, j) => botSlot(t, j)).join('') + Array.from({ length: Math.max(0, seats - side(t).length - bots[t]) }, (_, i) => emptySlot(k * seats + i, t)).join('') + '</div>').join('');
+    else for (let i = 0, n = room.players.length; i < room.max; i++) html += room.players[i] ? slotOf(room.players[i]) : i < n + bots[0] ? botSlot(0, i - n) : emptySlot(i, 0);
     if (room.dragon) html = `<div class="tside beast"><h4>${SVG_DRAGON}ALL AGAINST THE DRAGON</h4>${html}</div>`;
     $('slots').classList.toggle('two', !!room.teams); $('slots').classList.toggle('many', room.max > 6); $('slots').innerHTML = html;
+    const all = bots[0] + bots[1], open = room.max - room.players.length - all, F = $('aiFill'); F.classList.toggle('hidden', !canBot || (!open && !all)); F.classList.toggle('off', !open); F.innerHTML = open ? `${SVG_BOT}FILL EMPTY SEATS WITH AI` : 'REMOVE ALL COMPUTER RIDERS';
   };
   const hostName = (room.players.find(p => p.id === room.hostId) || {}).name || 'the host';
   // riders still on their way back from the race: the start waits for them (the server holds it too)
@@ -1738,20 +1751,20 @@ function showRoom() {
   // Only the host starts and changes settings; everyone else just waits (no READY step).
   $('start').classList.toggle('hidden', !host);
   if (room.custom) {
-    // Custom room: people only (teams: computer riders take the empty seats, so one rider is enough to start)
+    // Custom room: people, and the computer riders the host has added. The sides may be uneven (the server checks the same, see notReady)
     paintSlots();
     renderModeBox(host);
     const here = room.players.filter(p => !p.away).length;
-    const ready = here >= 2 || room.teams || room.dragon;
+    const on = t => room.players.filter(p => !p.away && p.team === t).length + bots[t], n = room.teams ? on(0) + on(1) : here + bots[0], ready = room.dragon || (room.teams ? on(0) > 0 && on(1) > 0 : n >= 2);
     $('rstatus').textContent = racing ? 'A match is running in this room.'
       : comingTxt ? comingTxt
-      : host ? (here < 2 && (room.teams || room.dragon) ? 'Share the code, or start now with computer riders.' : ready ? `${here} riders. Start when everyone is here!` : 'Share the code: you need at least 2 riders.')
+      : host ? (!ready ? (room.teams ? 'Each team needs at least one rider. Share the code, or press + AI.' : 'Share the code, or press + AI to add a computer rider.') : room.teams ? `${on(me ? me.team : 0)} against ${on(me ? 1 - me.team : 1)}. Start when everyone is here!` : n === 1 ? 'You alone against the dragon? Share the code, or press + AI.' : `${n} riders. Start when everyone is here!`)
       : `Waiting for ${hostName} to start the match…`;
     $('start').disabled = host && (!ready || racing || !!comingTxt);
   } else {
     // Quick Play (Teams too): empty seats get AI riders.
     paintSlots();
-    for (const id of ['modeBox', 'whoSeg', 'sizeSeg']) $(id).classList.add('hidden');
+    for (const id of ['modeBox', 'whoSeg', 'sizeSeg', 'aiFill']) $(id).classList.add('hidden');
     const here = room.players.filter(p => !p.away).length;
     $('rstatus').textContent = comingTxt ? comingTxt : host
       ? (here < 2 ? 'Start now: empty seats are filled with AI riders.' : `${here} riders, empty seats get AI riders.`)
@@ -1763,7 +1776,7 @@ function showRoom() {
 
 // Everyone in the room gets this at the same moment; the lobby page closes and the race page loads.
 function launchRace(r, fillAI, map, half, text) {
-  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: myId, players: r.players, fillAI, map, half, quick: !r.custom, mode: r.mode, target: r.target, minutes: r.minutes, teams: r.teams, dragon: r.dragon, heist: r.heist, cores: r.cores, size: r.size }));
+  sessionStorage.setItem('nr_match', JSON.stringify({ room: r.code, you: myId, players: r.players, fillAI, map, half, quick: !r.custom, mode: r.mode, target: r.target, minutes: r.minutes, teams: r.teams, dragon: r.dragon, heist: r.heist, cores: r.cores, size: r.size, bots: r.bots }));
   sessionStorage.setItem('nr_room', r.code);
   openRacePage('game.html?room=' + encodeURIComponent(r.code) + '&map=' + encodeURIComponent(map || 'harbor') + (r.dragon ? '&dragon=1' : r.heist ? '&heist=1' : ''), text);
 }

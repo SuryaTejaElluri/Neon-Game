@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const SCHEMA = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
-// Things that left the game: whoever has one loses it, and gets back what it cost, unless it was a free starter item.
+// Things that left the game: whoever has one loses it, and gets back what it cost, unless it was a free starter item or came with a coupon.
 // One statement, so it can only happen once. (Jackets became outfits in December 2026.)
 // The six trails and the bike Hellion left on December 25, 2026.
 const GONE = [['jacket', 'oni', 350], ['jacket', 'dragon', 450], ['jacket', 'sakura', 500], ['jacket', 'volt', 0], ['jacket', 'neon', 0],
@@ -17,12 +17,24 @@ const GONE = [['jacket', 'oni', 350], ['jacket', 'dragon', 450], ['jacket', 'sak
   ['bike', 'hellion', 2400],
   // the first ten 3D trails: far too big for the bikes, ten new ones took their place on 2026-12-28
   ['trail', 'nitro', 900], ['trail', 'crystals', 1000], ['trail', 'wildfire', 1600], ['trail', 'tsunami', 1800], ['trail', 'warp', 1800],
-  ['trail', 'skyline', 0], ['trail', 'chains', 600], ['trail', 'bonedragon', 1500], ['trail', 'storm', 1200], ['trail', 'sakura', 1200]];
+  ['trail', 'skyline', 0], ['trail', 'chains', 600], ['trail', 'bonedragon', 1500], ['trail', 'storm', 1200], ['trail', 'sakura', 1200],
+  // 2026-12-29: only 3D trails are left, all the drawings on a flat wall are out (and the Lotus)
+  ['trail', 'classic', 0], ['trail', 'pulse', 0], ['trail', 'circuit', 0], ['trail', 'frost', 0], ['trail', 'rainbow', 0], ['trail', 'speedlines', 0],
+  ['trail', 'glitch', 600], ['trail', 'hex', 0], ['trail', 'prism', 0], ['trail', 'plasma', 600], ['trail', 'helix', 600], ['trail', 'aurora', 1200],
+  ['trail', 'void', 1200], ['trail', 'beat', 0], ['trail', 'ink', 0], ['trail', 'icespikes', 600], ['trail', 'phoenix', 1200], ['trail', 'arcade', 0],
+  ['trail', 'clockwork', 600], ['trail', 'blades', 700], ['trail', 'chompers', 1200], ['trail', 'kraken', 1200], ['trail', 'koi', 1200], ['trail', 'cats', 0],
+  ['trail', 'planets', 700], ['trail', 'spell', 1200], ['trail', 'train', 1500], ['trail', 'splash', 700], ['trail', 'twister', 700], ['trail', 'aura', 1200],
+  ['trail', 'solar', 1300], ['trail', 'lotus', 1500],
+  ['trail', 'blaze', 600], ['trail', 'tide', 600], ['trail', 'hellfire', 700], ['trail', 'galaxy', 1200], ['trail', 'soulfire', 1200], ['trail', 'shadow', 1500]];
 const REFUND = `WITH old AS (SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) AS t(kind, item_id, price)),
   gone AS (DELETE FROM inventory i USING old WHERE i.kind = old.kind AND i.item_id = old.item_id RETURNING i.user_id, i.source, old.price),
-  due AS (SELECT user_id, sum(price)::int AS volts FROM gone WHERE source <> 'starter' GROUP BY user_id)
+  due AS (SELECT user_id, sum(price)::int AS volts FROM gone WHERE source NOT IN ('starter', 'coupon') GROUP BY user_id)
   INSERT INTO profiles (user_id, coins) SELECT user_id, volts FROM due WHERE volts > 0
   ON CONFLICT (user_id) DO UPDATE SET coins = profiles.coins + EXCLUDED.coins, updated_at = now() RETURNING user_id`;
+// The coupon for the launch: the first 100 riders get everything in the shop and 10,000 Volts. It is made once, at the first start; after that
+// the admin page is where it is changed (server/schema.sql: coupons).
+const LAUNCH = { code: 'TURBO100', volts: 10000, all_items: true, max_uses: 100, shown: true };
+const SAME_NET = 3;          // so many accounts without a proven email per coupon and connection
 // Player IDs: 5 digits (10000-99999), random so they don't reveal how many players there are.
 const randomPid = () => 10000 + Math.floor(Math.random() * 90000);
 const PICK_PID = `(SELECT n FROM (SELECT 10000 + floor(random() * 90000)::int AS n FROM generate_series(1, 40)) c
@@ -44,6 +56,7 @@ function pgStore(url) {
         await retryPid(() => pool.query(`UPDATE users SET pid = ${PICK_PID} WHERE id = $1`, [id]));
       const paid = (await pool.query(REFUND, [0, 1, 2].map(k => GONE.map(g => g[k])))).rowCount;
       if (paid) console.log(`[accounts] gave ${paid} player(s) their Volts back for items that left the game`);
+      await pool.query('INSERT INTO coupons (code, volts, all_items, max_uses, shown) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING', [LAUNCH.code, LAUNCH.volts, LAUNCH.all_items, LAUNCH.max_uses, LAUNCH.shown]);
     },
     userById: id => one('SELECT * FROM users WHERE id = $1', [id]),
     userByEmail: email => one('SELECT * FROM users WHERE email = $1', [email]),
@@ -119,6 +132,29 @@ function pgStore(url) {
         return result;
       } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
     },
+    // ---- coupons. redeem: { is: 'ok', nth, volts, items } or { is: 'none' (no such code) | 'off' | 'used' (you had it) | 'gone' (all taken) | 'net' }.
+    // All or nothing, and one after the other for the whole world: the row of the coupon is locked meanwhile. So the 100th is the last one,
+    // however many press at the same moment
+    redeem: async (code, user, items, net) => {
+      const c = await pool.connect();
+      try {
+        await c.query('BEGIN'); const no = async is => { await c.query('ROLLBACK'); return { is }; };
+        const k = (await c.query('SELECT * FROM coupons WHERE code = $1 FOR UPDATE', [code])).rows[0]; if (!k) return await no('none');
+        if ((await c.query('SELECT 1 FROM coupon_uses WHERE code = $1 AND user_id = $2', [code, user.id])).rowCount) return await no('used');
+        if (!k.active) return await no('off'); if (k.used >= k.max_uses) return await no('gone');
+        if (!user.email_verified && net && (await c.query(`SELECT count(*)::int AS n FROM coupon_uses x JOIN users u ON u.id = x.user_id WHERE x.code = $1 AND x.net = $2 AND NOT u.email_verified`, [code, net])).rows[0].n >= SAME_NET) return await no('net');
+        const nth = k.used + 1; await c.query('INSERT INTO coupon_uses (code, user_id, nth, net) VALUES ($1, $2, $3, $4)', [code, user.id, nth, net]); await c.query('UPDATE coupons SET used = $2 WHERE code = $1', [code, nth]);
+        let got = 0; if (k.all_items && items.length) got = (await c.query(`INSERT INTO inventory (user_id, kind, item_id, source) SELECT $1, k, i, 'coupon' FROM unnest($2::text[], $3::text[]) AS t(k, i) ON CONFLICT DO NOTHING`, [user.id, items.map(x => x.kind), items.map(x => x.id)])).rowCount;
+        await c.query(`INSERT INTO profiles (user_id, coins) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET coins = profiles.coins + EXCLUDED.coins, updated_at = now()`, [user.id, k.volts]);
+        await c.query('COMMIT'); return { is: 'ok', nth, max: k.max_uses, volts: k.volts, items: got, all: k.all_items };
+      } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+    },
+    coupons: async () => (await pool.query('SELECT * FROM coupons ORDER BY created_at DESC, code')).rows,
+    shownCoupon: () => one('SELECT * FROM coupons WHERE shown AND active AND used < max_uses ORDER BY created_at DESC LIMIT 1'),
+    couponUsed: async (code, id) => !!(await one('SELECT 1 FROM coupon_uses WHERE code = $1 AND user_id = $2', [code, id])),
+    couponUses: async code => (await pool.query(`SELECT x.nth, x.at, u.id, u.pid, u.name, u.email FROM coupon_uses x JOIN users u ON u.id = x.user_id WHERE x.code = $1 ORDER BY x.nth DESC LIMIT 500`, [code])).rows,
+    addCoupon: async k => !!(await one('INSERT INTO coupons (code, volts, all_items, max_uses, shown) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING 1', [k.code, k.volts, k.all_items, k.max_uses, k.shown])),
+    setCoupon: (code, f) => { const keys = Object.keys(f); return one(`UPDATE coupons SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE code = $1 RETURNING *`, [code, ...keys.map(k => f[k])]); },
     // ---- daily challenges: counters per player and day -> { key: n }
     dayRows: async (id, day) => Object.fromEntries((await pool.query('SELECT key, n FROM daily_progress WHERE user_id = $1 AND day = $2', [id, day])).rows.map(r => [r.key, r.n])),
     // adds to them and returns their new values
@@ -166,6 +202,7 @@ function pgStore(url) {
 function memoryStore() {
   const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), spins = new Map(), days = new Map(), log = [];
   let nextId = 1, nextMatch = 1;
+  const coupons = [{ used: 0, active: true, created_at: new Date(), ...LAUNCH }], uses = [];
   const copy = u => (u ? { ...u } : null);
   const dayOf = (id, day) => { const m = days.get(id) || new Map(); days.set(id, m); const d = m.get(day) || {}; m.set(day, d); return d; };
   return {
@@ -219,6 +256,20 @@ function memoryStore() {
       s.coins -= price; list.push({ kind, id: itemId, source: 'shop', acquired_at: new Date() });
       return 'ok';
     },
+    redeem: async (code, user, items, net) => {
+      const k = coupons.find(c => c.code === code); if (!k) return { is: 'none' }; if (uses.some(x => x.code === code && x.user_id === user.id)) return { is: 'used' };
+      if (!k.active) return { is: 'off' }; if (k.used >= k.max_uses) return { is: 'gone' };
+      if (!user.email_verified && net && uses.filter(x => x.code === code && x.net === net && !(users.find(u => u.id === x.user_id) || {}).email_verified).length >= SAME_NET) return { is: 'net' };
+      const nth = ++k.used, list = inv.get(user.id) || []; uses.push({ code, user_id: user.id, nth, net, at: new Date() }); inv.set(user.id, list); let got = 0;
+      if (k.all_items) for (const x of items) if (!list.some(y => y.kind === x.kind && y.id === x.id)) { list.push({ kind: x.kind, id: x.id, source: 'coupon', acquired_at: new Date() }); got++; }
+      const s = stats.get(user.id) || { coins: 0, xp: 0, matches: 0, wins: 0 }; stats.set(user.id, s); s.coins += k.volts; return { is: 'ok', nth, max: k.max_uses, volts: k.volts, items: got, all: k.all_items };
+    },
+    coupons: async () => coupons.map(c => ({ ...c })).sort((a, b) => b.created_at - a.created_at),
+    shownCoupon: async () => coupons.filter(c => c.shown && c.active && c.used < c.max_uses).sort((a, b) => b.created_at - a.created_at)[0] || null,
+    couponUsed: async (code, id) => uses.some(x => x.code === code && x.user_id === id),
+    couponUses: async code => uses.filter(x => x.code === code).map(x => { const u = users.find(q => q.id === x.user_id); return u && { nth: x.nth, at: x.at, id: u.id, pid: u.pid, name: u.name, email: u.email }; }).filter(Boolean).reverse().slice(0, 500),
+    addCoupon: async k => { if (coupons.some(c => c.code === k.code)) return false; coupons.push({ used: 0, active: true, created_at: new Date(), ...k }); return true; },
+    setCoupon: async (code, f) => { const k = coupons.find(c => c.code === code); return k ? { ...Object.assign(k, f) } : null; },
     dayRows: async (id, day) => ({ ...dayOf(id, day) }),
     dayAdd: async (id, day, add) => { const d = dayOf(id, day), out = {}; for (const k in add) out[k] = d[k] = (d[k] || 0) + add[k]; return out; },
     dayPay: async (id, day, key, volts) => {

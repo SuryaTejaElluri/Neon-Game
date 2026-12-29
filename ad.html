@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- The ad banner of the loading screen (js/loader.js shows it: only there, only on computers). It has a page of its own, opened in a frame from
+     the site's other address (www. or without), so that its script can't reach the game or the login. Another ad: change the two scripts below. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Advertisement</title>
+<style>html,body{margin:0;overflow:hidden;background:transparent}body{width:728px;height:90px}</style>
+</head>
+<body>
+<script>
+  // a frame that is closed completely has no cookies and no storage, and asking for them is an error there: then the ad does without
+  try { document.cookie; } catch (e) { Object.defineProperty(document, 'cookie', { get: function () { return ''; }, set: function () {} }); }
+  try { window.localStorage; } catch (e) { Object.defineProperty(window, 'localStorage', { value: null }); }
+</script>
+<script>
+  atOptions = {
+    'key' : 'a720ea425d30a524b50a10994be02ef8',
+    'format' : 'iframe',
+    'height' : 90,
+    'width' : 728,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bicea.org/22/a720ea425d30a524b50a10994be02ef8"></script>
+<script>
+  // tells the loading screen when there really is an ad (until then it shows a line of its own)
+  (function () {
+    var n = 0, t = setInterval(function () {
+      var l = document.querySelectorAll('iframe,img,video,ins,object'), i, r;
+      for (i = 0; i < l.length; i++) { r = l[i].getBoundingClientRect(); if (r.width >= 300 && r.height >= 50) { clearInterval(t); setTimeout(function () { parent.postMessage('nrAd', '*'); }, 250); return; } }
+      if (++n > 120) clearInterval(t);
+    }, 150);
+  })();
+</script>
+</body>
+</html>

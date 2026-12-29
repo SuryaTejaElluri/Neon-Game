@@ -29912,7 +29912,7 @@ class WebGLRenderer {
 						const materialProperties = properties.get( material );
 						const program = materialProperties.currentProgram;
 
-						if ( program.isReady() ) {
+						if ( ! program || program.isReady() ) {      // (Turbo Trails: no program any more = it was thrown away meanwhile, nothing to wait for)
 
 							// remove any programs that report they're ready to use from the list
 							materials.delete( material );

@@ -21,7 +21,7 @@
       let asking = 0, busy = false, note = '';                                    // asking: when "are you sure" came up
       el.innerHTML = `
         <div class="inv-panel panel" role="dialog" aria-label="Volts Shop">
-          <div class="inv-head"><button type="button" class="mini inv-back" title="Back to the lobby (Esc)">BACK</button><h2>VOLTS SHOP</h2><div class="shop-cash"></div></div>
+          <div class="inv-head"><button type="button" class="mini inv-back" title="Back to the lobby (Esc)">BACK</button><h2>VOLTS SHOP</h2><button type="button" class="mini shop-code">REDEEM CODE</button><div class="shop-cash"></div></div>
           <div class="inv-tabs">${TABS.map(([k, label]) => `<button type="button" class="inv-tab" data-tab="${k}">${label}</button>`).join('')}</div>
           <div class="inv-grid"></div>
           <div class="inv-info shop-bar"><div class="tx" aria-live="polite"></div><div class="acts"></div></div>
@@ -94,6 +94,7 @@
       $('.inv-tabs').addEventListener('click', e => { const b = e.target.closest('.inv-tab'); if (b && !busy) show(b.dataset.tab); });
       theGrid.addEventListener('click', e => { const p = e.target.closest('.pick'); if (p) pick(p.dataset.id); });
       $('.acts').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !busy) { ACTS[b.dataset.act](); const n = $('.acts .cb'); if (n) n.focus({ preventScroll: true }); } });
+      $('.shop-code').addEventListener('click', () => window.NRGift && NRGift.open());
       $('.inv-back').addEventListener('click', () => api.close());
       addEventListener('keydown', e => {
         if (!open || e.key !== 'Escape' || busy || document.querySelector('.modal:not(.hidden),#acct.open,#uname.open')) return;      // a window on top closes first

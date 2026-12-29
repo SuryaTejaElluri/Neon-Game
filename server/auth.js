@@ -12,6 +12,8 @@
 //   GET  /api/spin     -> { signedIn, ready, nextIn (ms) }   POST /api/spin -> { prize, inventory, stats, ready, nextIn }
 //   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
 //   POST /api/shop     { kind, id, price }  -> { inventory, stats }   (price: what the page showed; the real one is in js/catalog.js)
+//   GET  /api/coupon   -> { signedIn, gift: { code, volts, items, left, max, mine } | null }   the coupon the lobby offers right now
+//   POST /api/coupon   { code }     -> { got: { nth, max, volts, items, all }, inventory, stats }
 //   GET  /api/daily    -> { signedIn, day, now (server clock), n, done, all, stats }   today's challenges (js/daily.js)
 //   POST /api/daily    { day, counts }      -> the same + { paid, bonus }     (what a practice race added)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
@@ -29,6 +31,9 @@
 //   DELETE /api/admin/user/<id>/history
 //   DELETE /api/admin/user/<id>                (deletes the account)
 //   GET    /api/admin/log
+//   GET    /api/admin/coupons                  -> { coupons }          POST { code, volts, all_items, max_uses, shown } makes one
+//   PUT    /api/admin/coupon/<CODE>            { active, shown, max_uses, volts, all_items }
+//   GET    /api/admin/coupon/<CODE>            -> { uses }             who has redeemed it
 // =====================================================================
 'use strict';
 const crypto = require('crypto');
@@ -111,6 +116,17 @@ function tooMany(req) {
   if (tries.size > 5000) tries.clear();
   return t.n > 20;
 }
+
+// ---------------------------------------------------------------- coupons
+// Letters and digits only, so "turbo-100" and "Turbo 100" are the same code
+const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
+const NET_KEY = process.env.DATABASE_URL ? crypto.createHash('sha256').update('net:' + process.env.DATABASE_URL).digest() : crypto.randomBytes(32);
+const netOf = req => { const ip = String(req.headers['x-real-ip'] || '').trim() || (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || ''; return ip ? crypto.createHmac('sha256', NET_KEY).update(ip).digest('hex').slice(0, 24) : null; };
+const guesses = new Map();                       // account -> wrong codes lately (nobody can try them all)
+function guessing(id, wrong) { const now = Date.now(), t = guesses.get(id) || { n: 0, since: now }; if (now - t.since > 10 * 60e3) { t.n = 0; t.since = now; } if (wrong) t.n++; guesses.set(id, t); if (guesses.size > 5000) guesses.clear(); return t.n >= 12; }
+const NO_COUPON = { none: "That code doesn't exist. Check the spelling.", off: 'That code is switched off right now.', used: 'You have already redeemed this code.', gone: 'Too late: every gift of this code is taken.', net: 'Too many gifts went to this connection already. Sign in with Google to get yours.' };
+// everything in the game that has to be bought
+const forSale = () => ITEM_KINDS.flatMap(kind => catalogItems(kind).filter(it => it.price).map(it => ({ kind, id: it.id })));
 
 // ---------------------------------------------------------------- Google ID token check
 let googleKeys = { at: 0, ttl: 0, keys: [] };
@@ -315,6 +331,21 @@ async function route(req, res, url) {
     if (result === 'poor') return send(res, 402, { error: `You need ${it.price - stats.coins} more Volts.`, ...now });
     return send(res, 200, now);
   }
+  if (url === '/api/coupon' && m === 'GET') {
+    const [u, k] = await Promise.all([currentUser(req), db.shownCoupon()]);
+    return send(res, 200, { signedIn: !!u, gift: k ? { code: k.code, volts: k.volts, items: k.all_items ? forSale().length : 0, left: k.max_uses - k.used, max: k.max_uses, mine: !!u && await db.couponUsed(k.code, u.id) } : null });
+  }
+  if (url === '/api/coupon' && m === 'POST') {
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { error: 'Sign in first, then your gift goes to your account.' });
+    if (guessing(u.id)) return send(res, 429, { error: 'Too many wrong codes. Try again in ten minutes.' });
+    const code = cleanCode((await readJSON(req)).code); if (!code) return send(res, 400, { error: 'Type your code.' });
+    const r = await db.redeem(code, u, forSale(), netOf(req));
+    if (r.is !== 'ok') { if (r.is === 'none') guessing(u.id, true); return send(res, r.is === 'none' ? 404 : 409, { error: NO_COUPON[r.is], why: r.is }); }
+    console.log(`[coupon] ${code}: number ${r.nth} of ${r.max}`);
+    const [inventory, stats] = await Promise.all([itemsOf(u.id), db.stats(u.id)]);
+    return send(res, 200, { got: { nth: r.nth, max: r.max, volts: r.volts, items: r.items, all: r.all }, inventory, stats: statsView(stats) });
+  }
   if (url === '/api/daily' && (m === 'GET' || m === 'POST')) {
     const u = await currentUser(req);
     if (!u) return send(res, 200, { signedIn: false, ...Daily.guest() });
@@ -388,6 +419,21 @@ async function adminRoute(req, res, url, m) {
     const q = String(sp.get('q') || '').trim().slice(0, 80), page = int(sp.get('page'), 0, 1e6);
     const r = await db.listUsers(q, PAGE, page * PAGE);
     return send(res, 200, { users: r.users.map(u => ({ ...u, level: level(u.xp), admin: isAdmin(u) })), total: r.total, pageSize: PAGE });
+  }
+  if (url === '/api/admin/coupons' && m === 'GET') return send(res, 200, { coupons: await db.coupons() });
+  if (url === '/api/admin/coupons' && m === 'POST') {
+    const b = await readJSON(req), k = { code: cleanCode(b.code), volts: int(b.volts, 0, 1e6), all_items: !!b.all_items, max_uses: int(b.max_uses, 1, 1e6), shown: !!b.shown };
+    if (k.code.length < 4) return send(res, 400, { error: 'The code needs at least 4 letters or digits.' });
+    if (!k.volts && !k.all_items) return send(res, 400, { error: 'The coupon has to give something: Volts, or every item.' });
+    if (!(await db.addCoupon(k))) return send(res, 409, { error: 'There is a coupon with that code already.' });
+    await log(null, 'coupon-new', k); return send(res, 200, { coupons: await db.coupons() });
+  }
+  const mc = url.match(/^\/api\/admin\/coupon\/([A-Z0-9]{1,24})$/);
+  if (mc && m === 'GET') return send(res, 200, { uses: await db.couponUses(mc[1]) });
+  if (mc && m === 'PUT') {
+    const b = await readJSON(req), f = {}; for (const k of ['active', 'shown', 'all_items']) if (b[k] !== undefined) f[k] = !!b[k]; if (b.max_uses !== undefined) f.max_uses = int(b.max_uses, 0, 1e6); if (b.volts !== undefined) f.volts = int(b.volts, 0, 1e6);
+    if (!Object.keys(f).length || !(await db.setCoupon(mc[1], f))) return send(res, 404, { error: 'No such coupon.' });
+    await log(null, 'coupon-edit', { code: mc[1], ...f }); return send(res, 200, { coupons: await db.coupons() });
   }
   const mm = url.match(/^\/api\/admin\/user\/(\d+)(\/(items|signout|history|spin))?$/);
   if (!mm) return send(res, 404, { error: 'Not found' });
