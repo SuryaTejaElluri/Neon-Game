@@ -4497,8 +4497,7 @@ const GFX_DESC = { high: 'shadows, weather and trail effects', low: 'fastest: no
 let gfxNow = SET.get().graphics, settingsPausedGame = false;
 function applyGraphics(g) {
   if (g === gfxNow) return; gfxNow = g;
-  sun.castShadow = g === 'high';
-  MAP.setWeather(g !== 'low');
+  MAP.change(camera, g !== 'low', g === 'high');
   for (const b of bikes) { b.trailFx = g === 'low' ? null : NRTrails.fx[b.trailId] || null; for (const r of [b.ribbon, b.rr, b.wal, b.dec && b.dec.rib, b.dec && b.dec.rr]) if (r && r.body) r.body.quality(g === 'low'); }
   MAX_PR = gfxMaxPR(g); pixelRatio = MAX_PR; pace.slow = pace.calm = 0; pace.roof = Infinity; fpsGate.rest(0);
 }

@@ -119,6 +119,7 @@
       go.disabled = !signedIn || !ready;
       go.textContent = !signedIn ? 'Sign in to spin' : ready ? 'Spin' : 'Next spin in ' + fmt(left);
     }
+    if (window.NRVideos) NRVideos.paint();                    // (the button for an extra spin, js/videos.js)
   }
   setInterval(paint, 1000);
   function setVolts(n, bump) {
@@ -161,6 +162,11 @@
       note.textContent = e.message; paint(); return;
     }
     ready = false; nextAt = Date.now() + d.nextIn;
+    await turn(d);
+  };
+  // the wheel turns to the prize the server picked: d = { prize, inventory, stats }
+  async function turn(d) {
+    spinning = true; go.disabled = true; go.textContent = 'Spinning...'; slot.innerHTML = ''; note.textContent = '';
     // land the middle of the winning segment under the pin, a little off-centre so it feels real
     const target = 360 - (d.prize.index * STEP + STEP / 2) + (Math.random() - 0.5) * STEP * 0.6;
     angle += 360 * 6 + ((target - angle) % 360 + 360) % 360;
@@ -175,19 +181,25 @@
     if (window.NRAccount && NRAccount.apply) NRAccount.apply({ inventory: d.inventory, stats: d.stats });
     setVolts(d.stats.coins, true);
     paint();
-  };
+  }
 
+  // what an item looks like, for a frame of 16 : 10
+  function picture(kind, id) {
+    const it = C[kind](id); return it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : kind === 'feed' ? NRInventory.feedCard(id, {}) : `<img src="${NRInventory.src(kind, esc(id))}" alt="">`;
+  }
   function showPrize(p) {
     let pic, kind, title, text, cls = '';
     if (p.type === 'volts') {
       pic = coin(64); kind = 'VOLTS'; title = '+' + p.volts + ' VOLTS'; text = 'Added to your balance.';
     } else {
       const it = C[p.kind](p.id), label = { bike: 'BIKE', cap: 'CAP', outfit: 'OUTFIT', trail: 'TRAIL', feed: 'KILL EFFECT' }[p.kind];
-      pic = it.swatch ? `<div class="sw" style="background:${it.swatch}"></div>` : p.kind === 'feed' ? NRInventory.feedCard(p.id, {}) : `<img src="${NRInventory.src(p.kind, esc(p.id))}" alt="">`;
+      pic = picture(p.kind, p.id);
       kind = (it.rarity ? it.rarity.toUpperCase() + ' ' : '') + label; title = it.name.toUpperCase(); cls = it.rarity || '';
       text = p.duplicate ? `You already own this one, so it becomes <em>+${p.volts} Volts</em>.` : 'New! It is in your inventory now.';
     }
     slot.innerHTML = `<div class="prize ${cls}"><div class="pic">${pic}</div><div><div class="k">${esc(kind)}</div><b>${esc(title)}</b><p>${text}</p></div></div>`;
     toast(p.type === 'volts' ? `Free spin: +${p.volts} Volts` : p.duplicate ? `Free spin: duplicate, +${p.volts} Volts` : 'Free spin: you won ' + C[p.kind](p.id).name + '!', true);
   }
+  // for the extra spins and gifts (js/videos.js)
+  window.NRSpin = { picture, note: t => { note.textContent = t; }, turn: d => { open(); return turn(d); }, get waits() { return signedIn && !ready && !spinning; }, get busy() { return spinning; } };
 })();

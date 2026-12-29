@@ -84,7 +84,8 @@ ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_spin TIMESTAMPTZ;
 
 -- Daily challenges (js/daily.js): one row per player, day and counter. day = UTC days since 1970.
 -- key: what was counted ('kill', 'jump' ...), 'done0' / 'done1' / 'done2' / 'bonus' = that reward was paid,
--- 'practice' = Volts earned from practice matches that day. Old days are deleted by the server.
+-- 'practice' = Volts earned from practice matches that day; 'vg' = videos watched for the gift of the day, 'vgot' = it was given, 'vs' = extra
+-- spins had for a video. Old days are deleted by the server.
 CREATE TABLE IF NOT EXISTS daily_progress (
   user_id BIGINT  NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   day     INTEGER NOT NULL,
@@ -94,7 +95,7 @@ CREATE TABLE IF NOT EXISTS daily_progress (
 );
 
 -- Coupons (admin.html, js/gift.js): a code gives Volts and / or every item in the shop, to so many accounts at most, once each.
--- shown: the lobby offers it to everybody in a banner until it is used up.
+-- shown: the lobby announces it to everybody (never the code itself) until it is used up.
 CREATE TABLE IF NOT EXISTS coupons (
   code       TEXT        PRIMARY KEY,                -- upper case, letters and digits only
   volts      INTEGER     NOT NULL DEFAULT 0,
@@ -105,6 +106,9 @@ CREATE TABLE IF NOT EXISTS coupons (
   shown      BOOLEAN     NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- how many of them the game talks about: "the first 100 riders", and it counts down from there. NULL: all of them. The others are a silent
+-- reserve: the lobby says nothing about them, but the code goes on working for whoever comes a little late
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS said INT;
 -- net: a scrambled form of the internet address (never the address itself), so that one person cannot take many with invented emails
 CREATE TABLE IF NOT EXISTS coupon_uses (
   code    TEXT        NOT NULL REFERENCES coupons(code) ON DELETE CASCADE,
@@ -115,3 +119,9 @@ CREATE TABLE IF NOT EXISTS coupon_uses (
   PRIMARY KEY (code, user_id)
 );
 CREATE INDEX IF NOT EXISTS coupon_uses_user_idx ON coupon_uses(user_id);
+
+-- Switches of the admin page. 'videos': who sees the gifts for watching a video ad (js/videos.js): 'off', 'me' (only admins, for trying it out) or 'on'
+CREATE TABLE IF NOT EXISTS settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);

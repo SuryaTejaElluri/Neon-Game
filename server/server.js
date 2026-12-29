@@ -34,7 +34,7 @@ const PALETTE = ['#1e8cff', '#ff3b30', '#ffd60a', '#2fd158', '#b25cff', '#ff9500
 // ---------------------------------------------------------------- static files
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css',
-  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4',
   '.glb': 'model/gltf-binary', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
 };
 // A broken address (a stray %, a %00 ...) makes the calls below throw: answer "bad request". Uncaught, it
@@ -61,10 +61,10 @@ function onRequest(req, res) {
 // models included (they're text): three.js 1.3 MB -> 0.27 MB, a bike ~1.5 MB -> ~0.65 MB. Each file is
 // zipped once and kept in memory (oldest dropped past ~120 MB).
 // The pictures of the loading screens have to be there at once: the browser keeps those for a week without asking
-// (js/loader.js asks for them with ?1, ?2 ... when they change). The same for the pictures of the items, asked for with a ?1 (js/inventory.js).
+// (js/loader.js asks for them with ?1, ?2 ... when they change). The same for the pictures of the items, asked for with a ?1 (js/inventory.js),
+// and for the clips on the "how to play" cards (js/tutorial.js).
 const ZIP = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.xml']);
-const LOADING = path.join(ROOT, 'assets', 'load') + path.sep, ITEMS = path.join(ROOT, 'models', 'thumbs') + path.sep;
-const AD_PAGE = path.join(ROOT, 'ad.html');
+const LOADING = path.join(ROOT, 'assets', 'load') + path.sep, ITEMS = path.join(ROOT, 'models', 'thumbs') + path.sep, CLIPS = path.join(ROOT, 'assets', 'tutorial') + path.sep;
 const fileMeta = new Map();                          // path -> { mtime, size, etag, gz }
 let gzBytes = 0;
 function keepGz(meta, gz) {
@@ -81,8 +81,7 @@ function serveFile(req, res, file) {
     let meta = fileMeta.get(file);
     if (meta && (meta.mtime !== st.mtimeMs || meta.size !== st.size)) { keepGz(meta, Buffer.alloc(0)); fileMeta.delete(file); meta = null; }
     const respond = data => {
-      const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': file.startsWith(LOADING) || (file.startsWith(ITEMS) && /\?\d/.test(req.url)) ? 'public, max-age=604800' : 'no-cache', ETag: meta.etag };
-      if (file === AD_PAGE) { head['X-Robots-Tag'] = 'noindex'; head['Origin-Agent-Cluster'] = '?1'; }      // (the ad: the browser may give it a process of its own)
+      const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': file.startsWith(LOADING) || ((file.startsWith(ITEMS) || file.startsWith(CLIPS)) && /\?\d/.test(req.url)) ? 'public, max-age=604800' : 'no-cache', ETag: meta.etag };
       if (ZIP.has(ext)) head.Vary = 'Accept-Encoding';
       const inm = req.headers['if-none-match'];
       if (inm && inm.split(',').some(t => t.trim() === meta.etag)) { res.writeHead(304, head); return res.end(); }

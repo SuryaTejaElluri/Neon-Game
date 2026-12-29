@@ -26,7 +26,7 @@
     const UP = new THREE.Vector3(0, 1, 0);
     const updaters = [];
     const weather = [];                         // snow / petal layers that Low graphics hides
-    const dress = [];                           // what else changes when the player switches between Low and High: f(high)
+    const dress = [];                           // what else changes when the player switches between Low and High: f(high) -> [[object, its new material], ...]
 
     function canvasTex(w, h, draw, srgb = true) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -251,8 +251,29 @@
     // ================================================================ the map
     const built = NRMaps.themes[theme]({ THREE, scene, renderer, HALF, D: Math.max(0, HALF - 200), low: !!opt.low, rand, setupSkyAndLights, arena, layer, driftParticles, updaters, weather, dress });
     function update(dt, t, cam) { for (const u of updaters) u(dt, t, cam); }
-    function setWeather(on) { for (const p of weather) p.visible = on; for (const f of dress) f(on); }
-    return Object.assign(built, { update, theme, setWeather });
+    const wear = list => { for (const [o, m] of list) { o.material.dispose(); o.material = m; } };
+    function setWeather(on) { for (const p of weather) p.visible = on; for (const f of dress) wear(f(on) || []); }
+    // Low <-> High while somebody is watching, without the picture standing still. With or without shadows is another shader for everything in the
+    // sunlight, and making those takes the graphics card a second or more the first time; longest on the slow computers that switch by themselves,
+    // in the middle of a race. So they are made on the side while the old picture goes on, and the switch comes when they are there. The last call
+    // counts. (Only for what takes light: everything else would be used in its new version at once, ready or not.) world: the scene everything is in
+    // (the lobby builds a map into a group of its own).
+    const inLight = m => m.isMeshStandardMaterial || m.isMeshToonMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isShadowMaterial || (m.isShaderMaterial && m.lights);
+    let turn = 0;
+    function change(camera, high, shadows, world = scene) {
+      const n = ++turn, sun = built.sun, was = sun.castShadow, fresh = [], list = [], late = high ? weather.filter(p => !p.visible) : [];
+      for (const f of dress) fresh.push(...(f(high) || [])); if (!high) for (const p of weather) p.visible = false;
+      const done = () => { sun.castShadow = shadows; wear(fresh); for (const p of late) p.visible = true; };
+      if (was !== shadows) world.traverse(o => { if (o.isMesh && o.material && [].concat(o.material).every(inLight) && !fresh.some(([x]) => x === o)) list.push(o); });
+      for (const [o, m] of fresh) list.push(Object.assign(o.clone(false), { material: m })); list.push(...late); if (!list.length) return done();
+      sun.castShadow = shadows; try { renderer.compile({ traverse: f => list.forEach(f), traverseVisible() {} }, camera, world); } catch (e) { return done(); } sun.castShadow = was;
+      const t0 = performance.now(), look = () => {
+        if (n !== turn) { for (const [, m] of fresh) m.dispose(); return; }
+        if (performance.now() - t0 < 8000 && renderer.info.programs.some(p => !p.isReady())) setTimeout(look, 50); else done();
+      };
+      setTimeout(look, 50);
+    }
+    return Object.assign(built, { update, theme, setWeather, change });
 
   };
 })();

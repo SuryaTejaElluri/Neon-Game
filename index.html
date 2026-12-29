@@ -499,12 +499,12 @@ html.in-game #links,html.inv-open #links{display:none}
 #setWin .seg button.on,#mapWin .seg button.on,#room .seg button.on{color:#fff;background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 3px 0 var(--cGreenD);text-shadow:0 2px 0 var(--cGreenD);transform:translateY(-1px)}
 
 /* settings window + map window: white candy card with a blue title band and a round red close button */
-#setWin .win,#mapWin .win,#spinWin .win,#dayWin .win,#giftWin .win{background:#fff;border:0;border-radius:26px;color:var(--cInk);padding:0 22px 26px;gap:16px;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.35)}
-#setWin .win-head,#mapWin .win-head,#spinWin .win-head,#dayWin .win-head,#giftWin .win-head{margin:0 -22px;padding:12px 14px 14px 22px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));border-radius:26px 26px 0 0;box-shadow:inset 0 -5px 0 var(--cBlueD)}
-#setWin .win-head h2,#mapWin .win-head h2,#spinWin .win-head h2,#dayWin .win-head h2,#giftWin .win-head h2{font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD)}
-#setWin .xbtn,#mapWin .xbtn,#spinWin .xbtn,#dayWin .xbtn,#giftWin .xbtn{width:38px;height:38px;border:0;border-radius:50%;color:#fff;background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 4px 0 var(--cRedD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
-#setWin .xbtn:active,#mapWin .xbtn:active,#spinWin .xbtn:active,#dayWin .xbtn:active,#giftWin .xbtn:active{transform:translateY(2px);box-shadow:0 0 0 var(--cRedD)}
-#setWin .xbtn .ico,#mapWin .xbtn .ico,#spinWin .xbtn .ico,#dayWin .xbtn .ico,#giftWin .xbtn .ico{width:16px;height:16px;stroke-width:3.5}
+#setWin .win,#mapWin .win,#spinWin .win,#dayWin .win,#giftWin .win,#tutWin .win,#vidWin .win{background:#fff;border:0;border-radius:26px;color:var(--cInk);padding:0 22px 26px;gap:16px;box-shadow:0 10px 0 var(--cEdge),0 24px 50px rgba(0,20,60,.35)}
+#setWin .win-head,#mapWin .win-head,#spinWin .win-head,#dayWin .win-head,#giftWin .win-head,#tutWin .win-head,#vidWin .win-head{margin:0 -22px;padding:12px 14px 14px 22px;background:linear-gradient(180deg,var(--cBlueL),var(--cBlue));border-radius:26px 26px 0 0;box-shadow:inset 0 -5px 0 var(--cBlueD)}
+#setWin .win-head h2,#mapWin .win-head h2,#spinWin .win-head h2,#dayWin .win-head h2,#giftWin .win-head h2,#tutWin .win-head h2,#vidWin .win-head h2{font:400 26px var(--candy);letter-spacing:.05em;color:#fff;text-shadow:0 3px 0 var(--cBlueD)}
+#setWin .xbtn,#mapWin .xbtn,#spinWin .xbtn,#dayWin .xbtn,#giftWin .xbtn,#tutWin .xbtn,#vidWin .xbtn{width:38px;height:38px;border:0;border-radius:50%;color:#fff;background:linear-gradient(180deg,var(--cRedL),var(--cRed));box-shadow:0 4px 0 var(--cRedD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
+#setWin .xbtn:active,#mapWin .xbtn:active,#spinWin .xbtn:active,#dayWin .xbtn:active,#giftWin .xbtn:active,#tutWin .xbtn:active,#vidWin .xbtn:active{transform:translateY(2px);box-shadow:0 0 0 var(--cRedD)}
+#setWin .xbtn .ico,#mapWin .xbtn .ico,#spinWin .xbtn .ico,#dayWin .xbtn .ico,#giftWin .xbtn .ico,#tutWin .xbtn .ico,#vidWin .xbtn .ico{width:16px;height:16px;stroke-width:3.5}
 #setWin .setrow .lbl{font:400 16px var(--candy);letter-spacing:.05em;color:var(--cInk)}
 #setWin .setrow .lbl small{font:500 12px var(--font);color:var(--cMute);opacity:1}
 #setWin input[type=range]{accent-color:var(--cGreen)}
@@ -962,7 +962,7 @@ if (D3 === 'yes') {
 if (D3 !== 'yes') noArena(D3); else NRLoader.run([
   'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/trails3d.js', 'js/sim.js', 'js/maps.js',
   'js/map-kit.js', 'js/map-harbor.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
-  'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js', 'js/gift.js',
+  'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js', 'js/gift.js', 'js/videos.js', 'js/tutorial.js',
 ], () => {
 'use strict';
 const THREE = window.THREE, NR = window.NR;
@@ -1211,8 +1211,8 @@ function albumStep(now, all) {
 
 let last = performance.now(), frames = 0, fpsT = last, slowSecs = 0;
 const fpsGate = SET.limiter();
-// the article below the lobby covers the whole window: nothing of the 3D shows, so don't draw it
-const covered = () => { if (scrollY < 200) return false; const r = $('intro').getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; };
+// the article below the lobby covers the whole window, or a video ad does (js/videos.js): nothing of the 3D shows, so don't draw it
+const covered = () => { if (document.documentElement.classList.contains('watching')) return true; if (scrollY < 200) return false; const r = $('intro').getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; };
 function loop(now) {
   if (!fpsGate(now) && !refit) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - last) / 1000), time = now / 1000; last = now;

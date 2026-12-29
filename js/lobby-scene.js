@@ -234,7 +234,7 @@
         }
       }
 
-      let quality = opt.quality;
+      let quality = opt.quality, eye = null;                                          // eye: the camera, from the first picture on
       const dress = (map = MAP) => { map.setWeather(!low); map.sun.castShadow = quality === 'high'; };      // what the setting switches on the map itself
       // Makes another map ready while you still see this one: built, its shaders (and everybody else's in its light) made on the side, its
       // pictures sent over in small steps. -> Promise of show(yes): puts it up, or throws it away
@@ -247,7 +247,7 @@
         return yes => { if (!yes) raze(m.land); else { wear(m); if (q !== quality) dress(); } };
       }
       function setQuality(q, max = 5) {
-        quality = q; low = q === 'low'; maxRiders = max; dress(); cloud.visible = !low; for (const r of ribbons) r.quality(low);
+        quality = q; low = q === 'low'; maxRiders = max; if (eye) MAP.change(eye, !low, q === 'high', scene); else dress(); cloud.visible = !low; for (const r of ribbons) r.quality(low);
         for (const r of riders) if (!low && !r.b.alive) r.out = 9;      // back from low graphics: straight in
         show();
       }
@@ -261,6 +261,7 @@
         sparks(x, y, z, cols) { for (const c of cols) burst(x, y, z + OFF, c, Math.ceil(54 / cols.length), 3.2, 4.2); },
         spray(x, z, n = 3, hex = look.spray === 'petals' ? '#c86a98' : '#7f93b8') { burst(x, 0.1, z + OFF, hex, n, 4.5, 3); },
         update(dt, time, camera) {
+          eye = camera;
           if (!low && riders.length) {
             acc = Math.min(acc + dt, T * 4);
             while (acc >= T) { tick(); acc -= T; }

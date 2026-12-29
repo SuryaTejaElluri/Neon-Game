@@ -20,7 +20,6 @@
 //   NRLoader.hide()                           gone at once (an error message needs the screen)
 //   NRLoader.rehearse(html)                   lets the browser practise drawing, below the screen, until rest() or done()
 //   NRLoader.warm()                           fetch the next screen's pictures while there is time
-//   NRLoader.ad                               is there a strip for the ad right now (ad.html)?
 //   NRLoader.map                              the map the screen talks about (the lobby builds this one)
 //   NRLoader.lobby()                          the map the lobby stands on: chosen in Settings, else Sakura on odd days and snow on even ones
 //
@@ -520,35 +519,6 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     },
   };
 
-  // ---------------- the ad: a banner of 728 x 90 in a strip of its own below the picture, so that it covers nothing. Only on this screen, only on
-  // computers, and it is gone before the game shows. Its script runs in a frame from the site's other address (www. or without): there it can't reach
-  // the game or the login, nor send the page away. Until there is an ad, or if none comes, the strip has a line of our own. No ads: AD = null.
-  // On a computer where somebody tries out the game, 'localhost' and '127.0.0.1' are two such addresses. Any other address has no second one: there the
-  // frame is closed completely (no cookies, no storage)
-  const AD = 'ad.html', STRIP = 106, OTHER = { 'turbotrails.online': 'www.turbotrails.online', 'www.turbotrails.online': 'turbotrails.online', localhost: '127.0.0.1', '127.0.0.1': 'localhost' };
-  // (not in Europe: there a visitor has to be asked before an ad partner may set cookies. See privacy.html)
-  const EUROPE = (() => { try { return /^(Europe|Arctic)\/|^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|^Asia\/(Nicosia|Famagusta)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return false; } })();
-  const adFits = () => !!AD && !EUROPE && PAGE !== 'ball' && innerWidth >= 780 && innerHeight >= 520 && matchMedia('(hover:hover) and (pointer:fine)').matches;
-  const OWN = [['PLAY WITH FRIENDS', 'Create a room, send them the code, and add computer riders if you like'], ['THREE GIANT DRAGONS', 'Fight them together: choose Dragon in the lobby'], ['NEW EVERY DAY', 'Three challenges wait for you in the lobby']];
-  const STYLE = `#nrAd{position:fixed;left:0;right:0;bottom:0;height:${STRIP}px;z-index:1000;overflow:hidden;background:linear-gradient(180deg,#0b1236,#060918);color:#fff;user-select:none;-webkit-user-select:none;transition:opacity .24s}
-#nrAd.out{opacity:0;pointer-events:none}#nrAd.first{position:absolute;bottom:auto;top:calc(100vh - ${STRIP}px)}
-#nrLoad.ad{bottom:${STRIP}px}#nrLoad.first.ad{bottom:auto;height:calc(min(100vh,260vw) - ${STRIP}px)}
-#nrAd iframe{position:absolute;left:50%;top:8px;width:728px;height:90px;margin-left:-364px;border:0;color-scheme:light}
-#nrAd .own{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:5px;font:600 15px/1.3 "Segoe UI",system-ui,sans-serif;color:#b9c8f2;transition:opacity .2s}#nrAd .own b{font:400 25px/1 "Lilita One","Segoe UI",system-ui,sans-serif;letter-spacing:.04em;color:#ffd23b}
-#nrAd small{position:absolute;right:calc(50% + 376px);bottom:9px;font:600 10px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:rgba(255,255,255,.5);opacity:0}#nrAd.has .own{opacity:0}#nrAd.has small{opacity:1}`;
-  let ad = null, adT = 0;
-  // live: this page shows the ad. Else only the place for it: another page is about to open, and shows it there
-  function adStrip(live) {
-    if (!adFits()) return; const o = OWN[rnd % OWN.length], el = ad = document.createElement('div'); el.id = 'nrAd'; el.innerHTML = `<div class="own"><b>${o[0]}</b>${o[1]}</div><small>AD</small>`; root.classList.add('ad'); document.body.appendChild(el); if (!live) return;
-    adT = setTimeout(() => {                                    // (the picture first)
-      if (ad !== el || closing) return; const f = document.createElement('iframe'), away = OTHER[location.hostname]; f.title = 'Advertisement'; f.width = 728; f.height = 90; f.scrolling = 'no'; f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox' + (away ? ' allow-same-origin' : ''));
-      f.src = (away ? location.protocol + '//' + away + (location.port ? ':' + location.port : '') + '/' : '') + AD; el.insertBefore(f, el.lastChild);
-    }, 350);
-  }
-  addEventListener('message', e => { const f = ad && ad.querySelector('iframe'); if (f && e.source === f.contentWindow && e.data === 'nrAd') ad.classList.add('has'); });
-  function adEnd() { clearTimeout(adT); const f = ad && ad.querySelector('iframe'); if (f) f.remove(); if (ad) ad.classList.remove('has'); }      // the ad itself: gone at once
-  function adGone() { adEnd(); if (ad) ad.remove(); ad = null; }
-
   // ---------------- which one is next: a shuffled pile, so all six come up before one comes back
   function pile() { let l = keep('localStorage', 'nr_load'); l = Array.isArray(l) ? l.filter(k => KINDS.includes(k)) : []; return l.length ? l : shuffle(null); }
   function shuffle(not) { const l = [...KINDS]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } if (l[0] === not) l.push(l.shift()); return l; }
@@ -572,13 +542,13 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
   }
   addEventListener('resize', fit);
 
-  function build(text, on, leaving) {
+  function build(text, on) {
     kind = on ? on.kind : SCREENS[args.get('load')] ? args.get('load') : take(); rnd = on ? on.rnd : Math.floor(Math.random() * 1000);
     const S = SCREENS[kind]; S.free = 0;
     let st = document.getElementById('nrLoadCss'); if (!st) { st = document.createElement('style'); st.id = 'nrLoadCss'; document.head.appendChild(st); }
-    st.textContent = css(BASE + S.css + (S.more || '')) + ZOO + STYLE;
+    st.textContent = css(BASE + S.css + (S.more || '')) + ZOO;
     root = document.createElement('div'); root.id = 'nrLoad'; root.className = 'wait'; root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'off'); root.setAttribute('aria-label', 'Loading');
-    (document.body || document.documentElement).appendChild(root); adStrip(!leaving); fit(); root.style.setProperty('--lite', MAPS[MAP].lite); root.innerHTML = S.html(rnd) + '<div class="l-flash"></div>'; if (S.up) S.up(root, rnd);
+    (document.body || document.documentElement).appendChild(root); fit(); root.style.setProperty('--lite', MAPS[MAP].lite); root.innerHTML = S.html(rnd) + '<div class="l-flash"></div>'; if (S.up) S.up(root, rnd);
     root.style.setProperty('--t', on ? (-(Date.now() - on.at) / 1000).toFixed(2) + 's' : '0s'); if (on) root.classList.add('on');      // going on in the next page: from where it was
     prog = shown = 0; closing = null; tipAt = rnd % tips().length;
     paint(0.03, text || 'Loading'); showTip(); clearInterval(tipTimer); tipTimer = setInterval(nextTip, 4600);
@@ -606,23 +576,22 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     SCREENS.crew.cols(crew, row); if (all.length !== crew.length) row.innerHTML = SCREENS.crew.row(crew); else all.forEach((e, i) => { e.style.setProperty('--k', crew[i].color); e.classList.toggle('you', !!crew[i].you); });
     SCREENS.crew.up(root);
   }
-  function remove() { clearInterval(tipTimer); rest(); adGone(); if (root) root.remove(); root = null; closing = null; }
-  function rest() { if (zoo) zoo.remove(); zoo = null; if (root) root.style.opacity = ''; if (ad) ad.style.opacity = ''; }
+  function remove() { clearInterval(tipTimer); rest(); if (root) root.remove(); root = null; closing = null; }
+  function rest() { if (zoo) zoo.remove(); zoo = null; if (root) root.style.opacity = ''; }
   const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => Promise.race([new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), wait(250)]);      // (a tab in the background draws no frames)
 
   window.NRLoader = {
     get map() { return MAP; },
     lobby: lobbyMap,
     get shows() { return root ? kind : null; },
-    get ad() { return !!ad; },
     mount(text) {
       if (root) return; const on = keep('sessionStorage', 'nr_load_on'); keep('sessionStorage', 'nr_load_on', null);
-      build(text, on && SCREENS[on.kind] && Date.now() - on.at < 20000 ? on : null); root.classList.toggle('first', PAGE === 'lobby'); if (ad) ad.classList.toggle('first', PAGE === 'lobby'); fit();
+      build(text, on && SCREENS[on.kind] && Date.now() - on.at < 20000 ? on : null); root.classList.toggle('first', PAGE === 'lobby');
     },
     show(text, url) {
       if (root && !closing) return paint(0, text); remove();
       if (url) { page = /game\.html/.test(url) ? 'race' : 'lobby'; args = new URL(url, location.href).searchParams; if (page === 'lobby') MAP = lobbyMap(); else if (MAPS[args.get('map')]) MAP = args.get('map'); }
-      build(text, null, !!url);
+      build(text);
       if (url) { root.classList.add('on'); keep('sessionStorage', 'nr_load_on', { kind, rnd, at: Date.now() }); }
     },
     // The scripts download at once, all together. They run when the screen has been painted, one at a time, so it keeps moving
@@ -645,8 +614,8 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
       if (closing) return closing;
       rest(); const el = root, S = SCREENS[kind]; paint(1, text); if (S.full) S.full(el); const b = q('.l-pct b'); if (b) b.textContent = 100; shown = 100;
       closing = new Promise(res => {
-        setTimeout(() => { el.classList.add('go'); adEnd(); }, 180);                      // its exit ...
-        setTimeout(() => { el.classList.add('out'); if (ad) ad.classList.add('out'); }, 180 + S.out - 120);       // ... and the game shows through
+        setTimeout(() => el.classList.add('go'), 180);                      // its exit ...
+        setTimeout(() => el.classList.add('out'), 180 + S.out - 120);       // ... and the game shows through
         setTimeout(() => { if (root === el) remove(); res(); }, 180 + S.out + 250);
       });
       return closing;
@@ -655,7 +624,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     rehearse(more = '') {
       if (!root || closing || zoo) return; zoo = document.createElement('div'); zoo.className = 'zoo'; zoo.setAttribute('aria-hidden', 'true');
       zoo.innerHTML = ['c', 'p', 'g'].flatMap(k => ['', ' r'].flatMap(r => ['', ' a'].flatMap(a => ['', ' m'].map(m => `<div class="z ${k}${r}${a}${m}">${k === 'g' ? '<i></i><i></i>' : ''}</div>`)))).join('') + '<div class="z p f"></div>'.repeat(4) + '<div class="z x"></div>'.repeat(2) + ['q', 'q a', 'q r', 'q r a'].map((k, i) => `<div class="z c r"><i class="${k}">${i > 1 ? '<i></i><i></i>' : ''}</i></div>`).join('') + ['', ' a', ' t'].map(c => `<div class="z c r s${c}"><em>1</em><u><b>2</b></u><em>3</em></div>`).join('') + more;
-      document.body.appendChild(zoo); root.style.opacity = 0.999; if (ad) ad.style.opacity = 0.999;
+      document.body.appendChild(zoo); root.style.opacity = 0.999;
     },
     rest,
     warm() {

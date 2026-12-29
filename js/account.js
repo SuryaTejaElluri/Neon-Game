@@ -297,7 +297,7 @@
       // ---- start: read server settings, restore a saved login
       api('GET', '/api/config').then(c => { cfg = c; }).catch(() => { btn.style.display = 'none'; })   // static hosting: no accounts
         .then(() => api('GET', '/api/me')).then(d => { if (d.user) signedIn(d, true); }).catch(() => {})
-        .then(() => { if (onReady) onReady(); });
+        .then(() => { if (onReady) onReady(); dispatchEvent(new Event('nr:checked')); });          // (js/tutorial.js waits for this: guest or not?)
       return { user: () => user, open, history: openHistory, username: () => openUsername(false) };
     },
   };

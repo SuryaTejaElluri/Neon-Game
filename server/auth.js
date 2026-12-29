@@ -12,8 +12,10 @@
 //   GET  /api/spin     -> { signedIn, ready, nextIn (ms) }   POST /api/spin -> { prize, inventory, stats, ready, nextIn }
 //   POST /api/matches  { result, place, score, kills, map }   (practice matches; online ones are saved by the server)
 //   POST /api/shop     { kind, id, price }  -> { inventory, stats }   (price: what the page showed; the real one is in js/catalog.js)
-//   GET  /api/coupon   -> { signedIn, gift: { code, volts, items, left, max, mine } | null }   the coupon the lobby offers right now
+//   GET  /api/coupon   -> { signedIn, gift: { volts, items, left, max, mine } | null }   what the lobby announces right now (never the code: that is on Instagram)
 //   POST /api/coupon   { code }     -> { got: { nth, max, volts, items, all }, inventory, stats }
+//   GET  /api/videos   -> { on, signedIn, volts, next (ms), gift, spins }   gifts for watching a video ad (js/videos.js)
+//   POST /api/videos   { start: 'gift' | 'spin' } -> { ticket }, then { ticket } once it was watched to the end -> what there is for it
 //   GET  /api/daily    -> { signedIn, day, now (server clock), n, done, all, stats }   today's challenges (js/daily.js)
 //   POST /api/daily    { day, counts }      -> the same + { paid, bonus }     (what a practice race added)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
@@ -31,8 +33,8 @@
 //   DELETE /api/admin/user/<id>/history
 //   DELETE /api/admin/user/<id>                (deletes the account)
 //   GET    /api/admin/log
-//   GET    /api/admin/coupons                  -> { coupons }          POST { code, volts, all_items, max_uses, shown } makes one
-//   PUT    /api/admin/coupon/<CODE>            { active, shown, max_uses, volts, all_items }
+//   GET    /api/admin/coupons                  -> { coupons }          POST { code, volts, all_items, max_uses, said, shown } makes one (said: how many the game talks about, null: all)
+//   PUT    /api/admin/coupon/<CODE>            { active, shown, max_uses, said, volts, all_items }
 //   GET    /api/admin/coupon/<CODE>            -> { uses }             who has redeemed it
 // =====================================================================
 'use strict';
@@ -333,7 +335,7 @@ async function route(req, res, url) {
   }
   if (url === '/api/coupon' && m === 'GET') {
     const [u, k] = await Promise.all([currentUser(req), db.shownCoupon()]);
-    return send(res, 200, { signedIn: !!u, gift: k ? { code: k.code, volts: k.volts, items: k.all_items ? forSale().length : 0, left: k.max_uses - k.used, max: k.max_uses, mine: !!u && await db.couponUsed(k.code, u.id) } : null });
+    return send(res, 200, { signedIn: !!u, gift: k ? { volts: k.volts, items: k.all_items ? forSale().length : 0, left: Math.min(k.max_uses, k.said || k.max_uses) - k.used, max: k.said || k.max_uses, mine: !!u && await db.couponUsed(k.code, u.id) } : null });
   }
   if (url === '/api/coupon' && m === 'POST') {
     const u = await currentUser(req);
@@ -345,6 +347,30 @@ async function route(req, res, url) {
     console.log(`[coupon] ${code}: number ${r.nth} of ${r.max}`);
     const [inventory, stats] = await Promise.all([itemsOf(u.id), db.stats(u.id)]);
     return send(res, 200, { got: { nth: r.nth, max: r.max, volts: r.volts, items: r.items, all: r.all }, inventory, stats: statsView(stats) });
+  }
+  if (url === '/api/videos' && m === 'GET') {
+    const u = await currentUser(req);
+    return send(res, 200, await videosOn(u) ? await videoView(u) : { on: false });
+  }
+  if (url === '/api/videos' && m === 'POST') {
+    const u = await currentUser(req);
+    if (!u) return send(res, 401, { error: 'Sign in first, then the gift goes to your account.' });
+    if (!(await videosOn(u))) return send(res, 403, { error: 'There are no video gifts right now.' });
+    const b = await readJSON(req), now = Date.now(); for (const [k, t] of tickets) if (now - t.at > VIDEO.most) tickets.delete(k);
+    if (b.start) {
+      const kind = b.start === 'spin' ? 'spin' : 'gift', videos = await videoView(u);
+      if (kind === 'spin' ? !videos.spins.left : videos.gift.done) return send(res, 429, { error: kind === 'spin' ? 'You had all extra spins of today. New ones tomorrow!' : "You have today's gift already. A new one tomorrow!", videos });
+      for (const [k, t] of tickets) if (t.id === u.id && t.kind === kind) tickets.delete(k);                  // one at a time
+      const ticket = crypto.randomBytes(16).toString('base64url'); tickets.set(ticket, { id: u.id, kind, day: D.today(), at: now });
+      return send(res, 200, { ticket });
+    }
+    const key = String(b.ticket || ''), t = tickets.get(key);
+    if (!t || t.id !== u.id) return send(res, 409, { error: 'This video could not be counted. Please try the next one.' });
+    if (now - t.at < VIDEO.least) return send(res, 400, { error: 'That was too quick for a video.' });
+    tickets.delete(key); const got = await videoGift(u.id, t);
+    if (!got) return send(res, 429, { error: 'You had all extra spins of today. New ones tomorrow!', videos: await videoView(u) });
+    const [inventory, stats, videos] = await Promise.all([itemsOf(u.id), db.stats(u.id), videoView(u)]);
+    return send(res, 200, { ...got, inventory, stats: statsView(stats), videos });
   }
   if (url === '/api/daily' && (m === 'GET' || m === 'POST')) {
     const u = await currentUser(req);
@@ -398,6 +424,43 @@ async function rollSpin(id) {
   return { index, type: 'item', kind: item.kind, id: item.id, duplicate: false, volts: 0 };
 }
 
+// ---------------------------------------------------------------- gifts for watching a video ad (js/videos.js)
+// The gift of the day (a few videos, and an item is yours; every one of them gives Volts, too) and extra spins of the wheel (one video each). Only the
+// browser hears from the ad partner that a video was watched to the end, so nobody can check it here. That's why a day has limits, and every
+// video its own ticket: it counts once. Who sees all this: db.setting('videos') = 'off' | 'me' (only admins: the start) | 'on', switched in admin.html
+const VIDEO = { spins: 3, volts: 20, need: { rare: 2, epic: 3, legendary: 4 }, instead: 300, least: 3000, most: 20 * 60e3 };      // instead: Volts for somebody who owns everything
+const VIDEOS_FOR = ['off', 'me', 'on'];
+const tickets = new Map();                   // ticket -> { id (of the player), kind, day, at }
+const videosFor = async () => { const s = await db.setting('videos'); return VIDEOS_FOR.includes(s) ? s : 'me'; };
+async function videosOn(u) { const s = await videosFor(); return s === 'on' || (s === 'me' && isAdmin(u)); }
+// Which gift: the days take turns, so that it is always something else (eight days: two bikes, two trails, an outfit, a cap, two kill effects), and every kind
+// goes through its own list. The same for everybody; whoever has that item already gets the next one of its kind he doesn't have, or one of the next kind
+const TURNS = ['bike', 'trail', 'outfit', 'feed', 'bike', 'cap', 'trail', 'feed'];
+let gifts = null;
+function giftOf(day, owned) {
+  if (!gifts) { const mix = x => crypto.createHash('md5').update(x.kind + x.id).digest('hex'); gifts = {}; for (const k of new Set(TURNS)) gifts[k] = forSale().filter(x => x.kind === k).sort((a, b) => (mix(a) < mix(b) ? -1 : 1)); }
+  const n = TURNS.length, d = day + 7, round = Math.floor(d / n);
+  for (let s = 0; s < n; s++) {
+    const at = (d + s) % n, kind = TURNS[at], list = gifts[kind], from = round * TURNS.filter(k => k === kind).length + TURNS.slice(0, at).filter(k => k === kind).length;
+    for (let i = 0; i < list.length; i++) { const it = list[(from + i) % list.length]; if (!owned.has(kind + ':' + it.id)) return { ...it, need: VIDEO.need[Cat.item(kind, it.id).rarity] || 3 }; }
+  }
+  return { volts: VIDEO.instead, need: 3 };
+}
+async function videoView(u) {
+  const day = D.today(), [rows, owned] = u ? await Promise.all([db.dayRows(u.id, day), ownedSet(u.id)]) : [{}, new Set()], g = giftOf(day, owned);
+  return { on: true, signedIn: !!u, volts: VIDEO.volts, next: D.msLeft(), gift: rows.vgot ? { done: true } : { ...g, seen: Math.min(rows.vg || 0, g.need - 1) }, spins: { left: Math.max(0, VIDEO.spins - (rows.vs || 0)), of: VIDEO.spins } };
+}
+async function videoGift(id, t) {
+  if (t.kind === 'spin') {
+    if ((await db.dayAdd(id, t.day, { vs: 1 })).vs > VIDEO.spins) { await db.dayAdd(id, t.day, { vs: -1 }); return null; }
+    return { prize: await rollSpin(id) };
+  }
+  const seen = (await db.dayAdd(id, t.day, { vg: 1 })).vg, g = giftOf(t.day, await ownedSet(id)); await db.addCoins(id, VIDEO.volts);
+  if (seen < g.need || !(await db.dayPay(id, t.day, 'vgot', g.volts || 0))) return { seen, need: g.need, volts: VIDEO.volts };
+  if (g.id) await db.grantItems(id, [{ kind: g.kind, id: g.id }], 'video');
+  return { seen: g.need, need: g.need, volts: VIDEO.volts, item: g.id ? { kind: g.kind, id: g.id } : null, instead: g.volts || 0 };
+}
+
 // ---------------------------------------------------------------- admin dashboard API
 let liveStats = () => ({});                  // the room server plugs in its live numbers (players online, rooms, races)
 const ITEM_KINDS = Object.keys(KINDS);
@@ -420,9 +483,13 @@ async function adminRoute(req, res, url, m) {
     const r = await db.listUsers(q, PAGE, page * PAGE);
     return send(res, 200, { users: r.users.map(u => ({ ...u, level: level(u.xp), admin: isAdmin(u) })), total: r.total, pageSize: PAGE });
   }
+  if (url === '/api/admin/videos' && (m === 'GET' || m === 'PUT')) {
+    if (m === 'PUT') { const { state } = await readJSON(req); if (!VIDEOS_FOR.includes(state)) return send(res, 400, { error: 'off, me or on.' }); await db.setSetting('videos', state); await log(null, 'video-gifts-' + state); }
+    const n = await db.videoDay(D.today()); return send(res, 200, { state: await videosFor(), today: { videos: (n.vg || 0) + (n.vs || 0), gifts: n.vgot || 0, spins: n.vs || 0 } });
+  }
   if (url === '/api/admin/coupons' && m === 'GET') return send(res, 200, { coupons: await db.coupons() });
   if (url === '/api/admin/coupons' && m === 'POST') {
-    const b = await readJSON(req), k = { code: cleanCode(b.code), volts: int(b.volts, 0, 1e6), all_items: !!b.all_items, max_uses: int(b.max_uses, 1, 1e6), shown: !!b.shown };
+    const b = await readJSON(req), k = { code: cleanCode(b.code), volts: int(b.volts, 0, 1e6), all_items: !!b.all_items, max_uses: int(b.max_uses, 1, 1e6), said: b.said ? int(b.said, 1, 1e6) : null, shown: !!b.shown };
     if (k.code.length < 4) return send(res, 400, { error: 'The code needs at least 4 letters or digits.' });
     if (!k.volts && !k.all_items) return send(res, 400, { error: 'The coupon has to give something: Volts, or every item.' });
     if (!(await db.addCoupon(k))) return send(res, 409, { error: 'There is a coupon with that code already.' });
@@ -431,7 +498,7 @@ async function adminRoute(req, res, url, m) {
   const mc = url.match(/^\/api\/admin\/coupon\/([A-Z0-9]{1,24})$/);
   if (mc && m === 'GET') return send(res, 200, { uses: await db.couponUses(mc[1]) });
   if (mc && m === 'PUT') {
-    const b = await readJSON(req), f = {}; for (const k of ['active', 'shown', 'all_items']) if (b[k] !== undefined) f[k] = !!b[k]; if (b.max_uses !== undefined) f.max_uses = int(b.max_uses, 0, 1e6); if (b.volts !== undefined) f.volts = int(b.volts, 0, 1e6);
+    const b = await readJSON(req), f = {}; for (const k of ['active', 'shown', 'all_items']) if (b[k] !== undefined) f[k] = !!b[k]; if (b.max_uses !== undefined) f.max_uses = int(b.max_uses, 0, 1e6); if (b.volts !== undefined) f.volts = int(b.volts, 0, 1e6); if (b.said !== undefined) f.said = b.said ? int(b.said, 1, 1e6) : null;
     if (!Object.keys(f).length || !(await db.setCoupon(mc[1], f))) return send(res, 404, { error: 'No such coupon.' });
     await log(null, 'coupon-edit', { code: mc[1], ...f }); return send(res, 200, { coupons: await db.coupons() });
   }

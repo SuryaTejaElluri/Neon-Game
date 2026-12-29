@@ -31,9 +31,10 @@ const REFUND = `WITH old AS (SELECT * FROM unnest($1::text[], $2::text[], $3::in
   due AS (SELECT user_id, sum(price)::int AS volts FROM gone WHERE source NOT IN ('starter', 'coupon') GROUP BY user_id)
   INSERT INTO profiles (user_id, coins) SELECT user_id, volts FROM due WHERE volts > 0
   ON CONFLICT (user_id) DO UPDATE SET coins = profiles.coins + EXCLUDED.coins, updated_at = now() RETURNING user_id`;
-// The coupon for the launch: the first 100 riders get everything in the shop and 10,000 Volts. It is made once, at the first start; after that
-// the admin page is where it is changed (server/schema.sql: coupons).
-const LAUNCH = { code: 'TURBO100', volts: 10000, all_items: true, max_uses: 100, shown: true };
+// The coupon for the launch: the first 100 riders get everything in the shop and 10,000 Volts, and 50 more are a silent reserve (said: see schema.sql). Its code is not written here, where everybody can read it: it
+// comes from the setting LAUNCH_CODE and is made once, at the first start with it. After that the admin page is where coupons are made and changed
+// (server/schema.sql: coupons). Without a database (somebody tries out the game on his own computer) the code is TEST100.
+const LAUNCH = { volts: 10000, all_items: true, max_uses: 150, said: 100, shown: true }, LAUNCH_CODE = (process.env.LAUNCH_CODE || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
 const SAME_NET = 3;          // so many accounts without a proven email per coupon and connection
 // Player IDs: 5 digits (10000-99999), random so they don't reveal how many players there are.
 const randomPid = () => 10000 + Math.floor(Math.random() * 90000);
@@ -56,7 +57,9 @@ function pgStore(url) {
         await retryPid(() => pool.query(`UPDATE users SET pid = ${PICK_PID} WHERE id = $1`, [id]));
       const paid = (await pool.query(REFUND, [0, 1, 2].map(k => GONE.map(g => g[k])))).rowCount;
       if (paid) console.log(`[accounts] gave ${paid} player(s) their Volts back for items that left the game`);
-      await pool.query('INSERT INTO coupons (code, volts, all_items, max_uses, shown) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING', [LAUNCH.code, LAUNCH.volts, LAUNCH.all_items, LAUNCH.max_uses, LAUNCH.shown]);
+      if (LAUNCH_CODE) await pool.query('INSERT INTO coupons (code, volts, all_items, max_uses, said, shown) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING', [LAUNCH_CODE, LAUNCH.volts, LAUNCH.all_items, LAUNCH.max_uses, LAUNCH.said, LAUNCH.shown]);
+      // the one that was made on 2026-12-29 with 100 places gets its reserve, once
+      await pool.query(`UPDATE coupons SET max_uses = GREATEST(max_uses, $1), said = $2 WHERE said IS NULL AND all_items AND volts = $3 AND max_uses >= $2 AND created_at < '2026-12-31' AND created_at = (SELECT min(created_at) FROM coupons)`, [LAUNCH.max_uses, LAUNCH.said, LAUNCH.volts]);
     },
     userById: id => one('SELECT * FROM users WHERE id = $1', [id]),
     userByEmail: email => one('SELECT * FROM users WHERE email = $1', [email]),
@@ -146,14 +149,14 @@ function pgStore(url) {
         const nth = k.used + 1; await c.query('INSERT INTO coupon_uses (code, user_id, nth, net) VALUES ($1, $2, $3, $4)', [code, user.id, nth, net]); await c.query('UPDATE coupons SET used = $2 WHERE code = $1', [code, nth]);
         let got = 0; if (k.all_items && items.length) got = (await c.query(`INSERT INTO inventory (user_id, kind, item_id, source) SELECT $1, k, i, 'coupon' FROM unnest($2::text[], $3::text[]) AS t(k, i) ON CONFLICT DO NOTHING`, [user.id, items.map(x => x.kind), items.map(x => x.id)])).rowCount;
         await c.query(`INSERT INTO profiles (user_id, coins) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET coins = profiles.coins + EXCLUDED.coins, updated_at = now()`, [user.id, k.volts]);
-        await c.query('COMMIT'); return { is: 'ok', nth, max: k.max_uses, volts: k.volts, items: got, all: k.all_items };
+        await c.query('COMMIT'); return { is: 'ok', nth, max: k.said || k.max_uses, volts: k.volts, items: got, all: k.all_items };
       } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
     },
     coupons: async () => (await pool.query('SELECT * FROM coupons ORDER BY created_at DESC, code')).rows,
-    shownCoupon: () => one('SELECT * FROM coupons WHERE shown AND active AND used < max_uses ORDER BY created_at DESC LIMIT 1'),
+    shownCoupon: () => one('SELECT * FROM coupons WHERE shown AND active AND used < LEAST(max_uses, COALESCE(said, max_uses)) ORDER BY created_at DESC LIMIT 1'),
     couponUsed: async (code, id) => !!(await one('SELECT 1 FROM coupon_uses WHERE code = $1 AND user_id = $2', [code, id])),
     couponUses: async code => (await pool.query(`SELECT x.nth, x.at, u.id, u.pid, u.name, u.email FROM coupon_uses x JOIN users u ON u.id = x.user_id WHERE x.code = $1 ORDER BY x.nth DESC LIMIT 500`, [code])).rows,
-    addCoupon: async k => !!(await one('INSERT INTO coupons (code, volts, all_items, max_uses, shown) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING 1', [k.code, k.volts, k.all_items, k.max_uses, k.shown])),
+    addCoupon: async k => !!(await one('INSERT INTO coupons (code, volts, all_items, max_uses, said, shown) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING 1', [k.code, k.volts, k.all_items, k.max_uses, k.said, k.shown])),
     setCoupon: (code, f) => { const keys = Object.keys(f); return one(`UPDATE coupons SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE code = $1 RETURNING *`, [code, ...keys.map(k => f[k])]); },
     // ---- daily challenges: counters per player and day -> { key: n }
     dayRows: async (id, day) => Object.fromEntries((await pool.query('SELECT key, n FROM daily_progress WHERE user_id = $1 AND day = $2', [id, day])).rows.map(r => [r.key, r.n])),
@@ -166,6 +169,10 @@ function pgStore(url) {
       `WITH mark AS (INSERT INTO daily_progress (user_id, day, key, n) VALUES ($1, $2, $3, 1) ON CONFLICT DO NOTHING RETURNING user_id)
        INSERT INTO profiles (user_id, coins) SELECT user_id, $4::int FROM mark
        ON CONFLICT (user_id) DO UPDATE SET coins = profiles.coins + EXCLUDED.coins, updated_at = now() RETURNING 1`, [id, day, key, volts])),
+    // ---- switches of the admin page, and how many videos were watched on a day: { vg, vgot, vs } (js/videos.js)
+    setting: async key => ((await one('SELECT value FROM settings WHERE key = $1', [key])) || {}).value || null,
+    setSetting: (key, value) => pool.query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, value]),
+    videoDay: async day => Object.fromEntries((await pool.query(`SELECT key, sum(n)::int AS n FROM daily_progress WHERE day = $1 AND key IN ('vg', 'vgot', 'vs') GROUP BY key`, [day])).rows.map(r => [r.key, r.n])),
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const like = '%' + q.replace(/[\\%_]/g, m => '\\' + m) + '%';      // search text is literal (no wildcards)
@@ -200,9 +207,9 @@ function pgStore(url) {
 }
 
 function memoryStore() {
-  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), spins = new Map(), days = new Map(), log = [];
+  const users = [], profiles = new Map(), sessions = new Map(), inv = new Map(), hist = new Map(), stats = new Map(), spins = new Map(), days = new Map(), settings = new Map(), log = [];
   let nextId = 1, nextMatch = 1;
-  const coupons = [{ used: 0, active: true, created_at: new Date(), ...LAUNCH }], uses = [];
+  const coupons = [{ code: LAUNCH_CODE || 'TEST100', used: 0, active: true, created_at: new Date(), ...LAUNCH }], uses = [];
   const copy = u => (u ? { ...u } : null);
   const dayOf = (id, day) => { const m = days.get(id) || new Map(); days.set(id, m); const d = m.get(day) || {}; m.set(day, d); return d; };
   return {
@@ -262,10 +269,10 @@ function memoryStore() {
       if (!user.email_verified && net && uses.filter(x => x.code === code && x.net === net && !(users.find(u => u.id === x.user_id) || {}).email_verified).length >= SAME_NET) return { is: 'net' };
       const nth = ++k.used, list = inv.get(user.id) || []; uses.push({ code, user_id: user.id, nth, net, at: new Date() }); inv.set(user.id, list); let got = 0;
       if (k.all_items) for (const x of items) if (!list.some(y => y.kind === x.kind && y.id === x.id)) { list.push({ kind: x.kind, id: x.id, source: 'coupon', acquired_at: new Date() }); got++; }
-      const s = stats.get(user.id) || { coins: 0, xp: 0, matches: 0, wins: 0 }; stats.set(user.id, s); s.coins += k.volts; return { is: 'ok', nth, max: k.max_uses, volts: k.volts, items: got, all: k.all_items };
+      const s = stats.get(user.id) || { coins: 0, xp: 0, matches: 0, wins: 0 }; stats.set(user.id, s); s.coins += k.volts; return { is: 'ok', nth, max: k.said || k.max_uses, volts: k.volts, items: got, all: k.all_items };
     },
     coupons: async () => coupons.map(c => ({ ...c })).sort((a, b) => b.created_at - a.created_at),
-    shownCoupon: async () => coupons.filter(c => c.shown && c.active && c.used < c.max_uses).sort((a, b) => b.created_at - a.created_at)[0] || null,
+    shownCoupon: async () => coupons.filter(c => c.shown && c.active && c.used < Math.min(c.max_uses, c.said || c.max_uses)).sort((a, b) => b.created_at - a.created_at)[0] || null,
     couponUsed: async (code, id) => uses.some(x => x.code === code && x.user_id === id),
     couponUses: async code => uses.filter(x => x.code === code).map(x => { const u = users.find(q => q.id === x.user_id); return u && { nth: x.nth, at: x.at, id: u.id, pid: u.pid, name: u.name, email: u.email }; }).filter(Boolean).reverse().slice(0, 500),
     addCoupon: async k => { if (coupons.some(c => c.code === k.code)) return false; coupons.push({ used: 0, active: true, created_at: new Date(), ...k }); return true; },
@@ -277,6 +284,9 @@ function memoryStore() {
       const s = stats.get(id) || { coins: 0, xp: 0, matches: 0, wins: 0 }; stats.set(id, s);
       d[key] = 1; s.coins += volts; return true;
     },
+    setting: async key => settings.get(key) || null,
+    setSetting: async (key, value) => { settings.set(key, value); },
+    videoDay: async day => { const out = {}; for (const m of days.values()) { const d = m.get(day) || {}; for (const k of ['vg', 'vgot', 'vs']) if (d[k]) out[k] = (out[k] || 0) + d[k]; } return out; },
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const ql = q.toLowerCase();
