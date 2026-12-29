@@ -536,16 +536,20 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
 #nrAd iframe{position:absolute;left:50%;top:8px;width:728px;height:90px;margin-left:-364px;border:0;color-scheme:light}
 #nrAd .own{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:5px;font:600 15px/1.3 "Segoe UI",system-ui,sans-serif;color:#b9c8f2;transition:opacity .2s}#nrAd .own b{font:400 25px/1 "Lilita One","Segoe UI",system-ui,sans-serif;letter-spacing:.04em;color:#ffd23b}
 #nrAd small{position:absolute;right:calc(50% + 376px);bottom:9px;font:600 10px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:rgba(255,255,255,.5);opacity:0}#nrAd.has .own{opacity:0}#nrAd.has small{opacity:1}`;
-  let ad = null, adT = 0;
+  let ad = null, adT = 0, adAt = 0, adGot = 0, boss = false;           // adAt: when it was asked for; adGot: when it showed (-1: there is none this time)
   // live: this page shows the ad. Else only the place for it: another page is about to open, and shows it there
   function adStrip(live) {
-    if (!adFits()) return; const o = OWN[rnd % OWN.length], el = ad = document.createElement('div'); el.id = 'nrAd'; el.innerHTML = `<div class="own"><b>${o[0]}</b>${o[1]}</div><small>AD</small>`; root.classList.add('ad'); document.body.appendChild(el); if (!live) return;
-    adT = setTimeout(() => {                                    // (the picture first)
-      if (ad !== el || closing) return; const f = document.createElement('iframe'), away = OTHER[location.hostname]; f.title = 'Advertisement'; f.width = 728; f.height = 90; f.scrolling = 'no'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    adAt = adGot = 0; if (!adFits()) return; boss = keep('localStorage', 'nr_banner') === 2; const o = OWN[rnd % OWN.length], el = ad = document.createElement('div'); el.id = 'nrAd'; el.innerHTML = `<div class="own"><b>${o[0]}</b>${o[1]}</div><small>AD</small>`; root.classList.add('ad'); document.body.appendChild(el); if (!live) return;
+    adT = setTimeout(() => {                                    // (at once: their kit needs a second and a half before it even asks, and a second visit loads in three)
+      if (ad !== el || closing) return; adAt = performance.now(); const f = document.createElement('iframe'), away = OTHER[location.hostname]; f.title = 'Advertisement'; f.width = 728; f.height = 90; f.scrolling = 'no'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
       f.src = location.protocol + '//' + away + (location.port ? ':' + location.port : '') + '/' + AD; el.insertBefore(f, el.lastChild);
-    }, 350);
+    }, 40);
   }
-  addEventListener('message', e => { const f = ad && ad.querySelector('iframe'); if (f && e.source === f.contentWindow && e.data === 'nrAd') ad.classList.add('has'); });
+  addEventListener('message', e => {
+    const f = ad && ad.querySelector('iframe'); if (!f || e.source !== f.contentWindow) return;
+    if (e.data === 'nrAd') { adGot = performance.now(); ad.classList.add('has'); }
+    if (e.data === 'nrAd:none') { adGot = -1; if (boss) ad.querySelector('.own').innerHTML = '<b>NO BANNER RIGHT NOW</b>Playgama had none to give this time. Only you, the admin, can see this line'; }
+  });
   function adEnd() { clearTimeout(adT); const f = ad && ad.querySelector('iframe'); if (f) f.remove(); if (ad) ad.classList.remove('has'); }      // the ad itself: gone at once
   function adGone() { adEnd(); if (ad) ad.remove(); ad = null; }
 
@@ -649,6 +653,12 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
         setTimeout(() => { if (root === el) remove(); res(); }, 180 + S.out + 250);
       });
       return closing;
+    },
+    // A banner that came may be looked at for a moment: two seconds from when it showed. Is its answer still on the way, a little patience: 2.6 seconds
+    // after it was asked for, at most. No banner, no waiting. Called before done(), and never where others wait for this rider (online races)
+    async stay() {
+      while (ad && adAt && !adGot && performance.now() < adAt + 2600) await wait(50);
+      if (ad && adGot > 0) { paint(1, 'Ready'); await wait(Math.max(0, adGot + 2000 - performance.now())); }
     },
     hide() { remove(); },
     rehearse(more = '') {

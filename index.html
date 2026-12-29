@@ -1484,7 +1484,7 @@ async function loadLobby() {
 }
 function lobbyOpen() {
   if (lobbyOpened) return; lobbyOpened = drawing = true;
-  NRLoader.done('Ready').then(() => {
+  NRLoader.stay().then(() => NRLoader.done('Ready')).then(() => {
     // now, while you look around: fetch what the next page needs, so it opens from the browser's cache
     calm(); try { localStorage.setItem('nr_3d', '1'); } catch (e) {} prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
     if (room) room.players.forEach(prefetchGear);

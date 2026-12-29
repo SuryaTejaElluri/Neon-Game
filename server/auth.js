@@ -449,7 +449,7 @@ function giftOf(day, owned) {
 }
 async function videoView(u) {
   const day = D.today(), [rows, owned] = u ? await Promise.all([db.dayRows(u.id, day), ownedSet(u.id)]) : [{}, new Set()], g = giftOf(day, owned);
-  return { on: true, signedIn: !!u, volts: VIDEO.volts, next: D.msLeft(), gift: rows.vgot ? { done: true } : { ...g, seen: Math.min(rows.vg || 0, g.need - 1) }, spins: { left: Math.max(0, VIDEO.spins - (rows.vs || 0)), of: VIDEO.spins } };
+  return { on: true, signedIn: !!u, ...(isAdmin(u) ? { admin: true } : {}), volts: VIDEO.volts, next: D.msLeft(), gift: rows.vgot ? { done: true } : { ...g, seen: Math.min(rows.vg || 0, g.need - 1) }, spins: { left: Math.max(0, VIDEO.spins - (rows.vs || 0)), of: VIDEO.spins } };
 }
 async function videoGift(id, t) {
   if (t.kind === 'spin') {

@@ -7,25 +7,29 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <title>Advertisement</title>
-<style>html,body{margin:0;overflow:hidden;background:transparent}#banner{width:728px;height:90px}
-.test{display:grid;place-content:center;text-align:center;box-sizing:border-box;border:3px dashed #9a6bff;background:#efe6ff;color:#4a1fa8;font:700 20px "Segoe UI",system-ui,sans-serif}.test small{font-size:13px;font-weight:600}</style>
+<style>html,body{margin:0;overflow:hidden;background:transparent}.b{width:728px;height:90px;display:grid;place-content:center}
+.test{text-align:center;box-sizing:border-box;border:3px dashed #9a6bff;background:#efe6ff;color:#4a1fa8;font:700 20px "Segoe UI",system-ui,sans-serif}.test small{font-size:13px;font-weight:600}</style>
 </head>
 <body>
-<div id="banner"></div>
 <script>
 (function () {
-  var KIT = 'https://playgama.com/ads/v0.3.js?clid=p_68bf8608-db08-4e65-a03c-55a84cc8cb43', box = document.getElementById('banner');
-  // tells the loading screen that there really is an ad (until then it shows a line of its own)
-  function there() { parent.postMessage('nrAd', '*'); }
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { box.className = 'test'; box.innerHTML = 'TEST BANNER<small>Here a real one shows on turbotrails.online</small>'; setTimeout(there, 400); return; }
+  var KIT = 'https://playgama.com/ads/v0.3.js?clid=p_68bf8608-db08-4e65-a03c-55a84cc8cb43';
+  // tells the loading screen: 'nrAd' = there really is an ad (until then it shows a line of its own), 'nrAd:none' = none this time
+  function say(t) { parent.postMessage(t, '*'); }
+  function box(n) { var d = document.createElement('div'); d.id = 'banner' + n; d.className = 'b'; document.body.replaceChildren(d); return d; }
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { var t = box(0); t.innerHTML = ''; setTimeout(function () { t.className = 'b test'; t.innerHTML = 'TEST BANNER<small>Here a real one shows on turbotrails.online</small>'; say('nrAd'); }, 1600); return; }      // (about as long as the real one takes)
   if (!/(^|\.)turbotrails\.online$/.test(location.hostname) || parent === window) return;
-  var s = document.createElement('script'); s.src = KIT;
+  // one request -> was there an ad? (every size that fits into the strip)
+  function ask(n) {
+    var d = box(n);
+    return window.pgAds.requestPageAd({ el: d.id, type: 'banner_' + n, sizes: [[728, 90], [468, 60], [320, 50]] }).then(function (ad) {
+      if (ad.state === 'showing') return true; if (ad.state === 'empty') return false;
+      return new Promise(function (r) { ad.addEventListener('rendered', function () { r(true); }); ad.addEventListener('empty', function () { r(false); }); });
+    });
+  }
+  var s = document.createElement('script'); s.src = KIT; s.onerror = function () { say('nrAd:none'); };
   s.onload = async function () {
-    try {
-      await window.pgAds.init({ gameId: 'turbo-trails' });
-      var ad = await window.pgAds.requestPageAd({ el: 'banner', type: 'banner_1', sizes: [[728, 90]] });
-      if (ad.state === 'showing') there(); else ad.addEventListener('rendered', there);
-    } catch (e) { /* (no ad this time) */ }
+    try { await window.pgAds.init({ gameId: 'turbo-trails' }); say(await ask(1) || await ask(2) ? 'nrAd' : 'nrAd:none'); } catch (e) { say('nrAd:none'); }      // (nothing the first time: once more, that takes a tenth of a second)
   };
   document.head.appendChild(s);
 })();

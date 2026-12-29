@@ -4540,7 +4540,7 @@ if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, kill(i, by = -1, how)
 
 // The lobby (index.html) is a separate page; arriving here means "race now".
 if (ONLINE) connect();
-else buildBikes(practiceRoster(), 0).then(warmUp).then(newMatch).catch(e => { NRLoader.hide(); overlay('<h2>Could not load bikes</h2><div class="sub">' + esc(e.message) + '</div>'); });
+else buildBikes(practiceRoster(), 0).then(warmUp).then(() => NRLoader.stay()).then(newMatch).catch(e => { NRLoader.hide(); overlay('<h2>Could not load bikes</h2><div class="sub">' + esc(e.message) + '</div>'); });
 requestAnimationFrame(frame);
 });
 </script>

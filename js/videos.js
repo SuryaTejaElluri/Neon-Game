@@ -68,8 +68,9 @@
   const text = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   const set = d => { s = d && d.on ? d : { on: false }; nextAt = Date.now() + (s.next || 0); };
 
-  // the same switch is for the banner on the loading screens (js/loader.js): there it has to be known at once, before anything is loaded
-  const note = () => { try { if (s.on) localStorage.setItem('nr_banner', '1'); else localStorage.removeItem('nr_banner'); } catch (e) { /* (then there is no banner) */ } };
+  // the same switch is for the banner on the loading screens (js/loader.js): there it has to be known at once, before anything is loaded (2: an admin, who
+  // is told when there was no banner)
+  const note = () => { try { if (s.on) localStorage.setItem('nr_banner', s.admin ? '2' : '1'); else localStorage.removeItem('nr_banner'); } catch (e) { /* (then there is no banner) */ } };
   async function call(b) {
     const r = await fetch('/api/videos', { credentials: 'same-origin', ...(b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {}) }), d = await r.json();
     if (!r.ok) { if (d.videos) set(d.videos); throw Object.assign(new Error(d.error || 'That did not work. Please try again.'), { said: true, status: r.status }); } return d;
