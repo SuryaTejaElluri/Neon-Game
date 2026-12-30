@@ -83,6 +83,7 @@ h3{margin:4px 0 0;font-size:12px;letter-spacing:.1em;color:var(--mut)}
 <div id="gate" class="hidden" style="display:none"></div>
 <main id="app" style="display:none">
   <div class="cards" id="cards"></div>
+  <div class="hint" id="liveAt" style="margin:-6px 0 14px"></div>
   <div class="wrap">
     <div class="panel">
       <div class="ph"><h2>PLAYERS</h2><input id="q" placeholder="Search name, email or player ID" style="width:260px"><button class="ghost" id="reload" title="Refresh">↻</button></div>
@@ -147,11 +148,14 @@ api('GET', '/api/me').then(me => {
 
 async function loadOverview() {
   const o = await api('GET', '/api/admin/overview'); CAT = o.catalog; const L = o.live || {};
-  const card = (v, l, cls = '') => `<div class="card ${cls}"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`;
+  const card = (v, l, cls = '', more = '') => `<div class="card ${cls}"${more ? ` title="${esc(more)}"` : ''}><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`, on = L.people ?? L.connections ?? 0, racing = L.inRace ?? 0;
   $('cards').innerHTML = card(o.users, 'Players') + card(o.new_today, 'New (24h)') + card(o.active_today, 'Signed in (24h)') + card(o.matches_today, 'Matches (24h)')
-    + card(o.banned, 'Banned') + card(L.connections ?? 0, 'Online now', 'live') + card((L.races ?? 0) + ' / ' + (L.rooms ?? 0), 'Races / rooms', 'live')
+    + card(o.banned, 'Banned') + card(on, 'Online now', 'live', 'People with the lobby or an online race open right now, you too') + card(on - racing, 'In the lobby', 'live') + card(racing, 'Racing online', 'live')
+    + card((L.races ?? 0) + ' / ' + (L.rooms ?? 0), 'Races / rooms', 'live', 'Online races running right now / rooms open right now, also those still waiting for riders')
     + (o.storage === 'memory' ? card('memory', 'Storage (not saved!)') : '');
+  $('liveAt').textContent = `The numbers refresh by themselves every 10 seconds. Last time: ${new Date().toLocaleTimeString()}. Practice races run without the server, so they are not in the green numbers.`;
 }
+setInterval(() => { if (!document.hidden && $('app').style.display !== 'none') loadOverview().catch(() => { $('liveAt').textContent = 'No answer from the server right now. These numbers are not up to date.'; }); }, 10000);
 // ---------------- gifts for watching a video ad (server/auth.js: /api/admin/videos)
 function paintVideos(d) {
   $('vgSw').innerHTML = [['off', 'Nobody (off)'], ['me', 'Only me'], ['on', 'Everybody']].map(([k, t]) => `<button class="${d.state === k ? 'green' : 'ghost'}" data-vg="${k}" aria-pressed="${d.state === k}">${t}</button>`).join('');

@@ -177,7 +177,9 @@ const rooms = new Map();     // code -> { code, hostId(uid), isPublic, custom, m
 handleApi.setLiveStats(() => {
   let racing = 0, races = 0;
   for (const r of rooms.values()) if (r.race) { races++; racing += r.players.length; }
-  return { connections: clients.size, signedIn: [...clients.values()].filter(c => c.userId).length, rooms: rooms.size, races, racing };
+  // people, not windows: somebody with two tabs is one. (Practice runs without the server: who practises is in none of these numbers)
+  const who = new Set(), riding = new Set(); for (const c of clients.values()) { who.add(c.uid || c.id); if (c.raceIdx !== undefined) riding.add(c.uid || c.id); }
+  return { people: who.size, inRace: riding.size, connections: clients.size, signedIn: [...clients.values()].filter(c => c.userId).length, rooms: rooms.size, races, racing };
 });
 // Custom rooms (CREATE ROOM): people, and as many AI riders as the host adds (room.bots: on side 0, on side 1; without sides all in the first).
 // Seats may stay empty, so 2 against 3 is fine. Every rider for themselves. Two formats, both with
