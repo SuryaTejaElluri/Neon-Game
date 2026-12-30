@@ -524,11 +524,12 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
   // doesn't slow the loading down (on our own address its kit would stop a slow computer for a second), can't reach the game or the login, nor send the
   // page away. Until there is an ad, or if none comes, the strip has a line of our own. On a computer where somebody tries out the game, 'localhost' and
   // '127.0.0.1' are two such addresses. The switch is in admin.html, the same as for the video gifts: js/videos.js notes in the lobby whether this browser may
-  // see it ('nr_banner'), and the server hands out an empty page when it is off
-  const AD = 'banner.html', STRIP = 106, OTHER = { 'turbotrails.online': 'www.turbotrails.online', localhost: '127.0.0.1', '127.0.0.1': 'localhost' };
+  // see it ('nr_banner': 0 no, 1 yes, 2 an admin). Somebody who is here for the first time has no note yet: then the server is asked. While it is off, it hands
+  // out an empty page
+  const AD = 'banner.html', STRIP = 106, OTHER = { 'turbotrails.online': 'www.turbotrails.online', 'www.turbotrails.online': 'turbotrails.online', localhost: '127.0.0.1', '127.0.0.1': 'localhost' };
   // (not in Europe: there a visitor has to be asked before an ad partner may store anything. See privacy.html)
   const EUROPE = (() => { try { return /^(Europe|Arctic)\/|^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|^Asia\/(Nicosia|Famagusta)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return false; } })();
-  const adFits = () => !!keep('localStorage', 'nr_banner') && !!OTHER[location.hostname] && !EUROPE && PAGE !== 'ball' && innerWidth >= 780 && innerHeight >= 520 && matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const adFits = () => !!OTHER[location.hostname] && !EUROPE && PAGE !== 'ball' && innerWidth >= 740 && innerHeight >= 440 && matchMedia('(hover:hover) and (pointer:fine)').matches;
   const OWN = [['PLAY WITH FRIENDS', 'Create a room, send them the code, and add computer riders if you like'], ['THREE GIANT DRAGONS', 'Fight them together: choose Dragon in the lobby'], ['NEW EVERY DAY', 'Three challenges wait for you in the lobby']];
   const STYLE = `#nrAd{position:fixed;left:0;right:0;bottom:0;height:${STRIP}px;z-index:1000;overflow:hidden;background:linear-gradient(180deg,#0b1236,#060918);color:#fff;user-select:none;-webkit-user-select:none;transition:opacity .24s}
 #nrAd.out{opacity:0;pointer-events:none}#nrAd.first{position:absolute;bottom:auto;top:calc(100vh - ${STRIP}px)}
@@ -538,8 +539,10 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
 #nrAd small{position:absolute;right:calc(50% + 376px);bottom:9px;font:600 10px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:rgba(255,255,255,.5);opacity:0}#nrAd.has .own{opacity:0}#nrAd.has small{opacity:1}`;
   let ad = null, adT = 0, adAt = 0, adGot = 0, boss = false;           // adAt: when it was asked for; adGot: when it showed (-1: there is none this time)
   // live: this page shows the ad. Else only the place for it: another page is about to open, and shows it there
-  function adStrip(live) {
-    adAt = adGot = 0; if (!adFits()) return; boss = keep('localStorage', 'nr_banner') === 2; const o = OWN[rnd % OWN.length], el = ad = document.createElement('div'); el.id = 'nrAd'; el.innerHTML = `<div class="own"><b>${o[0]}</b>${o[1]}</div><small>AD</small>`; root.classList.add('ad'); document.body.appendChild(el); if (!live) return;
+  function adStrip(live, may = keep('localStorage', 'nr_banner')) {
+    adAt = adGot = 0; if (!adFits()) return; const here = root;
+    if (may === null) { if (live) fetch('/api/videos', { credentials: 'same-origin' }).then(r => r.json()).then(d => { const yes = d.on ? d.admin ? 2 : 1 : 0; keep('localStorage', 'nr_banner', yes); if (yes && root === here && !closing && !ad) { adStrip(true, yes); if (ad) ad.classList.toggle('first', PAGE === 'lobby'); fit(); } }).catch(() => {}); return; }
+    if (!may) return; boss = may === 2; const o = OWN[rnd % OWN.length], el = ad = document.createElement('div'); el.id = 'nrAd'; el.innerHTML = `<div class="own"><b>${o[0]}</b>${o[1]}</div><small>AD</small>`; root.classList.add('ad'); document.body.appendChild(el); if (!live) return;
     adT = setTimeout(() => {                                    // (at once: their kit needs a second and a half before it even asks, and a second visit loads in three)
       if (ad !== el || closing) return; adAt = performance.now(); const f = document.createElement('iframe'), away = OTHER[location.hostname]; f.title = 'Advertisement'; f.width = 728; f.height = 90; f.scrolling = 'no'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
       f.src = location.protocol + '//' + away + (location.port ? ':' + location.port : '') + '/' + AD; el.insertBefore(f, el.lastChild);

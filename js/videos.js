@@ -12,8 +12,8 @@
 // =====================================================================
 (function () {
   'use strict';
-  const HOME = 'turbotrails.online', CLID = 'p_68bf8608-db08-4e65-a03c-55a84cc8cb43', KIT = 'https://playgama.com/ads/v0.3.js?clid=' + CLID;
-  const LIVE = location.hostname === HOME, TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), args = new URLSearchParams(location.search);
+  const CLID = 'p_68bf8608-db08-4e65-a03c-55a84cc8cb43', KIT = 'https://playgama.com/ads/v0.3.js?clid=' + CLID;
+  const LIVE = /^(www\.)?turbotrails\.online$/.test(location.hostname), TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), args = new URLSearchParams(location.search);
   const EUROPE = (() => { try { return /^(Europe|Arctic)\/|^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|^Asia\/(Nicosia|Famagusta)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return false; } })();
   const side = document.getElementById('side'); if (!side || EUROPE || !(LIVE || TEST) || !window.NRSpin) return;
   const C = window.NRCatalog, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,7 +70,7 @@
 
   // the same switch is for the banner on the loading screens (js/loader.js): there it has to be known at once, before anything is loaded (2: an admin, who
   // is told when there was no banner)
-  const note = () => { try { if (s.on) localStorage.setItem('nr_banner', s.admin ? '2' : '1'); else localStorage.removeItem('nr_banner'); } catch (e) { /* (then there is no banner) */ } };
+  const note = () => { try { localStorage.setItem('nr_banner', s.on ? s.admin ? '2' : '1' : '0'); } catch (e) { /* (then there is no banner) */ } };
   async function call(b) {
     const r = await fetch('/api/videos', { credentials: 'same-origin', ...(b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {}) }), d = await r.json();
     if (!r.ok) { if (d.videos) set(d.videos); throw Object.assign(new Error(d.error || 'That did not work. Please try again.'), { said: true, status: r.status }); } return d;
@@ -86,10 +86,13 @@
       el.onload = () => (window.pgAds ? window.pgAds.init({ gameId: 'turbo-trails' }).then(() => yes(window.pgAds), no) : no(new Error('blocked'))); document.head.appendChild(el);
     }).catch(e => { kit = null; throw e; }));
   }
-  // -> an ad that is ready to show, or null: there is none right now
+  // -> an ad that is ready to show, or null: there is none right now (asked three times: the next answer is often a yes)
   async function ask() {
+    for (let i = 0; ; i++) { const ad = await askOnce(i ? 5000 : 12000); if (ad || i > 1) return ad; await sleep(900); }
+  }
+  async function askOnce(patience) {
     const ad = await (await load()).requestOutOfPageAd('rewarded'); if (ad.state === 'ready') return ad; if (ad.state === 'empty') return null;
-    return new Promise(r => { ad.addEventListener('ready', () => r(ad)); ad.addEventListener('empty', () => r(null)); setTimeout(() => r(null), 15000); });
+    return new Promise(r => { ad.addEventListener('ready', () => r(ad)); ad.addEventListener('empty', () => r(null)); setTimeout(() => r(null), patience); });
   }
   // shows it. -> was it watched to the end?
   const show = ad => new Promise(r => {
@@ -157,7 +160,8 @@
   const quiet = () => !document.querySelector('.modal:not(.hidden),#acct.open,#uname.open,#hist.open') && !document.documentElement.matches('.in-room,.inv-open,.leaving');
   async function back(n = 0) { if (!wants) return; if (quiet()) { wants = false; return open(); } if (n < 120) setTimeout(() => back(n + 1), 500); }                  // signed in for a gift: here it is again
   addEventListener('nr:account', async e => { await refresh(); if (e.detail) back(); });
-  setInterval(() => { if (document.hidden || !s.on) return; if (nextAt < Date.now()) refresh(); else paint(); }, 5000);
+  setInterval(() => { if (!document.hidden && s.on) { if (nextAt < Date.now()) refresh(); else paint(); } }, 5000);
+  setInterval(() => { if (!document.hidden && !s.on) refresh(); }, 60000);                    // (switched on in the admin page while the lobby is open)
   if (LIVE && args.has('pg_devtools')) load().catch(() => {});
   refresh(); window.NRVideos = { open, paint, refresh };
 })();
