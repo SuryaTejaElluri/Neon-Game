@@ -865,6 +865,24 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 30, 2026</h2>
+<div class="card">
+<p><b>A winners' stand for every match</b></p>
+<ul>
+<li>When a match is over, the chequered flag comes, and then <b>the best three stand on the winners' stand</b> with their bikes: confetti, fireworks, a crown for the winner and a small wheelie. In team matches the whole side that won stands there, and after three beaten dragons your whole team.</li>
+<li>Beside it you see the final result: everybody's place, rounds won, knockouts, and the Volts you got for the match.</li>
+<li><b>Your Volts twice:</b> back in the lobby you can get the Volts of your last race a second time by watching a short ad. Only if you want to, and up to five times a day.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Your lobby, your background</b></p>
+<ul>
+<li>A small button at the top of the lobby changes the background: the <b>blossom</b> stands for Sakura Night, the <b>snowflake</b> for the snowy Frozen Harbor. A loading screen covers the change, so the new one is complete when you see it.</li>
+<li>Your choice is kept for the next visit. Do you want it to change with the day again? Choose Auto in the Settings, under Lobby style.</li>
+<li>Fixed: after a spin from the Free Gifts window the wheel could stand still.</li>
+</ul>
+</div>
+
 <h2>December 29, 2026</h2>
 <div class="card">
 <p><b>A gift for the first 100 riders</b></p>

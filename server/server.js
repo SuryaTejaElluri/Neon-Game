@@ -173,13 +173,26 @@ function attachFrameReader(socket, onText, onClose) {
 // page and come back to the lobby they land back in the same room.
 const clients = new Map();   // connection id -> { id, uid, socket, name, color, room }
 const rooms = new Map();     // code -> { code, hostId(uid), isPublic, custom, mode, target, minutes, state, touched, players:[{id(uid),name,color,away}] }
+// Who is here right now, for the admin dashboard: people, not windows (somebody with two tabs is one). What they do: in the lobby, in a room, in an online race, or in
+// practice (that runs without the server, so its page says every 40 seconds that it is there: /api/here in server/auth.js)
+const visits = new Map();                    // uid -> { from, last }: since when he is here. Going from the lobby into a race and back is one visit
+const VISIT_GAP = 2 * 60e3;
+function visit(uid) { const now = Date.now(), v = visits.get(uid); if (v && now - v.last < VISIT_GAP) v.last = now; else visits.set(uid, { from: now, last: now }); if (visits.size > 5000) for (const [k, x] of visits) if (now - x.last > VISIT_GAP) visits.delete(k); return visits.get(uid); }
+function whoIsHere() {
+  const list = new Map(), RANK = { lobby: 1, room: 2, practice: 3, race: 4 };
+  const add = (key, x) => { const was = list.get(key); if (was) { x.userId = x.userId || was.userId; if (RANK[was.what] >= RANK[x.what]) { was.userId = x.userId; return; } } list.set(key, x); };
+  for (const c of clients.values()) {
+    const room = c.room ? rooms.get(c.room) : null, race = room && room.race && c.raceIdx !== undefined ? room.race : null, r = race || room;
+    add(c.uid || c.id, { what: race ? 'race' : room ? 'room' : 'lobby', name: c.name, userId: c.userId || null, room: room && room.custom ? room.code : null, mode: !r ? null : r.dragon ? 'dragon' : r.heist ? 'heist' : r.teams ? 'teams' : 'ffa', map: race ? race.map : null, since: c.uid ? visit(c.uid).from : Date.now() });
+  }
+  for (const { uid, ...p } of handleApi.practising()) add(uid, { what: 'practice', room: null, ...p, since: visit(uid).from });
+  return [...list.values()];
+}
 // live numbers for the admin dashboard
 handleApi.setLiveStats(() => {
-  let racing = 0, races = 0;
-  for (const r of rooms.values()) if (r.race) { races++; racing += r.players.length; }
-  // people, not windows: somebody with two tabs is one. (Practice runs without the server: who practises is in none of these numbers)
-  const who = new Set(), riding = new Set(); for (const c of clients.values()) { who.add(c.uid || c.id); if (c.raceIdx !== undefined) riding.add(c.uid || c.id); }
-  return { people: who.size, inRace: riding.size, connections: clients.size, signedIn: [...clients.values()].filter(c => c.userId).length, rooms: rooms.size, races, racing };
+  let racing = 0, races = 0; for (const r of rooms.values()) if (r.race) { races++; racing += r.players.length; }
+  const who = whoIsHere(), n = w => who.filter(x => x.what === w).length;
+  return { who, people: who.length, inRace: n('race'), practice: n('practice'), connections: clients.size, signedIn: [...clients.values()].filter(c => c.userId).length, rooms: rooms.size, races, racing };
 });
 // Custom rooms (CREATE ROOM): people, and as many AI riders as the host adds (room.bots: on side 0, on side 1; without sides all in the first).
 // Seats may stay empty, so 2 against 3 is fine. Every rider for themselves. Two formats, both with
@@ -321,7 +334,7 @@ function onConnect(socket, req) {
     try { handle(client, msg); } catch (e) { console.error('Message error', String(msg.t).slice(0, 20), e); }
   }, () => {
     if (closed) return; closed = true;
-    leaveRoom(client, false); clients.delete(client.id);
+    if (client.uid) visit(client.uid); leaveRoom(client, false); clients.delete(client.id);
   });
 }
 
@@ -785,10 +798,11 @@ function saveResults(room, extra) {
     if (!userId) return;                               // guest: nothing to save
     const score = (sides ? sides[r.team] : pts[i]) || 0, place = sides ? (hasWon(race, i, extra) || extra.team < 0 ? 1 : 2) : 1 + pts.filter(x => x > score).length;
     const result = hasWon(race, i, extra) ? 'win' : (sides ? extra.team < 0 : extra.winner < 0 && race.custom && place === 1) ? 'draw' : 'loss';
+    const here = raceSockets(room).filter(c => c.raceIdx === i);
     handleApi.recordMatch(userId, {
       mode, map: race.map, result, place, players: race.roster.length, score, kills: Math.round((race.dragon ? race.hits[i] : race.kills[i]) || 0),
       details: { bike: r.bike, rider: r.rider, humans: humans.length, room: room.code, final: sides || pts },
-    }).catch(err => console.error('Could not save match:', err.message));
+    }).then(volts => { if (volts > 0) for (const c of here) wsSend(c.socket, { t: 'paid', v: volts }); }, err => console.error('Could not save match:', err.message));      // (it stands in his final result)
   });
 }
 
@@ -1179,11 +1193,12 @@ function weaponEvents(room, evs) {
 const teamKills = race => [0, 1].map(t => race.kills.reduce((a, k, i) => a + (race.roster[i].team === t ? k : 0), 0));
 function bestOf(race, t) { let best = -1; race.roster.forEach((r, i) => { if (r.team === t && (best < 0 || race.kills[i] > race.kills[best])) best = i; }); return best; }
 const hasWon = (race, i, x) => (race.teams ? x.team >= 0 && race.roster[i].team === x.team : x.winner === i);
+const STAND_MS = 9500;                              // (game.html counts the same time down on its button)
 function finish(room, phase, extra) {
   const race = room.race;
   race.phase = phase;
-  race.phaseEnd = raceNow(race) + (phase === 'matchover' ? 5000 : 3000);    // the results stay up 5 s, then everyone goes back together
-  if (race.dragon && extra.team === 0) race.phaseEnd = raceNow(race) + Dragon.RULES.AFTER_MS + (phase === 'matchover' ? 4500 : 0);      // (a dragon is down: its last blow is shown once more)
+  race.phaseEnd = raceNow(race) + (phase === 'matchover' ? STAND_MS : 3000);    // the winners' stand (js/stand.js) is there for a while, then everyone goes back together
+  if (race.dragon) race.phaseEnd = raceNow(race) + (extra.team === 0 ? Dragon.RULES.AFTER_MS + (phase === 'matchover' ? STAND_MS - 1000 : 0) : 6500);      // (a dragon is down: its last blow is shown once more; the dragon has won: no stand)
   if (phase === 'matchover') {
     saveResults(room, extra);
     const pts = race.custom ? race.kills : race.scores;

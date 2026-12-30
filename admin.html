@@ -47,6 +47,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:rgba(255,255,255,.04)}tbody tr
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pager{display:flex;align-items:center;gap:8px;padding:10px 14px;color:var(--mut);font-size:13px}.pager .sp{flex:1}
 .empty{padding:30px;text-align:center;color:var(--mut)}
+#onRows tr.guest{cursor:default}#onRows .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--green);box-shadow:0 0 0 3px rgba(60,220,120,.16)}#onRows .dot.race{background:var(--gold);box-shadow:0 0 0 3px rgba(255,200,60,.18)}#onRows td{padding:7px 10px}#onRows .g{color:var(--mut)}#onN{color:var(--green)}
 /* detail */
 .det .top{display:flex;gap:14px;align-items:center;padding:14px}
 .det .top .av{width:54px;height:54px;font-size:22px}
@@ -83,7 +84,10 @@ h3{margin:4px 0 0;font-size:12px;letter-spacing:.1em;color:var(--mut)}
 <div id="gate" class="hidden" style="display:none"></div>
 <main id="app" style="display:none">
   <div class="cards" id="cards"></div>
-  <div class="hint" id="liveAt" style="margin:-6px 0 14px"></div>
+  <div class="hint" id="liveAt" style="margin:-6px 0 0"></div>
+  <div class="panel" id="onP"><div class="ph"><h2>WHO IS ONLINE <span id="onN"></span></h2><span class="hint">Signed-in players with their email, everybody else is a guest. Press a signed-in player to open the account.</span></div>
+    <div style="overflow:auto;max-height:372px"><table><thead><tr><th>PLAYER</th><th>EMAIL</th><th>DOING</th><th>ONLINE FOR</th></tr></thead><tbody id="onRows"></tbody></table></div>
+  </div>
   <div class="wrap">
     <div class="panel">
       <div class="ph"><h2>PLAYERS</h2><input id="q" placeholder="Search name, email or player ID" style="width:260px"><button class="ghost" id="reload" title="Refresh">↻</button></div>
@@ -148,18 +152,29 @@ api('GET', '/api/me').then(me => {
 
 async function loadOverview() {
   const o = await api('GET', '/api/admin/overview'); CAT = o.catalog; const L = o.live || {};
-  const card = (v, l, cls = '', more = '') => `<div class="card ${cls}"${more ? ` title="${esc(more)}"` : ''}><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`, on = L.people ?? L.connections ?? 0, racing = L.inRace ?? 0;
+  const card = (v, l, cls = '', more = '') => `<div class="card ${cls}"${more ? ` title="${esc(more)}"` : ''}><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`, on = L.people ?? L.connections ?? 0, racing = L.inRace ?? 0, prac = L.practice ?? 0;
   $('cards').innerHTML = card(o.users, 'Players') + card(o.new_today, 'New (24h)') + card(o.active_today, 'Signed in (24h)') + card(o.matches_today, 'Matches (24h)')
-    + card(o.banned, 'Banned') + card(on, 'Online now', 'live', 'People with the lobby or an online race open right now, you too') + card(on - racing, 'In the lobby', 'live') + card(racing, 'Racing online', 'live')
+    + card(o.banned, 'Banned') + card(on, 'Online now', 'live', 'Everybody with the game open right now, you too') + card(on - racing - prac, 'In the lobby', 'live') + card(racing, 'Racing online', 'live') + card(prac, 'In practice', 'live', 'Racing alone against computer riders')
     + card((L.races ?? 0) + ' / ' + (L.rooms ?? 0), 'Races / rooms', 'live', 'Online races running right now / rooms open right now, also those still waiting for riders')
     + (o.storage === 'memory' ? card('memory', 'Storage (not saved!)') : '');
-  $('liveAt').textContent = `The numbers refresh by themselves every 10 seconds. Last time: ${new Date().toLocaleTimeString()}. Practice races run without the server, so they are not in the green numbers.`;
+  $('liveAt').textContent = `The numbers refresh by themselves every 10 seconds. Last time: ${new Date().toLocaleTimeString()}. Somebody who closes the game during practice stays in the list for up to two minutes.`; paintOnline(L.who || []);
 }
+// who is online right now: the busiest first, signed-in players before guests
+const DOING = { ffa: 'free for all', teams: 'Teams', dragon: 'Dragon Fight', heist: 'Core Heist', survival: 'Survival' }, MAPS = { harbor: 'Frozen Harbor', sakura: 'Sakura Night' };
+const doing = x => (x.what === 'race' ? ['Racing online', DOING[x.mode], MAPS[x.map]] : x.what === 'practice' ? ['Practice', DOING[x.mode], MAPS[x.map]] : x.what === 'room' ? [x.room ? 'In a friends’ room' : 'Waiting for a race', x.room, DOING[x.mode]] : ['In the lobby']).filter(Boolean).join(' · ');
+const spent = t => { const m = Math.max(0, Math.floor((Date.now() - t) / 60000)); return m < 1 ? 'just came' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+function paintOnline(who) {
+  const rank = { race: 0, practice: 1, room: 2, lobby: 3 }, list = [...who].sort((a, b) => rank[a.what] - rank[b.what] || !a.email - !b.email || a.since - b.since), most = 300;
+  $('onN').textContent = list.length ? `(${list.length}: ${list.filter(x => x.email).length} signed in, ${list.filter(x => !x.email).length} guests)` : '';
+  $('onRows').innerHTML = list.slice(0, most).map(x => `<tr class="${x.email ? '' : 'guest'}"${x.id ? ` data-on="${esc(x.id)}"` : ''}><td><div class="u"><i class="dot${/race|practice/.test(x.what) ? ' race' : ''}"></i><div class="t"><div class="n">${esc(x.name)}${x.admin ? ' <span class="tag a">ADMIN</span>' : ''}</div></div></div></td><td>${x.email ? esc(x.email) : '<span class="g">Guest</span>'}</td><td>${esc(doing(x))}</td><td class="num">${spent(x.since)}</td></tr>`).join('')
+    + (list.length > most ? `<tr class="guest"><td colspan="4" class="empty">and ${list.length - most} more</td></tr>` : '') || '<tr class="guest"><td colspan="4" class="empty">Nobody is online right now.</td></tr>';
+}
+$('onRows').addEventListener('click', e => { const r = e.target.closest('[data-on]'); if (r) { openUser(r.dataset.on); $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 setInterval(() => { if (!document.hidden && $('app').style.display !== 'none') loadOverview().catch(() => { $('liveAt').textContent = 'No answer from the server right now. These numbers are not up to date.'; }); }, 10000);
 // ---------------- gifts for watching a video ad (server/auth.js: /api/admin/videos)
 function paintVideos(d) {
   $('vgSw').innerHTML = [['off', 'Nobody (off)'], ['me', 'Only me'], ['on', 'Everybody']].map(([k, t]) => `<button class="${d.state === k ? 'green' : 'ghost'}" data-vg="${k}" aria-pressed="${d.state === k}">${t}</button>`).join('');
-  $('vgNow').textContent = `Today: ${d.today.videos} ${d.today.videos === 1 ? 'video' : 'videos'} watched, ${d.today.gifts} ${d.today.gifts === 1 ? 'gift' : 'gifts'} and ${d.today.spins} extra ${d.today.spins === 1 ? 'spin' : 'spins'} given.`;
+  $('vgNow').textContent = `Today: ${d.today.videos} ${d.today.videos === 1 ? 'video' : 'videos'} watched, ${d.today.gifts} ${d.today.gifts === 1 ? 'gift' : 'gifts'} and ${d.today.spins} extra ${d.today.spins === 1 ? 'spin' : 'spins'} given, the Volts of ${d.today.doubles || 0} ${d.today.doubles === 1 ? 'race' : 'races'} doubled.`;
 }
 async function loadVideos() { try { paintVideos(await api('GET', '/api/admin/videos')); } catch (e) { toast(e.message, true); } }
 $('vgSw').addEventListener('click', async e => {

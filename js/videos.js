@@ -45,6 +45,7 @@
   #vidWin .won{display:flex;flex-direction:column;align-items:center;gap:13px;padding:6px 0 4px}#vidWin .won .lead2{font:400 34px/1.1 var(--candy);letter-spacing:.03em;color:var(--cInk)}#vidWin .won .pic .kf{transform:scale(1.8)}#vidWin .won .pic{width:min(320px,90%);border:4px solid #ffcf4d;box-shadow:0 5px 0 var(--cGoldD);animation:vidWon .5s cubic-bezier(.3,1.7,.5,1) both}@keyframes vidWon{from{opacity:0;transform:scale(.4) rotate(-6deg)}}#vidWin .won .cb{max-width:340px}
   #vidTest{position:fixed;inset:0;z-index:3000;background:#05070f;color:#fff;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;font:600 18px "Segoe UI",system-ui,sans-serif}#vidTest b{font:400 44px var(--candy)}#vidTest button{position:absolute;right:20px;top:20px;width:52px;height:52px;border-radius:50%;border:2px solid #fff;background:none;color:#fff;font-size:24px;cursor:pointer}
   @media (max-width:1300px){#vidTile{height:64px}}@media (min-width:761px) and (max-height:700px) and (min-height:521px){#giftTile,#vidTile{height:54px!important}#vidTile svg,#giftTile svg{width:36px!important;height:36px!important}#side:has(#vidTile){gap:10px;transform:translateY(-57%)}}
+  @media (min-width:761px) and (max-width:1210px) and (min-height:521px) and (max-height:700px) and (orientation:landscape){#side:has(#vidTile){top:88px;transform:none}#side:has(#vidTile) .tile{height:88px}#side:has(#vidTile) #giftTile,#side #vidTile{grid-column:span 1;height:54px!important;flex-direction:column;justify-content:center;gap:1px;padding:0;text-align:center}#side:has(#vidTile) #giftTile svg,#vidTile svg{width:26px!important;height:26px!important}#side:has(#vidTile) #giftTile b,#vidTile b{font-size:12px}#side:has(#vidTile) #giftTile small,#vidTile small{display:none}}
   @media (max-width:760px) and (min-height:521px),(max-width:1100px) and (orientation:portrait){#side:has(#vidTile) #giftTile,#vidTile{grid-column:span 2;height:64px;gap:8px;padding:0 9px}#vidTile svg,#side:has(#vidTile) #giftTile svg{width:36px;height:36px}#side:has(#vidTile) #giftTile small,#vidTile small{overflow:hidden;text-overflow:ellipsis}}
   @media (max-height:660px){#vidWin .win{gap:9px;padding-bottom:10px}#vidWin .pic{width:170px}#vidWin .say{min-height:0}}
   /* little room: the picture beside the words */
@@ -53,7 +54,15 @@
   @media (max-width:385px){#vidWin section{grid-template-columns:100px minmax(0,1fr);padding-left:11px;padding-right:11px}#vidWin .pic,#vidWin section .pic{width:100px}#vidWin section .pic .kf{transform:scale(.66)}#vidWin .k{margin:0 -11px 4px}#vidWin section .rar{font-size:9.500px;padding:3px 5px 4px}#vidWin .pips{gap:5px}#vidWin .pips i{width:19px}#spinWin .spin-vid .cb{font-size:17px;min-width:0}}
   /* a phone on its side */
   @media (max-height:520px) and (orientation:landscape){#side:has(#vidTile) #giftTile,#vidTile{grid-column:span 1;height:48px;flex-direction:column;justify-content:center;gap:1px;padding:0;text-align:center}#side:has(#vidTile) #giftTile svg,#vidTile svg{width:23px;height:23px}#side:has(#vidTile) #giftTile b,#vidTile b{font-size:11px}#vidTile small{display:none}#vidWin .lead,#vidWin .odds{display:none}#vidWin .win{gap:8px}#vidWin .cb{height:42px;font-size:17px}#vidWin section{padding-bottom:10px}#vidWin section b.nm{font-size:18px}#vidWin section p{font-size:12.500px}#vidWin .foot{font-size:12px}}
-  @media (prefers-reduced-motion:reduce){#vidWin *{animation:none!important}}`;
+  #dblBar{position:fixed;z-index:3;top:88px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:13px;max-width:calc(100vw - 20px);padding:8px 9px 9px 12px;border-radius:20px;color:#fff;background:linear-gradient(180deg,#3a2380,#221257);box-shadow:inset 0 0 0 2px #a56bff,0 5px 0 #170b40,0 12px 26px rgba(10,0,50,.4);animation:dblIn .5s cubic-bezier(.2,1.35,.4,1) both;user-select:none;-webkit-user-select:none}
+  #dblBar .coin{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}#dblBar .t{min-width:0}#dblBar .t b{display:block;font:400 21px/1.1 var(--candy,"Lilita One"),"Segoe UI",sans-serif;letter-spacing:.03em;white-space:nowrap}#dblBar .t b i{font-style:normal;color:#ffd23b}#dblBar .t small{display:block;margin-top:3px;font:600 13.5px/1.25 "Segoe UI",system-ui,sans-serif;color:#d9cbff}
+  #dblBar .go{display:flex;align-items:center;gap:9px;border:0;border-radius:14px;padding:10px 13px 11px;cursor:pointer;font:400 18px/1 var(--candy,"Lilita One"),"Segoe UI",sans-serif;letter-spacing:.04em;white-space:nowrap;color:#5a2a00;background:linear-gradient(180deg,#ffe67a,#ffb52e);box-shadow:0 4px 0 #c97a08;transition:transform .08s,box-shadow .08s,filter .15s}#dblBar .go:hover{filter:brightness(1.06)}#dblBar .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c97a08}#dblBar .go:disabled{cursor:default;filter:saturate(.5) brightness(.92)}#dblBar .go em{font-style:normal;padding:4px 7px 5px;border-radius:9px;color:#fff;background:#7a3cf0;box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.5)}#dblBar .go svg{width:17px;height:17px;fill:currentColor}
+  #dblBar .x{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;cursor:pointer;color:#cbb8ff;background:rgba(255,255,255,.1);font:700 15px/1 "Segoe UI",sans-serif}#dblBar .x:hover{color:#fff;background:rgba(255,255,255,.2)}#dblBar :is(.go,.x):focus-visible{outline:3px solid #fff;outline-offset:2px}#dblBar.won .coin{animation:dblHop .5s ease-in-out 3}#dblBar.won{box-shadow:inset 0 0 0 2px #ffd23b,0 5px 0 #170b40,0 0 34px rgba(255,200,60,.5)}
+  html.in-room #dblBar{top:auto;bottom:60px;left:calc((100% - 382px)/2);animation-name:dblUp}html.inv-open #dblBar,html.leaving #dblBar{display:none}@keyframes dblIn{from{transform:translate(-50%,-140%)}}@keyframes dblUp{from{transform:translate(-50%,240%)}}@keyframes dblHop{50%{transform:translateY(-9px) scale(1.12)}}
+  @media (max-height:520px) and (orientation:landscape){#dblBar{top:66px;padding:5px 7px 6px 9px;gap:9px}#dblBar .coin{width:34px;height:34px}#dblBar .t b{font-size:17px}#dblBar .t small{font-size:12px;margin-top:1px}#dblBar .go{padding:8px 10px 9px;font-size:15px}html.in-room #dblBar{top:auto;bottom:40px}html.in-room #dblBar .t small{display:none}}
+  @media (max-width:1100px) and (orientation:landscape){html:not(.in-room) #dblBar{left:calc(50% + 44px)}}@media (max-width:900px) and (max-height:520px) and (orientation:landscape){#dblBar .t small,html.in-room #dblBar .t span{display:none}}
+  @media (max-width:760px) and (min-height:521px),(max-width:1100px) and (orientation:portrait){#dblBar,html.in-room #dblBar{position:absolute;top:198px;bottom:auto;left:10px;right:10px;animation-name:dblIn;transform:none;max-width:none;justify-content:space-between;gap:9px;padding:7px 8px 8px 9px}#dblBar .coin{width:36px;height:36px}#dblBar .t{flex:1}#dblBar .t b{font-size:16.500px;white-space:normal}#dblBar .t small,#dblBar .t span{display:none}#dblBar .t b{font-size:20px}#dblBar .go{padding:9px 11px 10px;font-size:16px;gap:7px}#dblBar .x{width:28px;height:28px}@keyframes dblIn{from{transform:translateX(-110%)}}}
+  @media (prefers-reduced-motion:reduce){#vidWin *,#dblBar,#dblBar *{animation:none!important}}`;
   document.head.appendChild(css);
 
   const tile = document.createElement('button'); tile.type = 'button'; tile.id = 'vidTile'; tile.className = 'tile'; tile.innerHTML = `${ICON('gVid1')}<span class="tx"><b>Free Gifts</b><small></small></span>`;
@@ -75,7 +84,7 @@
     const r = await fetch('/api/videos', { credentials: 'same-origin', ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}), ...(b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {}) }), d = await r.json();
     if (!r.ok) { if (d.videos) set(d.videos); throw Object.assign(new Error(d.error || 'That did not work. Please try again.'), { said: true, status: r.status }); } return d;
   }
-  async function refresh() { try { set(await call()); note(); } catch (e) { /* (offline: as it was) */ } paint(); if (isOpen() && !body.querySelector('.won')) draw(); }
+  async function refresh() { try { set(await call()); note(); } catch (e) { /* (offline: as it was) */ } paint(); offer(); if (isOpen() && !body.querySelector('.won')) draw(); }
 
   // ---- the ads
   let kit = null;
@@ -152,6 +161,30 @@
     if (s.on) { tile.classList.toggle('hot', !s.signedIn || any()); text(tile.querySelector('small'), s.signedIn && !any() ? 'New ones in ' + left() : s.gift.seen ? `${s.gift.seen} of ${s.gift.need} videos` : 'Watch a video'); }
     const can = s.on && s.signedIn && s.spins.left > 0 && NRSpin.waits; extra.classList.toggle('hidden', !can);
     if (can) { const t = busy ? 'LOADING…' : `${PLAY}WATCH AND SPIN AGAIN`; if (extra.dataset.t !== t) again.innerHTML = extra.dataset.t = t; again.disabled = !!busy; text(extra.lastChild, `One short video ad, one more spin. ${s.spins.left} left today.`); if (LIVE && !spinWin.classList.contains('hidden')) load().catch(() => {}); }
+  }
+  // ---- back from a race: the Volts it paid, once more for an ad. A slim strip below the top bar: it covers nothing one needs and stops nobody. Its cross closes it (three
+  // times in a day: then it doesn't come any more that day), and it is gone as soon as the next race starts
+  const bar = document.createElement('div'); bar.id = 'dblBar'; bar.setAttribute('role', 'status'); let dbl = '', gain = 0;      // dbl: '' | 'wait' (the ad is on its way) | 'won'
+  const today = () => new Date().toDateString(), nos = () => { try { const x = JSON.parse(localStorage.getItem('nr_dbl')) || {}; return x.day === today() ? x : { day: today(), n: 0, key: 0 }; } catch (e) { return { day: today(), n: 0, key: 0 }; } };
+  const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500" fill="#ffc93c" stroke="#8f5a00" stroke-width="1.600"/><circle cx="12" cy="12" r="7.800" fill="none" stroke="#ffe69a" stroke-width="1.200"/><path d="M13.600 4.300L7.300 13.200h4l-1.300 6.500 6.700-9h-4z" fill="#fff" stroke="#8f5a00" stroke-width="1" stroke-linejoin="round"/></svg>';
+  function offer(line) {
+    const d = s.on && s.signedIn && s.double, no = nos(); if (dbl === 'won') return;
+    if (!dbl && (!d || no.key === d.key || no.n >= 3)) { bar.remove(); return; }
+    if (!bar.isConnected) { if (window.NRLoader && NRLoader.active && NRLoader.active()) { setTimeout(offer, 400); return; } document.body.appendChild(bar); }      // (the loading screen first)
+    const key = [d && d.volts, dbl, line].join(); if (bar.dataset.k === key) return; bar.dataset.k = key; const n = d ? d.volts : gain;
+    bar.className = ''; bar.innerHTML = `${COIN}<div class="t"><b><span>YOU EARNED </span><i>${n} VOLTS</i></b><small>${line || `One short ad, and you get ${n} more.`}</small></div><button class="go" type="button"${dbl ? ' disabled' : ''}>${dbl ? 'LOADING…' : `${PLAY.replace(' class="pl"', '')}WATCH AN AD <em>x2</em>`}</button><button class="x" type="button" title="No, thanks" aria-label="No, thanks">&#10005;</button>`;
+    const go = bar.querySelector('.go'); go.onclick = double; go.onpointerenter = () => { if (LIVE) load().catch(() => {}); };      // (their kit is only loaded for somebody who is about to press)
+    bar.querySelector('.x').onclick = () => { const x = nos(); x.n++; x.key = d ? d.key : 0; try { localStorage.setItem('nr_dbl', JSON.stringify(x)); } catch (e) { /* (then it comes back next time) */ } dbl = ''; bar.remove(); };
+  }
+  async function double() {
+    if (busy || dbl || !s.double) return; busy = 'double'; dbl = 'wait'; gain = s.double.volts; offer(); let d = null, why = '';
+    try {
+      const { ticket } = await call({ start: 'double' }), t0 = Date.now(), ad = await ask(); if (!bar.isConnected || document.documentElement.classList.contains('leaving')) return;      // (closed, or off to a race)
+      if (!ad) why = 'No ad right now. Please try again in a minute.'; else if (!await show(ad)) why = 'The ad was closed before its end. Try again!'; else { await sleep(3200 - Date.now() + t0); d = await paid(ticket); }
+    } catch (e) { why = e.said ? e.message : 'The ad could not be loaded. Do you use an ad blocker?'; } finally { busy = ''; dbl = d ? 'won' : ''; }
+    if (!d) { bar.dataset.k = ''; if (bar.isConnected) offer(why); paint(); return; }
+    set(d.videos); if (window.NRAccount && NRAccount.apply) NRAccount.apply({ inventory: d.inventory, stats: d.stats });
+    bar.className = 'won'; bar.dataset.k = ''; bar.innerHTML = `${COIN}<div class="t"><b><i>+${d.doubled} VOLTS!</i></b><small>Now you have ${d.stats.coins} Volts.</small></div>`; if (!bar.isConnected) document.body.appendChild(bar); paint(); setTimeout(() => { dbl = ''; bar.remove(); }, 5000);
   }
   function open() { sayT = ''; win.classList.remove('hidden'); draw(); if (LIVE && any()) load().catch(() => {}); refresh(); }
   function close() { win.classList.add('hidden'); }

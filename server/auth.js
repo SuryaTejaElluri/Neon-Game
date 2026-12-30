@@ -14,8 +14,9 @@
 //   POST /api/shop     { kind, id, price }  -> { inventory, stats }   (price: what the page showed; the real one is in js/catalog.js)
 //   GET  /api/coupon   -> { signedIn, gift: { volts, items, left, max, mine } | null }   what the lobby announces right now (never the code: that is on Instagram)
 //   POST /api/coupon   { code }     -> { got: { nth, max, volts, items, all }, inventory, stats }
+//   POST /api/here     { uid, name, mode, map }   a practice page says that somebody is there (for the admin's list of who is online)
 //   GET  /api/videos   -> { on, signedIn, volts, next (ms), gift, spins }   gifts for watching a video ad (js/videos.js)
-//   POST /api/videos   { start: 'gift' | 'spin' } -> { ticket }, then { ticket } once it was watched to the end -> what there is for it
+//   POST /api/videos   { start: 'gift' | 'spin' | 'double' } -> { ticket }, then { ticket } once it was watched to the end -> what there is for it
 //   GET  /api/daily    -> { signedIn, day, now (server clock), n, done, all, stats }   today's challenges (js/daily.js)
 //   POST /api/daily    { day, counts }      -> the same + { paid, bonus }     (what a practice race added)
 // The browser gets an HttpOnly cookie "nr_sess"; the database only keeps a SHA-256 of it.
@@ -206,7 +207,16 @@ async function recordMatch(userId, m) {
   await ready;
   if (m.mode === 'practice') row.coins = await practiceVolts(userId, row.coins);
   await db.addMatch(userId, row, HISTORY_KEEP);
+  earn(userId, row.coins); return row.coins;
 }
+// What a race paid can be had once more for watching an ad ('double', see videoView). It is only kept here, for half an hour. Several matches in one go (practice:
+// Play again) count together, until the lobby has offered it
+const earned = new Map();                    // id of the player -> { volts, at, shown }
+function earn(id, n) {
+  if (!(n > 0)) return; const e = earned.get(id), now = Date.now(); if (earned.size > 4000) for (const [k, x] of earned) if (now - x.at > VIDEO.fresh) earned.delete(k);
+  earned.set(id, e && !e.shown && now - e.at < VIDEO.fresh ? { volts: Math.min(VIDEO.top, e.volts + n), at: now, shown: false } : { volts: n, at: now, shown: false });
+}
+const toDouble = (id, rows) => { const e = earned.get(id); return e && e.volts >= VIDEO.worth && Date.now() - e.at < VIDEO.fresh && (rows.vd || 0) < VIDEO.doubles ? e : null; };
 const lastPractice = new Map();
 const publicUser = u => ({ id: String(u.id), pid: u.pid || null, needsName: !u.username_set, name: u.name, email: u.email, avatar: u.avatar_url || null, google: !!u.google_sub, password: !!u.password_hash, admin: isAdmin(u) });
 
@@ -315,10 +325,10 @@ async function route(req, res, url) {
     if (now - (lastPractice.get(u.id) || 0) < 20000) return send(res, 429, { error: 'Too soon' });   // a practice match takes longer than this
     lastPractice.set(u.id, now);
     const b = await readJSON(req);
-    await recordMatch(u.id, { mode: 'practice', map: b.map, result: b.result === 'win' ? 'win' : 'loss',
+    const volts = await recordMatch(u.id, { mode: 'practice', map: b.map, result: b.result === 'win' ? 'win' : 'loss',
       place: Math.max(1, Math.min(6, b.place | 0)), players: 6, score: Math.min(b.score | 0, 5), kills: Math.min(b.kills | 0, 50),
       details: { bike: Cat.validBike(b.bike), rider: Cat.validRider(b.rider) } });
-    return send(res, 200, { stats: statsView(await db.stats(u.id)) });
+    return send(res, 200, { volts, stats: statsView(await db.stats(u.id)) });
   }
   if (url === '/api/shop' && m === 'POST') {
     const u = await currentUser(req);
@@ -350,7 +360,8 @@ async function route(req, res, url) {
   }
   if (url === '/api/videos' && m === 'GET') {
     const u = await currentUser(req);
-    return send(res, 200, await videosOn(u) ? await videoView(u) : { on: false });
+    if (!(await videosOn(u))) return send(res, 200, { on: false }); const view = await videoView(u), e = view.double && earned.get(u.id); if (e) e.shown = true;
+    return send(res, 200, view);
   }
   if (url === '/api/videos' && m === 'POST') {
     const u = await currentUser(req);
@@ -358,19 +369,25 @@ async function route(req, res, url) {
     if (!(await videosOn(u))) return send(res, 403, { error: 'There are no video gifts right now.' });
     const b = await readJSON(req), now = Date.now(); for (const [k, t] of tickets) if (now - t.at > VIDEO.most) tickets.delete(k);
     if (b.start) {
-      const kind = b.start === 'spin' ? 'spin' : 'gift', videos = await videoView(u);
-      if (kind === 'spin' ? !videos.spins.left : videos.gift.done) return send(res, 429, { error: kind === 'spin' ? 'You had all extra spins of today. New ones tomorrow!' : "You have today's gift already. A new one tomorrow!", videos });
+      const kind = b.start === 'spin' || b.start === 'double' ? b.start : 'gift', videos = await videoView(u), race = kind === 'double' && videos.double ? earned.get(u.id) : null;
+      if (kind === 'double') { if (!race) return send(res, 429, { error: 'These Volts cannot be doubled any more. After the next race!', videos }); }
+      else if (kind === 'spin' ? !videos.spins.left : videos.gift.done) return send(res, 429, { error: kind === 'spin' ? 'You had all extra spins of today. New ones tomorrow!' : "You have today's gift already. A new one tomorrow!", videos });
       for (const [k, t] of tickets) if (t.id === u.id && t.kind === kind) tickets.delete(k);                  // one at a time
-      const ticket = crypto.randomBytes(16).toString('base64url'); tickets.set(ticket, { id: u.id, kind, day: D.today(), at: now });
+      const ticket = crypto.randomBytes(16).toString('base64url'); tickets.set(ticket, { id: u.id, kind, race, day: D.today(), at: now });
       return send(res, 200, { ticket });
     }
     const key = String(b.ticket || ''), t = tickets.get(key);
     if (!t || t.id !== u.id) return send(res, 409, { error: 'This video could not be counted. Please try the next one.' });
     if (now - t.at < VIDEO.least) return send(res, 400, { error: 'That was too quick for a video.' });
     tickets.delete(key); const got = await videoGift(u.id, t);
-    if (!got) return send(res, 429, { error: 'You had all extra spins of today. New ones tomorrow!', videos: await videoView(u) });
+    if (!got) return send(res, 429, { error: t.kind === 'double' ? 'These Volts cannot be doubled any more. After the next race!' : 'You had all extra spins of today. New ones tomorrow!', videos: await videoView(u) });
     const [inventory, stats, videos] = await Promise.all([itemsOf(u.id), db.stats(u.id), videoView(u)]);
     return send(res, 200, { ...got, inventory, stats: statsView(stats), videos });
+  }
+  if (url === '/api/here' && m === 'POST') {                // somebody is practising
+    const b = await readJSON(req), uid = String(b.uid || ''); if (!/^[a-z0-9]{8,32}$/i.test(uid)) return send(res, 400, { error: 'Who?' }); practising(); if (practice.size > 3000 && !practice.has(uid)) return send(res, 200, {});
+    const u = await currentUser(req); practice.set(uid, { userId: u ? u.id : null, name: cleanName(b.name) || 'Rider', mode: ['ffa', 'teams', 'dragon', 'survival'].includes(b.mode) ? b.mode : 'ffa', map: Cat.validMap(b.map), at: Date.now() });
+    return send(res, 200, {});
   }
   if (url === '/api/daily' && (m === 'GET' || m === 'POST')) {
     const u = await currentUser(req);
@@ -429,7 +446,8 @@ async function rollSpin(id) {
 // browser hears from the ad partner that a video was watched to the end, so nobody can check it here. That's why a day has limits, and every
 // video its own ticket: it counts once. Who sees all this, and the banner on the loading screen (banner.html): db.setting('videos') = 'off' | 'me' (only admins: the start) |
 // 'on', switched in admin.html
-const VIDEO = { spins: 3, volts: 20, need: { rare: 2, epic: 3, legendary: 4 }, instead: 300, least: 3000, most: 20 * 60e3 };      // instead: Volts for somebody who owns everything
+const VIDEO = { spins: 3, volts: 20, need: { rare: 2, epic: 3, legendary: 4 }, instead: 300, least: 3000, most: 20 * 60e3, doubles: 5, worth: 5, top: 200, fresh: 30 * 60e3 };      // instead: Volts for somebody who owns everything
+// (doubles: so many races a day can pay twice; worth: less than that is not worth an ad; top: never more than that; fresh: so long after the race)
 const VIDEOS_FOR = ['off', 'me', 'on'];
 const tickets = new Map();                   // ticket -> { id (of the player), kind, day, at }
 const videosFor = async () => { const s = await db.setting('videos'); return VIDEOS_FOR.includes(s) ? s : 'me'; };
@@ -449,9 +467,14 @@ function giftOf(day, owned) {
 }
 async function videoView(u) {
   const day = D.today(), [rows, owned] = u ? await Promise.all([db.dayRows(u.id, day), ownedSet(u.id)]) : [{}, new Set()], g = giftOf(day, owned);
-  return { on: true, signedIn: !!u, ...(isAdmin(u) ? { admin: true } : {}), volts: VIDEO.volts, next: D.msLeft(), gift: rows.vgot ? { done: true } : { ...g, seen: Math.min(rows.vg || 0, g.need - 1) }, spins: { left: Math.max(0, VIDEO.spins - (rows.vs || 0)), of: VIDEO.spins } };
+  return { on: true, signedIn: !!u, ...(isAdmin(u) ? { admin: true } : {}), volts: VIDEO.volts, next: D.msLeft(), gift: rows.vgot ? { done: true } : { ...g, seen: Math.min(rows.vg || 0, g.need - 1) }, spins: { left: Math.max(0, VIDEO.spins - (rows.vs || 0)), of: VIDEO.spins }, double: (e => (e ? { volts: e.volts, key: e.at } : null))(u ? toDouble(u.id, rows) : null) };
 }
 async function videoGift(id, t) {
+  if (t.kind === 'double') {                                   // (another race has come since, or it was paid already: nothing)
+    if (earned.get(id) !== t.race) return null; earned.delete(id);
+    if ((await db.dayAdd(id, t.day, { vd: 1 })).vd > VIDEO.doubles) { await db.dayAdd(id, t.day, { vd: -1 }); return null; }
+    await db.addCoins(id, t.race.volts); return { doubled: t.race.volts };
+  }
   if (t.kind === 'spin') {
     if ((await db.dayAdd(id, t.day, { vs: 1 })).vs > VIDEO.spins) { await db.dayAdd(id, t.day, { vs: -1 }); return null; }
     return { prize: await rollSpin(id) };
@@ -464,6 +487,14 @@ async function videoGift(id, t) {
 
 // ---------------------------------------------------------------- admin dashboard API
 let liveStats = () => ({});                  // the room server plugs in its live numbers (players online, rooms, races)
+// who is online: whoever is signed in gets the name and email of the account, everybody else is a guest
+async function withMails(live) {
+  const who = live.who || [], byId = new Map((await db.people([...new Set(who.map(x => x.userId).filter(Boolean).map(String))])).map(u => [String(u.id), u]));
+  return { ...live, who: who.map(({ userId, ...x }) => { const u = userId ? byId.get(String(userId)) : null; return { ...x, id: u ? String(u.id) : null, name: u ? u.name : x.name, email: u ? u.email : null, admin: u ? isAdmin(u) : false }; }) };
+}
+// Practice runs in the browser alone. Its page says now and then that somebody is there (game.html), only for the admin's list
+const practice = new Map(), PRACTICE_GONE = 100e3;      // uid -> { userId, name, mode, map, at }
+function practising() { const now = Date.now(), out = []; for (const [uid, { at, ...x }] of practice) if (now - at > PRACTICE_GONE) practice.delete(uid); else out.push({ uid, ...x }); return out; }
 const ITEM_KINDS = Object.keys(KINDS);
 const catalogItems = kind => Cat[KINDS[kind]].filter(it => it.id !== 'none');
 const validItem = x => x && ITEM_KINDS.includes(x.kind) && catalogItems(x.kind).some(it => it.id === x.id);
@@ -476,7 +507,7 @@ async function adminRoute(req, res, url, m) {
     return db.logAdmin(admin.id, target, action, details);
   };
   if (url === '/api/admin/overview' && m === 'GET')
-    return send(res, 200, { ...(await db.overview()), live: liveStats(), storage: db.kind, catalog: Object.fromEntries(ITEM_KINDS.map(k => [k, catalogItems(k)])) });
+    return send(res, 200, { ...(await db.overview()), live: await withMails(liveStats()), storage: db.kind, catalog: Object.fromEntries(ITEM_KINDS.map(k => [k, catalogItems(k)])) });
   if (url === '/api/admin/log' && m === 'GET') return send(res, 200, { log: await db.adminLog(null, 100) });
   if (url === '/api/admin/users' && m === 'GET') {
     const sp = new URL(req.url, 'http://x').searchParams, PAGE = 25;
@@ -486,7 +517,7 @@ async function adminRoute(req, res, url, m) {
   }
   if (url === '/api/admin/videos' && (m === 'GET' || m === 'PUT')) {
     if (m === 'PUT') { const { state } = await readJSON(req); if (!VIDEOS_FOR.includes(state)) return send(res, 400, { error: 'off, me or on.' }); await db.setSetting('videos', state); await log(null, 'video-gifts-' + state); }
-    const n = await db.videoDay(D.today()); return send(res, 200, { state: await videosFor(), today: { videos: (n.vg || 0) + (n.vs || 0), gifts: n.vgot || 0, spins: n.vs || 0 } });
+    const n = await db.videoDay(D.today()); return send(res, 200, { state: await videosFor(), today: { videos: (n.vg || 0) + (n.vs || 0) + (n.vd || 0), gifts: n.vgot || 0, spins: n.vs || 0, doubles: n.vd || 0 } });
   }
   if (url === '/api/admin/coupons' && m === 'GET') return send(res, 200, { coupons: await db.coupons() });
   if (url === '/api/admin/coupons' && m === 'POST') {
@@ -599,3 +630,4 @@ let onAccount = () => {};
 module.exports.onAccount = fn => { onAccount = fn; };
 module.exports.adsOff = async () => { await ready; return (await videosFor()) === 'off'; };                 // (the banner on the loading screen has the same switch as the video gifts)
 module.exports.setLiveStats = fn => { liveStats = fn; };
+module.exports.practising = practising;

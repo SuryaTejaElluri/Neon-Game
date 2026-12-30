@@ -62,6 +62,7 @@ function pgStore(url) {
       await pool.query(`UPDATE coupons SET max_uses = GREATEST(max_uses, $1), said = $2 WHERE said IS NULL AND all_items AND volts = $3 AND max_uses >= $2 AND created_at < '2026-12-31' AND created_at = (SELECT min(created_at) FROM coupons)`, [LAUNCH.max_uses, LAUNCH.said, LAUNCH.volts]);
     },
     userById: id => one('SELECT * FROM users WHERE id = $1', [id]),
+    people: async ids => (ids.length ? (await pool.query('SELECT id, name, email, email_verified, banned_at FROM users WHERE id = ANY($1::bigint[])', [ids])).rows : []),
     userByEmail: email => one('SELECT * FROM users WHERE email = $1', [email]),
     userByGoogle: sub => one('SELECT * FROM users WHERE google_sub = $1', [sub]),
     createUser: u => retryPid(() => one(`INSERT INTO users (email, email_verified, name, password_hash, google_sub, avatar_url, pid)
@@ -172,7 +173,7 @@ function pgStore(url) {
     // ---- switches of the admin page, and how many videos were watched on a day: { vg, vgot, vs } (js/videos.js)
     setting: async key => ((await one('SELECT value FROM settings WHERE key = $1', [key])) || {}).value || null,
     setSetting: (key, value) => pool.query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, value]),
-    videoDay: async day => Object.fromEntries((await pool.query(`SELECT key, sum(n)::int AS n FROM daily_progress WHERE day = $1 AND key IN ('vg', 'vgot', 'vs') GROUP BY key`, [day])).rows.map(r => [r.key, r.n])),
+    videoDay: async day => Object.fromEntries((await pool.query(`SELECT key, sum(n)::int AS n FROM daily_progress WHERE day = $1 AND key IN ('vg', 'vgot', 'vs', 'vd') GROUP BY key`, [day])).rows.map(r => [r.key, r.n])),
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const like = '%' + q.replace(/[\\%_]/g, m => '\\' + m) + '%';      // search text is literal (no wildcards)
@@ -216,6 +217,7 @@ function memoryStore() {
     kind: 'memory',
     init: async () => {},
     userById: async id => copy(users.find(u => u.id === id)),
+    people: async ids => users.filter(u => ids.includes(String(u.id))).map(copy),
     userByEmail: async email => copy(users.find(u => u.email === email)),
     userByGoogle: async sub => copy(users.find(u => u.google_sub === sub)),
     createUser: async u => {
@@ -286,7 +288,7 @@ function memoryStore() {
     },
     setting: async key => settings.get(key) || null,
     setSetting: async (key, value) => { settings.set(key, value); },
-    videoDay: async day => { const out = {}; for (const m of days.values()) { const d = m.get(day) || {}; for (const k of ['vg', 'vgot', 'vs']) if (d[k]) out[k] = (out[k] || 0) + d[k]; } return out; },
+    videoDay: async day => { const out = {}; for (const m of days.values()) { const d = m.get(day) || {}; for (const k of ['vg', 'vgot', 'vs', 'vd']) if (d[k]) out[k] = (out[k] || 0) + d[k]; } return out; },
     // ---- admin dashboard
     listUsers: async (q, limit, offset) => {
       const ql = q.toLowerCase();

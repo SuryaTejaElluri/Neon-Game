@@ -315,12 +315,17 @@ html[data-map=sakura]{--dusk:4,10,30}
 
 /* top bar */
 #top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:14px 22px;pointer-events:none;z-index:4}
-#top>*{pointer-events:auto}
+#top>*{pointer-events:auto;flex:none}#top .spacer{flex:1 1 0}#top #me{flex:0 1 auto;min-width:0}      /* (too narrow for all of it: the name card gives way, so the gear stays in the window) */
 #logo{height:70px;margin:-8px 0 -8px -6px}
 .sq{width:50px;height:50px;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff;transition:transform .15s,border-color .15s}
 .sq svg{width:28px;height:28px;transition:transform .4s}
 .sq:hover{border-color:#7fd0ff}.sq:hover svg{transform:rotate(60deg)}
 #setBtn{order:9}
+/* the lobby's theme: blossom (Sakura) or snowflake (snow). The one you see is lit, a press takes the other one */
+#themeBtn{order:9;display:flex;align-items:center;gap:3px;height:50px;padding:0 5px;border-radius:14px;cursor:pointer;transition:transform .1s,border-color .15s}
+#themeBtn:hover{transform:translateY(-2px);border-color:#7fd0ff}#themeBtn:active{transform:translateY(2px)}#themeBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#themeBtn span{width:37px;height:37px;display:grid;place-items:center;border-radius:10px;opacity:.5;transition:opacity .2s}#themeBtn svg{width:25px;height:25px}#themeBtn:hover span{opacity:.85}
+[data-map=sakura] #themeBtn [data-t=sakura]{opacity:1;background:linear-gradient(180deg,#ff86b8,#d6397f);box-shadow:inset 0 -3px 0 rgba(110,10,60,.45)}[data-map=harbor] #themeBtn [data-t=harbor]{opacity:1;background:linear-gradient(180deg,#5cc3ff,#2272dc);box-shadow:inset 0 -3px 0 rgba(8,40,110,.5)}
 
 /* level card: star with the level, name, XP bar (account.js adds the SIGN IN / ACCOUNT button at the end) */
 #me.mecard{display:flex;align-items:center;gap:10px;height:56px;padding:0 12px 0 0;border-radius:14px 28px 28px 14px;margin-left:24px}
@@ -328,7 +333,7 @@ html[data-map=sakura]{--dusk:4,10,30}
 #me .star svg{width:100%;height:100%}
 #me .star .lv{position:absolute;inset:0;display:grid;place-items:center;padding-top:5px;background:none;border-radius:0;font:italic 900 21px var(--title);color:#fff;letter-spacing:0;
   -webkit-text-stroke:1.5px #7a3d00;paint-order:stroke;text-shadow:0 2px 0 #7a3d00}
-#me .pinfo{display:flex;flex-direction:column;gap:5px;min-width:0}
+#me .pinfo{display:flex;flex-direction:column;gap:5px;min-width:44px;flex:0 1 auto}#me .pinfo>*{max-width:100%}
 #me input{width:190px;font:italic 800 18px var(--title);letter-spacing:.01em;padding:0;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #me .xpbar{position:relative;width:220px;height:16px;border-radius:8px;background:rgba(0,8,30,.65);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);overflow:hidden}
 #me .xpbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:8px;background:linear-gradient(180deg,#5fd8ff,#2a6bff);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);transition:width .6s}
@@ -485,6 +490,18 @@ html.in-game #links,html.inv-open #links{display:none}
 #setBtn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--cBlueD),0 12px 16px rgba(0,30,80,.25)}
 #setBtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--cBlueD)}
 #setBtn svg circle{fill:var(--cBlue)}
+/* narrow windows and phones: the theme button is a square like the gear, and shows the theme you get */
+@media (max-width:1000px){
+  #themeBtn{width:50px;padding:0;border:0;background:none;box-shadow:none}#themeBtn:active{transform:translateY(4px)}
+  #themeBtn span,#themeBtn:hover span{display:none;width:100%;height:100%;border-radius:14px;opacity:1}#themeBtn svg{width:30px;height:30px}
+  [data-map=harbor] #themeBtn [data-t=sakura]{display:grid;background:linear-gradient(180deg,#ff8fbe,#d6397f);box-shadow:0 5px 0 #8f1c52,0 9px 14px rgba(60,0,40,.25)}
+  [data-map=sakura] #themeBtn [data-t=harbor]{display:grid;background:linear-gradient(180deg,#8fdcff,#2f8fe8);box-shadow:0 5px 0 #17559f,0 9px 14px rgba(0,30,80,.25)}
+}
+@media (max-width:1000px) and (orientation:landscape){#top{gap:8px}}
+@media (max-width:1000px) and (min-height:521px) and (orientation:landscape){#logo{height:52px;margin:0}}
+@media (max-width:760px) and (min-height:521px), (max-width:1000px) and (orientation:portrait){#themeBtn{width:46px;height:46px}}
+@media (max-width:340px){#top{gap:6px;padding:10px 8px}}
+@media (max-width:600px) and (max-height:520px) and (orientation:landscape){#themeBtn{display:none}}      /* (no room at all: it is in the settings, too) */
 #me #acctBtn:not(.in){border-radius:12px;padding:8px 13px;font:400 14px var(--candy);letter-spacing:.05em;color:#fff;background:linear-gradient(180deg,var(--cGoldL),var(--cGold));
   box-shadow:0 4px 0 var(--cGoldD);text-shadow:0 2px 0 var(--cGoldD);transform:translateY(-2px);transition:transform .08s,box-shadow .08s}
 #me #acctBtn:not(.in):active{transform:translateY(2px);box-shadow:0 0 0 var(--cGoldD)}
@@ -780,6 +797,7 @@ if (D3 === 'yes') {
     <div class="pinfo"><input id="name" maxlength="16" spellcheck="false" title="Click to change your name"><div class="xpbar"><i id="xpFill"></i><span id="xpTxt">0 / 100 XP</span></div></div>
     <div class="av">R</div>
   </div>
+  <button id="themeBtn" class="hud" type="button" title="Change the background of the lobby" aria-label="Change the background of the lobby"><span data-t="sakura"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="#ffb3d1" stroke="#c2447f" stroke-width="1.300"><path d="M16 15.500C11 11.500 11.300 4.800 14.300 3.200L16 5l1.700-1.800c3 1.600 3.300 8.300-1.700 12.300z" transform="rotate(0 16 16)"/><path d="M16 15.500C11 11.500 11.300 4.800 14.300 3.200L16 5l1.700-1.800c3 1.600 3.300 8.300-1.700 12.300z" transform="rotate(72 16 16)"/><path d="M16 15.500C11 11.500 11.300 4.800 14.300 3.200L16 5l1.700-1.800c3 1.600 3.300 8.300-1.700 12.300z" transform="rotate(144 16 16)"/><path d="M16 15.500C11 11.500 11.300 4.800 14.300 3.200L16 5l1.700-1.800c3 1.600 3.300 8.300-1.700 12.300z" transform="rotate(216 16 16)"/><path d="M16 15.500C11 11.500 11.300 4.800 14.300 3.200L16 5l1.700-1.800c3 1.600 3.300 8.300-1.700 12.300z" transform="rotate(288 16 16)"/></g><circle cx="16" cy="16" r="3" fill="#ffe27a" stroke="#c2447f" stroke-width="1.200"/></svg></span><span data-t="harbor"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16V3.500M12.200 6.200L16 9.800l3.800-3.600" transform="rotate(0 16 16)"/><path d="M16 16V3.500M12.200 6.200L16 9.800l3.800-3.600" transform="rotate(60 16 16)"/><path d="M16 16V3.500M12.200 6.200L16 9.800l3.800-3.600" transform="rotate(120 16 16)"/><path d="M16 16V3.500M12.200 6.200L16 9.800l3.800-3.600" transform="rotate(180 16 16)"/><path d="M16 16V3.500M12.200 6.200L16 9.800l3.800-3.600" transform="rotate(240 16 16)"/><path d="M16 16V3.500M12.200 6.200L16 9.800l3.800-3.600" transform="rotate(300 16 16)"/></g></svg></span></button>
   <button id="setBtn" class="hud sq" title="Settings" aria-label="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20.5 3h7l1.2 5.6a16 16 0 0 1 4.3 2.5l5.4-1.9 3.5 6-4.3 3.8a16 16 0 0 1 0 5l4.3 3.8-3.5 6-5.4-1.9a16 16 0 0 1-4.3 2.5L27.5 45h-7l-1.2-5.6a16 16 0 0 1-4.3-2.5l-5.4 1.9-3.5-6 4.3-3.8a16 16 0 0 1 0-5L6.1 15.2l3.5-6 5.4 1.9a16 16 0 0 1 4.3-2.5z" fill="#fff"/><circle cx="24" cy="24" r="6.5" fill="#1a2a5c"/></svg></button>
 </div>
 
@@ -1164,7 +1182,7 @@ const ease01 = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t
 let launch = null, fpsNow = 60;
 function rideOff() {                                  // -> Promise: through the portal (at once when an animation would only be in the way)
   if (launch) return launch.done;
-  if (CALM.matches || document.hidden || fpsNow < 20 || scrollY > innerHeight * 0.5) return Promise.resolve();
+  if (CALM.matches || document.hidden || fpsNow < 20 || scrollY > innerHeight * 0.5 || NRLoader.active()) return Promise.resolve();
   if (screen3d()) screen3d().close();
   let end; const done = new Promise(res => { end = res; });
   launch = { t: 0, done, end, from: camera.position.clone(), look: new THREE.Vector3(0, view.aim, 0), z: 0, yaw0: yaw };
@@ -1267,7 +1285,7 @@ function paintQuality() {
 let gfxWas = SET.get().graphics, styleWas = SET.get().lobby;
 function applySettings(st) {
   if (st.graphics !== gfxWas) { gfxWas = st.graphics; slowStep = 0; }   // picked by hand: try it at full quality first
-  if (st.lobby !== styleWas) { styleWas = st.lobby; showMap(); }
+  if (st.lobby !== styleWas) { styleWas = st.lobby; showMap(true); }
   paintQuality();
   $('fps').style.visibility = st.showFps ? '' : 'hidden';
   $('setWin').querySelectorAll('.seg[data-key]').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(st[seg.dataset.key]))));
@@ -1285,6 +1303,8 @@ $('setWin').addEventListener('click', e => {
 $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }));
 const closeSettings = () => $('setWin').classList.add('hidden');
 $('setBtn').onclick = () => $('setWin').classList.remove('hidden');
+// the small button beside it: the lobby's other theme (the settings know it from then on, and AUTO is there, too)
+$('themeBtn').onclick = () => { if (!mapJob && !launch && !leaving && lobbyOpened) SET.set({ lobby: ARENA.map === 'sakura' ? 'harbor' : 'sakura' }); };
 $('setWinX').onclick = $('setOk').onclick = closeSettings;
 $('setWin').addEventListener('pointerdown', e => { if (e.target === $('setWin')) closeSettings(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
@@ -1571,22 +1591,34 @@ function openMapWin(mode) {
 }
 // Where the lobby stands has nothing to do with the map of the race: it changes with the day, or is chosen in Settings (NRLoader.lobby).
 // Another one is made ready behind the one you see; then a soft veil covers the change.
-let mapJob = null, noMap = null;      // (noMap: one that could not be built; not tried again and again)
-function showMap() {
-  const want = NRLoader.lobby, id = want();
+let mapJob = null, noMap = null;      // (noMap: one that could not be built; not tried again and again, only when the player asks for it)
+// picked: the player has just chosen it (the button at the top, or the settings). Then a loading screen covers everything until the new one stands there complete:
+// built, its shaders made, its pictures on the graphics card, and drawn smoothly for a moment. Otherwise (another day has begun) it changes quietly.
+function showMap(picked) {
+  const want = () => (SET.get().lobby === 'auto' ? NRLoader.lobby() : SET.get().lobby), id = want(); if (picked) noMap = null;
   if (mapJob || launch || leaving || id === ARENA.map || id === noMap) return;
+  const screen = !!picked && lobbyOpened && !document.hidden, from = performance.now(); let n = 0, failed = false;
+  if (screen) { closeSettings(); NRLoader.show('Changing the background', null, id); drawing = false; }
+  const pause = () => { if (screen && !leaving) NRLoader.set(Math.min(0.86, 0.2 + 0.06 * ++n), 'Building ' + CAT.map(id).name); return NRLoader.frame(); };
   mapJob = setTimeout(async () => {
     const next = want(), still = () => want() === next && !launch && !leaving; let show = null;
     try {
-      if (next !== ARENA.map) show = await ARENA.nextMap(next, camera, NRLoader.frame);
+      if (screen) { await pause(); await pause(); }                                        // (the screen first)
+      if (next !== ARENA.map) show = await ARENA.nextMap(next, camera, pause);
       if (show && still()) {
-        $('veil').classList.add('on'); await new Promise(r => setTimeout(r, 170));
-        if (still()) { show(true); show = null; document.documentElement.dataset.map = ARENA.map; renderer.render(scene, camera); }
+        if (!screen) { $('veil').classList.add('on'); await new Promise(r => setTimeout(r, 170)); }
+        if (still()) { show(true); show = null; document.documentElement.dataset.map = ARENA.map; if (screen) { yaw = turn.to; vel = 0; px = tpx; py = tpy; } renderer.render(scene, camera); }      // (screen: your bike stands straight again)
       }
-    } catch (e) { noMap = next; console.error(e); }
+    } catch (e) { noMap = next; console.error(e); if (screen) { failed = true; styleWas = ARENA.map; SET.set({ lobby: ARENA.map }); } }
     if (show) show(false);
-    requestAnimationFrame(() => { $('veil').classList.remove('on'); mapJob = null; showMap(); });      // (another one was picked meanwhile)
-  }, 90);
+    if (screen) {
+      drawing = true; await settled(); await new Promise(r => setTimeout(r, Math.max(0, 1500 - (performance.now() - from))));      // (never a mere flash of a screen)
+      if (!launch && !leaving) await NRLoader.done('Ready');
+      if (failed) toast('This background could not be loaded. Please try again later.');
+      if (!leaving) NRLoader.warm();                                                       // (the pictures of the next one)
+    }
+    requestAnimationFrame(() => { $('veil').classList.remove('on'); mapJob = null; showMap(screen); });      // (another one was picked meanwhile)
+  }, screen ? 0 : 90);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lobbyOpened) showMap(); });      // (left open over midnight)
 function renderMatchSet() {

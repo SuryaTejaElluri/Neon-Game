@@ -17,7 +17,9 @@
 //   NRLoader.shows                            which screen is up ('crew' wants the faces)
 //   NRLoader.done()                           fills up, makes its exit -> Promise
 //   NRLoader.show('Starting the race', url)   bring one back; url: this page opens next, and the screen goes on there where it was
+//   NRLoader.show('...', null, 'sakura')      the lobby changes its theme: the screen talks about the new one. Without an ad (it is short, and may be pressed often)
 //   NRLoader.hide()                           gone at once (an error message needs the screen)
+//   NRLoader.banner(into, tell)               the ad banner in another place (js/stand.js)
 //   NRLoader.rehearse(html)                   lets the browser practise drawing, below the screen, until rest() or done()
 //   NRLoader.warm()                           fetch the next screen's pictures while there is time
 //   NRLoader.map                              the map the screen talks about (the lobby builds this one)
@@ -544,9 +546,12 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     if (may === null) { if (live) fetch('/api/videos', { credentials: 'same-origin' }).then(r => r.json()).then(d => { const yes = d.on ? d.admin ? 2 : 1 : 0; keep('localStorage', 'nr_banner', yes); if (yes && root === here && !closing && !ad) { adStrip(true, yes); if (ad) ad.classList.toggle('first', PAGE === 'lobby'); fit(); } }).catch(() => {}); return; }
     if (!may) return; boss = may === 2; const o = OWN[rnd % OWN.length], el = ad = document.createElement('div'); el.id = 'nrAd'; el.innerHTML = `<div class="own"><b>${o[0]}</b>${o[1]}</div><small>AD</small>`; root.classList.add('ad'); document.body.appendChild(el); if (!live) return;
     adT = setTimeout(() => {                                    // (at once: their kit needs a second and a half before it even asks, and a second visit loads in three)
-      if (ad !== el || closing) return; adAt = performance.now(); const f = document.createElement('iframe'), away = OTHER[location.hostname]; f.title = 'Advertisement'; f.width = 728; f.height = 90; f.scrolling = 'no'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-      f.src = location.protocol + '//' + away + (location.port ? ':' + location.port : '') + '/' + AD; el.insertBefore(f, el.lastChild);
+      if (ad !== el || closing) return; adAt = performance.now(); el.insertBefore(adFrame(), el.lastChild);
     }, 40);
+  }
+  function adFrame() {
+    const f = document.createElement('iframe'), away = OTHER[location.hostname]; f.title = 'Advertisement'; f.width = 728; f.height = 90; f.scrolling = 'no'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    f.src = location.protocol + '//' + away + (location.port ? ':' + location.port : '') + '/' + AD; return f;
   }
   addEventListener('message', e => {
     const f = ad && ad.querySelector('iframe'); if (!f || e.source !== f.contentWindow) return;
@@ -571,7 +576,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
 .zoo .a{animation:zooA .7s infinite alternate linear}.zoo .m{animation:zooM .9s infinite alternate linear}.zoo .a.m{animation:zooA .7s infinite alternate linear,zooM .9s infinite alternate linear}.zoo .f{will-change:auto;filter:grayscale(.4) brightness(.9)}.zoo .f+.f{filter:brightness(1.06)}.zoo .f+.f+.f{filter:saturate(.7);opacity:.5}.zoo .f+.f+.f+.f{filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));opacity:1}.zoo .x{will-change:auto;border-radius:9px;background:linear-gradient(90deg,color-mix(in srgb,#234 60%,#000),#345)}.zoo .x+.x{background:radial-gradient(circle at 40% 30%,#456 8%,#345 52%,color-mix(in srgb,#234 60%,#000))}.zoo .s{will-change:auto;width:150px;height:90px;border-radius:26px;box-shadow:0 4px 9px rgba(0,0,0,.3)}.zoo .s :is(em,u,b){display:block;position:relative;height:20px;background:#234}.zoo .s u{height:50px;overflow-y:auto;scrollbar-width:none;background:#234;will-change:transform}.zoo .s em+u+em{will-change:transform}.zoo .s b{height:300px;background:linear-gradient(#456 50%,#123 50%)}@keyframes zooT{to{transform:translate(7.6px,3.3px)}}.zoo .t{animation:zooT .8s infinite alternate linear}.zoo .z i{position:absolute;inset:4px 20px 4px 4px;background:linear-gradient(#456,#234);will-change:transform;animation:zooM .5s infinite alternate linear}.zoo .z i+i{inset:9px 4px 2px 30px}.zoo .z i.q{inset:8px;animation:none}.zoo .z i.q.a{animation:zooA .7s infinite alternate linear}`;
   let zoo = null;
 
-  let root = null, kind = null, rnd = 0, prog = 0, shown = 0, tipTimer = 0, tipAt = 0, closing = null, looks = Promise.resolve(), crew = null;
+  let root = null, kind = null, rnd = 0, prog = 0, shown = 0, tipTimer = 0, tipAt = 0, closing = null, looks = Promise.resolve(), crew = null, themed = false;      // (themed: this one belongs to a change of theme)
   const q = s => root && root.querySelector(s);
   function fit() {
     if (!root) return; const w = root.offsetWidth || innerWidth, h = root.offsetHeight || innerHeight, tall = h > w * 1.05, s = root.style, u = tall ? Math.min(w / 430, h / 860) : Math.min(w / 1366, h / 768); root.classList.toggle('tall', tall);
@@ -585,7 +590,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     let st = document.getElementById('nrLoadCss'); if (!st) { st = document.createElement('style'); st.id = 'nrLoadCss'; document.head.appendChild(st); }
     st.textContent = css(BASE + S.css + (S.more || '')) + ZOO + STYLE;
     root = document.createElement('div'); root.id = 'nrLoad'; root.className = 'wait'; root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'off'); root.setAttribute('aria-label', 'Loading');
-    (document.body || document.documentElement).appendChild(root); adStrip(!leaving); fit(); root.style.setProperty('--lite', MAPS[MAP].lite); root.innerHTML = S.html(rnd) + '<div class="l-flash"></div>'; if (S.up) S.up(root, rnd);
+    (document.body || document.documentElement).appendChild(root); if (leaving !== 'theme') adStrip(!leaving); fit(); root.style.setProperty('--lite', MAPS[MAP].lite); root.innerHTML = S.html(rnd) + '<div class="l-flash"></div>'; if (S.up) S.up(root, rnd);
     root.style.setProperty('--t', on ? (-(Date.now() - on.at) / 1000).toFixed(2) + 's' : '0s'); if (on) root.classList.add('on');      // going on in the next page: from where it was
     prog = shown = 0; closing = null; tipAt = rnd % tips().length;
     paint(0.03, text || 'Loading'); showTip(); clearInterval(tipTimer); tipTimer = setInterval(nextTip, 4600);
@@ -625,10 +630,10 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
       if (root) return; const on = keep('sessionStorage', 'nr_load_on'); keep('sessionStorage', 'nr_load_on', null);
       build(text, on && SCREENS[on.kind] && Date.now() - on.at < 20000 ? on : null); root.classList.toggle('first', PAGE === 'lobby'); if (ad) ad.classList.toggle('first', PAGE === 'lobby'); fit();
     },
-    show(text, url) {
-      if (root && !closing) return paint(0, text); remove();
+    show(text, url, theme) {
+      if (root && !closing && !(url && themed)) return paint(0, text); remove(); themed = !!theme; if (MAPS[theme]) MAP = theme;      // (a race that starts meanwhile gets a screen of its own: it goes on over there)
       if (url) { page = /game\.html/.test(url) ? 'race' : 'lobby'; args = new URL(url, location.href).searchParams; if (page === 'lobby') MAP = lobbyMap(); else if (MAPS[args.get('map')]) MAP = args.get('map'); }
-      build(text, null, !!url);
+      build(text, null, theme ? 'theme' : !!url);
       if (url) { root.classList.add('on'); keep('sessionStorage', 'nr_load_on', { kind, rnd, at: Date.now() }); }
     },
     // The scripts download at once, all together. They run when the screen has been painted, one at a time, so it keeps moving
@@ -664,6 +669,12 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
       if (ad && adGot > 0) { paint(1, 'Ready'); await wait(Math.max(0, adGot + 2000 - performance.now())); }
     },
     hide() { remove(); },
+    // The same banner in another place: below the winners' stand, when a match is over (js/stand.js). into: where its frame goes; tell(yes, admin): one has come, or
+    // there is none this time. -> takes it away again; or null: this browser sees no banners (switched off, a small window, a phone, Europe)
+    banner(into, tell) {
+      const may = keep('localStorage', 'nr_banner'); if (!may || !adFits()) return null; const f = adFrame(), hear = e => { if (e.source === f.contentWindow && (e.data === 'nrAd' || e.data === 'nrAd:none')) tell(e.data === 'nrAd', may === 2); };
+      addEventListener('message', hear); into.appendChild(f); return () => { removeEventListener('message', hear); f.remove(); };
+    },
     rehearse(more = '') {
       if (!root || closing || zoo) return; zoo = document.createElement('div'); zoo.className = 'zoo'; zoo.setAttribute('aria-hidden', 'true');
       zoo.innerHTML = ['c', 'p', 'g'].flatMap(k => ['', ' r'].flatMap(r => ['', ' a'].flatMap(a => ['', ' m'].map(m => `<div class="z ${k}${r}${a}${m}">${k === 'g' ? '<i></i><i></i>' : ''}</div>`)))).join('') + '<div class="z p f"></div>'.repeat(4) + '<div class="z x"></div>'.repeat(2) + ['q', 'q a', 'q r', 'q r a'].map((k, i) => `<div class="z c r"><i class="${k}">${i > 1 ? '<i></i><i></i>' : ''}</i></div>`).join('') + ['', ' a', ' t'].map(c => `<div class="z c r s${c}"><em>1</em><u><b>2</b></u><em>3</em></div>`).join('') + more;
