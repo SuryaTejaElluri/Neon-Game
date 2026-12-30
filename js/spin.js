@@ -153,23 +153,25 @@
     spinning = true; go.disabled = true; go.textContent = 'Spinning...'; slot.innerHTML = ''; note.textContent = '';
     let d;
     try {
-      const r = await fetch('/api/spin', { method: 'POST', credentials: 'same-origin' });
+      const r = await fetch('/api/spin', { method: 'POST', credentials: 'same-origin', ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(15000) } : {}) });      // (no answer at all: it must not say "Spinning" for ever)
       d = await r.json();
       if (!r.ok) throw Object.assign(new Error(d.error || 'The spin failed. Try again.'), { d });
     } catch (e) {
       spinning = false;
       if (e.d && 'nextIn' in e.d) { ready = !!e.d.ready; nextAt = Date.now() + e.d.nextIn; }
-      note.textContent = e.message; paint(); return;
+      note.textContent = e.d ? e.message : 'No answer from the server. Please reload the page: if you won something, it is in your account already.'; paint(); return;
     }
     ready = false; nextAt = Date.now() + d.nextIn;
     await turn(d);
   };
   // the wheel turns to the prize the server picked: d = { prize, inventory, stats }
   async function turn(d) {
+    if (!d || !d.prize) { spinning = false; return paint(); }
     spinning = true; go.disabled = true; go.textContent = 'Spinning...'; slot.innerHTML = ''; note.textContent = '';
     // land the middle of the winning segment under the pin, a little off-centre so it feels real
     const target = 360 - (d.prize.index * STEP + STEP / 2) + (Math.random() - 0.5) * STEP * 0.6;
     angle += 360 * 6 + ((target - angle) % 360 + 360) % 360;
+    wheel.getBoundingClientRect();                      // (the window may have opened this very moment, for a spin from the gifts: without a look at where the wheel stands now, it jumps to its end instead of turning)
     wheel.style.transform = `rotate(${angle}deg)`;
     await new Promise(res => setTimeout(res, 5400));
     spinning = false;

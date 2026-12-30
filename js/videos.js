@@ -72,7 +72,7 @@
   // is told when there was no banner)
   const note = () => { try { localStorage.setItem('nr_banner', s.on ? s.admin ? '2' : '1' : '0'); } catch (e) { /* (then there is no banner) */ } };
   async function call(b) {
-    const r = await fetch('/api/videos', { credentials: 'same-origin', ...(b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {}) }), d = await r.json();
+    const r = await fetch('/api/videos', { credentials: 'same-origin', ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}), ...(b ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) } : {}) }), d = await r.json();
     if (!r.ok) { if (d.videos) set(d.videos); throw Object.assign(new Error(d.error || 'That did not work. Please try again.'), { said: true, status: r.status }); } return d;
   }
   async function refresh() { try { set(await call()); note(); } catch (e) { /* (offline: as it was) */ } paint(); if (isOpen() && !body.querySelector('.won')) draw(); }
