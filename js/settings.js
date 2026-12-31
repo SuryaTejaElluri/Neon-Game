@@ -8,6 +8,7 @@
 //   sound   : true | false     game sound (engine, crashes, countdown)
 //   volume  : 0..1
 //   killCam : true | false     replay of the last seconds when you crash
+//   replays : true | false     instant replays of knockouts and close calls (js/highlights.js)
 //   fpp     : true | false     first-person camera (V switches in a race); false = chase camera
 //   picked  : true | false     graphics were chosen by hand; else the game may turn them to Low on a device that can't keep up: set({ graphics: 'low' }, true)
 //   lobby   : 'auto' | 'sakura' | 'harbor'   the lobby's surroundings. auto = by the day (the rule is in js/loader.js: NRLoader.lobby())
@@ -19,14 +20,14 @@
 (function () {
   'use strict';
   const KEY = 'nr_settings_v1';
-  const DEFAULTS = { graphics: 'high', fps: 60, showFps: true, sound: true, volume: 0.8, killCam: true, fpp: false, picked: false, lobby: 'auto' };
+  const DEFAULTS = { graphics: 'high', fps: 60, showFps: true, sound: true, volume: 0.8, killCam: true, replays: true, fpp: false, picked: false, lobby: 'auto' };
   let s = { ...DEFAULTS };
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   // clean anything odd that was stored
   if (s.graphics === 'medium') s.graphics = 'low';       // there used to be a Medium: whoever picked it wanted speed
   if (s.graphics !== 'low') s.graphics = 'high';
   if (![0, 30, 60].includes(s.fps)) s.fps = 60;
-  s.showFps = s.showFps !== false; s.sound = s.sound !== false; s.killCam = s.killCam !== false; s.fpp = s.fpp === true; s.picked = s.picked === true;
+  s.showFps = s.showFps !== false; s.sound = s.sound !== false; s.killCam = s.killCam !== false; s.replays = s.replays !== false; s.fpp = s.fpp === true; s.picked = s.picked === true;
   s.volume = Math.max(0, Math.min(1, +s.volume || 0));
   if (!['sakura', 'harbor'].includes(s.lobby)) s.lobby = 'auto';
   const fns = []; let now = null;

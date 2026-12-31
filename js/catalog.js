@@ -1,5 +1,5 @@
 // =====================================================================
-// Bikes, riders, caps, outfits, trails, kill effects and maps players can pick.
+// Bikes, riders, outfits, trails, kill effects and maps players can pick.
 // Shared by the lobby, the race page and the server (UMD: window.NRCatalog / require()).
 // To add an item: draw it in tools/workshop, build it with "node tools/make-models.js <kind>:<id>", then list it here.
 // Never reuse the id of an item that left the game: some accounts still have it.
@@ -34,8 +34,16 @@
     { id: 'geode',    name: 'GEODE',     rarity: 'epic',      price: 1400, desc: 'Grown, not built: glowing crystals on black rock, wheels made of shards.' },
     { id: 'bushido',  name: 'BUSHIDO',   rarity: 'legendary', price: 2600, desc: 'Red samurai armour on wheels of sword blades, two swords through its tail.' },
     { id: 'seraph',   name: 'SERAPH',    rarity: 'legendary', price: 3000, desc: 'White and gold with real wings, a halo, and suns for wheels.' },
+    { id: 'patrol',   name: 'PATROL',    rarity: 'epic',      price: 1500, desc: 'Police interceptor: red and blue lights, a bumper bar, chequered flanks.' },
+    { id: 'vice',     name: 'VICE',      rarity: 'epic',      price: 1600, desc: 'Cyberpunk street racer. Circuits glow behind its dark glass, a turbo in the middle.' },
+    { id: 'starfall', name: 'STARFALL',  rarity: 'legendary', price: 2400, desc: 'A whole galaxy in its paint, blades of a comet for a tail, planets in its wheels.' },
+    { id: 'colossus', name: 'COLOSSUS',  rarity: 'legendary', price: 2800, desc: 'A battle robot on two wheels: glowing eyes, a reactor, four thrusters.' },
+    { id: 'maharaja', name: 'MAHARAJA',  rarity: 'legendary', price: 3200, desc: 'Peacock blue and engraved gold, rubies, emeralds and a train of feathers.' },
+    { id: 'cryo',     name: 'CRYO',      rarity: 'legendary', price: 3400, desc: 'Cut out of a glacier. A star burns in its frozen heart, icicles hang under it.' },
+    { id: 'wyvern',   name: 'WYVERN',    rarity: 'legendary', price: 3600, desc: 'A black dragon: horns, fangs, red wings, and lava between its scales.' },
+    { id: 'chronos',  name: 'CHRONOS',   rarity: 'legendary', price: 3800, desc: 'A golden time machine: a clock for an engine, gears all over, an hourglass in its tail.' },
   ];
-  // One main character; players change his look with outfits and caps.
+  // One main character; players change his look with outfits.
   const riders = [
     { id: 'kai',      name: 'Kai',      desc: 'White hair, armoured suit. The lines glow in your colour.' },
   ];
@@ -45,26 +53,7 @@
     { id: 'harbor',  name: 'Frozen Harbor', desc: 'A snowed-in fjord under the northern lights: a tall ship, a village, a glacier.' },
     { id: 'sakura',  name: 'Sakura Night',  desc: 'Temple court under a giant moon: cherry trees, sky lanterns and falling petals.' },
   ];
-  // Caps are worn instead of the helmet. Models: models/caps/<id>.glb.js. 'none' = nothing.
-  const caps = [
-    { id: 'none',     name: 'No Cap',                                      desc: 'Just the helmet.' },
-    { id: 'bolt',     name: 'Bolt',      rarity: 'common',                 desc: 'Black cap with a yellow lightning flash.' },
-    { id: 'drift',    name: 'Drift',     rarity: 'rare',                   desc: 'Knitted beanie and headphones that glow in your colour.' },
-    { id: 'santa',    name: 'Santa',     rarity: 'rare',                   desc: 'Red, fluffy and flying in the wind. A present for everyone!' },
-    { id: 'ember',    name: 'Ember',     rarity: 'rare',      price: 250,  desc: 'Flames all over, worn backwards.' },
-    { id: 'ronin',    name: 'Ronin',     rarity: 'rare',      price: 300,  desc: 'Wide straw hat of a wandering swordsman.' },
-    { id: 'outlaw',   name: 'Outlaw',    rarity: 'rare',      price: 300,  desc: 'Worn leather cowboy hat with a silver buckle.' },
-    { id: 'kitsune',  name: 'Kitsune',   rarity: 'epic',      price: 400,  desc: 'White cap with a fox mask on the side.' },
-    { id: 'neko',     name: 'Neko',      rarity: 'epic',      price: 500,  desc: 'Headphones with cat ears that glow in your colour.' },
-    { id: 'norse',    name: 'Viking',    rarity: 'epic',      price: 500,  desc: 'Riveted steel, thick fur and two big horns.' },
-    { id: 'wizard',   name: 'Wizard',    rarity: 'legendary', price: 900,  desc: 'Tall and bent, with stars and a moon that really shine.' },
-    { id: 'jack',     name: 'Jack',      rarity: 'rare',                   desc: 'A carved pumpkin with a fire in your colour inside, and a bat on the back.' },
-    { id: 'captain',  name: 'Captain',   rarity: 'epic',      price: 500,  desc: 'Pirate hat with skull and bones, and a feather with a burning tip.' },
-    { id: 'halo',     name: 'Halo',      rarity: 'epic',      price: 600,  desc: 'A ring of light in your colour over two white wings.' },
-    { id: 'pharaoh',  name: 'Pharaoh',   rarity: 'legendary', price: 900,  desc: 'Stripes of gold and deep blue, and a cobra on the brow.' },
-    { id: 'king',     name: 'King',      rarity: 'legendary', price: 1200, desc: 'Golden crown, red velvet, white fur, and gems in your colour.' },
-  ];
-  // Outfits: a whole set of clothes with gloves, boots and a helmet of its own (a cap replaces that helmet). Models: models/outfits/<id>.glb.js.
+  // Outfits: a whole set of clothes with gloves, boots and headgear of its own. Models: models/outfits/<id>.glb.js. (Caps left the game on 2026-12-31: every outfit is complete now.)
   const outfits = [
     { id: 'none',     name: 'Racing Suit',                                 desc: 'Leather, steel armour and lines in your colour.' },
     { id: 'street',   name: 'Street',    rarity: 'rare',                   desc: 'Black techwear: hoodie, chest rig, cargo trousers. Its lines glow in your colour.' },
@@ -77,6 +66,16 @@
     { id: 'hazmat',   name: 'Hazmat',    rarity: 'epic',      price: 800,  desc: 'Yellow rubber suit, gas mask and two tanks that glow in your colour.' },
     { id: 'mech',     name: 'Mech',      rarity: 'legendary', price: 1500, desc: 'Robot armour: a core in the chest, thrusters and wings on the back.' },
     { id: 'slayer',   name: 'Dragon Slayer', rarity: 'legendary', price: 1800, desc: 'Dark steel over red dragon scales, spikes, horns and a torn cape.' },
+    { id: 'interceptor', name: 'Interceptor', rarity: 'legendary', price: 1600, desc: 'Motorcycle police of tomorrow: mirror visor, light bar in red and blue, white armour plates.' },
+    { id: 'pulse',    name: 'Pulse',     rarity: 'legendary', price: 1700, desc: 'A DJ with a black mirror for a face: an equalizer on it, big headphones, a neon jacket.' },
+    { id: 'plague',   name: 'Plague Doctor', rarity: 'legendary', price: 1900, desc: 'A long beak mask with glowing goggles, a wide leather hat, green vials on his belts.' },
+    { id: 'viking',   name: 'Viking Jarl', rarity: 'legendary', price: 2000, desc: 'Horned iron helmet, a veil of chain mail, wolf fur and golden knots.' },
+    { id: 'ghostcaptain', name: 'Ghost Captain', rarity: 'legendary', price: 2100, desc: 'Undead pirate: a skull with a braided beard, a three-cornered hat with a red feather, golden epaulettes.' },
+    { id: 'jackal',   name: 'Jackal Guard', rarity: 'legendary', price: 2200, desc: 'Guard of a king\u2019s tomb: a jackal\u2019s head, black scales, gold and lapis blue.' },
+    { id: 'frostking', name: 'Frost King', rarity: 'legendary', price: 2300, desc: 'A crown of ice on a silver helmet, crystals on shoulders, arms and shins, white fur.' },
+    { id: 'maharaja', name: 'Maharaja',  rarity: 'legendary', price: 2400, desc: 'Turban with a ruby and peacock feathers, a golden mask, engraved golden armour.' },
+    { id: 'timekeeper', name: 'Timekeeper', rarity: 'legendary', price: 2500, desc: 'One eye is a clock, the other a telescope: a brass mask, a top hat with goggles, gears everywhere.' },
+    { id: 'paladin',  name: 'Paladin',   rarity: 'legendary', price: 2600, desc: 'Knight of light: white and golden plates, a winged helmet with a blue plume, a sun on his chest.' },
   ];
   // Light trails (js/trails3d.js): bodies of their own, as wide as the bike. Cosmetic only: every trail is the same wall in the game.
   // swatch: CSS used for the inventory tile, a photograph of the trail itself (node tools/make-models.js trail:<id>).
@@ -99,16 +98,28 @@
       swatch: 'url(models/thumbs/trail-burner.webp?2) 50% 50%/cover' },
     { id: 'mercury',   name: 'Quicksilver',   rarity: 'legendary', price: 1400, desc: 'Liquid metal that swells and sinks, the whole sky mirrored in it, drops jumping out.',
       swatch: 'url(models/thumbs/trail-mercury.webp?2) 50% 50%/cover' },
+    { id: 'phalanx',   name: 'Shield Wall',   rarity: 'legendary', price: 1500, desc: 'Painted Viking shields slam down on both sides, spears between them and a roof of shields on top.',
+      swatch: 'url(models/thumbs/trail-phalanx.webp?1) 50% 50%/cover' },
     { id: 'quantum',   name: 'Quantum Rings', rarity: 'legendary', price: 1600, desc: 'Three rings turn round a burning core, each its own way, and lightning jumps from core to core.',
       swatch: 'url(models/thumbs/trail-quantum.webp?1) 50% 50%/cover' },
+    { id: 'zero',      name: 'Absolute Zero', rarity: 'legendary', price: 1600, desc: 'Everything freezes behind you: huge ice crystals shoot out of the ground and snow whirls around them.',
+      swatch: 'url(models/thumbs/trail-zero.webp?1) 50% 50%/cover' },
+    { id: 'firestorm', name: 'Firestorm',     rarity: 'legendary', price: 1700, desc: 'Real fire you can look into: two rows of flames as high as your bike, with sparks flying out.',
+      swatch: 'url(models/thumbs/trail-firestorm.webp?1) 50% 50%/cover' },
     { id: 'wolves',    name: 'Wolf Pack',     rarity: 'legendary', price: 1700, desc: 'A pack of wolves made of light gallops after you, dust under their paws.',
       swatch: 'url(models/thumbs/trail-wolves.webp?1) 50% 50%/cover' },
+    { id: 'strike',    name: 'Thunderstrike', rarity: 'legendary', price: 1800, desc: 'Giant bolts of lightning crash down behind you, stick in the ground, and electricity jumps between them.',
+      swatch: 'url(models/thumbs/trail-strike.webp?1) 50% 50%/cover' },
     { id: 'mecha',     name: 'Steel Serpent', rarity: 'legendary', price: 1800, desc: 'Armour plates sliding over each other, fins that snap up in a wave, and its head at your back wheel.',
       swatch: 'url(models/thumbs/trail-mecha.webp?2) 50% 50%/cover' },
+    { id: 'risen',     name: 'Grave Grip',    rarity: 'legendary', price: 1900, desc: 'Skeletons with burning eyes climb out of the ground behind you, snap with their jaws and claw at everybody.',
+      swatch: 'url(models/thumbs/trail-risen.webp?1) 50% 50%/cover' },
     { id: 'hoard',     name: 'Gold Fever',    rarity: 'legendary', price: 1900, desc: 'A treasure pours out behind you: heaps of gold coins, cut gems and crowns.',
       swatch: 'url(models/thumbs/trail-hoard.webp?1) 50% 50%/cover' },
     { id: 'ryu',       name: 'Sky Dragon',    rarity: 'legendary', price: 2000, desc: 'A dragon swims behind you: scales in your colour, a mane of fire, clouds under its belly.',
       swatch: 'url(models/thumbs/trail-ryu.webp?2) 50% 50%/cover' },
+    { id: 'cranes', name: 'Paper Flight', rarity: 'epic', desc: 'Folded cranes flap their gold-edged wings over a row of paper fans in your colour.',
+      swatch: 'url(models/thumbs/trail-cranes.webp?1) 50% 50%/cover' },
   ];
   // Kill effects: how your kills look to everyone, on the kill feed card (js/killfeed.js) and in the explosion (KILL_FX in game.html). Cosmetic only.
   const feeds = [
@@ -158,7 +169,7 @@
     { id: 'bike',      type: 'item',  pool: 'bike:epic',       label: 'BIKE',      sub: 'EPIC',       weight: 7,  color: '#14936a' },
     { id: 'v25',       type: 'volts', amount: 25,  label: '25',        sub: 'VOLTS',      weight: 20, color: '#2d6bff' },
     { id: 'legendary', type: 'item',  pool: 'legendary',       label: 'LEGEND',    sub: 'ANY ITEM',   weight: 4,  color: '#ff7a1f' },
-    { id: 'outfit',    type: 'item',  pool: 'outfit',          label: 'OUTFIT',    sub: 'OR CAP',     weight: 12, color: '#d43b8a' },
+    { id: 'outfit',    type: 'item',  pool: 'outfit',          label: 'OUTFIT',    sub: 'NEW LOOK',   weight: 12, color: '#d43b8a' },
     { id: 'v250',      type: 'volts', amount: 250, label: '250',       sub: 'VOLTS',      weight: 4,  color: '#e0a21a' },
   ];
   const DUPE_VOLTS = { common: 30, rare: 60, epic: 120, legendary: 300 };
@@ -167,18 +178,18 @@
   const spinPool = pool => {
     const sold = (kinds, ok) => kinds.flatMap(kind => LISTS[kind].filter(x => x.locked && ok(x.rarity)).map(x => ({ kind, id: x.id })));
     if (pool === 'legendary') return sold(Object.keys(LISTS), r => r === 'legendary');
-    if (pool === 'outfit') return sold(['outfit', 'cap'], r => r !== 'legendary');
+    if (pool === 'outfit') return sold(['outfit'], r => r !== 'legendary');
     const [kind, rarity] = pool.split(':');
     return sold([kind], r => r === rarity);
   };
   // ---------------- who may use what
-  const LISTS = Object.assign(Object.create(null), { bike: bikes, rider: riders, cap: caps, outfit: outfits, trail: trails, feed: feeds });
+  const LISTS = Object.assign(Object.create(null), { bike: bikes, rider: riders, outfit: outfits, trail: trails, feed: feeds });
   for (const kind in LISTS) for (const it of LISTS[kind]) it.locked = !!it.price;      // locked: has to be bought (or won) first
   const item = (kind, id) => (LISTS[kind] || []).find(x => x.id === id) || null;
   const free = (kind, id) => { const it = item(kind, id); return !!it && !it.locked; };
   // The look nobody can lose. fitLook puts back the standard item for anything in `look` that isn't theirs
   // (owns(kind, id) -> bool) and returns true when it changed something.
-  const STANDARD = { bike: 'storm', rider: 'kai', cap: 'none', outfit: 'none', trail: 'lightcore', feed: 'standard' };
+  const STANDARD = { bike: 'storm', rider: 'kai', outfit: 'none', trail: 'lightcore', feed: 'standard' };
   const fitLook = (look, owns) => {
     let changed = false;
     for (const kind in STANDARD) if (look[kind] !== STANDARD[kind] && !owns(kind, look[kind])) { look[kind] = STANDARD[kind]; changed = true; }
@@ -187,7 +198,7 @@
   const has = (list, id) => list.some(x => x.id === id);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;
   return {
-    bikes, riders, maps, caps, outfits, trails, feeds,
+    bikes, riders, maps, outfits, trails, feeds,
     spinWheel, spinPool, DUPE_VOLTS, SPIN_COOLDOWN_MS,
     LISTS, STANDARD, item, free, fitLook,
     dupeVolts: (kind, id) => DUPE_VOLTS[(item(kind, id) || {}).rarity] || 30,
@@ -197,13 +208,9 @@
     feed: id => feeds.find(f => f.id === id) || feeds[0],
     validFeed: id => (has(feeds, id) ? id : 'standard'),
     randomFeed: () => (Math.random() < 0.5 ? 'standard' : pick(feeds)),
-    cap: id => caps.find(c => c.id === id) || caps[0],
     outfit: id => outfits.find(o => o.id === id) || outfits[0],
-    validCap: id => (has(caps, id) ? id : 'none'),
     validOutfit: id => (has(outfits, id) ? id : 'none'),
-    randomCap: () => pick(caps),
     randomOutfit: () => pick(outfits),
-    randomClothes: () => { const outfit = pick(outfits); return { outfit, cap: outfit !== 'none' && Math.random() < 0.7 ? 'none' : pick(caps) }; },      // (mostly with the outfit's own helmet)
     map: id => maps.find(m => m.id === id) || maps[0],
     validMap: id => (has(maps, id) ? id : maps[0].id),
     // 'random' or unknown -> pick one (used when a race starts)

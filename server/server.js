@@ -230,7 +230,7 @@ function roomView(room) {
            mode: room.custom ? room.mode || 'score' : 'rounds', target: room.target || 10, minutes: room.minutes || 5,
            map: room.map || 'harbor', teams: !!room.teams, dragon: room.dragon ? true : undefined,
            bots: room.custom ? room.bots || [0, 0] : undefined,
-           players: room.players.map(p => ({ id: publicId(p.id), team: room.teams ? p.team : undefined, name: p.name, color: p.color, bike: p.bike, rider: p.rider, cap: p.cap, outfit: p.outfit, trail: p.trail, feed: p.feed, away: !!p.away })),
+           players: room.players.map(p => ({ id: publicId(p.id), team: room.teams ? p.team : undefined, name: p.name, color: p.color, bike: p.bike, rider: p.rider, outfit: p.outfit, trail: p.trail, feed: p.feed, away: !!p.away })),
            back: room.backUntil && !room.race ? Math.max(0, room.backUntil - Date.now()) : 0 };
 }
 function newCustomRoom(client, msg) {
@@ -270,12 +270,12 @@ function addToRoom(client, room, preferColor) {
     existing.away = false; existing.name = client.name;
     if (room.backUntil && !awayRiders(room).length) room.backUntil = 0;   // everyone is back: the host can start
     settleHost(room);
-    existing.bike = client.bike; existing.rider = client.rider; existing.cap = client.cap; existing.outfit = client.outfit; existing.trail = client.trail; existing.feed = client.feed;
+    existing.bike = client.bike; existing.rider = client.rider; existing.outfit = client.outfit; existing.trail = client.trail; existing.feed = client.feed;
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
     const used = new Set(room.players.map(p => p.color));
     const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c)) || PALETTE[room.players.length % PALETTE.length];      // (more than six in a room: teams, where the side gives the colour)
-    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, cap: client.cap, outfit: client.outfit, trail: client.trail, feed: client.feed, away: false });
+    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, outfit: client.outfit, trail: client.trail, feed: client.feed, away: false });
   }
   seatTeams(room);
   client.room = room.code;
@@ -320,7 +320,7 @@ setInterval(() => {
 }, 60 * 1000);
 
 function onConnect(socket, req) {
-  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, cap: 'none', outfit: 'none', trail: 'lightcore', feed: 'standard', userId: null };
+  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, outfit: 'none', trail: 'lightcore', feed: 'standard', userId: null };
   clients.set(client.id, client);
   // signed-in players: the browser's session cookie comes with the WebSocket request -> their account id
   client.known = handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } });
@@ -338,7 +338,7 @@ function onConnect(socket, req) {
   });
 }
 
-const LOOK = Object.keys(Cat.STANDARD);              // bike, rider, cap, outfit, trail, feed
+const LOOK = Object.keys(Cat.STANDARD);              // bike, rider, outfit, trail, feed
 const freeLook = client => LOOK.every(k => client[k] === 'none' || Cat.free(k, client[k]));
 // What a rider shows to others has to be theirs (the browser only says what they picked): guests have the free
 // items, signed-in players also what they bought or won. If the account can't be looked up, the look stays.
@@ -366,7 +366,6 @@ function handle(client, msg) {
       client.color = PALETTE.includes(msg.color) ? msg.color : null;
       if (msg.bike !== undefined) client.bike = Cat.validBike(msg.bike);
       if (msg.rider !== undefined) client.rider = Cat.validRider(msg.rider);
-      if (msg.cap !== undefined) client.cap = Cat.validCap(msg.cap);
       if (msg.outfit !== undefined) client.outfit = Cat.validOutfit(msg.outfit);
       if (msg.trail !== undefined) client.trail = Cat.validTrail(msg.trail);
       if (msg.feed !== undefined) client.feed = Cat.validFeed(msg.feed);
@@ -374,7 +373,7 @@ function handle(client, msg) {
       if (msg.fresh && !client.room) { const room = lostRace(client.uid); if (room) { wsSend(client.socket, { t: 'resume', room: roomView(room), fillAI: !room.custom, map: room.race.map, half: room.race.world.HALF }); break; } }      // (the browser was closed in the middle of a race)
       if (client.room) {                              // name changed while in a room
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
-        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.cap = client.cap; p.outfit = client.outfit; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
+        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.outfit = client.outfit; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
       }
       checkLook(client);
       break;
@@ -817,7 +816,7 @@ function startRace(room, fillAI) {
     let n = 0;
     const max = B ? Math.min(roomMax(room), roster.length + B[0] + B[1]) : roomMax(room); while (roster.length < max) {
       const team = room.dragon ? 0 : !room.teams ? undefined : B ? (n < B[0] ? 0 : 1) : roster.filter(r => r.team === 0).length < max / 2 ? 0 : 1;
-      roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift() || PALETTE[n % PALETTE.length], bike: Cat.randomBike(), rider: Cat.randomRider(), ...Cat.randomClothes(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai', team });
+      roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift() || PALETTE[n % PALETTE.length], bike: Cat.randomBike(), rider: Cat.randomRider(), outfit: Cat.randomOutfit(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai', team });
     }
   }
   const world = Sim.createWorld(room.dragon ? Dragon.RULES.HALF : Sim.arenaHalf(roster.length));   // bigger arena for more riders
@@ -845,7 +844,7 @@ function startRace(room, fillAI) {
   room.race.timer = setInterval(() => { try { raceTick(room); } catch (e) { console.error('Race error in room', room.code, e); backToRoom(room); } }, 5);
 }
 function riderOf(p, teams, dragon) {
-  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, cap: p.cap, outfit: p.outfit, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color, team: dragon ? 0 : teams ? p.team : undefined };
+  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, outfit: p.outfit, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color, team: dragon ? 0 : teams ? p.team : undefined };
 }
 // Teams: seat i gets a new rider (a person instead of an AI rider, or the other way round). His kills stay with the seat: they are
 // the team's. Everyone's page puts the new one on that bike ('seat').
@@ -1193,12 +1192,13 @@ function weaponEvents(room, evs) {
 const teamKills = race => [0, 1].map(t => race.kills.reduce((a, k, i) => a + (race.roster[i].team === t ? k : 0), 0));
 function bestOf(race, t) { let best = -1; race.roster.forEach((r, i) => { if (r.team === t && (best < 0 || race.kills[i] > race.kills[best])) best = i; }); return best; }
 const hasWon = (race, i, x) => (race.teams ? x.team >= 0 && race.roster[i].team === x.team : x.winner === i);
-const STAND_MS = 9500;                              // (game.html counts the same time down on its button)
+const STAND_MS = 14000;                             // the play of the match, then the winners' stand (game.html counts the same time down on its button)
+const ROUND_MS = 5600;                              // between two rounds: who won, and its best moment once more (js/highlights.js)
 function finish(room, phase, extra) {
   const race = room.race;
   race.phase = phase;
-  race.phaseEnd = raceNow(race) + (phase === 'matchover' ? STAND_MS : 3000);    // the winners' stand (js/stand.js) is there for a while, then everyone goes back together
-  if (race.dragon) race.phaseEnd = raceNow(race) + (extra.team === 0 ? Dragon.RULES.AFTER_MS + (phase === 'matchover' ? STAND_MS - 1000 : 0) : 6500);      // (a dragon is down: its last blow is shown once more; the dragon has won: no stand)
+  race.phaseEnd = raceNow(race) + (phase === 'matchover' ? STAND_MS : ROUND_MS);    // the winners' stand (js/stand.js) is there for a while, then everyone goes back together
+  if (race.dragon) race.phaseEnd = raceNow(race) + (extra.team === 0 ? Dragon.RULES.AFTER_MS + (phase === 'matchover' ? 8500 : 0) : 6500);      // (a dragon is down: its last blow is shown once more; the dragon has won: no stand)
   if (phase === 'matchover') {
     saveResults(room, extra);
     const pts = race.custom ? race.kills : race.scores;

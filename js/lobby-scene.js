@@ -187,7 +187,7 @@
       const quiet = () => new Promise(res => (window.requestIdleCallback ? requestIdleCallback(res, { timeout: 1500 }) : setTimeout(res, 120)));
       async function startRiders(n, { kinds = 9, own = null, pause = quiet, tell } = {}) {
         const palette = NR.PALETTE.filter(c => c !== opt.color), from = riders.length, looks = [];
-        for (let i = 0; i < n - from; i++) looks.push(i < kinds ? { bike: C.randomBike(), rider: 'kai', ...C.randomClothes() } : i % (kinds + 1) === kinds && own ? own : looks[i % Math.max(1, kinds)] || own);
+        for (let i = 0; i < n - from; i++) looks.push(i < kinds ? { bike: C.randomBike(), rider: 'kai', outfit: C.randomOutfit() } : i % (kinds + 1) === kinds && own ? own : looks[i % Math.max(1, kinds)] || own);
         const gear = looks.map(l => NR.loadGear(THREE, l).catch(() => null));
         for (let i = from; i < n; i++) {
           const color = palette[i % palette.length], pair = await gear[i - from];

@@ -234,7 +234,7 @@ body.kcOn #viewMsg{opacity:0}
 #dayMsg.on{opacity:1;transform:none}
 #dayMsg .dc{box-shadow:0 5px 0 #b5e0c0,0 14px 26px rgba(0,20,60,.3)}
 body.kcOn #dayMsg{opacity:0}
-#ov:not(.clear,.hide) ~ :is(#hs,#crownMsg,#wban,#pwr,#sight,#weak,#dmg,#tags,#ways,#emotes,#near,#pullMsg,#ice,#rcam,#lockRet){opacity:0!important}body:has(#ov:not(.clear,.hide)) #speedo{visibility:hidden}      /* a menu or the results are open: no banners across them */
+#ov:not(.clear,.hide) ~ :is(#hs,#crownMsg,#wban,#pwr,#sight,#weak,#dmg,#tags,#ways,#emotes,#near,#pullMsg,#ice,#rcam,#hlWin,#lockRet){opacity:0!important}body:has(#ov:not(.clear,.hide)) #speedo{visibility:hidden}      /* a menu or the results are open: no banners across them */
 .daybox{width:min(580px,calc(100vw - 32px));margin-bottom:12px;padding:12px 12px 14px;border-radius:22px;background:#fff;box-shadow:0 8px 0 var(--cEdge),0 18px 36px rgba(0,20,60,.3)}
 body.paused canvas.gl{filter:saturate(.5) brightness(.8)}
 body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidden}
@@ -269,7 +269,7 @@ body.paused:has(#ov:not(.hide)) :is(#pwr,#speedo,#timer,#alive){visibility:hidde
 #kc .fade{position:absolute;inset:0;background:#000;opacity:0}
 body.kcOn #board,body.kcOn #timer,body.kcOn #alive,body.kcOn #mini,body.kcOn #feed,body.kcOn #speedo,body.kcOn #pwr,body.kcOn #help,
 body.kcOn #respawn,body.kcOn #fps,body.kcOn #gear,body.kcOn #crownMsg,body.kcOn #ov.clear,body.kcOn #rush,
-body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcOn #rcam,body.kcOn #wban{opacity:0!important;transition:opacity .25s}
+body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #lockRet,body.kcOn #threat,body.kcOn #tEdge,body.kcOn #tArrow,body.kcOn #rcam,body.kcOn #hlWin,body.kcOn #wban{opacity:0!important;transition:opacity .25s}
 /* weapons: lock-on reticle, threat warnings, kill banner, rocket cam */
 #lockRet{position:fixed;left:0;top:0;width:120px;height:120px;color:#ffb020;pointer-events:none;filter:drop-shadow(0 0 6px currentColor);transition:color .15s}
 #lockRet svg{width:100%;height:100%;display:block}
@@ -291,6 +291,14 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 #rcam .lab{position:absolute;left:10px;top:8px;font:900 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ff6a2b;text-shadow:0 1px 3px rgba(0,0,0,.8);animation:rcBlink 1s steps(2) infinite}
 #rcam .tg{position:absolute;right:10px;top:8px;font:800 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.12em;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #rcam .msg{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:italic 900 24px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.1em;color:#fff;text-shadow:0 0 14px #ff6a2b,0 2px 0 rgba(0,0,0,.5)}
+/* instant replays (js/highlights.js): the window for your knockouts and close calls, the line that shows how close it was */
+#hlWin{position:fixed;right:16px;bottom:224px;width:min(380px,29vw);aspect-ratio:16/9;border:2px solid #ffd24a;border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 24px rgba(255,200,70,.45);pointer-events:none;overflow:hidden;color:#fff;animation:hlIn .22s cubic-bezier(.2,1.3,.4,1)}#hlWin.close{border-color:#6ee7ff;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 24px rgba(90,220,255,.45)}
+@keyframes hlIn{from{transform:translateX(30px) scale(.9);opacity:0}}
+#hlWin::before,#hlWin::after{content:'';position:absolute;left:0;right:0;height:9%;background:#000}#hlWin::before{top:0}#hlWin::after{bottom:0}
+#hlWin .rp{position:absolute;z-index:1;left:9px;top:11%;font:900 10px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;text-shadow:0 1px 3px rgba(0,0,0,.9)}#hlWin .rp::before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#ff3b46;animation:rcBlink 1s steps(2) infinite}
+#hlWin .cap{position:absolute;z-index:1;left:10px;right:10px;bottom:12%;display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap;font:italic 900 17px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 0 3px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.55)}#hlWin .lab{color:#ffd24a}#hlWin.close .lab{color:#8cf0ff}#hlWin .tg{overflow:hidden;text-overflow:ellipsis}
+#hlWin .cm,#hlGap{position:absolute;left:0;top:0;z-index:1;opacity:0;font:900 15px/1 "Segoe UI",system-ui,sans-serif;color:#fff;text-shadow:0 0 4px rgba(0,0,0,.95),0 1px 0 rgba(0,0,0,.8);white-space:nowrap}#hlWin.ko .cm{display:none}#hlGap{position:fixed;font-size:34px;pointer-events:none}
+#kc .name .hlx{margin:0 .42em;font-style:normal;font-size:.66em;vertical-align:.12em;color:#ffd24a}#kc .name .hlx::before{content:'\2715'}
 #rcam.hit{border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 40px rgba(255,200,120,.9)}
 #rcam.miss .msg{text-shadow:0 0 12px #8aa0c8,0 2px 0 rgba(0,0,0,.5)}
 @keyframes rcBlink{50%{opacity:.35}}
@@ -311,7 +319,7 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 #wflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff;mix-blend-mode:screen}
 .kfw .ex.wp .wsv{width:20px;height:20px;vertical-align:-5px}
 #pwr .lk{color:#ff2e3e;text-shadow:0 0 8px rgba(255,46,62,.8)}
-@media (max-width:760px){#rcam{width:44vw;bottom:auto;top:120px}#wban .t{font-size:34px}#threat .t{font-size:24px}}
+@media (max-width:760px){#rcam,#hlWin{width:44vw;bottom:auto;top:120px}#wban .t{font-size:34px}#threat .t{font-size:24px}}
 </style>
 </head>
 <body>
@@ -341,6 +349,8 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
     <input type="range" id="vol" min="0" max="100" step="5" aria-label="Volume">
     <div class="lbl">KILL CAM <small>replay when you crash</small></div>
     <div class="seg" data-key="killCam"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
+    <div class="lbl">INSTANT REPLAYS <small>knockouts and close calls</small></div>
+    <div class="seg" data-key="replays"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
     <div class="lbl">CAMERA <small>press V to switch</small></div>
     <div class="seg" data-key="fpp"><button data-v="false">CHASE</button><button data-v="true">FIRST PERSON</button></div>
     <button class="btn done" id="setOk">DONE</button>
@@ -370,8 +380,9 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 <div id="threat" class="hidden"></div>
 <div id="wban"></div>
 <div id="rcam" class="hidden"><span class="lab">● ROCKET CAM</span><span class="tg"></span><div class="msg"></div></div>
+<div id="hlWin" class="hidden"><span class="rp">REPLAY</span><span class="cm"></span><div class="cap"><span class="lab"></span><span class="tg"></span></div></div>
 <div id="wflash"></div>
-<div id="kc" class="hidden"><div class="vig"></div><div class="lb t"></div><div class="lb b"><span class="skip">SPACE&nbsp;&nbsp;SKIP</span></div><div class="title"><div class="pre"></div><div class="name"></div><div class="rule"></div><div class="post"></div></div><div class="fade"></div></div>
+<div id="kc" class="hidden"><div class="vig"></div><div class="lb t"></div><div class="lb b"><span class="skip">SPACE&nbsp;&nbsp;SKIP</span></div><div class="title"><div class="pre"></div><div class="name"></div><div class="rule"></div><div class="post"></div></div><span id="hlGap"></span><div class="fade"></div></div>
 
 <script>
 // the loading screen first, then these files, then the page itself (js/loader.js)
@@ -380,6 +391,7 @@ NRLoader.run([
   'js/maps.js', 'js/map-kit.js', `js/map-${NRLoader.map}.js`, 'js/course.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js', 'js/stand.js',
   // only what this race needs: its own map (above), and the code for other riders if there are any
   ...(new URLSearchParams(location.search).get('room') ? ['js/remote.js'] : []),
+  ...(new URLSearchParams(location.search).get('dragon') ? [] : ['js/highlights.js']),
   ...(new URLSearchParams(location.search).get('dragon') ? ['js/dragon.js', 'js/dragon-view.js', 'js/dragon-fx.js'] : []),
   ...(new URLSearchParams(location.search).get('heist') ? ['js/heist.js', 'js/heist-view.js'] : []),
   ...(new URLSearchParams(location.search).get('survival') ? ['js/survival.js'] : []),
@@ -451,11 +463,11 @@ const AI_NAMES = ['Blaze', 'Nova', 'Viper', 'Echo', 'Comet', 'Rogue', 'Pixel', '
 const P_SIDE = Math.max(3, Math.min(6, +PARAMS.get('teams') || 5));      // practice in teams: so many on a side
 function practiceRoster() {
   const C = window.NRCatalog;
-  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), cap: C.validCap(PROFILE.cap), outfit: C.validOutfit(PROFILE.outfit), trail: C.validTrail(PROFILE.trail), feed: C.validFeed(PROFILE.feed), kind: 'you' }];
+  const list = [{ name: PROFILE.name, color: PROFILE.color, bike: C.validBike(PROFILE.bike), rider: C.validRider(PROFILE.rider), outfit: C.validOutfit(PROFILE.outfit), trail: C.validTrail(PROFILE.trail), feed: C.validFeed(PROFILE.feed), kind: 'you' }];
   const free = NR.PALETTE.filter(c => c !== PROFILE.color);
   let ai = 0;
   const all = SURVIVAL ? 1 + NRSurvival.RULES.RIDERS : !DRAGON && PARAMS.get('teams') ? P_SIDE * 2 : 6;
-  while (list.length < all) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift() || NR.PALETTE[ai % 6], bike: C.randomBike(), rider: C.randomRider(), ...C.randomClothes(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
+  while (list.length < all) list.push({ name: AI_NAMES[ai++ % AI_NAMES.length], color: free.shift() || NR.PALETTE[ai % 6], bike: C.randomBike(), rider: C.randomRider(), outfit: C.randomOutfit(), trail: C.randomTrail(), feed: C.randomFeed(), kind: 'ai' });
   if (DRAGON) list.forEach(r => { r.team = 0; });
   else if (SURVIVAL) list.forEach((r, i) => { r.team = i ? 1 : 0; });
   else if (PARAMS.get('teams')) list.forEach((r, i) => { r.team = i < P_SIDE ? 0 : 1; });      // you and computer riders against as many others
@@ -1660,10 +1672,14 @@ function rcamRender() {
   if (r.width < 10) return;
   const w = Math.round(r.width) - 4, h = Math.round(r.height) - 4, x = Math.round(r.left) + 2, y = Math.round(innerHeight - r.bottom) + 2;
   if (Math.abs(rcam.cam.aspect - w / h) > 0.01) { rcam.cam.aspect = w / h; rcam.cam.updateProjectionMatrix(); }
+  insetRender(rcam.cam, x, y, w, h);
+}
+// the arena once more, through another camera, in a corner of the screen
+function insetRender(cam, x, y, w, h) {
   const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
-  const skyAt = sky.position.clone(); sky.position.copy(rcam.cam.position);
+  const skyAt = sky.position.clone(); sky.position.copy(cam.position);
   renderer.setScissorTest(true); renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
-  renderer.render(scene, rcam.cam);
+  renderer.render(scene, cam);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
   sky.position.copy(skyAt); renderer.shadowMap.autoUpdate = auto;
 }
@@ -1889,7 +1905,7 @@ function jumpFx(b) {                                   // take-off / touch-down 
   } else if (!air && b._air) {                       // touch-down
     b.squash = 1;
     puff(b.rx, b.rz, MAP_LOOK.dust || '#eaf4ff', b.gy || 0, b._ramp ? 60 : 30, b._ramp ? 11 : 7, 3.5, 0.55, 12);
-    if (b === camTarget) { camShake = Math.max(camShake, b._ramp ? 0.5 : 0.25); boom(b._ramp ? 0.14 : 0.07); if (b._ramp) rush.burst = 0.7; }
+    if (b === camTarget) { camShake = Math.max(camShake, b._ramp ? 0.5 : 0.25); if (!playSfx('landing', b._ramp ? .92 : .62)) boom(b._ramp ? 0.14 : 0.07); if (b._ramp) rush.burst = 0.7; }
   }
   b._air = air;
 }
@@ -1915,26 +1931,53 @@ function updateParticles(dt) {
 let actx = null, audio = null, boomBuf = null, engine = null, sfx = {}, master = null;   // every sound goes through master (settings: on/off + volume)
 const masterLevel = st => (st.sound ? st.volume : 0);
 SET.on(st => { if (master) master.gain.setTargetAtTime(masterLevel(st), audio.currentTime, 0.05); });
-// Recorded engine (assets/sfx/engine.wav): a steady part of the recording, cut so its end flows into its start,
-// loops without a gap (WAV, not MP3: MP3 adds silence at the start, which makes a loop stutter).
-// Pitch and volume follow the bike's speed. A missing file falls back to the synth engine.
-const sfxBytes = { 'engine.wav': fetch('assets/sfx/engine.wav').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };   // fetched while loading
-function loadSfx(name) {
-  return (sfxBytes[name] || fetch('assets/sfx/' + name).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())))
-    .then(b => (b ? new Promise((ok, no) => audio.decodeAudioData(b.slice(0), ok, no)) : null)).catch(() => null);
+// Steady, crossfaded WAV loops. Only load the local rider's engine.
+const engineTier = NRCatalog.bike(PROFILE.bike).rarity;
+// Each new recording contains a countdown loop, the original acceleration,
+// then a crossfaded cruising section. Offsets are seconds, independent of device sample rate.
+const idleEnd = .75;
+const cruiseStart = { common: 3.75, rare: 4.40, epic: 5.40 }[engineTier];
+const engineFile = 'engine-' + engineTier + '.wav' + (cruiseStart ? '?v=2' : '');
+const cueNames = ['landing', 'knockout', 'nearmiss', 'warning', 'victory'];
+const sfxBytes = Object.create(null);
+function fetchSound(name) {
+  return fetch('assets/sfx/' + name).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 }
-function startEngineLoop() {
-  if (!actx || !sfx.engine || engine.src) return;
+for (const name of [engineFile, ...cueNames.map(n => n + '.wav')]) sfxBytes[name] = fetchSound(name);
+function loadSfx(name) {
+  return (sfxBytes[name] || fetchSound(name))
+    .then(b => b ? audio.decodeAudioData(b) : null).catch(() => null);
+}
+function startEngineLoop(idle = true) {
+  if (!actx || !sfx.engine) return;
+  const t = actx.currentTime;
+  if (engine.src) {
+    const old = engine.srcGain.gain;
+    old.cancelScheduledValues(t);
+    const fade = idle ? .025 : .12;
+    old.setTargetAtTime(0, t, fade);
+    engine.src.stop(t + 6 * fade);
+  }
   const src = actx.createBufferSource(), g = actx.createGain();
   src.buffer = sfx.engine; src.loop = true; g.gain.value = 0;
-  src.connect(g).connect(master); src.start();
+  engine.idle = idle;
+  if (engine.segmented) {
+    if (idle) src.loopEnd = idleEnd;
+    else src.loopStart = cruiseStart;
+  }
+  src.connect(g).connect(master);
+  src.start(t, engine.segmented && !idle ? idleEnd : 0);
   engine.src = src; engine.srcGain = g;
   engine.gain.gain.cancelScheduledValues(0); engine.gain.gain.value = 0;     // recorded engine replaces the synth one
 }
 function playSfx(name, vol = 0.6) {
-  if (!actx || !sfx[name]) return;
+  if (!actx || !sfx[name]) return false;
   const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = sfx[name]; g.gain.value = vol;
   s.connect(g).connect(master); s.start();
+  return true;
+}
+function victorySound() {
+  if (!playSfx('victory', .55)) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .22), i * 120));
 }
 function initAudio() {                               // (at every key and click: the browser wants one before it plays anything)
   openAudio(); if (audio && audio.state === 'suspended') audio.resume().catch(() => {});
@@ -1955,7 +1998,14 @@ function openAudio() {                               // -> a promise: open, and 
     osc.start(); osc2.start();
     engine = { osc, osc2, gain };
     (audio.onstatechange = playing)();
-    return audio.ready = loadSfx('engine.wav').then(b => { if (b) { sfx.engine = b; startEngineLoop(); } });
+    const motor = loadSfx(engineFile).then(b => {
+      engine.segmented = !!(b && cruiseStart && b.duration > cruiseStart);
+      return b || loadSfx('engine.wav');
+    }).then(b => {
+      engine.loaded = true;
+      if (b) { sfx.engine = b; startEngineLoop(); }
+    });
+    return audio.ready = Promise.all([motor, ...cueNames.map(async name => { sfx[name] = await loadSfx(name + '.wav'); })]);
   } catch (e) { audio = null; }
 }
 function playing() { if (!actx && audio.state === 'running') { actx = audio; startEngineLoop(); } }
@@ -1970,13 +2020,19 @@ function setEngine(speed, on) {
   if (!actx || !engine) return;
   const t = actx.currentTime;
   if (engine.src) {                                   // recorded engine: faster playback = higher revs
-    // idle (countdown) ticks over low and quiet, riding speed maps 24..64 m/s onto 0.85..1.3x, so revs follow the bike
+    // Start the take only when leaving the countdown. Coasting, braking,
+    // pausing and holding the throttle all keep the same source.
+    if (engine.segmented && on && engine.idle !== (on === 'idle')) startEngineLoop(on === 'idle');
     const k = Math.max(0, Math.min(1, (speed - Sim.C.MINS) / (PW.SUPER - Sim.C.MINS)));
-    const rate = on === 'idle' ? 0.72 : 0.85 + k * 0.45, vol = on === 'idle' ? 0.14 : on ? 0.3 + k * 0.08 : 0;
+    // Normal full throttle (52 m/s) plays the preview at its recorded pitch.
+    const rate = engine.segmented ? (on === 'idle' ? 1 : .58 + .60 * k)
+                                  : (on === 'idle' ? .72 : .85 + k * .45);
+    const vol = (on === 'idle' ? .14 : on ? .3 + k * .08 : 0) * (engine.segmented ? .67 : 1);
     engine.src.playbackRate.setTargetAtTime(rate, t, on === 'idle' ? 0.25 : 0.12);
     engine.srcGain.gain.setTargetAtTime(vol, t, on ? 0.2 : 0.08);
     return;
   }
+  if (!engine.loaded) return; // don't play a different engine while the sample decodes
   engine.osc.frequency.setTargetAtTime(40 + speed * 3.2, t, .05);
   engine.osc2.frequency.setTargetAtTime(20 + speed * 1.6, t, .05);
   engine.gain.gain.setTargetAtTime(on ? .035 : 0, t, .1);
@@ -2116,7 +2172,7 @@ function newSeat(i, r, out) {
     const rr = !!b.rr; b.ribbon.drop(); if (rr) b.rr.drop(); b.ribbon = new Ribbon(b.color, r.trail, null, sideOf(b.team)); b.rr = rr ? replayRibbon(b.ribbon) : null; b.ribbon.base = b.ribbon.written = b.tail; if (b.wal) { b.wal.mesh.visible = false; b.wal = null; }
   } else { const m = NRTrails.material(THREE, r.trail, b.color, sideOf(b.team)); b.ribbon.mesh.material = b.ribbon.mat = m; if (b.rr) b.rr.mesh.material = b.rr.mat = m; b.ribbon.refresh(b, b.tail, b.n); } b.trailFx = SET.get().graphics === 'low' ? null : NRTrails.fx[r.trail]; b.fxCol = null;
   NR.loadGear(THREE, r).then(pair => {
-    if (pair.bike === b.gear.bike && pair.rider === b.gear.rider && pair.cap === b.gear.cap && pair.outfit === b.gear.outfit) return;
+    if (pair.bike === b.gear.bike && pair.rider === b.gear.rider && pair.outfit === b.gear.outfit) return;
     const vis = b.model.root.visible; NR.dropBike(b.model); b.gear = pair; b.model = makeBikeModel(pair, b.color, sideOf(b.team)); b.model.root.visible = vis;
   }).catch(() => {});
   news(`<span style="color:${b.color}">${esc(b.name)}</span> ${r.kind === 'ai' ? 'takes over for someone who left' : 'joined'}`); renderBoard(true);
@@ -2155,7 +2211,7 @@ function news(html) {
 }
 function resetVisualsForRound() {
   if (DRAGON) { blow.then = null; blow.at = 0; }
-  killCamStop(); clearDecoys(); clearWalls(); clearShots();
+  killCamStop(); if (HL) HL.reset(); clearDecoys(); clearWalls(); clearShots();
   for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
     b.model.root.visible = true; b.ribbon.reset();
@@ -2211,7 +2267,7 @@ function startRound() {
   beginCountdown(DRAGON ? DG.R.INTRO_MS : SURVIVAL && SV.run.wave > 1 ? 2000 : 3000);
 }
 function newMatch() {
-  endOff(); endVolts = 0;
+  endOff(); endVolts = 0; if (HL) HL.newMatch();
   if (SURVIVAL) surviveNew();
   bikes.forEach(b => { b.score = 0; if (DRAGON || SURVIVAL) b.kills = b.hits = 0; });
   setHud(true);
@@ -2304,13 +2360,15 @@ function toStand(riders, team) {                      // the arena is cleared: o
   camShake = 0; inHead = false; lens(0.5); STAND.show({ riders, team }, camera); document.body.classList.add('onStand');
 }
 // d: what NRStand.page writes, with d.riders and d.team for the stand; big: what stands over the race until then; wait: how long that is
-async function finale(d, big, wait = 1150) {
+async function finale(d, big, wait = 1150, victoryPlayed = false) {
   endOff(); const run = endRun, mine = () => run === endRun && !leaving, sleep = ms => new Promise(r => setTimeout(r, ms)); endAt = performance.now(); overlay(big, true); setHud(true);
   try {
     const page = endPage = NRStand.page(d); page.paid(endVolts); page.el.classList.add('wait'); page.el.addEventListener('click', ovClick); sleep(250).then(() => { if (mine()) page.ad(endLine()); });
     await sleep(wait); if (!mine()) return;
+    if (HL) { await HL.match(); if (!mine()) return; }      // first the play of the match
     await NRStand.flag(() => { if (!mine()) return; hideOverlay(); toStand(d.riders, d.team); page.el.classList.remove('wait'); });
-    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => setTimeout(() => { if (mine()) { sTone(f, f, i > 4 ? .7 : .2, .11, 'triangle'); sTone(f / 2, f / 2, i > 4 ? .7 : .2, .06, 'sawtooth'); } }, 160 + i * 130)); sNoise(2.6, .05, 700, 1500, 'bandpass', .6);
+    if (!victoryPlayed) [523, 659, 784, 1047, 784, 1047].forEach((f, i) => setTimeout(() => { if (mine()) { sTone(f, f, i > 4 ? .7 : .2, .11, 'triangle'); sTone(f / 2, f / 2, i > 4 ? .7 : .2, .06, 'sawtooth'); } }, 160 + i * 130));
+    sNoise(2.6, .05, 700, 1500, 'bandpass', .6);
   } catch (e) { console.error(e); if (mine()) { endOff(); overlay(big + END_BUTTONS()); } }
 }
 function endStrip() { endOff(); endAt = performance.now(); endPage = NRStand.page({ lone: true }); endPage.ad(endLine()); }      // an ending without a stand (the dragon has won, survival): only the strip for the ad
@@ -2332,6 +2390,8 @@ function matchPage(w, team) {
 }
 // team: which side won (teams only, -1: nobody); w is its best rider then
 function showResult(w, over, team) {
+  const won = TEAMS ? team >= 0 && team === MY_TEAM : !!w && w === player;
+  if (won) victorySound();
   $('crownMsg').classList.remove('on');
   renderBoard(true);
   setEngine(0, false);
@@ -2341,12 +2401,13 @@ function showResult(w, over, team) {
     killCamStop();
     state = 'matchover';
     releaseMouse();
-    if (ONLINE) backCountdown(9.5);
+    if (ONLINE) backCountdown(14);
     const big = (TEAMS ? teamTitle(team, 'MATCH') + (w ? `<div class="sub">${HEIST && world.heist ? `Cores: ${world.heist.score[MY_TEAM]} to ${world.heist.score[1 - MY_TEAM]}. ` : ''}Best rider: <b style="color:${w.color}">${esc(w.name)}</b>, ${w.kills} knockout${w.kills === 1 ? '' : 's'}</div>` : '') : w ? `<h2 style="color:${w.color}">${who} THE MATCH${w === player ? '!' : ''}</h2>` : `<h2>IT'S A DRAW</h2><div class="sub">Tied on kills.</div>`);
-    finale(matchPage(w, team), big); if (!ONLINE) savePractice(TEAMS ? team === MY_TEAM : w === player);
+    finale(matchPage(w, team), big, 1150, won); if (!ONLINE) savePractice(TEAMS ? team === MY_TEAM : w === player);
   } else {
     state = 'roundover'; roundTimer = performance.now() + 2600;
     if (kc.endAt) roundTimer = Math.max(roundTimer, kc.endAt + 500);   // practice: let the kill cam finish first
+    { const ms = HL ? HL.round(950, ONLINE ? 5350 : 0) : 0; if (ms) roundTimer = Math.max(roundTimer, raceClock() + ms + 350); }      // the best moment of the round once more (the server's break: ROUND_MS)
     overlay(TEAMS ? teamTitle(team, 'ROUND') : `<h2 style="color:${w ? w.color : '#fff'}">${w ? who + ' THE ROUND' + (w === player ? '!' : '') : 'DRAW'}</h2>`, true);
   }
 }
@@ -2470,6 +2531,7 @@ function keyInput(k = held) {
 // by: id of the rider whose trail / bike it was (-1: unknown); how: 'trail', 'own', 'ghost' (laid invisibly), 'decoy', 'wall', 'bike', a weapon, or what the dragon did
 function crash(b, x, z, by = -1, how = 'trail') {
   how = how || 'trail'; if (SURVIVAL && state === 'play' && savedByArmour(b)) return;
+  if (HL && state === 'play') HL.knock(b, by, how, x, z);
   if (b === player && state === 'play') { killCamQueue(by, how, x, z, b.ry || 0); if (DRAGON) $('crownMsg').classList.remove('on'); }
   b.alive = false;
   b.pw = null; b.fx.speed = b.fx.jump = b.fx.ghost = b.fx.stealth = b.fx.ice = b.fx.comet = 0;      // powers are lost when you crash
@@ -2492,7 +2554,6 @@ function practiceKill(victim, by, how) {
     if (killer === player) for (const key of NRDaily.knockout(dayKo, how, player.streak, dayFirst, performance.now())) dayAdd(key);
     dayFirst = false;
   }
-  if (killer === player) beep(1180, 0.12);
   if (killer && killer !== player && victim === player && Math.random() < 0.5) setTimeout(() => showEmote(killer, Math.random() < 0.5 ? 0 : 3), 500);
   if (killer === player && Math.random() < 0.35) setTimeout(() => showEmote(victim, 2), 400);
 }
@@ -2541,22 +2602,37 @@ function tickPractice() {
 // ---------------- Near miss: skim a rival's trail without touching it -> CLOSE CALL + a short burst of speed
 // It only counts once you have survived it for a moment (skimming a wall and then hitting it is no close call).
 const near = { pend: -1, pendT: 0, combo: 0, lastT: -1e9 };
+// Probe visible trails straight ahead at most ten times per second. Preserve
+// the collision result of the actual simulation step. Never warn on hidden trails.
+let nextTrailCheck = 0;
+function trailWarning(me, now) {
+  if (now < nextTrailCheck || !actx || !sfx.warning || menuOpen || Sim.passing(me)) return;
+  nextTrailCheck = now + 100;
+  const reach = Sim.C.NOSE + me.speed * .42;
+  const by = world.hitBy, kind = world.hitKind;
+  const hit = Sim.sweep(world, me, me.x, me.z, me.x + Math.cos(me.h) * reach, me.z - Math.sin(me.h) * reach,
+    (o, g) => !(o.hid && o.hid[g]));
+  world.hitBy = by; world.hitKind = kind;
+  if (hit >= 0) { playSfx('warning', .36); nextTrailCheck = now + 1700; }
+}
 function nearTick() {
   const me = player, now = raceClock();
   if (!me || !me.alive || (state !== 'play')) { near.pend = -1; return; }
+  trailWarning(me, now);
   const who = Sim.nearMiss(world, me);
   if (who >= 0 && near.pend < 0) { near.pend = who; near.pendT = now; }
-  if (near.pend >= 0 && now - near.pendT >= 180) { near.pend = -1; closeCall(); }
+  if (near.pend >= 0 && now - near.pendT >= 180) { const who = near.pend; near.pend = -1; closeCall(who); }
 }
-function closeCall() {
+function closeCall(who = -1) {                          // who: the rival whose trail it was
   const me = player, now = raceClock();
   near.combo = now - near.lastT < 3500 ? Math.min(9, near.combo + 1) : 1;
   near.lastT = now;
-  me.fx.near = Sim.NEAR.DUR;
+  me.fx.near = Sim.NEAR.DUR; if (HL) HL.near(who, near.pendT, near.combo);
   if (ONLINE) send({ t: 'near' }); else dayAdd('near'); if (SURVIVAL) dared();
   const el = $('near');
   el.querySelector('i').textContent = near.combo > 1 ? 'x' + near.combo : '';
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  if (playSfx('nearmiss', .82)) return;
   const f = 880 + near.combo * 110;
   beep(f, 0.07); setTimeout(() => beep(f * 1.5, 0.1), 60);
 }
@@ -2669,7 +2745,7 @@ function survivalTick() {
     if (b !== player && (b.alive || b.back)) left++;
   }
   if (++compactTick % 300 === 0) Sim.compact(world);
-  if (!left && (player.alive || SV.run.hearts > 0)) { state = 'roundover'; SV.won = true; roundTimer = performance.now() + 1500; dragonBanner(`WAVE ${SV.run.wave} CLEARED!`, player.alive ? 'Pick an upgrade' : 'Just in time', '#7dff6a', 'waveSign'); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .16), i * 90)); if (SV.run.wave > 2) dayAdd('round'); }
+  if (!left && (player.alive || SV.run.hearts > 0)) { state = 'roundover'; SV.won = true; roundTimer = performance.now() + 1500; dragonBanner(`WAVE ${SV.run.wave} CLEARED!`, player.alive ? 'Pick an upgrade' : 'Just in time', '#7dff6a', 'waveSign'); victorySound(); if (SV.run.wave > 2) dayAdd('round'); }
   else if (!player.alive && SV.run.hearts <= 0) { state = 'roundover'; SV.won = false; roundTimer = performance.now() + 900; if (kc.endAt) roundTimer = Math.max(roundTimer, performance.now() + kc.endAt - raceClock() + 300); }
 }
 function waveOver(now) {                               // (every picture, from the moment the wave is over)
@@ -3210,12 +3286,12 @@ function blowEnd() { fxRate = 1; const f = blow.then; blow.on = false; blow.at =
 function dragonResult(won, over) {
   $('crownMsg').classList.remove('on'); renderBoard(true); setEngine(0, false); menuOpen = false; respawnAt = 0; $('respawn').classList.add('hidden'); state = over ? 'matchover' : 'roundover'; if (over) releaseMouse();
   if (!over) roundTimer = performance.now() + DG.R.AFTER_MS; DG.endAt = performance.now() + (won ? DG.R.AFTER_MS + (over ? 8500 : 4500) : 6500); if (over && !ONLINE) savePractice(won); const n = player.score, show = () => dragonSays(won, over, n);
-  if (won) { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .22), i * 120)); blow.then = show; blow.at = raceClock() + 1250; } else { killCamStop(); show(); }      // (first its last blow once more)
+  if (won) { victorySound(); blow.then = show; blow.at = raceClock() + 1250; } else { killCamStop(); show(); }      // (first its last blow once more)
 }
 function dragonSays(won, over, n) {
   const best = [...bikes].sort((a, b) => b.kills - a.kills)[0], most = best && best.kills ? `<div class="sub">Most damage: <b style="color:${best.color}">${best === player ? 'You' : esc(best.name)}</b>, ${best.kills}</div>` : '', c = DG.V.look.fire[1];
   if (!over) return overlay(`<h2 style="color:${c}">THE ${dragonName(n)} IS DOWN!</h2><div class="sub">Next: the ${dragonName(n + 1).toLowerCase().replace(/\b\w/g, q => q.toUpperCase())}</div>`, true);
-  const left = Math.max(2, (DG.endAt - performance.now()) / 1000); if (ONLINE) backCountdown(left); if (won) return finale(dragonPage(best), `<h2 style="color:#ffd24a">ALL ${WIN} DRAGONS BEATEN!</h2>`, 700);
+  const left = Math.max(2, (DG.endAt - performance.now()) / 1000); if (ONLINE) backCountdown(left); if (won) return finale(dragonPage(best), `<h2 style="color:#ffd24a">ALL ${WIN} DRAGONS BEATEN!</h2>`, 700, true);
   overlay(`<h2 style="color:${c}">THE ${dragonName(n + 1)} WINS</h2><div class="sub">${n ? `You beat ${n} of ${WIN} dragons.` : 'Your team has no lives left.'}</div>` + most + dayBox() + (ONLINE
     ? `<div class="sub" id="backIn">Everyone goes back to the room in ${Math.ceil(left)}…</div><button class="btn" data-act="menu">BACK TO ROOM NOW</button>`
     : `<button class="btn" data-act="play">TRY AGAIN</button><button class="btn alt" data-act="menu">BACK TO LOBBY</button>`)); endStrip();
@@ -3241,7 +3317,7 @@ function connect() {
   sock = s;
   s.onopen = () => {
     lastNet = performance.now();
-    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, cap: PROFILE.cap, outfit: PROFILE.outfit, trail: PROFILE.trail, feed: PROFILE.feed });
+    send({ t: 'hello', uid: PROFILE.uid, name: PROFILE.name, color: PROFILE.color, bike: PROFILE.bike, rider: PROFILE.rider, outfit: PROFILE.outfit, trail: PROFILE.trail, feed: PROFILE.feed });
     send({ t: 'race', code: ROOM, wait: netReady ? 0 : 1 });   // first time: the round waits for our 'ready'
   };
   s.onmessage = e => { if (s !== sock) return; lastNet = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
@@ -3305,6 +3381,7 @@ function setStreaks(m) {
 }
 function killFeed(victim, killer, always, worth, crowned, bty, how, more = '') {
   if (!killer && !always && !respawnMode()) return;
+  if (!DRAGON && killer && killer === player && victim !== player && !playSfx('knockout', .72)) beep(1180, .12);
   const el = document.createElement('div'), fx = killer ? killer.feedFx : 'standard';
   el.className = 'kfw' + (killer && fx !== 'standard' ? ' prem' : '') + (killer === player || (!killer && victim === player) ? ' me' : '');
   const icon = (crowned ? CROWN_SVG : '') + (bty ? TARGET_SVG : '');
@@ -3743,6 +3820,7 @@ const kc = { active: false, pending: 0, endAt: 0, tc: 0, r: 0, hold: 0, holdT: 0
              shot1: 0, side: 1, P: new THREE.Vector3(), fov0: 40,
              camP: new THREE.Vector3(), camL: new THREE.Vector3(), fov: 50 };
 const kcEl = $('kc'), kcFade = kcEl.querySelector('.fade');
+let HL = null;                                       // instant replays of knockouts and close calls (js/highlights.js)
 // a trail that was invisible gets a look of its own in the replay: everybody can see now what he ran into
 const ghostRib = new Ribbon('#d9c8ff', 'pulse'); ghostRib.mesh.visible = false; ghostRib.mesh.renderOrder = 2;
 function replayRibbon(live) { const r = new Ribbon(null, null, live.mat, 0, live); r.mesh.visible = false; return r; }
@@ -3910,7 +3988,7 @@ function killCamStop() {
   points.visible = true; ghostRib.mesh.visible = false;
   shotGroup.visible = true; kcShotGroup.visible = false; if (DRAGON) { FX.root.visible = true; if (blow.on) { DG.V.show(false); blowEnd(); } }
   kcSnap = true;                                     // the live camera jumps straight to its place (under the fade)
-  kcRelease();
+  kcRelease(); if (HL) HL.ended();
 }
 function kcRelease() {                               // fade back in to the live race
   kcEl.classList.remove('on'); document.body.classList.remove('kcOn');
@@ -3918,13 +3996,13 @@ function kcRelease() {                               // fade back in to the live
   setTimeout(() => { if (!kc.active && !kc.pending) kcEl.classList.add('hidden'); }, 450);
 }
 function kcDrawRibbon(b, d, o) {
-  const rr = b.rr; if (!rr) return;
-  const n = Math.min(Math.round(d[o + 9]), b.n);
+  const rr = b.rr, T = kcSrc && kcSrc.tr ? kcSrc.tr[b.id] : b; if (!rr) return;      // (a clip of js/highlights.js brings its own pieces of trail: from point T.o on)
+  const n = T ? Math.min(Math.round(d[o + 9]), T.n) : 0, z = T && T.o || 0;
   if (n <= 0) { rr.mesh.visible = false; return; }
   rr.mesh.visible = true;
-  const tail = Math.max(0, Math.min(Math.round(d[o + 10]), n - 1));
+  const tail = Math.max(z, Math.min(Math.round(d[o + 10]), n - 1));
   let k = 0; const hid = b === kc.killer && kc.how === 'ghost' && b.hid, seen = g => !hid || !hid[g];
-  for (let g = tail; g < n; g++) rr.write(k++, b.px[g], b.pz[g], b.pd[g], b.py[g], b.pj[g], !seen(g));
+  for (let g = tail; g < n; g++) rr.write(k++, T.px[g - z], T.pz[g - z], T.pd[g - z], T.py[g - z], T.pj[g - z], !seen(g) || !!(T.flat && T.flat[g - z]));
   const exN = Math.round(d[o + 16]);
   for (let j = 0; j < exN; j++) { const q = o + 18 + j * 5; rr.write(k++, d[q], d[q + 1], d[q + 2], d[q + 3], d[q + 4], !seen(n - 1)); }
   rr.write(k, d[o + 11], d[o + 12], d[o + 13], d[o + 14], d[o + 15], !seen(n - 1));
@@ -3947,6 +4025,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 const kcV = {}, kcV2 = {}, kcK = {};
 function killCamTick(dt, now) {
   if (DRAGON) { blowTick(dt, now); if (blow.on) return; }
+  if (HL && HL.tick(dt, now)) return;
   if (kc.pending) {                                  // dip to black over the explosion
     const e = now - kc.tc;
     if (e > 100) {
@@ -4002,8 +4081,8 @@ function kcShow(a, nb, f, spin, gone, newFrame = true) {
     if (bub > 0 && bub < 3) { m.bubble.material.opacity = bub === 1 ? 0.25 : 0.16; m.bubble.scale.setScalar(1); }
     if (!b.alive) for (const w of m.wheels) w.rotation.z -= d[o + 17] * spin / 0.52;   // (live bikes' wheels already turn)
     if (newFrame) kcDrawRibbon(b, d, o);
-    const n = Math.min(Math.round(d[o + 9]), b.n);   // the live trail set these this frame: put the replay's back
-    if (n > 0) { const u = b.ribbon.mat.uniforms; u.tail.value = b.pd[Math.max(0, Math.min(Math.round(d[o + 10]), n - 1))]; u.head.value = d[o + 13]; }
+    const T = kcSrc && kcSrc.tr ? kcSrc.tr[i] : b, z = T && T.o || 0, n = T ? Math.min(Math.round(d[o + 9]), T.n) : 0;   // the live trail set these this frame: put the replay's back
+    if (n > z) { const u = b.ribbon.mat.uniforms; u.tail.value = T.pd[Math.max(z, Math.min(Math.round(d[o + 10]), n - 1)) - z]; u.head.value = d[o + 13]; }
   }
 }
 // the camera for replay time t
@@ -4037,6 +4116,17 @@ function kcShot(t) {
   const fov = Math.max(16, Math.min(52, 2 * Math.atan2(4.2, dist) * 180 / Math.PI));
   kc.fov = fov * (1 - 0.1 * smooth(0, kc.hold, kc.holdT));                       // a slow push in on the hold
 }
+
+// ---------------- Instant replays: a window right after your knockout or close call, the best moment between two rounds, the play of the match
+if (window.NRHighlights) HL = NRHighlights.create({
+  THREE, Sim, HALF, SET, LOW, ONLINE, WPN, W_TYPES, scene, camera, points, kc, kcEl, kcFade, kcPool, kcShotGroup, shotGroup, STRIDE: KC_STRIDE, MAXB: KC_MAXB, SHOTS: KC_SH,
+  bikes: () => bikes, player: () => player, world: () => world, playing: () => state === 'play' && !frozenAt && !menuOpen, rocketCam: () => rcam.on, quick: () => usual < 23,
+  frames: () => kcCount, frame: k => kcRing[(kcHead - kcCount + k + KC_REC) % KC_REC], src: function (v) { if (arguments.length) kcSrc = v; return kcSrc; }, fxRate: v => { fxRate = v; },
+  raceClock, smooth, esc, cutPt, kcFind, kcPoseAt, kcShow, kcDrawShots, killCamStop, burst, boom, boomFx, inset: insetRender, placeCrown: (i, t) => placeCrown(i >= 0 && i < bikes.length ? bikes[i] : null, t),
+  shakeIt: k => { camShake = Math.max(camShake, k); }, whoosh: () => sNoise(0.9, .10, 120, 520, 'lowpass'), tick: () => { beep(1320, .06); setTimeout(() => beep(1980, .16), 70); },
+  clearSparks: () => { for (let i = 0; i < PMAX; i++) { pLife[i] = 0; pPos[i * 3 + 1] = -999; } },
+});
+addEventListener('pointerdown', () => { if (HL && HL.on && HL.film.t > .4) { killCamStop(); if (!ONLINE && state === 'roundover') roundTimer = Math.min(roundTimer, raceClock() + 500); } });      // a tap skips it, like Space
 
 // ---------------- First-person view (V): you look out of the rider's own eyes, so the view moves with him
 const eyeV = new THREE.Vector3();
@@ -4373,7 +4463,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyV' && !settingsOpen()) { switchView(); return; }
   if (/^Digit[1-4]$/.test(e.code) && !settingsOpen() && !(SURVIVAL && SV.picks)) { sendEmote(+e.code[5] - 1); return; }
   if (e.code === 'Escape' && settingsOpen()) { closeSettings(); return; }
-  if (e.code === 'Space' && kc.active) { killCamStop(); return; }
+  if (e.code === 'Space' && kc.active) { killCamStop(); if (!ONLINE && state === 'roundover' && !SURVIVAL) roundTimer = Math.min(roundTimer, raceClock() + 500); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(true); return; }
   if (ONLINE) return;
   if (state === 'demo' && (e.code === 'Enter' || e.code === 'Space')) { newMatch(); return; }
@@ -4531,7 +4621,7 @@ function picture(real) {
   MAP.update(dt, now / 1000, camera);
   fitPicture();
   renderer.render(scene, camera);
-  rcamRender();
+  rcamRender(); if (HL) HL.draw(dt, now);
   if (camTarget && state !== 'demo' && state !== 'connecting' && state !== 'waiting' && state !== 'spectate') updateHud();
   if (camTarget) setEngine(camTarget.speed, frozenAt ? false : state === 'play' && player.alive && !menuOpen ? true
                                          : (state === 'countdown' || state === 'starting') && player && player.alive ? 'idle' : false);
@@ -4597,7 +4687,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, kill(i, by = -1, how) { const b = bikes[i]; crash(b, b.x, b.z, by, how); practiceKill(b, by, how); }, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, get HL() { return HL; }, kill(i, by = -1, how) { const b = bikes[i]; crash(b, b.x, b.z, by, how); practiceKill(b, by, how); }, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
   give: t => { if (player) Sim.givePower(player, t); }, get lock() { return { ...lock }; }, get shots() { return world.shots || []; }, fire: () => firePower(), get stand() { return STAND; }, draw: () => showResult(null, true), lost: () => dragonResult(false, true), get rcam() { return rcam.on; }, get dg() { return DG; } };
 
 // Practice runs without the server. So that the owner's page (admin.html) knows who is playing, it says every 40 seconds that somebody is here

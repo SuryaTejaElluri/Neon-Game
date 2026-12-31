@@ -3,7 +3,7 @@
 // player's 3D biker on the right (the lobby page moves its camera).
 //   const inv = NRInventory.create({ el, catalog, profile, esc, onPick, onTab, onClose })
 //   inv.open() / inv.close() / inv.isOpen()
-//   onPick(kind, id)  – player picked an item (kind: bike | rider | cap | outfit | trail | feed). May return a promise: when the biker wears it
+//   onPick(kind, id)  – player picked an item (kind: bike | rider | outfit | trail | feed). May return a promise: when the biker wears it
 //   onLocked(kind, id) – tapped something they don't own (the page opens it in the Volts Shop)
 //   onTab(kind)       – a tab was shown (the page frames the camera for it)
 // To add a slot: add a tab here, a list in js/catalog.js and models in tools/workshop.
@@ -13,7 +13,6 @@
   const TABS = [
     { kind: 'bike',   label: 'BIKE',   list: C => C.bikes },
     { kind: 'outfit', label: 'OUTFIT', list: C => C.outfits },
-    { kind: 'cap',    label: 'CAP',    list: C => C.caps },
     { kind: 'trail',  label: 'TRAIL',  list: C => C.trails },
     { kind: 'feed',   label: 'KILL FX', list: C => C.feeds },
     { kind: 'rider',  label: 'RIDER',  list: C => C.riders },
@@ -99,7 +98,7 @@
           $('.inv-info span').insertAdjacentHTML('beforeend', tab === 'feed' ? `<div class="kfbig">${feedCard(cur, profile)}</div>` : '');
         }
         $('.inv-line').textContent = [C.bike(profile.bike).name, C.rider(profile.rider).name,
-          profile.cap !== 'none' ? C.cap(profile.cap).name : '', profile.outfit !== 'none' ? C.outfit(profile.outfit).name : '', C.trail(profile.trail).name + ' trail'].filter(Boolean).join(' · ');
+          profile.outfit !== 'none' ? C.outfit(profile.outfit).name : '', C.trail(profile.trail).name + ' trail'].filter(Boolean).join(' · ');
       }
       function show(kind) {
         tab = kind; render(); grid.scrollTop = top[kind] || 0;

@@ -17,11 +17,11 @@
   const EUROPE = (() => { try { return /^(Europe|Arctic)\/|^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)|^Asia\/(Nicosia|Famagusta)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return false; } })();
   const side = document.getElementById('side'); if (!side || EUROPE || !(LIVE || TEST) || !window.NRSpin) return;
   const C = window.NRCatalog, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const KIND = { bike: 'bike', cap: 'cap', outfit: 'outfit', trail: 'trail', feed: 'kill effect' }, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const KIND = { bike: 'bike', outfit: 'outfit', trail: 'trail', feed: 'kill effect' }, sleep = ms => new Promise(r => setTimeout(r, ms));
   const ICON = id => `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79bff"/><stop offset="1" stop-color="#7a3cf0"/></linearGradient></defs><rect x="4" y="9" width="56" height="41" rx="10" fill="url(#${id})" stroke="#2c0f6b" stroke-width="3.500"/><path d="M24 19l18 10.500L24 40z" fill="#fff" stroke="#2c0f6b" stroke-width="2.500" stroke-linejoin="round"/><path d="M41 42h20v14a3 3 0 0 1-3 3H44a3 3 0 0 1-3-3z" fill="#ffd84a" stroke="#7a3d00" stroke-width="2.500"/><rect x="39" y="36" width="24" height="8" rx="2.500" fill="#ffe88a" stroke="#7a3d00" stroke-width="2.500"/><path d="M48.500 36h5v23h-5z" fill="#ff4f93" stroke="#7a3d00" stroke-width="1.500"/><path d="M51 36c-3-8-11-6-9-2 1 2 6 2 9 2zM51 36c3-8 11-6 9-2-1 2-6 2-9 2z" fill="#ff4f93" stroke="#7a3d00" stroke-width="1.500"/></svg>`;
   const PLAY = '<svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500l13 7.500-13 7.500z"/></svg>';
   // what the wheel gives, in per cent (its weights in js/catalog.js)
-  const ODDS = (() => { const W = C.spinWheel, all = W.reduce((s, x) => s + x.weight, 0), of = f => Math.round(W.filter(f).reduce((s, x) => s + x.weight, 0) / all * 100); return `${of(x => x.type === 'volts')}% Volts, ${of(x => /^trail/.test(x.pool))}% trail, ${of(x => x.pool === 'outfit')}% outfit or cap, ${of(x => /^bike/.test(x.pool))}% bike, ${of(x => x.pool === 'legendary')}% any legendary item`; })();
+  const ODDS = (() => { const W = C.spinWheel, all = W.reduce((s, x) => s + x.weight, 0), of = f => Math.round(W.filter(f).reduce((s, x) => s + x.weight, 0) / all * 100); return `${of(x => x.type === 'volts')}% Volts, ${of(x => /^trail/.test(x.pool))}% trail, ${of(x => x.pool === 'outfit')}% outfit, ${of(x => /^bike/.test(x.pool))}% bike, ${of(x => x.pool === 'legendary')}% any legendary item`; })();
 
   const css = document.createElement('style');
   css.textContent = `

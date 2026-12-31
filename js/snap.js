@@ -76,7 +76,7 @@
 
   // ---------------- your own biker, kept in this browser as small pictures
   const SIZES = { full: 706, eyes: 400, hand: 400, front: 420 };
-  const keyOf = l => [VERSION, l.bike, l.rider, l.cap, l.outfit, l.trail, l.color].join('|');
+  const keyOf = l => [VERSION, l.bike, l.rider, l.outfit, l.trail, l.color].join('|');
   const read = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
   const pack = (c, q) => new Promise((ok, no) => c.toBlob(b => {
     if (b && b.type === 'image/webp') return ok(read(b));

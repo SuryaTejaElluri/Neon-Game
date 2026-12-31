@@ -7,7 +7,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const Cat = require('../js/catalog.js');                       // the items on the garage page: names, rarities and prices come from the game itself
 const proper = s => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[^a-z])[a-z]/g, c => c.toUpperCase()) : s), html = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const WHAT = { bike: 'bike', outfit: 'outfit', cap: 'cap', trail: 'light trail' };
+const WHAT = { bike: 'bike', outfit: 'outfit', trail: 'light trail' };
 const items = kind => `<div class="items">
 ${Cat.LISTS[kind].filter(x => x.id !== 'none').map(x => `<figure class="${x.rarity}">${x.swatch ? `<div class="sw" style="background:${html(x.swatch)}"></div>` : `<img src="models/thumbs/${kind}-${x.id}.webp" width="480" height="300" loading="lazy" alt="${html(proper(x.name))}, a ${WHAT[kind]} in Turbo Trails">`}<figcaption><b>${html(proper(x.name))}</b> <span>${x.rarity} &middot; ${x.price ? x.price.toLocaleString('en-US') + ' Volts' : 'free'}</span><br>${html(x.desc)}</figcaption></figure>`).join('\n')}
 </div>`;
@@ -15,8 +15,10 @@ const prices = kind => { const l = Cat.LISTS[kind].filter(x => x.price).map(x =>
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], word = n => WORDS[n] || n, free = kind => Cat.LISTS[kind].filter(x => x.id !== 'none' && !x.price);
 const names = l => l.map(x => html(proper(x.name))).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
+const YEAR = Object.fromEntries(Object.entries({ bike: 'colossus starfall patrol vice maharaja wyvern cryo chronos', outfit: 'viking maharaja jackal plague interceptor pulse frostking timekeeper ghostcaptain paladin' }).map(([k, l]) => [k, l.split(' ').map(id => Cat.LISTS[k].find(x => x.id === id)).filter(Boolean)]));          // what came on the last day of 2026
+
 // Pictures: photographs of the real game (assets/guide/*.webp, 1120 x 630) and drawings (*.svg). PICS says below which heading each one goes.
-const UPDATED = ['27 December 2026', '2026-12-27'], TALL = { 'arena-map': 660, 'cut-off': 575, 'corridor': 505 };
+const UPDATED = ['31 December 2026', '2026-12-31'], TALL = { 'arena-map': 660, 'cut-off': 575, 'corridor': 505 };
 const fig = (name, alt, text) => `<figure class="shot"><img src="assets/guide/${name}.${TALL[name] ? 'svg' : 'webp'}" width="1120" height="${TALL[name] || 630}" loading="lazy" alt="${html(alt)}"><figcaption>${text}</figcaption></figure>`, duo = (...l) => `<div class="duo">\n${l.join('\n')}\n</div>`;
 const CUT = fig('cut-off', 'Three drawings: ride alongside a rival, get ahead, then turn across their path so that they hit your trail', 'The cut-off in three steps. You are blue, your rival is red.');
 const KNOCKOUT = fig('knockout', 'A green dragon of light winding up out of the ground where a rider was knocked out', 'A knockout on Sakura Night. Rising Dragon is one of the kill effects from the Volts Shop.');
@@ -570,7 +572,7 @@ const PAGES = [
 
 // ------------------------------------------------------------------ garage
 { file: 'garage.html', title: 'Garage Guide: Bikes, Outfits, Trails, Kill Effects and Rewards',
-  desc: `All about customising your Turbo Trails rider: ${count('bike')} bikes, complete outfits, caps, ${count('trail')} light-trail styles and ${count('feed')} kill effects, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.`,
+  desc: `All about customising your Turbo Trails rider: ${count('bike')} bikes, ${count('outfit')} complete outfits, ${count('trail')} light-trail styles and ${count('feed')} kill effects, plus the Volts Shop, daily challenges, XP, levels and the Free Spin.`,
   h1: 'Garage Guide', lead: 'Your bike, your outfit and your light trail are yours to choose. This guide covers everything you can ride and wear, and how you earn XP, Volts and new items.',
   body: `
 <h2>Looks, not power</h2>
@@ -587,15 +589,10 @@ ${items('bike')}
 
 <h2>Outfits</h2>
 <div class="card">
-<p>Your rider is <b>Kai</b>: white hair, an armoured racing suit and a helmet, with lines that glow in your colour. He leans into every turn, drops down behind the windscreen on a boost and stands up on the pegs over a jump. An <b>outfit</b> changes him from head to toe: clothes, gloves, boots, and a helmet of its own.</p>
+<p>Your rider is <b>Kai</b>: white hair, an armoured racing suit and a helmet, with lines that glow in your colour. He leans into every turn, drops down behind the windscreen on a boost and stands up on the pegs over a jump. An <b>outfit</b> changes him from head to toe: clothes, gloves, boots, and headgear of its own, from a horned iron helmet to a jewelled turban.</p>
 </div>
 ${items('outfit')}
 
-<h2>Caps</h2>
-<div class="card">
-<p>Put on a <b>cap</b> and the helmet comes off: now everyone can see Kai's face, his hair and his sunglasses. Every cap goes with every outfit, so a samurai with cat ears is perfectly possible.</p>
-</div>
-${items('cap')}
 <div class="card">
 <p>You also pick your <b>colour</b>. It tints your bike, your name on the scoreboard, the glowing lines on your clothes and, for most styles, your light trail.</p>
 </div>
@@ -604,7 +601,7 @@ ${items('cap')}
 <div class="card">
 <p>There are <b>${count('trail')} light trails</b>, and every one of them is in 3D: no picture on a wall, but a body of its own. Neon Core and Retro Peaks are free for everyone. The others are in the Volts Shop, and you can win them from the Free Spin too.</p>
 <p>They are made to measure for the bikes: as wide as the bike, and a little higher than its seat, so that you see them from far away. They start right at your back wheel.</p>
-<p>Many of them live: the wolves of the Wolf Pack really gallop, the cubes of the Nano Swarm fly together behind your wheel, and the head of the Sky Dragon never lets you out of its sight.</p>
+<p>Many of them live: the wolves of the Wolf Pack really gallop, the cubes of the Nano Swarm fly together behind your wheel, the skeletons of the Grave Grip claw at whoever comes close, and the head of the Sky Dragon never lets you out of its sight.</p>
 <p>Only the line in the middle counts in a race, and it is the same for all of them. So no trail gives anybody an advantage.</p>
 </div>
 ${items('trail')}
@@ -651,7 +648,6 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <table>
 <tr><td>Bikes</td><td>${prices('bike')}</td></tr>
 <tr><td>Outfits</td><td>${prices('outfit')}</td></tr>
-<tr><td>Caps</td><td>${prices('cap')}</td></tr>
 <tr><td>Light trails</td><td>${prices('trail')}</td></tr>
 <tr><td>Kill effects</td><td>${prices('feed')}</td></tr>
 </table>
@@ -660,7 +656,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 
 <h2>The Free Spin</h2>
 <div class="card">
-<p>Once every 24 hours, signed-in players get a <b>Free Spin</b> of the prize wheel. The wheel has eight segments: 25, 50, 100 or 250 Volts, an epic trail, an epic bike, an outfit or a cap, or, with a lot of luck, any legendary item in the game. If you win an item you already own, you get Volts instead, so a spin is never wasted.</p>
+<p>Once every 24 hours, signed-in players get a <b>Free Spin</b> of the prize wheel. The wheel has eight segments: 25, 50, 100 or 250 Volts, an epic trail, an epic bike, an outfit, or, with a lot of luck, any legendary item in the game. If you win an item you already own, you get Volts instead, so a spin is never wasted.</p>
 </div>
 
 <h2>Accounts</h2>
@@ -865,6 +861,36 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>December 31, 2026</h2>
+<div class="card">
+<p><b>Instant replays, filmed like a movie</b></p>
+<ul>
+<li><b>Right after your knockout</b> a small window shows it once more in slow motion, while you ride on. A really close call gets one too, with the gap between you and the trail in centimetres.</li>
+<li><b>Between two rounds</b> you see the best moment of the round on the whole screen: three cameras, slow motion, and time almost stands still at the impact.</li>
+<li><b>The play of the match</b> comes before the winners' stand. Space or a tap skips a film, and you can turn Instant Replays off in the Settings.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Eight new bikes for the new year</b></p>
+<ul>
+<li>${names(YEAR.bike)}: ${word(YEAR.bike.length)} machines, and not one like the other. A steam giant, a comet, a royal machine with a golden crown, a dragon, a bike made of ice and one full of clockwork, a police bike and a neon racer.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Complete outfits, from boots to headgear</b></p>
+<ul>
+<li>${names(YEAR.outfit)}: ${word(YEAR.outfit.length)} new outfits, each with a headgear of its own. A horned helmet, a turban with peacock feathers, a jackal's head, a beak mask, a crown of ice, a black mirror for a face, a helmet with a light bar, a brass mask with a clock for an eye, a helmet with wings, and a skull under a pirate hat.</li>
+<li><b>Caps have left the garage.</b> Every outfit is complete now, so nobody needs an extra cap. If you had bought caps, their full price is back in your Volts.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Five light trails you have never seen before</b></p>
+<ul>
+<li><b>Firestorm</b> is real fire: a space that burns, and you can look into it. In <b>Grave Grip</b> skeletons with burning eyes climb out of the ground, turn their heads and claw at everybody.</li>
+<li><b>Absolute Zero</b> freezes everything behind you, <b>Thunderstrike</b> sends giant bolts down from the sky, and the <b>Shield Wall</b> closes behind you shield by shield.</li>
+</ul>
+</div>
+
 <h2>December 30, 2026</h2>
 <div class="card">
 <p><b>A winners' stand for every match</b></p>
@@ -969,7 +995,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <p><b>Two machines, five caps and five trails for your garage</b></p>
 <ul>
 <li><b>Two bikes that are hardly bikes any more.</b> <b>Gyro</b> is a steam machine of brass and copper: you ride between two giant rings. <b>Zero-G</b> has no wheels at all. It is made of liquid chrome and floats on rings of light.</li>
-<li><b>Five caps:</b> ${names(Cat.LISTS.cap.slice(Cat.LISTS.cap.findIndex(c => c.id === 'jack')))}. Jack, a carved pumpkin with a fire in your colour inside, is free for everyone.</li>
+<li><b>Five caps:</b> Jack, Captain, Halo, Pharaoh and King. Jack, a carved pumpkin with a fire in your colour inside, is free for everyone.</li>
 <li><b>Five light trails:</b> Lucky Cats, Hell Chains, Planets, Magic Circles and Ghost Train. The Lucky Cats are free for everyone, and the Ghost Train really runs behind you, wheels turning, smoke and all.</li>
 </ul>
 </div>

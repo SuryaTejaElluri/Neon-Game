@@ -877,7 +877,7 @@ if (D3 === 'yes') {
 <figure><img src="assets/guide/shop.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="The shop with a list of bikes on the left and a white winged bike on show"><figcaption>The Volts Shop</figcaption></figure>
 <figure><img src="assets/guide/knockout.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A green dragon of light winding up out of the ground where a rider was knocked out"><figcaption>Rising Dragon, a kill effect</figcaption></figure>
 </div>
-<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit and a cap, and choose from fourteen light trails in 3D, from a blade of glass to a dragon that swims behind you, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
+<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit from boots to headgear, and choose from about twenty light trails in 3D, from a wall of real fire to a dragon that swims behind you, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
 <p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
@@ -964,6 +964,10 @@ if (D3 === 'yes') {
       <div class="seg" data-key="killCam"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
     </div>
     <div class="setrow">
+      <div class="lbl">INSTANT REPLAYS <small>knockouts and close calls</small></div>
+      <div class="seg" data-key="replays"><button data-v="true">ON</button><button data-v="false">OFF</button></div>
+    </div>
+    <div class="setrow">
       <div class="lbl">CAMERA <small>press V in a race to switch</small></div>
       <div class="seg" data-key="fpp"><button data-v="false">CHASE</button><button data-v="true">FIRST PERSON</button></div>
     </div>
@@ -994,10 +998,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const CAT = window.NRCatalog;
 const profile = NR.loadProfile();
 profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider);
-profile.cap = CAT.validCap(profile.cap); profile.outfit = CAT.validOutfit(profile.outfit); profile.trail = CAT.validTrail(profile.trail); profile.feed = CAT.validFeed(profile.feed);
+profile.outfit = CAT.validOutfit(profile.outfit); profile.trail = CAT.validTrail(profile.trail); profile.feed = CAT.validFeed(profile.feed);
 function showGearNames() {
   const b = CAT.bike(profile.bike), r = CAT.rider(profile.rider);
-  const extras = [profile.outfit !== 'none' ? CAT.outfit(profile.outfit).name : '', profile.cap !== 'none' ? CAT.cap(profile.cap).name : ''].filter(Boolean);
+  const extras = [profile.outfit !== 'none' ? CAT.outfit(profile.outfit).name : ''].filter(Boolean);
   $('bikeName').textContent = b.name;
   $('riderName').textContent = 'Rider: ' + r.name + (extras.length ? ' · ' + extras.join(' · ') : '');
   $('gearDesc').textContent = b.desc;
@@ -1067,10 +1071,10 @@ function showBike() {
 // The pictures of something new go to the graphics card one at a time, while you still see the old thing: showing it is one quick step then
 const sent = new WeakSet();
 async function sendPictures(pair) {
-  const l = []; for (const m of [pair.bike, pair.cap, pair.outfit]) if (m) m.traverse(o => { if (o.material) for (const k of ['map', 'emissiveMap']) { const t = o.material[k]; if (t && !sent.has(t)) { sent.add(t); l.push(t); } } });
+  const l = []; for (const m of [pair.bike, pair.outfit]) if (m) m.traverse(o => { if (o.material) for (const k of ['map', 'emissiveMap']) { const t = o.material[k]; if (t && !sent.has(t)) { sent.add(t); l.push(t); } } });
   for (const t of l) { await NRLoader.frame(); renderer.initTexture(t); } return pair;
 }
-// It grows up from the ground. In a close-up (caps, outfits) that would pull his head out of the picture: there he only swells a little, where he is
+// It grows up from the ground. In a close-up (outfits) that would pull his head out of the picture: there he only swells a little, where he is
 function popIn(dt) {
   if (bike.pop === undefined || bike.pop >= 1) return;
   bike.pop = Math.min(1, bike.pop + dt * 4); const k = 1 - Math.pow(1 - bike.pop, 3), near = CLOSE[screen3d() && screen3d().tab()];
@@ -1113,12 +1117,12 @@ function moveRider(dt, time) {
   NR.ride(bike.rider, sit);
 }
 
-// The view eases between framings: lobby (bike centred), room (left of the room panel), inventory and shop (right half; close-up for cap / outfit)
+// The view eases between framings: lobby (bike centred), room (left of the room panel), inventory and shop (right half; close-up for an outfit)
 //   ox / oy: screen shift as a fraction of the window (setViewOffset, same perspective), dist: camera distance, aim: look-at height, fov: the lens.
 //   Close-ups are taken from further back with a portrait lens: from close by, his hands and arms would look bigger than his face
 const view = { ox: 0, oy: 0, dist: 7, aim: 0.95, eye: 1.25, fov: LENS }, viewGoal = { ...view };
-const CLOSE = { cap: { ox: -0.17, oy: 0.02, dist: 3.4, aim: 1.65, eye: 1.79, fov: 24 }, outfit: { ox: -0.17, oy: 0.02, dist: 5.5, aim: 1.2, eye: 1.66, fov: 30 }, rider: { ox: -0.17, oy: 0.02, dist: 6.65, aim: 1.07, eye: 1.52, fov: 30 } };
-const FACE = { cap: 0.3, outfit: 0.42 }, turn = { tab: null, to: 0, on: false };      // clothes a little from the front
+const CLOSE = { outfit: { ox: -0.17, oy: 0.02, dist: 5.5, aim: 1.2, eye: 1.66, fov: 30 }, rider: { ox: -0.17, oy: 0.02, dist: 6.65, aim: 1.07, eye: 1.52, fov: 30 } };
+const FACE = { outfit: 0.42 }, turn = { tab: null, to: 0, on: false };      // clothes a little from the front
 let viewSnap = true;
 function frame() {
   camera.aspect = innerWidth / innerHeight;
@@ -1130,7 +1134,7 @@ function frame() {
   if (tab) {
     if (phone) {
       const top = $(shop && shop.isOpen() ? 'shop' : 'inv').querySelector('.inv-panel').getBoundingClientRect().top;      // the biker sits just above the list
-      g = close ? { ...close, ox: 0, oy: 0.5 - top * (tab === 'cap' ? 0.64 : 0.56) / innerHeight, dist: close.dist * Math.max(1, innerHeight / top * 0.8) }
+      g = close ? { ...close, ox: 0, oy: 0.5 - top * 0.56 / innerHeight, dist: close.dist * Math.max(1, innerHeight / top * 0.8) }
         : { ox: 0, oy: 0.5 - (top - innerWidth * 0.2 - 8) / innerHeight, dist: Math.max(7, fitWidth), aim: 0.9, eye: 1.4 };
     }
     else g = !close ? { ox: -0.17, oy: -0.02, dist: tab === 'trail' ? 8.5 : 6.4, aim: 0.85, eye: 1.3 }
@@ -1343,7 +1347,7 @@ NRAccount.init({
     send(hello());
   },
 });
-function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, cap: profile.cap, outfit: profile.outfit, trail: profile.trail, feed: profile.feed }; }
+function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, outfit: profile.outfit, trail: profile.trail, feed: profile.feed }; }
 
 // ---------------- Inventory (js/inventory.js) and Volts Shop (js/shop.js): full screen, your biker on the right
 function wear(kind, id) {
@@ -1387,7 +1391,7 @@ addEventListener('nr:stats', e => {
 const model = (kind, id) => `models/${kind}s/${id}.glb.js`; let warming = [], warmBusy = 0;
 function warm(list) { warming.push(...list.map(q => model(...q)).filter(u => !prefetched.has(u))); while (warmBusy < 2 && warming.length) { warmBusy++; prefetch(warming.shift()).finally(() => { warmBusy--; warm([]); }); } }
 function warmTab(kind) {
-  const net = navigator.connection; warming = []; if (!['bike', 'rider', 'outfit', 'cap'].includes(kind) || net && (net.saveData || /2g/.test(net.effectiveType))) return;
+  const net = navigator.connection; warming = []; if (!['bike', 'rider', 'outfit'].includes(kind) || net && (net.saveData || /2g/.test(net.effectiveType))) return;
   warm(CAT.LISTS[kind].filter(x => x.id !== 'none' && (NR.owns ? NR.owns(kind, x.id) : CAT.free(kind, x.id))).map(x => [kind, x.id]));
 }
 nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') nameIn.blur(); });
@@ -1506,7 +1510,8 @@ function lobbyOpen() {
   if (lobbyOpened) return; lobbyOpened = drawing = true;
   NRLoader.stay().then(() => NRLoader.done('Ready')).then(() => {
     // now, while you look around: fetch what the next page needs, so it opens from the browser's cache
-    calm(); try { localStorage.setItem('nr_3d', '1'); } catch (e) {} prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
+    const tier = NRCatalog.bike(profile.bike).rarity;
+    calm(); try { localStorage.setItem('nr_3d', '1'); } catch (e) {} prefetch('game.html'); prefetch('assets/sfx/engine-' + tier + '.wav' + (tier === 'legendary' ? '' : '?v=2')); NRLoader.warm();
     if (room) room.players.forEach(prefetchGear);
   });
 }
@@ -1514,11 +1519,10 @@ loadLobby().catch(() => {}).then(lobbyOpen);
 // Fetching a file once puts it in the browser's cache (the server answers repeats with "not changed").
 const prefetched = new Set();
 function prefetch(url) { if (prefetched.has(url)) return Promise.resolve(); prefetched.add(url); return fetch(url, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); }
-// the bike, rider, cap and outfit of a rider in your room: the race page needs exactly these
+// the bike, rider and outfit of a rider in your room: the race page needs exactly these
 function prefetchGear(p) {
-  const r = CAT.validRider(p.rider), cap = CAT.validCap(p.cap), outfit = CAT.validOutfit(p.outfit);
+  const r = CAT.validRider(p.rider), outfit = CAT.validOutfit(p.outfit);
   prefetch('models/bikes/' + CAT.validBike(p.bike) + '.glb.js'); prefetch('models/riders/' + r + '.glb.js');
-  if (cap !== 'none') prefetch('models/caps/' + cap + '.glb.js');
   if (outfit !== 'none') prefetch('models/outfits/' + outfit + '.glb.js');
 }
 

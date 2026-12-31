@@ -33,19 +33,19 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 | `config.js` | Game name and settings |
 | `js/` | Shared code: catalog, physics (`sim.js`), bikes (`bike.js`), the rider's posture (`rider.js`), maps (`maps.js` has what they share; each map has its own file, `map-harbor.js` and `map-sakura.js`, drawn with `map-kit.js`), ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), the six loading screens (`loader.js`, `snap.js` takes the pictures), inventory, shop (`shop.js`), the modes (`dragon.js`, `heist.js`, `survival.js` = the rules, `*-view.js` = the looks), daily challenges (`daily.js` = the rules, `challenges.js` = the screens) |
 | `server/server.js` | Web server + multiplayer referee (WebSocket at `/ws`) |
-| `models/` | Bikes, riders, outfits, caps (`.glb.js`) and their thumbnails |
-| `tools/` | The workshop that builds the rider, his outfits and caps, and the painted bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |
+| `models/` | Bikes, riders, outfits (`.glb.js`) and their thumbnails |
+| `tools/` | The workshop that builds the rider, his outfits, and the painted bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |
 | `blender/build_models.py` | Builds the older bikes in Blender |
 | `assets/` | Lobby background, map pictures, the loading screens' pictures (`load/`), the pictures and drawings in the guides (`guide/`), concept art |
 
 ## Rebuild the models
 
-The rider, his outfits and caps, and the painted bikes (Thunder, Phoenix, Tidal, Jade, Hazard, Mirage, Reaper, Apex, Mantis, Ion, Warbird, Spectra, Gyro, Zero-G, 8-Bit, Geode, Bushido, Seraph) are drawn in code
+The rider, his outfits, and the painted bikes (Thunder, Phoenix, Tidal, Jade, Hazard, Mirage, Reaper, Apex, Mantis, Ion, Warbird, Spectra, Gyro, Zero-G, 8-Bit, Geode, Bushido, Seraph) are drawn in code
 in `tools/workshop`: shapes and paint. This builds them and their pictures in a hidden Edge or Chrome, in a few seconds, without Blender:
 
 ```
 node tools/make-models.js                          everything
-node tools/make-models.js thunder rider:kai cap:bolt outfit:shogun  only these
+node tools/make-models.js thunder rider:kai outfit:shogun  only these
 node tools/make-models.js load                     the loading screens' pictures (assets/load/)
 ```
 
@@ -58,7 +58,7 @@ The other bikes were made in Blender:
 ## Accounts and Google sign-in
 
 Players can still play as guests. **SIGN IN** (top right of the lobby) lets them create an account with
-email + password or **Continue with Google**; their name, colour, bike, rider, outfit, cap and map are then
+email + password or **Continue with Google**; their name, colour, bike, rider, outfit and map are then
 saved to the account and come back on any device.
 
 - Server code: `server/auth.js` (API at `/api/*`), `server/db.js` (storage), `server/schema.sql` (tables).
