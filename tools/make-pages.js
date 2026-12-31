@@ -873,6 +873,14 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>January 1, 2027</h2>
+<div class="card">
+<p><b>Four more loading screens</b></p>
+<ul>
+<li>A samurai in a dark hall where the lamps go on one after the other. A knight in front of a dragon that wakes up. A technical drawing that turns into the real bike. And the photo of a finish, with a red line that reads the times.</li>
+<li>There are fourteen loading screens now, and all of them come up before one comes back.</li>
+</ul>
+</div>
 <h2>December 31, 2026</h2>
 <div class="card">
 <p><b>Dragon Fight: five new powers</b></p>
