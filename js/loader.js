@@ -33,7 +33,7 @@
   'use strict';
   const A = 'assets/load/', V = '?3';                       // V: change it when a picture changes (browsers keep them for a week)
   const PAGE = /game\.html/.test(location.pathname) ? 'race' : /ball\.html/.test(location.pathname) ? 'ball' : 'lobby';
-  const KINDS = PAGE === 'ball' ? ['rev', 'poster', 'neon', 'manga'] : ['rev', 'poster', 'crew', 'map', 'neon', 'manga', 'jump', 'duel', 'chase', 'rift', 'ignite', 'beast', 'print', 'finish'];
+  const KINDS = PAGE === 'ball' ? ['rev', 'poster', 'manga'] : ['rev', 'poster', 'crew', 'map', 'manga', 'jump', 'duel', 'chase', 'rift', 'ignite', 'beast', 'print', 'finish', 'shop', 'speed'];
   const keep = (box, k, v) => { try { const s = window[box]; if (v === undefined) return JSON.parse(s.getItem(k)); if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
   const me = keep('localStorage', 'nr_profile') || {}, low = (keep('localStorage', 'nr_settings_v1') || {}).graphics === 'low';
   const COLOR = /^#[0-9a-f]{6}$/i.test(me.color) ? me.color : '#1e8cff';
@@ -410,47 +410,6 @@ ${txt}<div class="l-wire"></div><div class="l-lamps">${'<div class="l-lamp"><i><
       out: 520,
     },
 
-    neon: {
-      css: `
-#nrLoad{background:#0a0716}
-#nrLoad .l-brick{inset:0;background:linear-gradient(180deg,rgba(4,2,14,.35),rgba(4,2,14,.8)),repeating-linear-gradient(0deg,transparent 0 44u,#0b0720 44u 48u),var(--brick) 0 0/192u 96u,#2a1638}
-#nrLoad .l-spill{inset:0;opacity:calc(.12 + var(--p)*.88);transition:opacity 1.2s;background:radial-gradient(ellipse 46% 38% at 50% 32%,rgba(34,211,255,.5),transparent),radial-gradient(ellipse 50% 40% at 50% 62%,rgba(255,60,190,.5),transparent)}
-#nrLoad .l-row{left:0;right:0;display:flex;justify-content:center}#nrLoad .l-r1{top:15H;font-size:25.5H;line-height:1;color:var(--n1)}#nrLoad .l-r2{top:39.5H;font-size:25.5H;line-height:1;color:var(--n2)}
-#nrLoad{--n1:#22d3ff;--n2:#ff3cbe}
-#nrLoad .l-row b{position:relative;display:block;letter-spacing:.02em;color:transparent;-webkit-text-stroke:.55H rgba(190,180,220,.2)}
-#nrLoad .l-row b::before,#nrLoad .l-row b::after{content:attr(data-c);position:absolute;left:0;top:0;opacity:0}
-#nrLoad .l-r1 b::before{-webkit-text-stroke:1.7H rgba(34,211,255,.34);filter:blur(1.3H)}#nrLoad .l-r2 b::before{-webkit-text-stroke:1.7H rgba(255,60,190,.36);filter:blur(1.3H)}
-#nrLoad .l-r1 b::after{-webkit-text-stroke:.62H #dffaff;text-shadow:0 0 1.3H #22d3ff,0 0 3.4H #0a8bff}#nrLoad .l-r2 b::after{-webkit-text-stroke:.62H #ffe3f6;text-shadow:0 0 1.3H #ff3cbe,0 0 3.4H #c0129a}
-#nrLoad .l-row b.lit::before,#nrLoad .l-row b.lit::after{opacity:1;animation:lBuzz .62s linear}
-@keyframes lBuzz{0%{opacity:0}9%{opacity:1}14%{opacity:.1}24%{opacity:.9}30%{opacity:.15}44%{opacity:1}52%{opacity:.35}58%,100%{opacity:1}}
-#nrLoad .l-row b.sick::after{animation:lSick 4.7s linear infinite}@keyframes lSick{0%,71%,75%,79%,100%{opacity:1}73%,77%{opacity:.25}}
-#nrLoad .l-wire{left:50%;top:0;width:.5H;height:16H;background:linear-gradient(90deg,#05030c,#3a2c52,#05030c)}#nrLoad .l-wire+.l-wire{margin-left:24H}#nrLoad .l-wire:first-of-type{margin-left:-24H}
-#nrLoad .l-frame{left:50%;top:11.5H;width:112H;height:57H;margin-left:-56H;border-radius:7H;border:.55H solid rgba(255,210,90,.16)}
-#nrLoad .l-frame i{inset:-.55H;border-radius:7H;border:.55H solid #ffe7a6;box-shadow:0 0 2.2H #ffb52e,inset 0 0 2.2H rgba(255,181,46,.8);opacity:0;transition:opacity .4s}#nrLoad .l-frame.lit i{opacity:1}
-#nrLoad .l-arrows{left:50%;top:73.5H;transform:translateX(-50%);display:flex;gap:1.9H}
-#nrLoad .l-arrows i{position:relative;width:3.7H;height:5.2H;background:rgba(190,180,220,.17);clip-path:polygon(0 0,42% 0,100% 50%,42% 100%,0 100%,58% 50%)}
-#nrLoad .l-arrows i::after{content:"";position:absolute;inset:0;background:#fff36b;opacity:0;transition:opacity .2s}#nrLoad .l-arrows i.lit::after{opacity:1}
-#nrLoad .l-pct{left:0;right:0;top:80H;text-align:center;font-size:7.6H;color:#eaffef;text-shadow:0 0 1.2H #2bff88,0 0 3H #0fbf5a}#nrLoad .l-txt{left:0;right:0;top:88.4H;text-align:center;font-size:21u;color:#d9cdf5}
-#nrLoad .l-tip{left:46u;right:46u;top:93.4H;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(12px,17u)}
-#nrLoad .l-rain{inset:-30H 0 0;background:var(--rain) 0 0/420u 420u;opacity:.5;animation:lRain .75s linear infinite}@keyframes lRain{to{transform:translate(calc(-60*var(--u)),calc(420*var(--u)))}}
-#nrLoad .l-pool{left:0;right:0;bottom:0;height:9H;background:linear-gradient(0deg,rgba(2,1,10,.85),transparent)}
-#nrLoad.go .l-row b::after,#nrLoad.go .l-frame i{animation:lOver .4s ease-in both!important}@keyframes lOver{60%{opacity:1;filter:brightness(1.4)}100%{opacity:1;filter:brightness(4)}}
-#nrLoad.go .l-flash{opacity:1;transition:opacity .22s .3s}
-#nrLoad.tall :is(.l-r1,.l-r2){font-size:25W}#nrLoad.tall .l-r1{top:24H}#nrLoad.tall .l-r2{top:calc(24H + 27W)}#nrLoad.tall .l-row b{-webkit-text-stroke-width:.6W}#nrLoad.tall :is(.l-r1,.l-r2) b::before{-webkit-text-stroke-width:1.8W}#nrLoad.tall :is(.l-r1,.l-r2) b::after{-webkit-text-stroke-width:.7W}
-#nrLoad.tall .l-frame{top:19H;width:92W;margin-left:-46W;height:calc(54W + 10H);border-radius:7W}#nrLoad.tall .l-frame i{border-radius:7W}#nrLoad.tall .l-wire{height:19H}#nrLoad.tall .l-arrows{top:66H;gap:2.4W}#nrLoad.tall .l-arrows i{width:5W;height:7W}
-#nrLoad.tall .l-pct{top:72H;font-size:15W}#nrLoad.tall .l-txt{top:82H}#nrLoad.tall .l-tip{top:87H;white-space:normal;font-size:max(13px,16u)}#nrLoad.tall .l-logo{display:none}`,
-      html: () => `<div class="l-brick"></div><div class="l-spill"></div><div class="l-wire"></div><div class="l-wire"></div><div class="l-frame"><i></i></div>${['TURBO', 'TRAILS'].map((w, k) => `<div class="l-row l-r${k + 1}">${[...w].map(c => `<b data-c="${c}">${c}</b>`).join('')}</div>`).join('')}
-<div class="l-arrows">${'<i></i>'.repeat(14)}</div><div class="l-pool"></div>${low ? '' : '<div class="l-rain"></div>'}${pct()}${txt}${tip}`,
-      up(root) {
-        let r = ''; for (let i = 0; i < 46; i++) { const x = (i * 97) % 420, y = (i * 173) % 420, l = 14 + (i * 31) % 26; r += `<path d="M${x} ${y}l${(-l / 7).toFixed(1)} ${l}" stroke="#bfd2ff" stroke-opacity="${(0.25 + (i % 5) * 0.09).toFixed(2)}" stroke-width="1.4"/>`; }
-        root.style.setProperty('--rain', svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420">${r}</svg>`)); root.style.setProperty('--brick', svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48" viewBox="0 0 96 48"><path fill="#2f1a42" d="M0 0h96v48H0z"/><path fill="#371f4c" d="M0 0h46v22H0zM50 0h46v22H50z"/><path fill="#33203f" d="M0 26h22v22H0zM26 26h44v22H26zM74 26h22v22H74z"/><path fill="#0b0720" d="M46 0h4v22h-4zM0 22h96v4H0zM22 26h4v22h-4zM70 26h4v22h-4z"/></svg>'));
-        root.querySelectorAll('.l-row b')[7].classList.add('sick');
-      },
-      paint(p, root) { root.querySelectorAll('.l-row b').forEach((e, i) => { if (p >= 0.05 + i * 0.078) e.classList.add('lit'); }); root.querySelectorAll('.l-arrows i').forEach((e, i) => e.classList.toggle('lit', p * 14 > i + 0.5)); root.querySelector('.l-frame').classList.toggle('lit', p >= 0.92); },
-      full(root) { root.querySelectorAll('.l-row b').forEach(e => e.classList.add('lit')); },
-      out: 500,
-    },
-
     manga: {
       // the panels: corners in % of the page, once for wide and once for tall screens
       wide: ['1.5 2.6,60 2.6,54.2 34.1,1.5 39.1', '61.6 2.6,98.5 2.6,98.5 43,54.5 41.2', '1.5 41.9,53.7 37,46.8 97.4,1.5 97.4', '54.2 44.3,98.5 45.8,98.5 97.4,48.6 97.4'],
@@ -528,6 +487,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
   //   chase  an arcade machine: giant letters behind the rider, rev lights       rift   the display of a space ship: rings and lines round the rider
   //   ignite a commercial: a dark hall, the lamps go on one after the other, then his headlight       beast  a film poster: a knight, a dragon, the moon
   //   print  a technical drawing that turns into the real bike       finish the photo of a finish, black and white, with the red line that reads the times
+  //   shop   a workshop: a clockwork bike is put together, part by part       speed  the same at full speed, on the road, and the rider comes last (the parts: real pieces of the bikes)
   // dx: how far beside the middle the rider is (a phone held upright shows only a part of the picture)
   const SCENE = `
 #nrLoad{background:#04020c}
@@ -541,6 +501,18 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
 @keyframes fShake{0%{transform:translate(0,.07%)}25%{transform:translate(.05%,-.05%)}50%{transform:translate(-.04%,.05%)}75%{transform:translate(.03%,-.08%)}100%{transform:translate(-.05%,0)}}`;
   const streaks = () => { let s = 11, o = ''; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { const w = 90 + R() * 420, y = 20 + R() * 760, x = R() * (1390 - w); o += `<rect x="${x | 0}" y="${y | 0}" width="${w | 0}" height="${(0.8 + R() * 2.2).toFixed(1)}" rx="1.5" fill="${R() < 0.3 ? '#ffc27a' : '#fff'}" opacity="${(0.1 + R() * 0.42).toFixed(2)}"/>`; } return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="800">${o}</svg>`); };
   const layer = (k, l, more = '') => `<div class="f-l f-${l || 'bg'}">${img(A + 'film-' + k + (l ? '-' + l : '') + '.webp' + V)}${more}</div>`;
+  // The parts of a bike, photographed one by one (tools: parts5.js). [its name, its place on the stage in percent: left, top, width, height, from how much progress on it is in
+  // its place, before that: so far away (x, y), turned by so much, so big]. From the back to the front
+  const SHOP = [['sideB', 32.54, 8.42, 51.15, 78.96, 0.12, -30, 175, 12, 0.84], ['swingB', 16.48, 43.4, 21.67, 18.43, 0.17, -120, 120, -24, 0.9], ['rear', -0.25, 28.74, 33.31, 61.54, 0.24, -95, 70, -70, 0.86], ['tail', 0.93, 1.16, 36.87, 33.82, 0.8, -118, 40, -20, 0.95], ['seat', 23.7, 10.3, 20.39, 14.51, 0.73, -60, -185, 12, 1], ['shock', 23.19, 19.74, 21.16, 29.03, 0.31, -60, -150, 34, 1], ['swing', 11.72, 44.85, 21.67, 19.16, 0.17, -120, 120, -24, 0.9], ['exhaust', 24.89, 55.44, 38.4, 30.33, 0.38, -40, 150, 16, 1], ['engine', 29.4, 11.76, 40.53, 63.28, 0.05, 0, 150, -9, 0.86], ['tank', 38.91, 6.53, 32.63, 15.67, 0.66, -10, -165, -10, 1], ['forkB', 63.64, 7.11, 22.18, 62.84, 0.45, 25, -150, 14, 0.9], ['front', 61.6, 33.09, 38.66, 67.34, 0.52, 25, 95, 70, 0.84], ['fork', 60.58, 7.84, 22.43, 64.44, 0.45, 25, -150, 14, 0.9], ['side', 27.27, 10.16, 53.87, 79.83, 0.88, 60, 150, -10, 0.86], ['fender', 73.24, 31.64, 19.88, 11.03, 0.59, 20, -215, 24, 1], ['head', 62.62, -0.44, 28.55, 33.09, 0.95, -70, -150, -16, 0.95]];
+  const SPEED = [['sideB', 43.72, 33.3, 32.04, 20.57, 0.8, -680, -20, -170, 0.13], ['swingB', 18.34, 62.27, 18.47, 12.73, 0.16, -428, -156, 200, 0.14], ['rear', -0.25, 51.25, 33.04, 42.39, 0.22, -397, -220, -220, 0.14], ['swing', 7.79, 62.16, 18.09, 13.07, 0.16, -344, -188, 200, 0.14], ['tail', -0.38, 29.55, 33.67, 22.05, 0.74, -450, 30, 150, 0.13], ['shock', 15.58, 43.98, 29.77, 22.27, 0.29, -461, -54, 240, 0.14], ['seat', 20.6, 37.73, 22.86, 15.11, 0.68, -520, -31, -190, 0.13], ['exhaust', 22.74, 70.57, 43.09, 19.32, 0.35, -525, -230, -170, 0.14], ['engine', 20.73, 31.93, 50.38, 46.25, 0.05, -568, -109, 150, 0.16], ['tank', 39.2, 32.39, 37.94, 7.05, 0.62, -583, 21, 180, 0.13], ['side', 31.66, 32.5, 29.77, 20.91, 0.8, -624, 14, -170, 0.13], ['forkB', 61.68, 31.93, 29.15, 45.34, 0.42, -726, -50, 170, 0.13], ['front', 55.78, 48.75, 44.6, 51.59, 0.49, -787, -218, 260, 0.13], ['fork', 53.52, 31.14, 38.94, 46.36, 0.42, -691, -64, 170, 0.13], ['fender', 66.21, 47.39, 29.27, 8.41, 0.56, -771, -87, -200, 0.13], ['head', 53.52, 25.0, 41.71, 22.61, 0.86, -677, 19, 190, 0.12], ['rider', 15.08, -0.34, 61.06, 68.18, 0.94, -619, 73, -70, 0.12]];
+  const spark = () => { let o = ''; for (let i = 0; i < 26; i++) { const a = i * 2.399, r = 30 + i * 37 % 64, q = 12 + i * 13 % 26; o += `<path d="M${(100 + Math.cos(a) * q).toFixed(0)} ${(100 + Math.sin(a) * q).toFixed(0)}L${(100 + Math.cos(a) * (q + r * .8)).toFixed(0)} ${(100 + Math.sin(a) * (q + r * .8)).toFixed(0)}" stroke="${['#fff', '#ffe08a', '#ffa53a'][i % 3]}" stroke-width="${2.6 - i % 3 * .6}" stroke-linecap="round"/>`; } return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#ffd98a" stop-opacity=".8"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="46" fill="url(#g)"/>${o}</svg>`); };
+  const partsHtml = (k, L) => L.map(([n, l, t, w, h, a, x, y, r, z], i) => `<div class="w-p" data-a="${a}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%;--x:calc(var(--u)*${x});--y:calc(var(--u)*${y});--r:${r}deg;--s:${z};--n:${i}">${img(A + 'film-' + k + '-' + n + '.webp' + V)}<i class="w-k" style="background-image:${spark()}"></i></div>`).join('');
+  const partsIn = (p, root) => root.querySelectorAll('[data-a]').forEach(e => { if (p >= +e.dataset.a) e.classList.add('in'); });
+  const PARTS = `
+#nrLoad .w-p{--k:1;transform:translate(calc(var(--x)*var(--k)),calc(var(--y)*var(--k))) rotate(var(--r)) scale(var(--s));transition:transform .46s cubic-bezier(.5,-.12,.25,1)}
+#nrLoad .w-p>img{left:0;top:0;width:100%;height:100%;animation:wBob 2.6s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-.41s)}@keyframes wBob{from{transform:translateY(-4%) rotate(-1.6deg)}to{transform:translateY(4%) rotate(1.6deg)}}
+#nrLoad .w-p.in{transform:none}#nrLoad .w-p.in>img{animation:none}
+#nrLoad .w-k{left:50%;top:50%;width:210u;height:210u;margin:-105u 0 0 -105u;opacity:0;background:center/contain no-repeat}#nrLoad .w-p.in .w-k{animation:wK .44s .36s ease-out both}@keyframes wK{0%{opacity:0;transform:scale(.3)}18%{opacity:1}100%{opacity:0;transform:scale(1.5) rotate(18deg)}}`;
   const FILMS = {
     jump: { dx: 0.07, on: ['a'], css: `
 #nrLoad .f-bg{animation:fZoom 24s linear infinite alternate}@keyframes fZoom{from{transform:scale(1)}to{transform:scale(1.09) translateY(.8%)}}
@@ -729,6 +701,44 @@ ${[1, 2, 3, 4].map(i => `<div class="s-c s-c${i} f-off"></div>`).join('')}${logo
       html: () => `<div class="f-cam">${layer('finish')}${layer('finish', 'c')}${layer('finish', 'b')}${layer('finish', 'a')}<div class="f-l n-cur"><i></i></div></div><div class="n-rule f-off"></div><div class="n-low f-off"></div><div class="n-top f-off"></div>${logo.replace('l-logo', 'l-logo f-off')}<div class="n-t f-off">Photo <i>finish</i></div><div class="n-m f-off">${raceLine()}<b>${MAPS[MAP].name}</b></div><div class="n-time f-off">0:00.000</div>
 <div class="n-tab f-off"><div style="--i:.05"><em>1</em><b>PALADIN</b><span>1:24.318</span></div><div style="--i:.5"><em>2</em><b>DRAGON SLAYER</b><span>+0.012</span></div><div style="--i:.93"><em>3</em><b>FROST KING</b><span>+0.031</span></div></div><div class="n-stamp f-off">OFFICIAL</div>${txt}${tip}${pct('f-off')}`,
       paint(p, root) { const t = 84.318 * p, e = root.querySelector('.n-time'); e.textContent = Math.floor(t / 60) + ':' + (t % 60).toFixed(3).padStart(6, '0'); if (p >= 0.96) root.querySelector('.n-stamp').classList.add('in'); } },
+    shop: { dx: 0, on: SHOP.map(e => e[0]), css: PARTS + `
+#nrLoad{background:#0a0705}
+#nrLoad .w-st{width:800u;height:468u;left:44%;top:48.5%;margin:-234u 0 0 -400u}
+#nrLoad .w-g{fill:#23160b;stroke:#7a4c22;stroke-width:3;overflow:visible;opacity:.85;filter:drop-shadow(0 0 0 transparent)}#nrLoad .w-g g{transform-origin:0 0}
+#nrLoad .w-g1{left:120u;top:310u;width:1u;height:1u}#nrLoad .w-g2{left:329u;top:178u;width:1u;height:1u}#nrLoad .w-g3{left:478u;top:112u;width:1u;height:1u}
+#nrLoad .w-g1 g{animation:lSpin 32s linear infinite}#nrLoad .w-g2 g{animation:lSpin 20s linear infinite reverse}#nrLoad .w-g3 g{animation:lSpin 14s linear infinite}
+#nrLoad .w-glow{left:45.5%;top:47%;width:900u;height:620u;margin:-310u 0 0 -450u;background:radial-gradient(ellipse,rgba(255,170,70,.34),rgba(255,130,40,.1) 48%,transparent 70%);opacity:calc(.35 + var(--p)*.65);transition:opacity 1s}
+#nrLoad .w-shade{inset:0;background:linear-gradient(0deg,rgba(8,5,3,.94) 5%,rgba(8,5,3,.45) 24%,transparent 40%),linear-gradient(270deg,rgba(8,5,3,.8),transparent 34%)}
+#nrLoad .l-logo{left:46u;top:32u;width:184u}
+#nrLoad .w-t{left:50u;bottom:88u;white-space:nowrap;font:700 74u/1.3 Rockwell,"Bookman Old Style","Roboto Slab",Georgia,serif;letter-spacing:.01em;color:transparent;background:linear-gradient(180deg,#fff1c4 10%,#e8b04a 46%,#8a5216 54%,#ffd98c 92%);-webkit-background-clip:text;background-clip:text}#nrLoad .w-m{left:54u;bottom:184u;font:600 max(10px,15u)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#d99a4a;white-space:nowrap}
+#nrLoad .w-l{right:40u;top:92u;width:252u}#nrLoad .w-l>div{position:relative;display:flex;align-items:center;gap:11u;height:36u;border-bottom:1px solid rgba(217,154,74,.26);font:600 max(9px,15.5u)/1 Consolas,"SF Mono",Menlo,monospace;letter-spacing:.05em;color:#8d7459;text-transform:uppercase;transition:color .2s}#nrLoad .w-l>div>*{position:relative}#nrLoad .w-l em{width:17u;height:17u;border:2u solid #8d7459;border-radius:4u}#nrLoad .w-l span{margin-left:auto;opacity:0}
+#nrLoad .w-l .in{color:#ffe2ad;transition:color .2s .4s}#nrLoad .w-l .in em{background:#ffb23a;border-color:#ffb23a;transition:background .15s .4s}#nrLoad .w-l .in em::after{content:"";position:absolute;left:4u;top:0;width:4u;height:9u;border:solid #2a1505;border-width:0 2.6u 2.6u 0;transform:rotate(42deg)}#nrLoad .w-l .in span{opacity:.75;transition:opacity .2s .4s}
+#nrLoad .w-bar{left:50u;right:50u;bottom:66u;height:16u;background:repeating-linear-gradient(90deg,rgba(255,190,90,.17) 0 9u,transparent 9u 16u)}#nrLoad .w-bar i{inset:0;background:repeating-linear-gradient(90deg,#ffbf52 0 9u,transparent 9u 16u);clip-path:inset(0 calc(100% - var(--p)*100%) 0 0);transition:clip-path 1.4s cubic-bezier(.14,.7,.2,1)}
+#nrLoad .l-pct{right:48u;bottom:98u;font:700 84u/1 Rockwell,"Bookman Old Style","Roboto Slab",Georgia,serif;color:#ffd894;text-shadow:none}#nrLoad .l-pct :is(b,small){font-weight:inherit}#nrLoad .l-txt{right:52u;bottom:190u;font:600 max(10px,14u)/1 Consolas,"SF Mono",Menlo,monospace;letter-spacing:.08em;color:#d99a4a;text-shadow:none}#nrLoad .l-tip{left:50u;right:50u;bottom:24u;font-size:max(12px,16u);color:#cbb596}
+#nrLoad.go .f-cam{transform:scale(1.06)}#nrLoad.go .w-st{transition:transform .5s cubic-bezier(.6,0,.85,.35);transform:translateX(105W) rotate(-3deg)}#nrLoad.go .l-flash{opacity:1;background:#ffe9c2;transition:opacity .2s .34s}
+#nrLoad.tall .w-st{width:402u;height:235u;left:50%;top:37%;margin:-118u 0 0 -201u}#nrLoad.tall .w-p{--k:.36}#nrLoad.tall .w-glow{left:50%;top:36%;width:560u;height:420u;margin:-210u 0 0 -280u}#nrLoad.tall .l-logo{left:20u;top:20u;width:126u}#nrLoad.tall .w-m{left:22u;bottom:auto;top:12.4H;font-size:max(9px,10u);letter-spacing:.14em}#nrLoad.tall .w-t{left:22u;bottom:auto;top:14.6H;font-size:43u}
+#nrLoad.tall .w-l{left:22u;right:22u;top:58H;width:auto;display:grid;grid-template-columns:1fr 1fr;gap:0 18u}#nrLoad.tall .w-l>div{height:25u;font-size:max(9px,10.5u);gap:8u}#nrLoad.tall .w-l em{width:12u;height:12u}#nrLoad.tall .w-l .in em::after{left:2.4u;top:-.6u;width:3u;height:6u}#nrLoad.tall .w-l span{display:none}
+#nrLoad.tall .w-bar{left:22u;right:22u;bottom:78u;height:12u}#nrLoad.tall .l-pct{right:20u;bottom:98u;font-size:50u}#nrLoad.tall .l-txt{right:auto;left:22u;bottom:102u}#nrLoad.tall .l-tip{left:20u;right:20u;bottom:20u;font-size:max(12px,13u)}`,
+      html: () => { const gear = (n, r) => { let d = ''; for (let i = 0; i < n; i++) for (const [q, k] of [[0, r - 7], [.18, r + 7], [.42, r + 7], [.6, r - 7]]) { const a = (i + q) / n * 6.2832; d += (d ? 'L' : 'M') + (Math.cos(a) * k).toFixed(1) + ' ' + (Math.sin(a) * k).toFixed(1); } d += 'z'; const h = (a, b) => `M${a} 0a${a} ${a} 0 1 0 ${-2 * a} 0a${a} ${a} 0 1 0 ${2 * a} 0`; let o = h(r * .2); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832, x = Math.cos(a) * r * .56, y = Math.sin(a) * r * .56, q = r * .2; o += `M${(x + q).toFixed(1)} ${y.toFixed(1)}a${q} ${q} 0 1 0 ${-2 * q} 0a${q} ${q} 0 1 0 ${2 * q} 0`; } return `<g><path fill-rule="evenodd" d="${d}${o}"/></g>`; };
+        const NAMES = [['Engine', .05, 95], ['Swingarm', .17, 110], ['Rear wheel', .24, 128], ['Shock', .31, 44], ['Exhaust', .38, 22], ['Fork', .45, 35], ['Front wheel', .52, 65], ['Fender', .59, 9], ['Tank', .66, 18], ['Seat', .73, 12], ['Tail', .80, 14], ['Panels', .88, 8], ['Headlight', .95, 11]];
+        return `<div class="f-cam">${layer('shop')}${[[32, 144, 1], [20, 90, 2], [14, 63, 3]].map(([n, r, k]) => `<svg class="w-g w-g${k}" viewBox="0 0 1 1">${gear(n, r)}</svg>`).join('')}<div class="w-glow"></div><div class="w-st">${partsHtml('shop', SHOP)}</div><div class="w-shade"></div></div>${logo}<div class="w-m f-off">${raceLine()}</div><div class="w-t f-off">Piece by piece</div><div class="w-l f-off">${NAMES.map(([n, a, t]) => `<div data-a="${a}"><em></em><b>${n}</b><span>${t} Nm</span></div>`).join('')}</div><div class="w-bar f-off"><i></i></div>${txt}${tip}${pct('f-off')}`; }, paint: partsIn },
+    speed: { dx: -0.02, on: SPEED.map(e => e[0]), css: PARTS + `
+#nrLoad{background:#050a1c}
+#nrLoad .f-bg{transform-origin:17% 44%;animation:fZoom .9s linear infinite alternate}@keyframes fZoom{from{transform:scale(1.02)}to{transform:scale(1.05)}}
+#nrLoad .f-ln{left:16%;top:43%;color:#bfe2ff;opacity:.34}
+#nrLoad .w-st{height:640u;width:579u;left:59%;top:47.5%;margin:-320u 0 0 -289u}#nrLoad .v-sh{inset:0;animation:fShake .13s linear infinite}
+#nrLoad .v-pol{inset:0;mix-blend-mode:screen;animation:vA .62s steps(1) infinite}#nrLoad .v-p1{background:radial-gradient(ellipse 46% 80% at 100% 30%,rgba(40,110,255,.55),transparent 70%)}#nrLoad .v-p2{background:radial-gradient(ellipse 46% 80% at 0 36%,rgba(255,30,50,.45),transparent 70%);animation-delay:-.31s}@keyframes vA{0%{opacity:1}22%{opacity:.25}30%{opacity:.9}46%,100%{opacity:.08}}
+#nrLoad .v-shade{inset:0;background:linear-gradient(0deg,rgba(4,8,24,.94) 4%,rgba(4,8,24,.4) 28%,transparent 46%),linear-gradient(90deg,rgba(4,8,24,.7),transparent 46%)}
+#nrLoad .l-logo{left:46u;top:52u;width:184u}
+#nrLoad .v-seg{left:46u;right:46u;top:22u;height:12u;display:flex;gap:7u}#nrLoad .v-seg i{position:relative;flex:1;height:100%;transform:skewX(-24deg);background:rgba(190,225,255,.16)}#nrLoad .v-seg i.in{background:#48b4ff;box-shadow:0 0 16u #2f8cff;transition:background .1s .4s,box-shadow .1s .4s}#nrLoad .v-seg i:nth-child(n+11).in{background:#ff4050;box-shadow:0 0 16u #ff2438}
+#nrLoad .v-t{left:46u;top:26H;text-transform:uppercase;white-space:nowrap;font:italic 900 92u/.94 "Segoe UI","Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em}#nrLoad .v-t>*{position:relative;display:block}#nrLoad .v-t small{font:700 max(10px,16u)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#7cc6ff;margin:0 0 16u 5u}#nrLoad .v-t b{font-weight:900;animation:vIn .6s cubic-bezier(.16,.8,.24,1) both;animation-delay:calc(var(--t) + .15s)}#nrLoad .v-t b+b{color:#48b4ff;animation-delay:calc(var(--t) + .3s)}@keyframes vIn{from{transform:translateX(-60px) skewX(-18deg);opacity:0}}
+#nrLoad .v-now{left:50u;bottom:214u;font:800 max(11px,23u)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}#nrLoad .v-now::before{content:"+ ";color:#48b4ff}
+#nrLoad .v-km{left:44u;bottom:84u;white-space:nowrap;font:italic 900 122u/1 "Segoe UI","Helvetica Neue",Arial,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}#nrLoad .v-km>*{position:relative;font-weight:inherit}#nrLoad .v-km small{font-size:.24em;letter-spacing:.02em;margin-left:.35em;color:#7cc6ff}
+#nrLoad .l-pct{right:46u;bottom:76u;font:italic 900 62u/1 "Segoe UI","Helvetica Neue",Arial,sans-serif;letter-spacing:-.04em;text-shadow:none}#nrLoad .l-pct :is(b,small){font-weight:inherit}#nrLoad .l-txt{right:48u;bottom:146u;font:700 max(10px,15u)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;color:#a9cdf2;text-shadow:none}#nrLoad .l-tip{left:50u;right:50u;bottom:28u;font-size:max(12px,16u);color:#b6c9e6}
+#nrLoad.go .f-cam{transform:scale(1.18)}#nrLoad.go .w-st{transition:transform .5s cubic-bezier(.6,0,.85,.35),opacity .16s .36s;transform:translate(26%,22%) scale(3.1);opacity:0}#nrLoad.go .l-flash{opacity:1;background:#e6f3ff;transition:opacity .18s .34s}
+#nrLoad.tall .w-st{height:474u;width:429u;left:50%;top:53%;margin:-237u 0 0 -214u}#nrLoad.tall .l-logo{left:20u;top:34u;width:126u}#nrLoad.tall .v-seg{left:20u;right:20u;top:14u;height:8u;gap:4u}#nrLoad.tall .v-t{left:22u;top:12.5H;font-size:50u}#nrLoad.tall .v-t small{font-size:max(9px,10u);letter-spacing:.12em;margin-bottom:8u}#nrLoad.tall .v-now{left:22u;bottom:150u;font-size:15u}#nrLoad.tall .v-km{left:20u;bottom:74u;font-size:70u}#nrLoad.tall .l-pct{right:20u;bottom:78u;font-size:40u}#nrLoad.tall .l-txt{right:22u;bottom:126u;font-size:max(9px,10u)}#nrLoad.tall .l-tip{left:20u;right:20u;bottom:20u;font-size:max(12px,13u)}`,
+      html: () => `<div class="f-cam">${layer('speed')}<div class="v-pol v-p1"></div><div class="v-pol v-p2"></div>${burst(30, 210, 'f-ln')}<div class="v-shade"></div><div class="w-st"><div class="v-sh">${partsHtml('speed', SPEED)}</div></div></div>${logo}<div class="v-seg f-off">${[.05, .16, .22, .29, .35, .42, .49, .56, .62, .68, .74, .80, .86, .94].map(a => `<i data-a="${a}"></i>`).join('')}</div><div class="v-t f-off"><small>${raceLine()}</small><b>Built at</b><b>full speed</b></div><div class="v-now f-off">Engine</div><div class="v-km f-off"><b>0</b><small>KM/H</small></div>${txt}${tip}${pct('f-off')}`,
+      paint(p, root) { partsIn(p, root); root.querySelector('.v-km b').textContent = Math.round(312 * p); const L = [['Engine', .05], ['Swingarm', .16], ['Rear wheel', .22], ['Shock', .29], ['Exhaust', .35], ['Fork', .42], ['Front wheel', .49], ['Fender', .56], ['Tank', .62], ['Seat', .68], ['Tail', .74], ['Panels', .80], ['Light bar', .86], ['Rider', .94]].filter(e => p >= e[1]); root.querySelector('.v-now').textContent = L.length ? L[L.length - 1][0] : 'Engine'; } },
   };
   for (const k in FILMS) { const F = FILMS[k]; SCREENS[k] = { css: SCENE + F.css, html: F.html, up(root) { root.style.setProperty('--dx', F.dx); if (F.up) F.up(root); }, paint: F.paint, out: 560 }; }
 
@@ -898,7 +908,7 @@ ${[1, 2, 3, 4].map(i => `<div class="s-c s-c${i} f-off"></div>`).join('')}${logo
     },
     rest,
     warm() {
-      const k = pile()[0], list = { rev: ['map-harbor', 'map-sakura'], poster: [], crew: ['shades'], map: ['map-harbor', 'map-sakura'], neon: [], manga: ['eyes', 'front', 'hand', 'full'] }[k] || (FILMS[k] ? [...(FILMS[k].bare ? [] : ['film-' + k]), ...FILMS[k].on.map(l => 'film-' + k + '-' + l)] : []);
+      const k = pile()[0], list = { rev: ['map-harbor', 'map-sakura'], poster: [], crew: ['shades'], map: ['map-harbor', 'map-sakura'], manga: ['eyes', 'front', 'hand', 'full'] }[k] || (FILMS[k] ? [...(FILMS[k].bare ? [] : ['film-' + k]), ...FILMS[k].on.map(l => 'film-' + k + '-' + l)] : []);
       for (const n of list) if (!MINE || !MINE.pics[n]) { const i = new Image(); i.fetchPriority = 'low'; i.src = A + n + '.webp' + V; }
     },
   };
