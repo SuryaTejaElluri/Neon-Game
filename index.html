@@ -1614,7 +1614,7 @@ function showMap(picked) {
   const want = () => (SET.get().lobby === 'auto' ? NRLoader.lobby() : SET.get().lobby), id = want(); if (picked) noMap = null;
   if (mapJob || launch || leaving || id === ARENA.map || id === noMap) return;
   const screen = !!picked && lobbyOpened && !document.hidden, from = performance.now(); let n = 0, failed = false;
-  if (screen) { closeSettings(); NRLoader.show('Changing the background', null, id); drawing = false; }
+  if (screen) { closeSettings(); NRLoader.show('Changing the background', null, id); drawing = false; setTimeout(() => NRLoader.rehearse(), 450); }
   const pause = () => { if (screen && !leaving) NRLoader.set(Math.min(0.86, 0.2 + 0.06 * ++n), 'Building ' + CAT.map(id).name); return NRLoader.frame(); };
   mapJob = setTimeout(async () => {
     const next = want(), still = () => want() === next && !launch && !leaving; let show = null;

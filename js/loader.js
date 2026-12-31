@@ -695,7 +695,7 @@ ${[1, 2, 3, 4].map(i => `<div class="s-c s-c${i} f-off"></div>`).join('')}${logo
   const ZOO = `@keyframes zooA{from{opacity:.35}to{opacity:.9}}@keyframes zooM{from{transform:translate(.4px,.3px)}to{transform:translate(3.3px,1.7px) scale(1.13)}}
 .zoo{position:fixed;left:40px;bottom:40px;width:620px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}.zoo .z{position:relative;width:72px;height:34px;will-change:transform,opacity}.zoo .c{background:#123}.zoo .p{background:linear-gradient(90deg,#123,#345)}.zoo .r{border-radius:9px;overflow:hidden}
 .zoo .a{animation:zooA .7s infinite alternate linear}.zoo .m{animation:zooM .9s infinite alternate linear}.zoo .a.m{animation:zooA .7s infinite alternate linear,zooM .9s infinite alternate linear}.zoo .f{will-change:auto;filter:grayscale(.4) brightness(.9)}.zoo .f+.f{filter:brightness(1.06)}.zoo .f+.f+.f{filter:saturate(.7);opacity:.5}.zoo .f+.f+.f+.f{filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));opacity:1}.zoo .x{will-change:auto;border-radius:9px;background:linear-gradient(90deg,color-mix(in srgb,#234 60%,#000),#345)}.zoo .x+.x{background:radial-gradient(circle at 40% 30%,#456 8%,#345 52%,color-mix(in srgb,#234 60%,#000))}.zoo .s{will-change:auto;width:150px;height:90px;border-radius:26px;box-shadow:0 4px 9px rgba(0,0,0,.3)}.zoo .s :is(em,u,b){display:block;position:relative;height:20px;background:#234}.zoo .s u{height:50px;overflow-y:auto;scrollbar-width:none;background:#234;will-change:transform}.zoo .s em+u+em{will-change:transform}.zoo .s b{height:300px;background:linear-gradient(#456 50%,#123 50%)}@keyframes zooT{to{transform:translate(7.6px,3.3px)}}.zoo .t{animation:zooT .8s infinite alternate linear}.zoo .z i{position:absolute;inset:4px 20px 4px 4px;background:linear-gradient(#456,#234);will-change:transform;animation:zooM .5s infinite alternate linear}.zoo .z i+i{inset:9px 4px 2px 30px}.zoo .z i.q{inset:8px;animation:none}.zoo .z i.q.a{animation:zooA .7s infinite alternate linear}`;
-  let zoo = null;
+  let zoo = null, ghost = null;
 
   let root = null, kind = null, rnd = 0, prog = 0, shown = 0, tipTimer = 0, tipAt = 0, closing = null, looks = Promise.resolve(), crew = null, themed = false;      // (themed: this one belongs to a change of theme)
   const q = s => root && root.querySelector(s);
@@ -740,7 +740,7 @@ ${[1, 2, 3, 4].map(i => `<div class="s-c s-c${i} f-off"></div>`).join('')}${logo
     SCREENS.crew.up(root);
   }
   function remove() { clearInterval(tipTimer); rest(); adGone(); if (root) root.remove(); root = null; closing = null; }
-  function rest() { if (zoo) zoo.remove(); zoo = null; if (root) root.style.opacity = ''; if (ad) ad.style.opacity = ''; }
+  function rest() { if (zoo) zoo.remove(); zoo = null; if (ghost) ghost.remove(); ghost = null; if (ad) ad.style.opacity = ''; }      // (the screen itself stays at 0.999: it leaves the way it was rehearsed)
   const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => Promise.race([new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))), wait(250)]);      // (a tab in the background draws no frames)
 
   window.NRLoader = {
@@ -778,7 +778,7 @@ ${[1, 2, 3, 4].map(i => `<div class="s-c s-c${i} f-off"></div>`).join('')}${logo
       rest(); const el = root, S = SCREENS[kind]; paint(1, text); if (S.full) S.full(el); const b = q('.l-pct b'); if (b) b.textContent = 100; shown = 100;
       closing = new Promise(res => {
         setTimeout(() => { el.classList.add('go'); adEnd(); }, 180);                      // its exit ...
-        setTimeout(() => { el.classList.add('out'); if (ad) ad.classList.add('out'); }, 180 + S.out - 120);       // ... and the game shows through
+        setTimeout(() => { el.style.opacity = ''; el.classList.add('out'); if (ad) ad.classList.add('out'); }, 180 + S.out - 120);       // ... and the game shows through
         setTimeout(() => { if (root === el) remove(); res(); }, 180 + S.out + 250);
       });
       return closing;
@@ -800,6 +800,11 @@ ${[1, 2, 3, 4].map(i => `<div class="s-c s-c${i} f-off"></div>`).join('')}${logo
       if (!root || closing || zoo) return; zoo = document.createElement('div'); zoo.className = 'zoo'; zoo.setAttribute('aria-hidden', 'true');
       zoo.innerHTML = ['c', 'p', 'g'].flatMap(k => ['', ' r'].flatMap(r => ['', ' a'].flatMap(a => ['', ' m'].map(m => `<div class="z ${k}${r}${a}${m}">${k === 'g' ? '<i></i><i></i>' : ''}</div>`)))).join('') + '<div class="z p f"></div>'.repeat(4) + '<div class="z x"></div>'.repeat(2) + ['q', 'q a', 'q r', 'q r a'].map((k, i) => `<div class="z c r"><i class="${k}">${i > 1 ? '<i></i><i></i>' : ''}</i></div>`).join('') + ['', ' a', ' t'].map(c => `<div class="z c r s${c}"><em>1</em><u><b>2</b></u><em>3</em></div>`).join('') + more;
       document.body.appendChild(zoo); root.style.opacity = 0.999; if (ad) ad.style.opacity = 0.999;
+      // ... and its own exit. A copy of this screen that nobody can see goes through it beforehand: for every new mix of growing, cutting and lighting up the
+      // browser builds a drawing program first, and that used to stop the picture for up to a second, just when the screen opens
+      const S = SCREENS[kind], g = ghost = root.cloneNode(true); g.setAttribute('aria-hidden', 'true'); g.removeAttribute('role'); g.classList.remove('wait'); g.classList.add('on'); g.style.opacity = 0.005; g.style.zIndex = 1002; g.style.pointerEvents = 'none'; document.body.appendChild(g);
+      const at = (ms, f) => setTimeout(() => { if (ghost === g) f(); }, ms); at(60, () => { g.style.setProperty('--p', 1); if (S.paint) S.paint(1, g); if (S.full) S.full(g); const b = g.querySelector('.l-pct b'), t = g.querySelector('.l-txt'); if (b) b.textContent = 100; if (t) t.textContent = 'Ready'; });
+      at(300, () => g.classList.add('go')); at(180 + S.out, () => { g.classList.add('out'); g.style.opacity = 0.001; }); at(S.out + 900, () => { g.remove(); ghost = null; });
     },
     rest,
     warm() {

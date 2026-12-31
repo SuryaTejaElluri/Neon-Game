@@ -2108,6 +2108,12 @@ async function feedDone() {                          // (landing takes half a se
   { const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl'), was = el.style.cssText; el.style.cssText = 'z-index:1001;opacity:.005;visibility:visible'; el.className = 'panel';
     for (const t of PW.TYPES) { const st = POWER_STYLE[t]; ic.textContent = st.icon; lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> · PRESS <kbd>E</kbd> <span class="bar"><i style="width:50%;background:${st.color}"></i></span>`; await NRLoader.frame(); }
     el.style.cssText = was; pwrKey = ''; updatePowerHud(); }
+  // ... and the frame round the race: the list of riders (with two teams the browser needed a quarter of a second for it, right when the screen opened), the clock, the big number before the start, what the two colours mean
+  if (bikes.length) {
+    renderBoard(true); const big = countEl.textContent, L = ['board', DRAGON ? 'dg' : 'timer', 'alive', 'count', 'help', 'hs', 'speedo', 'crownMsg'].map(id => $(id)).filter(Boolean).map(e => [e, e.className, e.style.cssText]), t0 = performance.now(); countEl.textContent = '3'; if (TEAMS && !teamsTold) { tellTeams(); clearTimeout(crownMsgT); teamsTold = false; }
+    for (const [e] of L) { e.classList.remove('hidden'); e.style.cssText += ';z-index:1001;opacity:.005;visibility:visible'; } for (let i = 0; i < 40 && performance.now() - t0 < 420; i++) { await NRLoader.frame(); if (i === 6) countEl.textContent = '2'; }
+    for (const [e, c, m] of L) { e.className = c; e.style.cssText = m; } countEl.textContent = big;
+  }
   for (let i = 0; i < 5; i++) await NRLoader.frame();
   const feed = $('feed'); feed.replaceChildren(); feed.style.cssText = ''; feed.className = ''; feed.removeAttribute('aria-hidden'); if (labels) { labels.remove(); slams.remove(); labels = slams = null; } NRLoader.rest(); placeFeed();
 }
