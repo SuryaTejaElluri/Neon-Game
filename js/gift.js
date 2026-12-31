@@ -67,7 +67,7 @@
     return best;
   }
   function paint(note = '', bad = false) {
-    body.innerHTML = BOX('gGift2').replace('<svg', '<svg class="big"') + (fresh() ? `<div class="lead">The first <em>${num(gift.max)} riders</em> with our code get</div><div class="has">${gift.items ? `<span>EVERY ITEM IN THE SHOP<small>${gift.items} bikes, outfits, caps, trails and kill effects</small></span>` : ''}${gift.volts ? `<span>+${num(gift.volts)} VOLTS<small>straight to your account</small></span>` : ''}</div>
+    body.innerHTML = BOX('gGift2').replace('<svg', '<svg class="big"') + (fresh() ? `<div class="lead">The first <em>${num(gift.max)} riders</em> with our code get</div><div class="has">${gift.items ? `<span>EVERY ITEM IN THE SHOP<small>${gift.items} bikes, outfits, companions, trails and kill effects</small></span>` : ''}${gift.volts ? `<span>+${num(gift.volts)} VOLTS<small>straight to your account</small></span>` : ''}</div>
       <div class="left"><i style="--w:${Math.max(2, Math.round(gift.left / gift.max * 100))}%"></i><b>${gift.left === 1 ? 'Only 1 gift is left!' : `Only ${num(gift.left)} gifts are left`}</b></div>` : '<div class="lead">Type your code and get your gift</div>')
       + (signedIn ? `<form><input maxlength="24" placeholder="PASTE CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your code" value="${esc(code)}"><button class="cb" type="submit"${busy ? ' disabled' : ''}>${busy ? '…' : 'REDEEM'}</button></form>` : `<button class="cb wide sign" type="button">SIGN IN TO REDEEM</button>`)
       + (fresh() ? `<div class="where">The code is on our Instagram: <a href="${INSTA}" target="_blank" rel="noopener">@${INSTA.split('/')[3]}</a></div>` : '')

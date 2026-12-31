@@ -7,7 +7,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const Cat = require('../js/catalog.js');                       // the items on the garage page: names, rarities and prices come from the game itself
 const proper = s => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[^a-z])[a-z]/g, c => c.toUpperCase()) : s), html = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const WHAT = { bike: 'bike', outfit: 'outfit', trail: 'light trail' };
+const WHAT = { bike: 'bike', outfit: 'outfit', buddy: 'companion', trail: 'light trail' };
 const items = kind => `<div class="items">
 ${Cat.LISTS[kind].filter(x => x.id !== 'none').map(x => `<figure class="${x.rarity}">${x.swatch ? `<div class="sw" style="background:${html(x.swatch)}"></div>` : `<img src="models/thumbs/${kind}-${x.id}.webp" width="480" height="300" loading="lazy" alt="${html(proper(x.name))}, a ${WHAT[kind]} in Turbo Trails">`}<figcaption><b>${html(proper(x.name))}</b> <span>${x.rarity} &middot; ${x.price ? x.price.toLocaleString('en-US') + ' Volts' : 'free'}</span><br>${html(x.desc)}</figcaption></figure>`).join('\n')}
 </div>`;
@@ -26,7 +26,7 @@ const PICS = {
   'power-ups.html': {
     'Where power-ups appear': fig('spot', 'A rider heading for a yellow Magnet icon that floats in a beam of light', 'A Magnet waiting at one of the spots on Frozen Harbor. The beam of light shows from far away what you will get.'),
     'Speed': fig('speed', 'Speed lines at the edges of the screen and 230 km/h on the display', 'Speed on Sakura Night: 230 km/h on the display, and streaks at the edges of the screen.'),
-    'Jump': fig('jump', 'A bike standing on its tail in the air in front of a temple, its blue trail behind it', 'A Jump comes with a backflip, and the trail follows the bike up into the air.'),
+    'Jump': fig('jump', 'A bike standing on its tail in the air in front of a temple, its blue trail behind it', 'Press Space during a Jump and you do a flip. The trail follows the bike up into the air.'),
     'Invincible': fig('invincible', 'A rider inside a see-through purple bubble', 'The bubble shows everyone that this rider cannot be stopped right now.'),
     'Trail Cutter': fig('cutter', 'A bright strip on the snow in front of a bike', 'The pulse lights up the strip it clears. Every trail inside it is gone.'),
     'Decoy': fig('decoy', 'Two identical bikes riding apart, each with a blue trail', 'Which one is the player? The copy in the back has just peeled off, and its trail is real.'),
@@ -66,7 +66,7 @@ const PICS = {
   'beginners-guide.html': {
     'Before you start': fig('lobby', 'The lobby with the big Play button and the modes above it', 'The lobby. Choose Practice at the bottom right for your first matches.'),
     'Matches 1 and 2: learn to survive in Practice': fig('corridor', 'Two drawings: a rider caught between two trails, and a rider who leaves in time', 'The most common way to go out, and how to avoid it. You are blue.'),
-    'Matches 3 and 4: ramps and portals': fig('flip', 'A bike in the middle of a backflip high above the arena', 'High above the middle ramps nothing on the ground can touch you.'),
+    'Matches 3 and 4: ramps and portals': fig('flip', 'A bike in the middle of a backflip high above the arena', 'High above the middle ramps nothing on the ground can touch you. There is time for a flip, or even two.'),
     'Matches 5 and 6: power-ups': fig('spot', 'A rider heading for a yellow Magnet icon that floats in a beam of light', 'Ride through the ring on the ground to pick up what floats above it.'),
     'Matches 7 and 8: your first kills': CUT,
   },
@@ -188,6 +188,7 @@ const PAGES = [
 <div class="card">
 <p><b>What it does:</b> your bike hops into the air for about a second. While you are high enough, trails and other bikes pass beneath you: you simply fly over them. Your own trail follows you up, and the part laid high in the air floats over other riders too, so it cannot hit them.</p>
 <p><b>A useful trick:</b> you can fire Jump while you are already flying off a ramp. The new hop carries on from the height you are at, so it keeps you up longer.</p>
+<p><b>With a flip:</b> there is just enough time for one. Press <kbd>Space</kbd> right after you take off.</p>
 <p><b>Best uses:</b></p>
 <ul>
 <li><b>The emergency exit.</b> Boxed in with a wall straight ahead? Jump over it. This is the power that saves the most lives, so many good riders keep it for exactly this moment.</li>
@@ -345,7 +346,7 @@ const PAGES = [
 <h2>The big middle ramps</h2>
 <div class="card">
 <p>The centre of the arena is the landmark everyone remembers: two huge ramps facing each other across a 30-metre gap, packed snow at Frozen Harbor and temple stone on Sakura Night. Their high lips stand 9 metres tall with a glowing edge, so you can see exactly where the jump is.</p>
-<p>Ride straight up either ramp and the lip kicks you up to at least 137 km/h, then launches you across the gap and over the other ramp. The flight is short and sharp: about a second and a half, peaking around 13 metres above the ground, with a quick backflip on the way. While you are that high, trails and bikes below cannot touch you, which makes the middle ramps the biggest escape route in the arena. Land clean and you get a short burst of speed.</p>
+<p>Ride straight up either ramp and the lip kicks you up to at least 137 km/h, then launches you across the gap and over the other ramp. The flight is short and sharp: about a second and a half, peaking around 13 metres above the ground. That is enough for a flip or two. While you are that high, trails and bikes below cannot touch you, which makes the middle ramps the biggest escape route in the arena. Land clean and you get a short burst of speed.</p>
 <ul>
 <li><b>Go up the slope, not the side.</b> The tall sides and the high front faces of the ramps are solid. Ride into them and you bounce off.</li>
 <li><b>Look before you leap.</b> Where you land is decided the moment you leave the lip. A jump into a crowded area can drop you straight into trouble.</li>
@@ -593,6 +594,13 @@ ${items('bike')}
 </div>
 ${items('outfit')}
 
+<h2>Companions</h2>
+<div class="card">
+<p>A <b>companion</b> flies beside your bike, in the race, in the lobby and on the winners' stand. There are <b>${count('buddy')}</b> of them, and ${names(free('buddy'))} is free for everyone. They wear something in your colour, blink, look back at you now and then, and turn a somersault when you knock somebody out.</p>
+<p>They are only for the looks. Nobody can hit your companion, and it can't help you either.</p>
+</div>
+${items('buddy')}
+
 <div class="card">
 <p>You also pick your <b>colour</b>. It tints your bike, your name on the scoreboard, the glowing lines on your clothes and, for most styles, your light trail.</p>
 </div>
@@ -601,7 +609,7 @@ ${items('outfit')}
 <div class="card">
 <p>There are <b>${count('trail')} light trails</b>, and every one of them is in 3D: no picture on a wall, but a body of its own. Neon Core and Retro Peaks are free for everyone. The others are in the Volts Shop, and you can win them from the Free Spin too.</p>
 <p>They are made to measure for the bikes: as wide as the bike, and a little higher than its seat, so that you see them from far away. They start right at your back wheel.</p>
-<p>Many of them live: the wolves of the Wolf Pack really gallop, the cubes of the Nano Swarm fly together behind your wheel, the skeletons of the Grave Grip claw at whoever comes close, and the head of the Sky Dragon never lets you out of its sight.</p>
+<p>Many of them live: the wolves of the Wolf Pack really gallop, the cubes of the Nano Swarm fly together behind your wheel, and the head of the Sky Dragon never lets you out of its sight.</p>
 <p>Only the line in the middle counts in a race, and it is the same for all of them. So no trail gives anybody an advantage.</p>
 </div>
 ${items('trail')}
@@ -863,6 +871,27 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>December 31, 2026</h2>
 <div class="card">
+<p><b>Flips are yours now</b></p>
+<ul>
+<li>Your bike no longer flips by itself. Press <kbd>Space</kbd> in the air and <b>you</b> do it: a backflip, a front flip with <kbd>S</kbd>, or a barrel roll with <kbd>A</kbd> or <kbd>D</kbd>.</li>
+<li><b>Land it</b> and you get a burst of speed, a longer one for two flips in one jump. <b>Land in the middle of it</b> and you crash. A normal jump stays as safe as before.</li>
+<li>Computer riders show off with flips too, and there is a new daily challenge for them.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Closer to your bike</b></p>
+<ul>
+<li>The camera now rides <b>twice as close</b> behind you, so you see your bike, your outfit and your trail much better. Turn the mouse wheel for more distance.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Companions fly beside you</b></p>
+<ul>
+<li>${names(Cat.buddies.filter(b => b.id !== 'none'))}: ${word(Cat.buddies.length - 1)} little friends who fly along in the race, in the lobby and on the winners' stand. They blink, flap their wings and look back at you, do a somersault when you knock somebody out, and flip when you flip.</li>
+<li><b>Robo is free for everyone.</b> The others are in the Volts Shop, under Companions. They are only for the looks: nobody can hit them, and they give no advantage.</li>
+</ul>
+</div>
+<div class="card">
 <p><b>Instant replays, filmed like a movie</b></p>
 <ul>
 <li><b>Right after your knockout</b> a small window shows it once more in slow motion, while you ride on. A really close call gets one too, with the gap between you and the trail in centimetres.</li>
@@ -884,9 +913,10 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 </ul>
 </div>
 <div class="card">
-<p><b>Five light trails you have never seen before</b></p>
+<p><b>Light trails you have never seen before</b></p>
 <ul>
-<li><b>Firestorm</b> is real fire: a space that burns, and you can look into it. In <b>Grave Grip</b> skeletons with burning eyes climb out of the ground, turn their heads and claw at everybody.</li>
+<li><b>Firestorm</b> is real fire: a space that burns, and you can look into it.</li>
+<li><b>Afterburner</b> and <b>Grave Grip</b> have left the game. If you had bought one of them, its full price is back in your Volts.</li>
 <li><b>Absolute Zero</b> freezes everything behind you, <b>Thunderstrike</b> sends giant bolts down from the sky, and the <b>Shield Wall</b> closes behind you shield by shield.</li>
 </ul>
 </div>

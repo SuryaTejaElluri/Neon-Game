@@ -839,7 +839,7 @@ if (D3 === 'yes') {
 
 <h2>How a match works</h2>
 <p>Six riders, or up to twelve in team matches, share one square arena: the snow and ice of Frozen Harbor, or the moonlit temple court of Sakura Night. Your bike never stops moving: you steer, speed up and brake, and the trail you lay stays solid for a few seconds before it fades. That short life is what keeps the arena open. A trail is deadly while it's fresh, so the best moments come from cutting across a rival just as they commit to a turn.</p>
-<p>The arena edge isn't deadly. Hit the barrier and you bounce back toward the middle with a little less speed. Two huge ramps sit in the centre, and a smaller pair waits in each corner. Ride up a ramp and you're launched into the air, flying over every trail beneath you. Two portals stand on the west and east fences: jump into one and you fly out of the other, on the far side of the arena.</p>
+<p>The arena edge isn't deadly. Hit the barrier and you bounce back toward the middle with a little less speed. Two huge ramps sit in the centre, and a smaller pair waits in each corner. Ride up a ramp and you're launched into the air, flying over every trail beneath you. Press Space up there for a flip: land it and you get a burst of speed, land in the middle of it and you crash. Two portals stand on the west and east fences: jump into one and you fly out of the other, on the far side of the arena.</p>
 
 <h2>Power-ups and weapons</h2>
 <div class="duo">
@@ -877,10 +877,10 @@ if (D3 === 'yes') {
 <figure><img src="assets/guide/shop.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="The shop with a list of bikes on the left and a white winged bike on show"><figcaption>The Volts Shop</figcaption></figure>
 <figure><img src="assets/guide/knockout.webp" width="1120" height="630" loading="lazy" decoding="async" fetchpriority="low" alt="A green dragon of light winding up out of the ground where a rider was knocked out"><figcaption>Rising Dragon, a kill effect</figcaption></figure>
 </div>
-<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit from boots to headgear, and choose from about twenty light trails in 3D, from a wall of real fire to a dragon that swims behind you, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
+<p>Your profile keeps your name, colour, bike and outfit between visits. In the Inventory you can pick your bike, dress your rider in a complete outfit from boots to headgear, take a companion along who flies beside you, and choose from about twenty light trails in 3D, from a wall of real fire to a dragon that swims behind you, plus kill-feed effects that make your knockouts stand out. Sign in to keep your progress and earn Volts: three daily challenges are waiting every day, the Free Spin wheel gives you something once a day, and the Shop is where you spend it all.</p>
 
 <h2>Controls</h2>
-<p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
+<p><b>W</b> or the up arrow to speed up, <b>S</b> to brake, <b>A</b> and <b>D</b> to steer, <b>E</b> to use your power, <b>Space</b> for a flip in the air, <b>V</b> to switch between the chase camera and first person, <b>1</b> to <b>4</b> to send an emote, and <b>Esc</b> for the menu. The host of an online race pauses it for everyone with <b>Esc</b>. Drag the mouse to look around and use the wheel to zoom.</p>
 
 <h2>Learn more</h2>
 <p class="in-links"><a href="beginners-guide.html">Beginner's Guide</a> <a href="how-to-play.html">How to Play</a> <a href="tips.html">Tips &amp; Strategy</a> <a href="power-ups.html">Power-Ups Guide</a> <a href="weapons-guide.html">Weapons Guide</a> <a href="arena.html">Arena Guide</a> <a href="game-modes.html">Game Modes</a> <a href="trails-and-crashes.html">Trails &amp; Crashes</a> <a href="garage.html">Garage Guide</a> <a href="light-bike-games.html">History of Light-Bike Games</a> <a href="updates.html">Update Log</a></p>
@@ -982,7 +982,7 @@ if (D3 === 'yes') {
 <script>
 // the loading screen first, then these files, then the page itself (js/loader.js)
 if (D3 !== 'yes') noArena(D3); else NRLoader.run([
-  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/settings.js', 'js/trails.js', 'js/trails3d.js', 'js/sim.js', 'js/maps.js',
+  'config.js', 'three.global.js', 'js/catalog.js', 'js/rider.js', 'js/bike.js', 'js/buddies.js', 'js/settings.js', 'js/trails.js', 'js/trails3d.js', 'js/sim.js', 'js/maps.js',
   'js/map-kit.js', 'js/map-harbor.js', 'js/map-sakura.js', 'js/course.js', 'js/lobby-scene.js', 'js/killfeed.js', 'js/inventory.js', 'js/shop.js', 'js/account.js',
   'js/spin.js', 'js/daily.js', 'js/challenges.js', 'js/snap.js', 'js/gift.js', 'js/videos.js', 'js/tutorial.js',
 ], () => {
@@ -998,10 +998,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const CAT = window.NRCatalog;
 const profile = NR.loadProfile();
 profile.bike = CAT.validBike(profile.bike); profile.rider = CAT.validRider(profile.rider);
-profile.outfit = CAT.validOutfit(profile.outfit); profile.trail = CAT.validTrail(profile.trail); profile.feed = CAT.validFeed(profile.feed);
+profile.outfit = CAT.validOutfit(profile.outfit); profile.buddy = CAT.validBuddy(profile.buddy); profile.trail = CAT.validTrail(profile.trail); profile.feed = CAT.validFeed(profile.feed);
 function showGearNames() {
   const b = CAT.bike(profile.bike), r = CAT.rider(profile.rider);
-  const extras = [profile.outfit !== 'none' ? CAT.outfit(profile.outfit).name : ''].filter(Boolean);
+  const extras = [profile.outfit !== 'none' ? CAT.outfit(profile.outfit).name : '', profile.buddy !== 'none' ? CAT.buddy(profile.buddy).name : ''].filter(Boolean);
   $('bikeName').textContent = b.name;
   $('riderName').textContent = 'Rider: ' + r.name + (extras.length ? ' · ' + extras.join(' · ') : '');
   $('gearDesc').textContent = b.desc;
@@ -1057,14 +1057,26 @@ const screen3d = () => (inv && inv.isOpen() ? inv : shop && shop.isOpen() ? shop
 const look = () => (shop && shop.isOpen() ? { ...profile, ...shop.trying() } : profile);   // in the shop: with what you're trying on
 let bike = { root: new THREE.Group(), lean: new THREE.Group(), wheels: [] }, showToken = 0, bikeShown = Promise.resolve();
 stage.add(bike.root);
+// The companion beside the bike (js/buddies.js). It is made here at once: there is nothing to load
+let buddy = null;
+function showBuddy() {
+  const id = look().buddy; if (buddy && buddy.id !== id) { buddy.dispose(); buddy = null; }
+  if (!buddy && id !== 'none' && (buddy = NRBuddies.create(THREE, id, profile.color, true))) buddy.pop = 0;
+  if (buddy) { buddy.color(profile.color); if (bike.root) bike.root.add(buddy.group); }
+}
+function moveBuddy(dt, time) {
+  if (!buddy) return; buddy.pop = Math.min(1, buddy.pop + dt * 2.6); const p = buddy.pop, k = 1 - Math.pow(1 - p, 3);
+  buddy.update(CALM.matches ? 3 : time, { still: !launch, lean: bike.lean.rotation.x, speed: launch ? 52 : 0, joy: p < 1 && !CALM.matches ? 1 - p : 0 }); buddy.group.scale.setScalar(Math.max(0.01, k + 0.25 * Math.sin(p * Math.PI)));
+}
 function showBike() {
+  showBuddy();
   const token = ++showToken;
   return bikeShown = NR.loadGear(THREE, look()).then(sendPictures).then(pair => {
     if (token !== showToken) return;                 // a newer pick arrived meanwhile
     NR.dropBike(bike);
     bike = NR.makeBike(THREE, pair, profile.color);
     bike.pop = 0; popIn(0);                          // little "pop in" animation
-    stage.add(bike.root); rim.color.set(profile.color); pool.material.color.set(profile.color); newLook(); if (window.__lobby) __lobby.wears = { ...look() };
+    stage.add(bike.root); if (buddy) bike.root.add(buddy.group); rim.color.set(profile.color); pool.material.color.set(profile.color); newLook(); if (window.__lobby) __lobby.wears = { ...look() };
     if (pair.missing.length) toast(`${CAT.item(...pair.missing[0]).name} could not be loaded. Please check your connection and pick it again.`);
   }).catch(() => { if (token === showToken) toast('This one could not be loaded. Please check your connection and pick it again.'); });
 }
@@ -1074,7 +1086,7 @@ async function sendPictures(pair) {
   const l = []; for (const m of [pair.bike, pair.outfit]) if (m) m.traverse(o => { if (o.material) for (const k of ['map', 'emissiveMap']) { const t = o.material[k]; if (t && !sent.has(t)) { sent.add(t); l.push(t); } } });
   for (const t of l) { await NRLoader.frame(); renderer.initTexture(t); } return pair;
 }
-// It grows up from the ground. In a close-up (outfits) that would pull his head out of the picture: there he only swells a little, where he is
+// It grows up from the ground. In a close-up (outfits, companions) that would pull his head out of the picture: there he only swells a little, where he is
 function popIn(dt) {
   if (bike.pop === undefined || bike.pop >= 1) return;
   bike.pop = Math.min(1, bike.pop + dt * 4); const k = 1 - Math.pow(1 - bike.pop, 3), near = CLOSE[screen3d() && screen3d().tab()];
@@ -1121,8 +1133,8 @@ function moveRider(dt, time) {
 //   ox / oy: screen shift as a fraction of the window (setViewOffset, same perspective), dist: camera distance, aim: look-at height, fov: the lens.
 //   Close-ups are taken from further back with a portrait lens: from close by, his hands and arms would look bigger than his face
 const view = { ox: 0, oy: 0, dist: 7, aim: 0.95, eye: 1.25, fov: LENS }, viewGoal = { ...view };
-const CLOSE = { outfit: { ox: -0.17, oy: 0.02, dist: 5.5, aim: 1.2, eye: 1.66, fov: 30 }, rider: { ox: -0.17, oy: 0.02, dist: 6.65, aim: 1.07, eye: 1.52, fov: 30 } };
-const FACE = { outfit: 0.42 }, turn = { tab: null, to: 0, on: false };      // clothes a little from the front
+const CLOSE = { buddy: { ox: -0.23, oy: 0.03, dist: 6.6, aim: 1.62, eye: 1.8, fov: 30 }, outfit: { ox: -0.17, oy: 0.02, dist: 5.5, aim: 1.2, eye: 1.66, fov: 30 }, rider: { ox: -0.17, oy: 0.02, dist: 6.65, aim: 1.07, eye: 1.52, fov: 30 } };
+const FACE = { outfit: 0.42, buddy: -0.12 }, turn = { tab: null, to: 0, on: false };      // clothes a little from the front
 let viewSnap = true;
 function frame() {
   camera.aspect = innerWidth / innerHeight;
@@ -1255,7 +1267,7 @@ function loop(now) {
     const a = yaw - px * 0.12 + (CALM.matches ? 0 : Math.sin(time * 0.22) * 0.05);
     camera.position.set(Math.sin(a) * view.dist, Math.max(0.35, view.eye + py * 0.35), Math.cos(a) * view.dist); camera.lookAt(0, view.aim, 0);
   }
-  moveRider(dt, time);
+  moveRider(dt, time); moveBuddy(dt, time);
   drawTrail(time); popFx.move(dt);
   ARENA.update(dt, time, camera);
   if (refit) { refit = false; renderer.setPixelRatio(lobbyPR()); renderer.setSize(innerWidth, innerHeight); }
@@ -1347,14 +1359,14 @@ NRAccount.init({
     send(hello());
   },
 });
-function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, outfit: profile.outfit, trail: profile.trail, feed: profile.feed }; }
+function hello() { return { t: 'hello', uid: profile.uid, name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, outfit: profile.outfit, buddy: profile.buddy, trail: profile.trail, feed: profile.feed }; }
 
 // ---------------- Inventory (js/inventory.js) and Volts Shop (js/shop.js): full screen, your biker on the right
 function wear(kind, id) {
   profile[kind] = id;
   NR.saveProfile(profile);
   showGearNames();
-  const job = kind === 'trail' ? showTrail() : kind === 'feed' ? showFeed() : showBike();
+  const job = kind === 'trail' ? showTrail() : kind === 'feed' ? showFeed() : kind === 'buddy' ? showBuddy() : showBike();
   send(hello());                                     // friends in your room see the change
   return job;                                        // (a promise: he wears it now)
 }
@@ -1367,7 +1379,7 @@ inv = NRInventory.create({
 });
 shop = NRShop.create({
   el: $('shop'), catalog: CAT, profile, esc,
-  onLook(kind) { return kind === 'feed' ? showFeed() : kind === 'trail' ? showTrail() : kind ? showBike() : (showTrail(), showBike()); },   // no kind: everything off again
+  onLook(kind) { return kind === 'feed' ? showFeed() : kind === 'trail' ? showTrail() : kind === 'buddy' ? showBuddy() : kind ? showBike() : (showTrail(), showBike()); },   // no kind: everything off again
   onEquip: wear,
   onSignIn: () => NRAccount.openSignIn(),
   onEarn: () => NRChallenges.open(),

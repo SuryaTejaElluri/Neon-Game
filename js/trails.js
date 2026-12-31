@@ -12,7 +12,7 @@
 // Names that left the game and must never be used again (some accounts still have them): classic, pulse, circuit, frost, rainbow, speedlines,
 // glitch, hex, prism, plasma, helix, aurora, void, beat, ink, icespikes, phoenix, arcade, clockwork, blades, chompers, kraken, koi, cats, planets,
 // spell, train, splash, twister, aura, solar, butterflies, toxic, dragon, lightning, magma, thorns, nitro, crystals, wildfire, tsunami, warp,
-// skyline, chains, bonedragon, storm, sakura, lotus, blaze, tide, hellfire, galaxy, soulfire, shadow
+// skyline, chains, bonedragon, storm, sakura, lotus, blaze, tide, hellfire, galaxy, soulfire, shadow, burner, risen
 // =====================================================================
 (function () {
   'use strict';

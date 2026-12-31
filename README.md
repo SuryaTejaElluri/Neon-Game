@@ -33,7 +33,7 @@ Static-only hosts (GitHub Pages, Netlify) can't run the multiplayer server.
 | `config.js` | Game name and settings |
 | `js/` | Shared code: catalog, physics (`sim.js`), bikes (`bike.js`), the rider's posture (`rider.js`), maps (`maps.js` has what they share; each map has its own file, `map-harbor.js` and `map-sakura.js`, drawn with `map-kit.js`), ramps and portals (`course.js`), the lobby's arena (`lobby-scene.js`), the six loading screens (`loader.js`, `snap.js` takes the pictures), inventory, shop (`shop.js`), the modes (`dragon.js`, `heist.js`, `survival.js` = the rules, `*-view.js` = the looks), daily challenges (`daily.js` = the rules, `challenges.js` = the screens) |
 | `server/server.js` | Web server + multiplayer referee (WebSocket at `/ws`) |
-| `models/` | Bikes, riders, outfits (`.glb.js`) and their thumbnails |
+| `models/` | Bikes, riders, outfits (`.glb.js`) and all thumbnails. Companions are code: `js/buddies.js`, their thumbnails come from `node tools/make-buddies.js` |
 | `tools/` | The workshop that builds the rider, his outfits, and the painted bikes (`make-models.js`, `workshop/`), guide pages (`make-pages.js`), map thumbnails |
 | `blender/build_models.py` | Builds the older bikes in Blender |
 | `assets/` | Lobby background, map pictures, the loading screens' pictures (`load/`), the pictures and drawings in the guides (`guide/`), concept art |

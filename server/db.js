@@ -28,7 +28,9 @@ const GONE = [['jacket', 'oni', 350], ['jacket', 'dragon', 450], ['jacket', 'sak
   ['trail', 'blaze', 600], ['trail', 'tide', 600], ['trail', 'hellfire', 700], ['trail', 'galaxy', 1200], ['trail', 'soulfire', 1200], ['trail', 'shadow', 1500],
   // 2026-12-31: no more caps, every outfit has its own headgear
   ['cap', 'bolt', 0], ['cap', 'drift', 0], ['cap', 'santa', 0], ['cap', 'jack', 0], ['cap', 'ember', 250], ['cap', 'ronin', 300], ['cap', 'outlaw', 300], ['cap', 'kitsune', 400], ['cap', 'neko', 500],
-  ['cap', 'norse', 500], ['cap', 'captain', 500], ['cap', 'halo', 600], ['cap', 'wizard', 900], ['cap', 'pharaoh', 900], ['cap', 'king', 1200]];
+  ['cap', 'norse', 500], ['cap', 'captain', 500], ['cap', 'halo', 600], ['cap', 'wizard', 900], ['cap', 'pharaoh', 900], ['cap', 'king', 1200],
+  // 2026-12-31, evening: two trails that were not liked
+  ['trail', 'burner', 1200], ['trail', 'risen', 1900]];
 const REFUND = `WITH old AS (SELECT * FROM unnest($1::text[], $2::text[], $3::int[]) AS t(kind, item_id, price)),
   gone AS (DELETE FROM inventory i USING old WHERE i.kind = old.kind AND i.item_id = old.item_id RETURNING i.user_id, i.source, old.price),
   due AS (SELECT user_id, sum(price)::int AS volts FROM gone WHERE source NOT IN ('starter', 'coupon') GROUP BY user_id)

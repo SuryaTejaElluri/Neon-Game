@@ -22,7 +22,7 @@
     def('color', NR.PALETTE[0]);
     def('bike', 'storm');
     def('rider', 'kai');
-    def('outfit', 'none');
+    def('outfit', 'none'); def('buddy', 'none');
     for (const k of ['jacket', 'cap']) if (p[k]) { delete p[k]; changed = true; }            // (jackets became outfits, caps left with the year 2026)
     def('trail', 'lightcore');
     def('feed', 'standard');

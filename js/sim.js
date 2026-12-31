@@ -87,6 +87,11 @@
     gate:  { OFF: 0, LEN: 22, WID: 10, H: 5, LIP: 3, KICK: 36, POP: 3, JUMP: 1.3, JUMP_H: 5, single: true },
   };
   const JUMP_G = 24, LAND_BOOST = 0.8;
+  // Flips: SPACE while you fly. The rider does them, nothing flips by itself. One takes T seconds, and it neither lifts you nor carries you
+  // further: it is a bet. Down before it is over (EASE: this little is forgiven) and you crash; landed, it pays a longer burst of speed (BOOST: by how many you
+  // did in this one flight). MIN: with less air than this left SPACE does nothing, so nobody dies of a key pressed a moment too late.
+  // The Jump power is up for 1.1 s: room for one. The big ramps: for two.
+  const FLIP = { T: 0.7, EASE: 0.09, MIN: 0.3, BOOST: [0, 1.5, 2.3, 3], BACK: 1, FRONT: 2, RIGHT: 3, LEFT: 4 };
   const RAMP = RAMPS.big;
   const rampSize = r => RAMPS[r.k] || RAMP;
 
@@ -547,14 +552,14 @@
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.n = 0; b.tail = 0; b.odo = 0; b.cut = null; b.hid = null;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = b.nx = undefined; b.bounceT = 0;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = b.nx = undefined; b.bounceT = b.flips = 0;
     pushPoint(w, b, b.x - Math.cos(b.h) * C.NOSE, b.z + Math.sin(b.h) * C.NOSE);
   }
   function place(w, b, x, z, h) {
     b.x = x; b.z = z; b.h = h; b.px0 = x; b.pz0 = z; b.h0 = h;
     b.speed = C.CRUISE; b.steer = 0; b.boost = 100; b.boosting = false; b.alive = true;
     b.aiSteer = 0; b.aiBoost = false;
-    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = b.nx = undefined; b.bounceT = 0; b.safe = 0; b.streak = b.streak || 0;
+    b.pw = null; b.fx = { speed: 0, jump: 0, ghost: 0 }; b.snx = b.nx = undefined; b.bounceT = b.flips = 0; b.safe = 0; b.streak = b.streak || 0;
     pushPoint(w, b, x - Math.cos(h) * C.NOSE, z + Math.sin(h) * C.NOSE);
   }
   function startRound(w) {
@@ -669,11 +674,13 @@
   function aiInput(w, b, target) {
     if (b.team !== undefined && b.aiTimer <= 1 && !w.think) target = foeOf(w, b);
     if (--b.aiTimer <= 0) { (w.think || aiThink)(w, b, target); b.aiTimer = 4; }
-    return { steer: b.aiSteer, accel: !b.aiBrake, brake: !!b.aiBrake, boost: false };
+    // now and then he shows off, and only when there is time for it
+    const flip = b.fx.jump > FLIP.T + 0.16 && !(b.fx.flip > 0) && !b.isFall && Math.random() < 0.02 ? 1 + Math.floor(Math.random() * 4) : 0;
+    return { steer: b.aiSteer, accel: !b.aiBrake, brake: !!b.aiBrake, boost: false, flip };
   }
 
   // ---------------------------------------------------------------- one physics step
-  // input: { steer: -1..1 (right = +1), accel, brake, boost }
+  // input: { steer: -1..1 (right = +1), accel, brake, boost, flip: start one (FLIP.BACK ...), if he flies }
   // Returns null, or { x, z, by, how } where the bike crashed (by = id of the bike whose trail it hit, -1 = a block; how: see kindOf).
   // The arena edge never kills: wallBounce turns the bike off it.
   function step(w, b, input) {
@@ -683,6 +690,16 @@
     fxTick(b, T);
     const air = b.fx.jump > 0;                          // touched down from a ramp jump: a short burst of speed
     if (b.inAir && !air) { if (b.jumpVy) b.fx.near = Math.max(b.fx.near || 0, LAND_BOOST); b.landings = (b.landings || 0) + 1; b.jumpVy = 0; }
+    if (b.inAir && !air && (b.fx.flip > 0 || b.flips)) {      // down again: was it done in time?
+      const late = b.fx.flip > FLIP.EASE; if (b.fx.flip > 0 && !late) b.flips = (b.flips || 0) + 1;
+      b.fx.flip = 0; const n = b.flips || 0; b.flips = 0;
+      if (late && !passing(b) && !b.sham) { b.alive = false; return { x: b.x, z: b.z, by: -1, how: 'flip' }; }      // (invincible riders and the stand-ins of js/remote.js get away with it)
+      if (!late && n) { b.fx.near = Math.max(b.fx.near || 0, FLIP.BOOST[Math.min(n, FLIP.BOOST.length - 1)]); b.tricks = n; b.trickN = (b.trickN || 0) + 1; }
+    }
+    if (air) {
+      if (b.fx.flip > 0) { b.fx.flip -= T; if (b.fx.flip <= 0) { b.fx.flip = 0; b.flips = (b.flips || 0) + 1; } }
+      if (input.flip && !(b.fx.flip > 0) && !b.isFall && b.fx.jump > FLIP.MIN) { b.fx.flip = FLIP.T; b.flipKind = input.flip; b.flipN = (b.flipN || 0) + 1; }
+    }
     b.inAir = air;
     const fast = b.fx.speed > 0 || b.fx.pad > 0;         // Speed power or a boost strip
     b.steer += (input.steer - b.steer) * Math.min(1, T * 9);
@@ -934,6 +951,14 @@
     const d = b.jumpDur || PW.DUR.jump, p = Math.max(0, 1 - b.fx.jump / d);
     if (b.isFall) return b.jumpBase * (1 - p * p);                      // off a ramp's side: falling
     return (b.jumpH || PW.JUMP_H) * Math.sin(Math.PI * p) + (b.jumpBase || 0) * (1 - p);
+  }
+  // how far round he is (0 .. 2 pi) in the flip he is doing, 0 when he is not; which way: b.flipKind
+  function flipTurn(b) { if (!(b.fx.flip > 0)) return 0; const p = 1 - b.fx.flip / FLIP.T; return Math.PI * 2 * (p * 0.55 + p * p * (3 - 2 * p) * 0.45); }
+  // which way the nose points in flight (up +): along the arc, level again just before the ground
+  function flightPitch(b) {
+    if (!(b.fx.jump > 0)) return 0; const t = (b.jumpDur || PW.DUR.jump) - b.fx.jump, flat = Math.min(1, b.fx.jump / 0.22);
+    const vy = b.jumpVy ? b.jumpVy - JUMP_G * t : b.isFall ? 0 : (b.jumpH || PW.JUMP_H) * Math.PI / (b.jumpDur || PW.DUR.jump) * Math.cos(Math.PI * t / (b.jumpDur || PW.DUR.jump));
+    return Math.max(-0.3, Math.min(0.42, Math.atan2(vy, Math.max(20, b.speed)))) * flat;
   }
   // power spots down the middle, spaced with the arena size. more: one more on each side (the dragon fight)
   function powerSpots(half, more) { const d = Math.round((half || C.HALF) * 0.42); return [[0, -d], [0, 0], [0, d], ...(more ? [[-d, 0], [d, 0]] : [])]; }   // the middle one sits in the gap between the ramp lips
@@ -1266,6 +1291,7 @@
   function driveOf(b, input) { return b.fx.ice > 0 ? DRIVE.ice : b.fx.speed > 0 || b.fx.pad > 0 ? DRIVE.speed : input.brake ? DRIVE.brake : b.fx.near > 0 ? DRIVE.near : input.accel ? DRIVE.gas : DRIVE.cruise; }
   const r2 = v => Math.round((v || 0) * 100) / 100, r3 = v => Math.round((v || 0) * 1000) / 1000;
   function flightOf(b) { return b.fx.jump > 0 ? [r3(b.fx.jump), r3(b.jumpDur), r2(b.jumpVy), r2(b.jumpBase), r2(b.jumpH), b.isFall ? 1 : 0] : undefined; }
+  function flipOf(b) { return b.fx.jump > 0 && (b.fx.flip > 0 || b.flips) ? [r3(b.fx.flip), b.flipKind || 1, b.flips || 0] : undefined; }      // the flip he is in the middle of: time left, which, how many before it
   // Trail pieces somebody else erased (the server's word): { id: [first, last] } -> the ones that were still there, or null
   function cutRanges(w, res) {
     let out = null;
@@ -1282,5 +1308,5 @@
     return out;
   }
 
-  return { mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, backIn, powerTick, pickup, givePower, usePower, burnOn, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, aiPower, startWall, iceHits, chill, DEC, WAL, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { FLIP, flipTurn, flightPitch, flipOf, mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, backIn, powerTick, pickup, givePower, usePower, burnOn, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, aiPower, startWall, iceHits, chill, DEC, WAL, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });

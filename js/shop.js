@@ -1,5 +1,5 @@
 // =====================================================================
-// Volts Shop (lobby only): spend Volts on bikes, outfits, trails and kill effects. Full screen like the
+// Volts Shop (lobby only): spend Volts on bikes, outfits, companions, trails and kill effects. Full screen like the
 // inventory: the goods on the left, your own biker on the right wearing whatever you tap. Trying on is free.
 //   const shop = NRShop.create({ el, catalog, profile, esc, onLook, onEquip, onTab, onClose, onSignIn, onEarn })
 //   shop.open(kind, id, to) / close() / isOpen() / tab()     to: where BACK leads ('the inventory'; the lobby if left out)
@@ -11,7 +11,7 @@
 // =====================================================================
 (function () {
   'use strict';
-  const TABS = [['bike', 'BIKES'], ['outfit', 'OUTFITS'], ['trail', 'TRAILS'], ['feed', 'KILL FX']];
+  const TABS = [['bike', 'BIKES'], ['outfit', 'OUTFITS'], ['buddy', 'COMPANIONS'], ['trail', 'TRAILS'], ['feed', 'KILL FX']];
   const num = n => n.toLocaleString('en-US');
   const price = n => `<i class="vc"></i>${num(n)}`;
   window.NRShop = {

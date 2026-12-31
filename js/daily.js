@@ -18,7 +18,7 @@
   const LISTS = [
     [ // easy: a round or two
       ['jump', 5], ['power', 5], ['dist', 8000], ['use-magnet', 2], ['near', 3], ['big', 2], ['use-speed', 2],
-      ['power', 8], ['jump', 10], ['use-mine', 2], ['dist', 12000], ['near', 6], ['use-jump', 2],
+      ['power', 8], ['jump', 10], ['use-mine', 2], ['dist', 12000], ['flip', 3], ['use-jump', 2],
     ],
     [ // medium: a few rounds
       ['kill', 4], ['portal', 4], ['round', 1], ['match', 1], ['alive', 2], ['first', 1], ['use-cutter', 2],
@@ -34,6 +34,7 @@
   const riders = n => (n === 1 ? 'a rider' : n + ' riders');
   const TEXT = {
     jump: n => `Ride off ${n} ramps`,
+    flip: n => `Land ${n} flips`,
     big: n => `Jump the giant middle ramp ${times(n)}`,
     portal: n => `Fly through a portal ${times(n)}`,
     dist: n => `Ride ${n / 1000} km`,
@@ -61,6 +62,7 @@
   };
   const HINT = {
     near: 'Skim past a trail without touching it.',
+    flip: 'Press Space in the air. The big ramps are the best place.',
     portal: 'Ride up the ramp in front of one.',
     alive: 'Without crashing, in one go.',
     weapon: 'Sticky Mines count, and the rare Homing Rocket.',

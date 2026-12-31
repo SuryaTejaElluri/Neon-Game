@@ -1,5 +1,5 @@
 // =====================================================================
-// Bikes, riders, outfits, trails, kill effects and maps players can pick.
+// Bikes, riders, outfits, companions, trails, kill effects and maps players can pick.
 // Shared by the lobby, the race page and the server (UMD: window.NRCatalog / require()).
 // To add an item: draw it in tools/workshop, build it with "node tools/make-models.js <kind>:<id>", then list it here.
 // Never reuse the id of an item that left the game: some accounts still have it.
@@ -77,6 +77,18 @@
     { id: 'timekeeper', name: 'Timekeeper', rarity: 'legendary', price: 2500, desc: 'One eye is a clock, the other a telescope: a brass mask, a top hat with goggles, gears everywhere.' },
     { id: 'paladin',  name: 'Paladin',   rarity: 'legendary', price: 2600, desc: 'Knight of light: white and golden plates, a winged helmet with a blue plume, a sun on his chest.' },
   ];
+  // Companions fly beside you (js/buddies.js: their bodies are code; pictures: node tools/make-buddies.js). Cosmetic only. 'none' = you ride alone.
+  const buddies = [
+    { id: 'none',     name: 'No Companion',                                desc: 'You ride alone.' },
+    { id: 'robo',     name: 'Robo',      rarity: 'common',                 desc: 'A round little robot with a jet below it. It blinks at you.' },
+    { id: 'boo',      name: 'Boo',       rarity: 'rare',      price: 500,  desc: 'A shy ghost with a scarf in your colour.' },
+    { id: 'hoot',     name: 'Captain Hoot', rarity: 'epic',   price: 800,  desc: 'A snowy owl with a pilot\u2019s goggles. It really flaps its wings.' },
+    { id: 'ember',    name: 'Ember',     rarity: 'epic',      price: 900,  desc: 'A cheeky spirit of fire with sparks in your colour around it.' },
+    { id: 'koi',      name: 'Sky Koi',   rarity: 'epic',      price: 1000, desc: 'A koi that swims through the air, with long veils for fins.' },
+    { id: 'drake',    name: 'Drake',     rarity: 'legendary', price: 1500, desc: 'A baby dragon. Its wings have your colour.' },
+    { id: 'oni',      name: 'Oni',       rarity: 'legendary', price: 1700, desc: 'A demon\u2019s mask with golden horns, a white mane and two ghost lights.' },
+    { id: 'grim',     name: 'Grim',      rarity: 'legendary', price: 1900, desc: 'A skull that burns in your colour and never stops grinning.' },
+  ];
   // Light trails (js/trails3d.js): bodies of their own, as wide as the bike. Cosmetic only: every trail is the same wall in the game.
   // swatch: CSS used for the inventory tile, a photograph of the trail itself (node tools/make-models.js trail:<id>).
   const trails = [
@@ -94,8 +106,6 @@
       swatch: 'url(models/thumbs/trail-quake.webp?2) 50% 50%/cover' },
     { id: 'nano',      name: 'Nano Swarm',    rarity: 'epic',      price: 1100, desc: 'Hundreds of metal cubes come flying in, lock into a wall that ripples, and fall apart again.',
       swatch: 'url(models/thumbs/trail-nano.webp?1) 50% 50%/cover' },
-    { id: 'burner',    name: 'Afterburner',   rarity: 'epic',      price: 1200, desc: 'The flame of a jet engine: blue and white-hot at the wheel, then real tongues of fire.',
-      swatch: 'url(models/thumbs/trail-burner.webp?2) 50% 50%/cover' },
     { id: 'mercury',   name: 'Quicksilver',   rarity: 'legendary', price: 1400, desc: 'Liquid metal that swells and sinks, the whole sky mirrored in it, drops jumping out.',
       swatch: 'url(models/thumbs/trail-mercury.webp?2) 50% 50%/cover' },
     { id: 'phalanx',   name: 'Shield Wall',   rarity: 'legendary', price: 1500, desc: 'Painted Viking shields slam down on both sides, spears between them and a roof of shields on top.',
@@ -112,8 +122,6 @@
       swatch: 'url(models/thumbs/trail-strike.webp?1) 50% 50%/cover' },
     { id: 'mecha',     name: 'Steel Serpent', rarity: 'legendary', price: 1800, desc: 'Armour plates sliding over each other, fins that snap up in a wave, and its head at your back wheel.',
       swatch: 'url(models/thumbs/trail-mecha.webp?2) 50% 50%/cover' },
-    { id: 'risen',     name: 'Grave Grip',    rarity: 'legendary', price: 1900, desc: 'Skeletons with burning eyes climb out of the ground behind you, snap with their jaws and claw at everybody.',
-      swatch: 'url(models/thumbs/trail-risen.webp?1) 50% 50%/cover' },
     { id: 'hoard',     name: 'Gold Fever',    rarity: 'legendary', price: 1900, desc: 'A treasure pours out behind you: heaps of gold coins, cut gems and crowns.',
       swatch: 'url(models/thumbs/trail-hoard.webp?1) 50% 50%/cover' },
     { id: 'ryu',       name: 'Sky Dragon',    rarity: 'legendary', price: 2000, desc: 'A dragon swims behind you: scales in your colour, a mane of fire, clouds under its belly.',
@@ -169,7 +177,7 @@
     { id: 'bike',      type: 'item',  pool: 'bike:epic',       label: 'BIKE',      sub: 'EPIC',       weight: 7,  color: '#14936a' },
     { id: 'v25',       type: 'volts', amount: 25,  label: '25',        sub: 'VOLTS',      weight: 20, color: '#2d6bff' },
     { id: 'legendary', type: 'item',  pool: 'legendary',       label: 'LEGEND',    sub: 'ANY ITEM',   weight: 4,  color: '#ff7a1f' },
-    { id: 'outfit',    type: 'item',  pool: 'outfit',          label: 'OUTFIT',    sub: 'NEW LOOK',   weight: 12, color: '#d43b8a' },
+    { id: 'outfit',    type: 'item',  pool: 'outfit',          label: 'OUTFIT',    sub: 'OR BUDDY',   weight: 12, color: '#d43b8a' },
     { id: 'v250',      type: 'volts', amount: 250, label: '250',       sub: 'VOLTS',      weight: 4,  color: '#e0a21a' },
   ];
   const DUPE_VOLTS = { common: 30, rare: 60, epic: 120, legendary: 300 };
@@ -178,18 +186,18 @@
   const spinPool = pool => {
     const sold = (kinds, ok) => kinds.flatMap(kind => LISTS[kind].filter(x => x.locked && ok(x.rarity)).map(x => ({ kind, id: x.id })));
     if (pool === 'legendary') return sold(Object.keys(LISTS), r => r === 'legendary');
-    if (pool === 'outfit') return sold(['outfit'], r => r !== 'legendary');
+    if (pool === 'outfit') return sold(['outfit', 'buddy'], r => r !== 'legendary');
     const [kind, rarity] = pool.split(':');
     return sold([kind], r => r === rarity);
   };
   // ---------------- who may use what
-  const LISTS = Object.assign(Object.create(null), { bike: bikes, rider: riders, outfit: outfits, trail: trails, feed: feeds });
+  const LISTS = Object.assign(Object.create(null), { bike: bikes, rider: riders, outfit: outfits, buddy: buddies, trail: trails, feed: feeds });
   for (const kind in LISTS) for (const it of LISTS[kind]) it.locked = !!it.price;      // locked: has to be bought (or won) first
   const item = (kind, id) => (LISTS[kind] || []).find(x => x.id === id) || null;
   const free = (kind, id) => { const it = item(kind, id); return !!it && !it.locked; };
   // The look nobody can lose. fitLook puts back the standard item for anything in `look` that isn't theirs
   // (owns(kind, id) -> bool) and returns true when it changed something.
-  const STANDARD = { bike: 'storm', rider: 'kai', outfit: 'none', trail: 'lightcore', feed: 'standard' };
+  const STANDARD = { bike: 'storm', rider: 'kai', outfit: 'none', buddy: 'none', trail: 'lightcore', feed: 'standard' };
   const fitLook = (look, owns) => {
     let changed = false;
     for (const kind in STANDARD) if (look[kind] !== STANDARD[kind] && !owns(kind, look[kind])) { look[kind] = STANDARD[kind]; changed = true; }
@@ -198,7 +206,7 @@
   const has = (list, id) => list.some(x => x.id === id);
   const pick = list => list[Math.floor(Math.random() * list.length)].id;
   return {
-    bikes, riders, maps, outfits, trails, feeds,
+    bikes, riders, maps, outfits, buddies, trails, feeds,
     spinWheel, spinPool, DUPE_VOLTS, SPIN_COOLDOWN_MS,
     LISTS, STANDARD, item, free, fitLook,
     dupeVolts: (kind, id) => DUPE_VOLTS[(item(kind, id) || {}).rarity] || 30,
@@ -211,6 +219,9 @@
     outfit: id => outfits.find(o => o.id === id) || outfits[0],
     validOutfit: id => (has(outfits, id) ? id : 'none'),
     randomOutfit: () => pick(outfits),
+    buddy: id => buddies.find(b => b.id === id) || buddies[0],
+    validBuddy: id => (has(buddies, id) ? id : 'none'),
+    randomBuddy: () => (Math.random() < 0.5 ? 'none' : pick(buddies)),
     map: id => maps.find(m => m.id === id) || maps[0],
     validMap: id => (has(maps, id) ? id : maps[0].id),
     // 'random' or unknown -> pick one (used when a race starts)

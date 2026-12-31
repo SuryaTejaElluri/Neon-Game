@@ -7,7 +7,7 @@
 // within a few pictures, place and speed alike, so nobody hops or shakes.
 //   const R = NRRemote.create(Sim, world, { clock, ping, riding })     clock(): race clock (ms), ping(): our quickest round trip (ms),
 //                                                                       riding(): false before the start (everyone stands still)
-//   R.got(b, m, server)   a message: c (the sender's clock), x z h s st, in m j (see Sim.driveOf), ps, pg (their ping),
+//   R.got(b, m, server)   a message: c (the sender's clock), x z h s st, in m j (see Sim.driveOf), fl (his flip, Sim.flipOf), ps, pg (their ping),
 //                         f p y (new trail points: solid at once). server: from the server itself (its AI riders)
 //   R.born(b, server)     he starts or comes back where he stands now (after Sim.respawn / startRound)
 //   R.clock(b, c, go, server, pg)   a time signal during 3-2-1: his clock reads c, he starts at go. So his way to us is known at GO
@@ -50,8 +50,8 @@
       const g = R.g || (R.g = { id: b.id, sham: b, px: [], pz: [], pd: [], pt: [], py: [], pj: [], n: 0, tail: 0, odo: 0 });
       g.x = g.px0 = m.x; g.z = g.pz0 = m.z; g.h = g.h0 = m.h; g.speed = m.s; g.steer = m.st; g.load = b.load; g.alive = true; g.boosting = !!m.bo; g.nx = undefined; g.bounceT = 0; g.warpT = 0; g.warps = 0; g.safe = 0; g.inAir = false; g.jumpVy = 0; g.isFall = false; g.jumpBase = g.jumpH = g.jumpDur = 0;
       const drive = m.m === undefined ? (m.bo ? D.speed : m.s > C.CRUISE + 1 ? D.gas : D.cruise) : m.m;      // (no m: an old message)
-      g.fx = { speed: drive === D.speed ? 9 : 0, near: drive === D.near ? 9 : 0, ice: drive === D.ice ? 9 : 0, jump: 0, ghost: m.ps && !m.j ? 9 : 0 };
-      if (m.j) { g.fx.jump = m.j[0]; g.jumpDur = m.j[1]; g.jumpVy = m.j[2]; g.jumpBase = m.j[3]; g.jumpH = m.j[4]; g.isFall = !!m.j[5]; g.inAir = true; }
+      g.flips = 0; g.fx = { flip: 0, speed: drive === D.speed ? 9 : 0, near: drive === D.near ? 9 : 0, ice: drive === D.ice ? 9 : 0, jump: 0, ghost: m.ps && !m.j ? 9 : 0 };
+      if (m.j) { g.fx.jump = m.j[0]; g.jumpDur = m.j[1]; g.jumpVy = m.j[2]; g.jumpBase = m.j[3]; g.jumpH = m.j[4]; g.isFall = !!m.j[5]; g.inAir = true; if (m.fl) { g.fx.flip = m.fl[0]; g.flipKind = m.fl[1]; g.flips = m.fl[2]; } }
       R.inp = { steer: m.in === undefined ? m.st : m.in, accel: drive === D.gas, brake: drive === D.brake }; R.done = 0; R.stuck = false; R.jumped = false; R.pn = 0; mark(R, g, true);
     }
     // the way of his back wheel: his trail
@@ -116,7 +116,7 @@
           if (f > 0) { R.ox -= f * dx; R.oz -= f * dz; } if (v > 0) { R.vx -= v * dx; R.vz -= v * dz; }
         }
         const g = R.g; b.x = p.x; b.z = p.z; b.h = p.h; b.speed = g.speed; b.steer = R.stuck ? 0 : g.steer; b.boosting = g.fx.speed > 0;
-        b.fx.jump = p.left; b.jumpDur = g.jumpDur; b.jumpVy = g.jumpVy; b.jumpBase = g.jumpBase; b.jumpH = g.jumpH; b.isFall = g.isFall;
+        b.fx.jump = p.left; b.jumpDur = g.jumpDur; b.jumpVy = g.jumpVy; b.jumpBase = g.jumpBase; b.jumpH = g.jumpH; b.isFall = g.isFall; b.fx.flip = g.fx.flip; b.flipKind = g.flipKind; b.flips = g.flips;
         b.sx = p.x + R.ox; b.sz = p.z + R.oz; b.sh = p.h + R.oh;
         // the newest bit of his trail: from his last confirmed point along the way he was played, to his back wheel
         const w = b.wall || (b.wall = new Float32Array((MAX + 3) * 3)), last = b.n - 1, P = R.path, jy = Sim.jumpY(b); let n = 0;

@@ -86,7 +86,7 @@
         const r = list[i]; s.g.visible = !!r; if (!r) return; const h = team ? H[i] : H[Math.min(r.place, 3) - 1]; r.x = X[i] + shift; r.y = 0.2 + h + TOP; s.g.position.set(r.x, 0.2, 0); s.g.scale.x = sx; s.body.scale.y = h; s.ink.scale.y = h; s.top.position.y = h; s.ink2.position.y = h - 0.03; s.edge.position.y = h - 0.075; sign(s, r, h, team, sx);
       });
       half = n * Q / 2; high = (list[0] ? list[0].y : 1.8) + (list[0] && list[0].tie ? 2.2 : 2.98); base.scale.set(half * 2 + 0.7, 1, D + 0.8); rim.scale.set(half * 2 + 0.82, 0.55, D + 0.92); glow.scale.set(half * 2 + 9, D + 9, 1); throwPaper();
-      for (const r of list) { const m = r.b.model; m.root.visible = true; if (m.bubble) m.bubble.visible = false; if (m.ring) m.ring.visible = false; m.lean.rotation.set(0, 0, 0); m.flip.rotation.z = 0; r.py = m.pivY === undefined ? m.flip.position.y : m.pivY; m.flip.position.set(0, r.py, 0); const ws = m.wheels.map(w => w.position.x); r.rear = ws.length ? Math.min(...ws) : -0.8; r.sit = 0.2; }
+      for (const r of list) { const m = r.b.model; m.root.visible = true; if (m.bubble) m.bubble.visible = false; if (m.ring) m.ring.visible = false; m.lean.rotation.set(0, 0, 0); m.flip.rotation.set(0, 0, 0); r.b.spin = r.b.pitch = 0; r.py = m.pivY === undefined ? m.flip.position.y : m.pivY; m.flip.position.set(0, r.py, 0); const ws = m.wheels.map(w => w.position.x); r.rear = ws.length ? Math.min(...ws) : -0.8; r.sit = 0.2; }
     }
     function place(r, i, time) {
       const m = r.b.model, inward = i === 0 ? 0 : r.x < 0 ? 1 : -1, sway = CALM.matches ? 0 : Math.sin(time * 0.55) * 0.16;
@@ -116,7 +116,7 @@
       o.aim(AT.x, AT.z); frame(camera, area, time);
     }
     function hide(camera) {
-      if (!on) return; on = false; root.visible = false; o.crown(null, 0); for (const r of list) { const m = r.b.model; m.flip.position.set(0, r.py, 0); m.flip.rotation.z = 0; if (m.ring) m.ring.visible = true; } list = []; camera.clearViewOffset(); camera.fov = fovWas; camera.updateProjectionMatrix();
+      if (!on) return; on = false; root.visible = false; o.crown(null, 0); for (const r of list) { const m = r.b.model; m.flip.position.set(0, r.py, 0); m.flip.rotation.set(0, 0, 0); if (m.ring) m.ring.visible = true; } list = []; camera.clearViewOffset(); camera.fov = fovWas; camera.updateProjectionMatrix();
     }
     return { get on() { return on; }, get t() { return t; }, show, move, hide, root };
   }

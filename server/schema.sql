@@ -39,7 +39,7 @@ ALTER TABLE profiles ADD COLUMN IF NOT EXISTS wins    INTEGER NOT NULL DEFAULT 0
 -- the Free Spin ('spin'), the Volts Shop ('shop') and admins ('admin') add rows with their own source.
 CREATE TABLE IF NOT EXISTS inventory (
   user_id     BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind        TEXT        NOT NULL,                 -- bike | rider | outfit | trail | feed
+  kind        TEXT        NOT NULL,                 -- bike | rider | outfit | buddy | trail | feed
   item_id     TEXT        NOT NULL,
   source      TEXT        NOT NULL DEFAULT 'starter',
   acquired_at TIMESTAMPTZ NOT NULL DEFAULT now(),

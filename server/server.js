@@ -230,7 +230,7 @@ function roomView(room) {
            mode: room.custom ? room.mode || 'score' : 'rounds', target: room.target || 10, minutes: room.minutes || 5,
            map: room.map || 'harbor', teams: !!room.teams, dragon: room.dragon ? true : undefined,
            bots: room.custom ? room.bots || [0, 0] : undefined,
-           players: room.players.map(p => ({ id: publicId(p.id), team: room.teams ? p.team : undefined, name: p.name, color: p.color, bike: p.bike, rider: p.rider, outfit: p.outfit, trail: p.trail, feed: p.feed, away: !!p.away })),
+           players: room.players.map(p => ({ id: publicId(p.id), team: room.teams ? p.team : undefined, name: p.name, color: p.color, bike: p.bike, rider: p.rider, outfit: p.outfit, buddy: p.buddy, trail: p.trail, feed: p.feed, away: !!p.away })),
            back: room.backUntil && !room.race ? Math.max(0, room.backUntil - Date.now()) : 0 };
 }
 function newCustomRoom(client, msg) {
@@ -270,12 +270,12 @@ function addToRoom(client, room, preferColor) {
     existing.away = false; existing.name = client.name;
     if (room.backUntil && !awayRiders(room).length) room.backUntil = 0;   // everyone is back: the host can start
     settleHost(room);
-    existing.bike = client.bike; existing.rider = client.rider; existing.outfit = client.outfit; existing.trail = client.trail; existing.feed = client.feed;
+    existing.bike = client.bike; existing.rider = client.rider; existing.outfit = client.outfit; existing.buddy = client.buddy; existing.trail = client.trail; existing.feed = client.feed;
     if (room.state === 'racing' && !room.race) room.state = 'lobby';
   } else {
     const used = new Set(room.players.map(p => p.color));
     const color = preferColor && !used.has(preferColor) ? preferColor : PALETTE.find(c => !used.has(c)) || PALETTE[room.players.length % PALETTE.length];      // (more than six in a room: teams, where the side gives the colour)
-    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, outfit: client.outfit, trail: client.trail, feed: client.feed, away: false });
+    room.players.push({ id: client.uid, name: client.name, color, bike: client.bike, rider: client.rider, outfit: client.outfit, buddy: client.buddy, trail: client.trail, feed: client.feed, away: false });
   }
   seatTeams(room);
   client.room = room.code;
@@ -320,7 +320,7 @@ setInterval(() => {
 }, 60 * 1000);
 
 function onConnect(socket, req) {
-  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, outfit: 'none', trail: 'lightcore', feed: 'standard', userId: null };
+  const client = { id: 'c' + nextId++, uid: null, socket, name: 'Rider', color: null, room: null, bike: Cat.bikes[0].id, rider: Cat.riders[0].id, outfit: 'none', buddy: 'none', trail: 'lightcore', feed: 'standard', userId: null };
   clients.set(client.id, client);
   // signed-in players: the browser's session cookie comes with the WebSocket request -> their account id
   client.known = handleApi.userFromCookie(req.headers.cookie).then(u => { if (u) { client.userId = u.id; linkAccount(client); } });
@@ -338,7 +338,9 @@ function onConnect(socket, req) {
   });
 }
 
-const LOOK = Object.keys(Cat.STANDARD);              // bike, rider, outfit, trail, feed
+// a flip as a rider's own PC tells it (Sim.flipOf): time left, which one (1 to 4), how many before it in this flight
+const flipIn = f => (Array.isArray(f) && f.length === 3 && f.every(v => typeof v === 'number' && isFinite(v)) ? [Math.max(0, Math.min(Sim.FLIP.T, f[0])), Math.max(1, Math.min(4, f[1] | 0)), Math.max(0, Math.min(9, f[2] | 0))] : undefined);
+const LOOK = Object.keys(Cat.STANDARD);              // bike, rider, outfit, buddy, trail, feed
 const freeLook = client => LOOK.every(k => client[k] === 'none' || Cat.free(k, client[k]));
 // What a rider shows to others has to be theirs (the browser only says what they picked): guests have the free
 // items, signed-in players also what they bought or won. If the account can't be looked up, the look stays.
@@ -367,13 +369,14 @@ function handle(client, msg) {
       if (msg.bike !== undefined) client.bike = Cat.validBike(msg.bike);
       if (msg.rider !== undefined) client.rider = Cat.validRider(msg.rider);
       if (msg.outfit !== undefined) client.outfit = Cat.validOutfit(msg.outfit);
+      if (msg.buddy !== undefined) client.buddy = Cat.validBuddy(msg.buddy);
       if (msg.trail !== undefined) client.trail = Cat.validTrail(msg.trail);
       if (msg.feed !== undefined) client.feed = Cat.validFeed(msg.feed);
       wsSend(client.socket, { t: 'welcome', id: publicId(client.uid) });   // how this player appears in room messages
       if (msg.fresh && !client.room) { const room = lostRace(client.uid); if (room) { wsSend(client.socket, { t: 'resume', room: roomView(room), fillAI: !room.custom, map: room.race.map, half: room.race.world.HALF }); break; } }      // (the browser was closed in the middle of a race)
       if (client.room) {                              // name changed while in a room
         const room = rooms.get(client.room), p = room && room.players.find(p => p.id === client.uid);
-        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.outfit = client.outfit; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
+        if (p) { p.name = client.name; p.bike = client.bike; p.rider = client.rider; p.outfit = client.outfit; p.buddy = client.buddy; p.trail = client.trail; p.feed = client.feed; sendRoom(room); }
       }
       checkLook(client);
       break;
@@ -613,7 +616,7 @@ function handle(client, msg) {
       // pg (their ping): the others' PCs add half of it to how far ahead they show this rider
       // in, m, j, ps: where they steer, what drives them, their flight: the others play this rider ahead with it (js/remote.js)
       const relay = { t: 'p', r: race.round, i, c: num(msg.c), pg: Math.round(Math.min(400, num(msg.pg))), x: r3(x), z: r3(z), h: r3(h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0,
-        in: msg.in === undefined ? undefined : Math.sign(num(msg.in)), m: msg.m === undefined ? undefined : msg.m & 7, j: Array.isArray(msg.j) && msg.j.length === 6 ? msg.j.map(num) : undefined, ps: pass ? 1 : 0, f: msg.f | 0, p: pts, y: air };
+        in: msg.in === undefined ? undefined : Math.sign(num(msg.in)), m: msg.m === undefined ? undefined : msg.m & 7, j: Array.isArray(msg.j) && msg.j.length === 6 ? msg.j.map(num) : undefined, fl: flipIn(msg.fl), ps: pass ? 1 : 0, f: msg.f | 0, p: pts, y: air };
       sendPose(room, raceSockets(room).filter(c => c !== client), i, relay);
       if (race.dragon) { const ev = []; if (b.n > n0 && Dr.late(w, b, n0, ev)) dragonEvents(room, ev); }
       else if (b.n > n0 && lateTrailCheck(room, i, n0)) checkRoundEnd(room);
@@ -647,6 +650,12 @@ function handle(client, msg) {
       if (!race || client.raceIdx === undefined || race.phase !== 'play' || frozen(race) || !race.world.bikes[client.raceIdx].alive || now - (client.nearAt || 0) < 400) return;
       client.nearAt = now;
       count(room, client.raceIdx, 'near');
+      break;
+    }
+    case 'flip': {                                   // a flip landed (n: how many in that one jump): the rider's own PC sees that
+      const room = rooms.get(client.room), race = room && room.race, now = Date.now(), n = Math.max(1, Math.min(3, msg.n | 0));
+      if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play' || frozen(race) || !race.world.bikes[client.raceIdx].alive || now - (client.flipAt || 0) < 600) return;
+      client.flipAt = now; count(room, client.raceIdx, 'flip', n);
       break;
     }
     case 'use': {                                    // a player fires the power they're holding
@@ -683,7 +692,7 @@ function handle(client, msg) {
       if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play' || frozen(race)) return;
       const b = race.world.bikes[client.raceIdx];
       const by = Number.isInteger(msg.by) && msg.by >= 0 && msg.by < race.roster.length ? msg.by : -1;
-      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire', 'slam'].includes(msg.w) ? msg.w : 'bite') : ['own', 'ghost', 'decoy', 'wall', 'bike'].includes(msg.w) ? msg.w : undefined);
+      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire', 'slam', 'flip'].includes(msg.w) ? msg.w : 'bite') : ['own', 'ghost', 'decoy', 'wall', 'bike', 'flip'].includes(msg.w) ? msg.w : undefined);
       if (race.dragon) checkRoundEnd(room);
       break;
     }
@@ -816,7 +825,7 @@ function startRace(room, fillAI) {
     let n = 0;
     const max = B ? Math.min(roomMax(room), roster.length + B[0] + B[1]) : roomMax(room); while (roster.length < max) {
       const team = room.dragon ? 0 : !room.teams ? undefined : B ? (n < B[0] ? 0 : 1) : roster.filter(r => r.team === 0).length < max / 2 ? 0 : 1;
-      roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift() || PALETTE[n % PALETTE.length], bike: Cat.randomBike(), rider: Cat.randomRider(), outfit: Cat.randomOutfit(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai', team });
+      roster.push({ id: 'ai' + n, name: AI_NAMES[n++ % AI_NAMES.length], color: free.shift() || PALETTE[n % PALETTE.length], bike: Cat.randomBike(), rider: Cat.randomRider(), outfit: Cat.randomOutfit(), buddy: Cat.randomBuddy(), trail: Cat.randomTrail(), feed: Cat.randomFeed(), kind: 'ai', team });
     }
   }
   const world = Sim.createWorld(room.dragon ? Dragon.RULES.HALF : Sim.arenaHalf(roster.length));   // bigger arena for more riders
@@ -844,7 +853,7 @@ function startRace(room, fillAI) {
   room.race.timer = setInterval(() => { try { raceTick(room); } catch (e) { console.error('Race error in room', room.code, e); backToRoom(room); } }, 5);
 }
 function riderOf(p, teams, dragon) {
-  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, outfit: p.outfit, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color, team: dragon ? 0 : teams ? p.team : undefined };
+  return { id: p.id, name: p.name, bike: p.bike, rider: p.rider, outfit: p.outfit, buddy: p.buddy, trail: p.trail, feed: p.feed, kind: 'human', userId: accountOf(p.id), color: p.color, team: dragon ? 0 : teams ? p.team : undefined };
 }
 // Teams: seat i gets a new rider (a person instead of an AI rider, or the other way round). His kills stay with the seat: they are
 // the team's. Everyone's page puts the new one on that bike ('seat').
@@ -1280,7 +1289,7 @@ function snapshot(room) {
     race.sent[i] = b.n;
     const r3 = v => Math.round(v * 1000) / 1000;
     out.push({ i, x: r3(b.x), z: r3(b.z), h: r3(b.h), s: r3(b.speed), st: r3(b.steer), bo: b.boosting ? 1 : 0, a: b.alive ? 1 : 0,
-      in: b.aiSteer, m: Sim.driveOf(b, { accel: !b.aiBrake, brake: b.aiBrake }), j: Sim.flightOf(b), ps: Sim.passing(b) ? 1 : 0, f, p, y: Sim.airOf(b, f) });
+      in: b.aiSteer, m: Sim.driveOf(b, { accel: !b.aiBrake, brake: b.aiBrake }), j: Sim.flightOf(b), fl: Sim.flipOf(b), ps: Sim.passing(b) ? 1 : 0, f, p, y: Sim.airOf(b, f) });
   });
   // ms = the moment this tick belongs to (ticks that run late in a catch-up burst keep their own times)
   const rk = (race.dragon ? [] : race.world.shots || []).filter(q => q.type === 'rocket' && !q.dead).map(q => [q.id, r2(q.x), r2(q.y), r2(q.z), Math.round(q.h * 1000) / 1000, r2(q.s), q.tgt]);

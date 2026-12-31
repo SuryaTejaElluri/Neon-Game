@@ -224,7 +224,7 @@
             const air = Sim.jumpY(b); r.gy = Sim.groundY(world, b, x, z, h) + air;
             r.root.visible = true; r.root.position.set(x, r.gy, z); r.root.rotation.y = h;
             r.roll += (b.steer * 0.5 - r.roll) * (1 - Math.exp(-dt * 10)); r.lean.rotation.x = r.roll;
-            if (b.fx.jump > 0 && !b.isFall) { const q = Math.min(1, Math.max(0, (1 - b.fx.jump / b.jumpDur - 0.05) / 0.6)); r.flip.rotation.z = Math.PI * 2 * q * q * (3 - 2 * q); } else r.flip.rotation.z = 0;
+            { const s = Sim.flipTurn(b), F = Sim.FLIP, q = b.flipKind; r.flip.rotation.set(q === F.RIGHT ? s : q === F.LEFT ? -s : 0, 0, Sim.flightPitch(b) + (q === F.FRONT ? -s : q === F.BACK ? s : 0)); }
           }
           const t = r.trail; t.begin();
           for (let g = Math.max(b.tail, b.n - CAP + 2); g < b.n; g++) t.put(b.px[g], b.py[g] + b.pj[g], b.pz[g], b.pd[g]);

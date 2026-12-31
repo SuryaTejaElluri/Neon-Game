@@ -1,7 +1,7 @@
 // =====================================================================
 // Lobby sign-in: email + password, or "Sign in with Google" (Google Identity Services).
 // Talks to /api/* (server/auth.js). Playing as a guest still works; signing in saves the
-// profile (colour, bike, rider, outfit, trail, map) to the account, so it follows the player.
+// profile (colour, bike, rider, outfit, companion, trail, map) to the account, so it follows the player.
 // Every account has a 5-digit player ID and a unique username; a pop-up asks for the username after
 // the first sign-in (and whenever the player clicks their name in the top bar).
 //   NRAccount.init({ profile, mount, onProfile(profile), toast(msg, info), onReady() })   onReady: the saved login has been checked
@@ -161,7 +161,7 @@
       const close = () => box.classList.remove('open');
 
       // ---- state
-      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, outfit: profile.outfit, trail: profile.trail, feed: profile.feed, map: profile.map, uid: profile.uid });
+      const localProfile = () => ({ name: profile.name, color: profile.color, bike: profile.bike, rider: profile.rider, outfit: profile.outfit, buddy: profile.buddy, trail: profile.trail, feed: profile.feed, map: profile.map, uid: profile.uid });
       // ---- inventory + level
       let owned = null;
       function setStats(st) {
@@ -202,7 +202,7 @@
         user = data.user;
         setInventory(data.inventory); setStats(data.stats);
         const newer = keptBack(user.id);                         // (picked here, but it never reached the account: then this is the right one)
-        for (const k of ['name', 'color', 'bike', 'rider', 'outfit', 'trail', 'feed', 'map']) if (data.profile && data.profile[k] && (k === 'name' || !newer)) profile[k] = data.profile[k];
+        for (const k of ['name', 'color', 'bike', 'rider', 'outfit', 'buddy', 'trail', 'feed', 'map']) if (data.profile && data.profile[k] && (k === 'name' || !newer)) profile[k] = data.profile[k];
         save.call(NR, profile);
         btn.textContent = 'ACCOUNT'; btn.classList.add('in'); btn.title = user.email;
         menu.querySelector('.pid').textContent = user.pid ? 'ID #' + user.pid : '';

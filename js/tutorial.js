@@ -19,7 +19,7 @@
     { clip: 'trail', h: 'Your trail is a wall', p: 'Your bike leaves a wall of light behind it. Whoever rides into a trail is out. That goes for you too!' },
     { clip: 'steer', h: 'How to ride', p: touch ? 'Racing needs a keyboard. Open the game on a computer to ride!' : 'The arrow keys work too. Your bike never stops, so keep steering!', keys: key('W', 'Faster') + key('A', 'Left') + key('D', 'Right') + key('S', 'Brake'), press: [[0, 9, 'W'], [.43, 1.33, 'A'], [1.53, 2.97, 'D'], [3.1, 3.87, 'A']] },
     { clip: 'win', h: 'Cut them off', p: 'Get ahead of a rival and turn across their path. They hit your trail, and you get the knockout.' },
-    { clip: 'jump', h: 'Fly over trails', p: 'Ride up a ramp and you jump over everything below. A glowing ring takes you to the other side of the arena.' },
+    { clip: 'jump', h: 'Fly over trails', p: `Ride up a ramp and you jump over everything below. ${key('Space')} does a flip up there: land it for a burst of speed!` },
     { clip: 'power', h: 'Grab a power', p: `Ride through a floating sign, then press ${key('E')} to use it. This one lets you ride straight through a trail.`, press: [[1.55, 2, 'E']] },
     { id: 'modes', h: 'Pick your game' },
     { id: 'sign', h: 'Sign in, get rewards', guest: true },
@@ -40,7 +40,7 @@
   #tutWin h3{font:400 30px/1.1 var(--candy);letter-spacing:.03em;color:var(--cInk);margin:0;text-wrap:balance}#tutWin p{max-width:30em;font:600 17px/1.4 "Segoe UI",system-ui,sans-serif;color:#4a5b7c;margin:0;text-wrap:balance}
   #tutWin .keys{display:flex;gap:14px;margin-top:2px}#tutWin .k{display:inline-flex;flex-direction:column;align-items:center;gap:5px;vertical-align:middle}#tutWin .k small{font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--cMute)}
   #tutWin kbd{display:grid;place-items:center;width:46px;height:42px;border-radius:11px;background:#f4f8fd;border:2px solid #c9d8ec;box-shadow:0 4px 0 #b4c7e0;font:400 21px var(--candy);color:var(--cInk);transition:transform .07s,box-shadow .07s,background .07s}
-  #tutWin p .k{transform:translateY(-3px)}#tutWin p kbd{width:34px;height:30px;font-size:17px;border-radius:9px;margin:0 3px;box-shadow:0 3px 0 #b4c7e0}
+  #tutWin p .k{transform:translateY(-3px)}#tutWin p kbd{width:34px;height:30px;font-size:17px;border-radius:9px;margin:0 3px;box-shadow:0 3px 0 #b4c7e0}#tutWin p kbd[data-k=Space]{width:66px;font-size:15px}
   #tutWin kbd.on{color:#fff;border-color:var(--cGreenD);background:linear-gradient(180deg,var(--cGreenL),var(--cGreen));box-shadow:0 0 0 transparent,0 0 14px rgba(59,201,93,.65);transform:translateY(4px)}
   #tutWin .full{justify-content:center;gap:12px;padding-top:16px;padding-bottom:10px}
   #tutWin .modes{flex:1;align-self:stretch;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:minmax(118px,1fr);gap:10px}

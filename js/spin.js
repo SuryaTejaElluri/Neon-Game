@@ -194,7 +194,7 @@
     if (p.type === 'volts') {
       pic = coin(64); kind = 'VOLTS'; title = '+' + p.volts + ' VOLTS'; text = 'Added to your balance.';
     } else {
-      const it = C[p.kind](p.id), label = { bike: 'BIKE', outfit: 'OUTFIT', trail: 'TRAIL', feed: 'KILL EFFECT' }[p.kind];
+      const it = C[p.kind](p.id), label = { bike: 'BIKE', outfit: 'OUTFIT', buddy: 'COMPANION', trail: 'TRAIL', feed: 'KILL EFFECT' }[p.kind];
       pic = picture(p.kind, p.id);
       kind = (it.rarity ? it.rarity.toUpperCase() + ' ' : '') + label; title = it.name.toUpperCase(); cls = it.rarity || '';
       text = p.duplicate ? `You already own this one, so it becomes <em>+${p.volts} Volts</em>.` : 'New! It is in your inventory now.';
