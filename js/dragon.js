@@ -44,6 +44,8 @@
 //   D.weaponTick(w, T, opt)      moves the shots -> events: { e: 'boom', why: 'dragon' | 'ground' | 'wall' | 'fuel' ... } and what they did to the dragon
 //                                (opt.judge false: a page online. Its shots fly and burst, but only the server's count)
 //   D.aiWeapon(w, b, T)          a computer rider with a weapon: fire now? -> { u, weak, yaw } or null
+//   D.orbit(w, spots, b, x0, z0, x, z)  he rode from there to here: has he closed a ring around a weapon? -> which spot, or -1. b.orb: { k: which one he is at, a: how far
+//                                round (its sign: which way), from }. D.circle: the same, and he gets it (twice)
 //   D.spark(d, b)                a rider with a Tesla trail: from where to where its next lightning jumps { fx, fy, fz, x, y, z, u }, or null
 //   D.ram(w, b, ev)              a burning rider (b.fx.comet) after his step: did he go right through it?
 //   D.ramHit(d, x0, y0, z0, x, y, z) -> where on its body, or -1 (a page online asks for its own rider), D.rammed: ... and what that does
@@ -92,6 +94,9 @@
   };
   // Comet: once in so long it can hurt the dragon (s), how wide it is (m). How long it burns: js/sim.js PW.DUR
   const COMET = { EVERY: 0.9, R: 1.7 };
+  // Ring it: whoever rides once around a weapon without touching it has it twice. FAR: so near he has to stay all the time (m), FULL: so far round is enough
+  // (radians: nobody comes back to exactly where he began), TIMES: so many times he has it then, R: where its ring is drawn on the floor (m): as tight as a bike turns at full speed
+  const RING = { FAR: 44, FULL: 5.75, TIMES: 2, R: 20 };
   // Tesla: so far a lightning reaches from his trail to the dragon (m; SKY: while it flies), one every EVERY seconds, for HIT hits it counts in the air
   const TESLA = { R: 24, SKY: 48, EVERY: 0.27, HIT: 0.3 };
   // So much of its health and of the hits in the air it has with fewer than six riders
@@ -307,6 +312,14 @@
       }
       return n ? SPARK : null;
     }
+    // ---- Ring it. (Not the weapon in the gap between the big ramps: nobody gets around that one)
+    function orbit(w, spots, b, x0, z0, x1, z1) {
+      const O = b.orb || (b.orb = { k: -1, a: 0, from: 0 }); let k = -1, q = RING.FAR;
+      if (b.alive && !b.pw && Math.hypot(x1 - x0, z1 - z0) < 12) for (let i = 0; i < spots.length; i++) { const s = spots[i], l = Math.hypot(x1 - s.x, z1 - s.z); if (!s.active || l >= q) continue; if (s.shut === undefined) s.shut = Sim.nearRamp(w, s.x, s.z, 14); if (!s.shut) { q = l; k = i; } }
+      if (k !== O.k) { O.k = k; O.a = 0; if (k >= 0) O.from = Math.atan2(spots[k].z - z1, x1 - spots[k].x); return -1; } if (k < 0) return -1;
+      const s = spots[k], ax = x0 - s.x, az = z0 - s.z, bx = x1 - s.x, bz = z1 - s.z; O.a += Math.atan2(az * bx - ax * bz, ax * bx + az * bz); if (Math.abs(O.a) < RING.FULL) return -1; O.k = -1; O.a = 0; return k;
+    }
+    function circle(w, spots, b, x0, z0, x1, z1) { const k = orbit(w, spots, b, x0, z0, x1, z1); if (k < 0) return -1; const s = spots[k]; s.active = false; s.timer = RULES.SPOT; Sim.givePower(b, s.type); b.pwUses *= RING.TIMES; return k; }
     // ---- Comet: right through it. ramHit: where on its body somebody meets it on this way, or -1
     const RAM = { u: 0, x: 0, y: 0, z: 0 };
     function ramHit(d, x0, y0, z0, x, y, z) { const f = strike(d, x0, y0 + 1.2, z0, x, y + 1.2, z, COMET.R); if (f < 0) return -1; RAM.x = x0 + (x - x0) * f; RAM.y = y0 + (y - y0) * f + 2; RAM.z = z0 + (z - z0) * f; return RAM.u = BIT.u; }
@@ -621,9 +634,9 @@
       }
       return best || { x: 0, z: H * 0.6, h: Math.PI / 2 };
     }
-    return { start, fly, go, tick, spine, place, touch, slammed, think, spot, late, remember, lengthOf, aim, clear, fireWeapon, weaponTick, aiWeapon, aiPower, spark, ram, ramHit, rammed, pack, unpack, adopt, get RAM() { return RAM; } };
+    return { start, fly, go, tick, spine, place, touch, slammed, think, spot, late, remember, lengthOf, aim, clear, fireWeapon, weaponTick, aiWeapon, aiPower, spark, orbit, circle, ram, ramHit, rammed, pack, unpack, adopt, get RAM() { return RAM; } };
   }
   // the only powers here, in the order the spots hand them out (as js/sim.js PW.CYCLE). While it is in the air only weapons come up
   const POWERS = Object.assign(['blade', 'gatling', 'tesla', 'cannon', 'hole', 'laser', 'rocket', 'chain', 'swarm', 'spear', 'comet'], { back: RULES.SPOT });
-  return { create, LEVELS, RULES, POWERS, HURTS, GUNS, COMET, TESLA, CAGE, AIR, UP, MODES, SHOULDER, SP, MAXN, BODY, HOVER, NOSE, FLAME, WIDE, WARN, FIRE, DYING, HURT, FALL, fat, angle };
+  return { create, LEVELS, RULES, POWERS, HURTS, GUNS, COMET, TESLA, RING, CAGE, AIR, UP, MODES, SHOULDER, SP, MAXN, BODY, HOVER, NOSE, FLAME, WIDE, WARN, FIRE, DYING, HURT, FALL, fat, angle };
 });

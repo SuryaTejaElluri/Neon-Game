@@ -107,8 +107,9 @@ body.kcOn #outBar{display:none}
 @media (max-width:760px){#feed{max-width:60vw}#feed .kf{font-size:13px;padding:6px 11px 6px 13px}#board{min-width:160px;font-size:11.5px}}
 #pwr{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);padding:6px 14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:14px;letter-spacing:.05em;transition:opacity .2s}
 #pwr.none{opacity:.45}
+#pwr[data-full]::before{content:"HANDS FULL: USE THIS ONE FIRST";position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px 7px;border-radius:9px;font:800 13px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#d3202c}#pwr[data-full]{box-shadow:0 0 0 2px #ff5a5a}
 #pwr .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.15)}
-#pwr .bar{width:90px;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
+#pwr .bar{display:inline-block;vertical-align:2px;margin-left:7px;width:90px;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}
 #pwr .bar i{display:block;height:100%;background:#fff}
 #respawn{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:.06em;text-shadow:var(--ink2),0 5px 0 rgba(10,22,54,.5);pointer-events:none}
 /* the crown: announcement, scoreboard / kill feed icons */
@@ -1015,7 +1016,7 @@ const spot3d = Sim.powerSpots(HALF, DRAGON).map(([x, z]) => {
   const ring = new THREE.Mesh(new THREE.RingGeometry(PW.RADIUS - 0.5, PW.RADIUS, 40), ringMat);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.renderOrder = -8; ringMat.polygonOffset = true; ringMat.polygonOffsetFactor = ringMat.polygonOffsetUnits = -12; grp.add(ring);      // (on top of everything that lies on the floor)
   const beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 9, 24, 1, true), beamMat);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.2, 9, 24, 1, true), beamMat);
   beam.position.y = 4.5; beam.renderOrder = 2; grp.add(beam);
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: powerTex.speed, depthWrite: false }));
   icon.scale.set(3.2, 3.2, 1); icon.position.y = 2.6; icon.renderOrder = 2; grp.add(icon);
@@ -2105,9 +2106,9 @@ function warmLabels() {
 async function feedDone() {                          // (landing takes half a second; then a few pictures of the message at rest)
   while (performance.now() - feedSince < 620) await NRLoader.frame();
   // the power slot as well: the first little picture letter on a page makes the browser read a big font
-  { const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl'), was = el.style.cssText; el.style.cssText = 'z-index:1001;opacity:.005;visibility:visible'; el.className = 'panel';
+  { const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl'), was = el.style.cssText; el.style.cssText = 'z-index:1001;opacity:.005;visibility:visible'; el.className = 'panel'; el.dataset.full = 1;
     for (const t of PW.TYPES) { const st = POWER_STYLE[t]; ic.textContent = st.icon; lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> · PRESS <kbd>E</kbd> <span class="bar"><i style="width:50%;background:${st.color}"></i></span>`; await NRLoader.frame(); }
-    el.style.cssText = was; pwrKey = ''; updatePowerHud(); }
+    el.style.cssText = was; delete el.dataset.full; pwrKey = ''; updatePowerHud(); }
   // ... and the frame round the race: the list of riders (with two teams the browser needed a quarter of a second for it, right when the screen opened), the clock, the big number before the start, what the two colours mean
   if (bikes.length) {
     renderBoard(true); const big = countEl.textContent, L = ['board', DRAGON ? 'dg' : 'timer', 'alive', 'count', 'help', 'hs', 'speedo', 'crownMsg'].map(id => $(id)).filter(Boolean).map(e => [e, e.className, e.style.cssText]), t0 = performance.now(); countEl.textContent = '3'; if (TEAMS && !teamsTold) { tellTeams(); clearTimeout(crownMsgT); teamsTold = false; }
@@ -2636,6 +2637,7 @@ function tickPractice() {
     if (b === player && !demo) { nearTick(); flipTick(b); dayRide(b, jumps, warps); }
     const k = Sim.pickup(spots, b, b.px0, b.pz0, b.x, b.z);            // power-ups (AI riders fire theirs at once)
     if (k >= 0) { gotPower(b, k); if (SURVIVAL && b === player && !WPN[b.pw]) b.pwUses = SV.gear.uses; }
+    else if (DRAGON && !demo) { const r = DG.D.circle(world, spots, b, b.px0, b.pz0, b.x, b.z); if (r >= 0) { gotPower(b, r); ringDone(b, r); } }
     if (b.pw && (b !== player || demo)) {                                // (not during a spawn shield: then it fires once that ends)
       if (WPN[b.pw]) {                                                   // weapons: the AI waits for a good moment
         const f = (DRAGON ? DG.D : Sim).aiWeapon(world, b, TICK), t = b.pw;
@@ -2738,7 +2740,7 @@ function tickOnline(keys) {
     const from = Math.max(1, lastSent - 2);                         // small overlap; the server ignores repeats
     // ps: jumping / invincible / spawn shield right now (the server lets trails through only while this says so)
     // in, m, j: where you steer, what drives you, your flight, so the others can play you ahead (js/remote.js); y: how high the points lie
-    send({ t: 'st', r: round, c: Math.round(tickMs * 10) / 10, pg: pingLow, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, ps: Sim.passing(me) ? 1 : 0,
+    send({ t: 'st', r: round, c: Math.round(tickMs * 10) / 10, pg: pingLow, x: r3(me.x), z: r3(me.z), h: r3(me.h), s: r3(me.speed), st: r3(me.steer), bo: me.boosting ? 1 : 0, ps: Sim.passing(me) ? 1 : 0, e: me.pw ? undefined : 1,
       in: inp.steer, m: Sim.driveOf(me, inp), j: Sim.flightOf(me), fl: Sim.flipOf(me), f: from, p: Sim.pointsFrom(me, from), y: Sim.airOf(me, from) });
     lastSent = me.n;
   }
@@ -2907,7 +2909,7 @@ const aimP = { x: 0, y: 0, z: 0 };
 const dragonName = lv => NRDragon.LEVELS[Math.max(0, Math.min(WIN, lv) - 1)].name;
 // riders: how many are in the fight (fewer than six: the dragon has less health)
 function dragonStart(lv, lives, riders) {
-  DG.riders = riders || DG.riders || bikes.length || 6; if (DG.net) DG.net.gone(); DG.D.start(world, lv, DG.riders); DG.spears.clear(); DG.holes.clear(); for (const b of bikes) { b.hot = null; b.burst = null; } DG.V.level(lv); DG.V.reset(); DG.lives = lives === undefined ? DG.R.LIVES : lives; DG.back.length = 0; DG.near = false; DG.last = null; DG.weakK = skyK = 0; LB.n = 0; if (!LB.ring.length) LB.ring = Array.from({ length: 170 }, () => ({ t: 0, nb: 0, crown: -1, d: new Float32Array(KC_MAXB * KC_STRIDE) }));
+  DG.riders = riders || DG.riders || bikes.length || 6; if (DG.net) DG.net.gone(); DG.D.start(world, lv, DG.riders); DG.spears.clear(); DG.holes.clear(); for (const b of bikes) { b.hot = null; b.burst = null; b.orb = null; b.gold = null; } DG.V.level(lv); DG.V.reset(); DG.lives = lives === undefined ? DG.R.LIVES : lives; DG.back.length = 0; DG.near = false; DG.last = null; DG.weakK = skyK = 0; LB.n = 0; if (!LB.ring.length) LB.ring = Array.from({ length: 170 }, () => ({ t: 0, nb: 0, crown: -1, d: new Float32Array(KC_MAXB * KC_STRIDE) }));
   { const f = DG.V.look.fire, c = new THREE.Color(f[0]).lerp(new THREE.Color(f[1]), .55); FX.beast([f[0], '#' + c.getHexString(), f[1], f[2]]); }
   filmStop(); DG.rider.name = dragonName(lv); DG.rider.color = DG.V.look.fire[1]; $('dg').classList.remove('hidden'); dragonHud();
 }
@@ -3061,7 +3063,8 @@ function cometOn(b) {
   FX.kick(b.id); FX.star(b.rx, y, b.rz, 15, '#ffe0a0', .2); FX.blast('fire', b.rx + dx * 2, y, b.rz + dz * 2, 1.7, 6, b.ry || 0); FX.ring(b.rx, y, b.rz, dx, 0, dz, 1, 9, .5, '#ff9a3a', 1, .24); shockRing(b.rx, b.rz, '#ff9a3a', 12); sNoise(1, .5 * k, 300, 3000, 'bandpass', .8); sNoise(PW.DUR.comet, .26 * k, 900, 260, 'lowpass', .8); sTone(90, 210, .7, .22 * k, 'sawtooth'); boom(.25 * k);
   if (b === player) { camShake = Math.max(camShake, .7); fovKick = Math.max(fovKick, 11); dragonBanner('YOU ARE A COMET!', 'Ride right through the dragon', '#ff9a2e', 'comet'); }
 }
-function dragonCrash() {                              // every tick online: has your comet gone through it?
+function ringOnline() { const me = player; if (me.px0 !== undefined && world.dragon) DG.D.orbit(world, spots, me, me.px0, me.pz0, me.x, me.z); }      // (only for the picture: the server gives it to him)
+function dragonCrash() { ringOnline();                              // every tick online: has your comet gone through it?
   const me = player, d = world.dragon; if (!d || !me.alive || !(me.fx.comet > 0) || world.time < (me.ramAt || 0) || me.px0 === undefined || Math.hypot(me.x - me.px0, me.z - me.pz0) > 12) return;
   const y = Sim.bikeY(world, me), u = DG.D.ramHit(d, me.px0, y, me.pz0, me.x, y, me.z); if (u < 0) return; me.ramAt = world.time + NRDragon.COMET.EVERY; const q = DG.D.RAM; send({ t: 'ram', r: round, u: r3(u) }); ramHit({ by: me.id, c: u < .06 ? 'head' : undefined, x: q.x, y: q.y, z: q.z }, 1, Sim.rampY(world, q.x, q.z), false); DG.ramAt = performance.now();
 }
@@ -3079,6 +3082,25 @@ function dragonThings(dt) {
   }
   if (DG.holes.size > d.holes.length) for (const id of DG.holes.keys()) if (!d.holes.some(q => q.id === id)) DG.holes.delete(id);
   for (const b of bikes) { if (b.fx.comet > 0 && b.alive && b.model.root.visible) FX.comet(b.hot || (b.hot = {}), b.rx, b.ry || 0, b.rz, b.rh, Math.min(1, b.fx.comet / .5, (PW.DUR.comet - b.fx.comet) / .12 + .2), dt); else b.hot = null; if (b.fx.tesla > 0 && b.alive) teslaTrail(b, dt); }
+}
+// ---------------- Ring it: once around a weapon, and it is yours twice (the rules: js/dragon.js RING). The ring on the floor shows how far round you are
+const ringIt = !DRAGON ? null : (() => {
+  const R = NRDragon.RING.R, U = { from: { value: 0 }, fill: { value: 0 }, way: { value: 1 }, time: { value: 0 }, k: { value: 0 } }, m = new THREE.Mesh(new THREE.RingGeometry(R - 1.2, R + 1.2, 240, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -15, polygonOffsetUnits: -15, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float from, fill, way, time, k; varying vec3 vP; void main(){ float e = abs(length(vP.xz) - ${R.toFixed(1)}), ph = atan(-vP.z, vP.x), d = mod((ph - from) * way, 6.28318), on = step(d, fill), dash = step(0.45, fract(ph * 5.7296 - time * 0.4)), head = on * smoothstep(0.5, 0.0, fill - d);
+      vec3 c = mix(vec3(1.0, 0.7, 0.16), vec3(1.0, 0.95, 0.75), on * smoothstep(0.4, 0.0, e) + head); float a = on > 0.5 ? smoothstep(1.0, 0.5, e) * (0.78 + 0.22 * sin(d * 7.0 - time * 11.0) + head) : dash * smoothstep(0.4, 0.26, e) * 0.62; a = min(1.0, a) * k; gl_FragColor = vec4(c * a, a * 0.7); }` }));
+  m.position.y = .07; m.renderOrder = -7; m.visible = false; m.frustumCulled = false; scene.add(m); return { m, U, k: -1, n: 0 };
+})();
+const ringAt = () => { const O = player && player.orb; return DRAGON && O && O.k >= 0 && !player.pw && player.alive && state === 'play' && spots[O.k] && spots[O.k].active ? O : null; };
+function ringTick(dt, time) {
+  const Q = ringIt, O = ringAt(), F = NRDragon.RING.FULL; if (O && O.k !== Q.k && Q.U.k.value < .03) { Q.k = O.k; Q.m.position.set(spots[O.k].x, .07, spots[O.k].z); } const on = O && O.k === Q.k && !kc.active, u = on ? Math.min(1, Math.abs(O.a) / F) : 0;
+  Q.U.k.value += ((on ? 1 : 0) - Q.U.k.value) * (1 - Math.exp(-dt * (on ? 7 : 11))); Q.m.visible = Q.U.k.value > .02; Q.U.time.value = time % 1000; if (!on) { Q.n = 0; return; }
+  Q.U.from.value = O.from; Q.U.way.value = O.a < 0 ? -1 : 1; Q.U.fill.value = u > .04 ? u * 6.2832 : 0; const n = Math.floor(u * 9); if (n > Q.n && u < 1) { sTone(392 * Math.pow(2, n * 2 / 12), 392 * Math.pow(2, n * 2 / 12), .13, .06 + .012 * n, 'triangle'); } Q.n = n;
+}
+function ringDone(b, k) {
+  const s = spots[k], mine = b === player, q = mine ? 1 : nearCam(s.x, s.z, 160), R = NRDragon.RING.R; b.gold = b.pw; if (skipping) return;
+  FX.ring(s.x, 1.1, s.z, 0, 1, 0, R, 1, .4, '#ffd24a', 1, .2); FX.ring(s.x, 1.1, s.z, 0, 1, 0, 1, 25, .75, '#fff2b8', 1, .13, .28); FX.star(s.x, 3, s.z, 24, '#fff3c4', .24); FX.blast('gold', s.x, 2.6, s.z, 1.5, 7, 0); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832; FX.arc(s.x + Math.cos(a) * R, .5, s.z + Math.sin(a) * R, s.x, 3, s.z, i % 2 ? '#ffd24a' : '#fff6d8', rand(.2, .45), .9, rand(0, .1), .7); } FX.arc(s.x, 3, s.z, b.rx, (b.ry || 0) + 1.8, b.rz, '#ffd24a', .45, 1, .06, -1);
+  [660, 880, 1175, 1568].forEach((f, i) => setTimeout(() => sTone(f, f, i > 2 ? .4 : .16, .12 * q, 'triangle'), i * 75)); sNoise(.55, .3 * q, 400, 5600, 'bandpass', .9); boom(.24 * q); if (mine) { camShake = Math.max(camShake, .45); fovKick = Math.max(fovKick, 8); dragonBanner('RING CLOSED! ×2', 'You have it twice: ' + POWER_STYLE[b.pw].name, '#ffd24a', b.pw); }
 }
 // it goes down: boxed in (e.ends: how far away the trails around it are), or out of the sky (e.big)
 function dragonDown(e, k, floor) {
@@ -3155,7 +3177,7 @@ function gunsTick(dt) {
     if (((type && G[type]) || burst) && d && d.mode !== 'dead') {
       const a = burst ? (burst.u >= 0 ? burst : null) : b === player ? sight.a : { u: .12 }; if (a) { const p = DG.D.place(DG.V.seen, a.u, aimP), dx = p.x - b.rx, dz = p.z - b.rz, y = Math.atan2(-dz, dx); if (b === player || Math.abs(NRDragon.angle(y - b.rh)) < 2.3) { yaw = y; pitch = Math.max(-.3, Math.min(1.2, Math.atan2(p.y - (b.ry || 0) - 1.9, Math.hypot(dx, dz)))); } }
     }
-    FX.hold(b.id, type, b.rx, b.ry || 0, b.rz, b.rh, b.model.lean.rotation.x, yaw, pitch, dt);
+    FX.hold(b.id, type, b.rx, b.ry || 0, b.rz, b.rh, b.model.lean.rotation.x, yaw, pitch, dt); if (b.gold) { if (b.pw !== b.gold) b.gold = null; else if (type) { const o = shoulder(b), t = performance.now(); FX.glow(o.x, o.y + .3, o.z, 4.6 + .7 * Math.sin(t * .009), '#ffc93a', .6); if (!LOW && Math.random() < dt * 9) FX.puff('gold', o.x + rand(-.7, .7), o.y + rand(-.3, .7), o.z + rand(-.7, .7), 0, rand(1, 2.4), 0, rand(.07, .16), .5, { drag: 1, rise: 1 }); } }
   }
 }
 function fireGun() {
@@ -3242,7 +3264,7 @@ function dragonVisuals(alpha, dt, time) {
   { const up = state === 'play' && (d.mode === 'rise' || d.mode === 'sky' || d.mode === 'aim'); skyK += ((up ? 1 : 0) - skyK) * (1 - Math.exp(-dt * (up ? 2.2 : 4))); }
   if (kc.active) { FX.dizzy(false, 0, 0, 0, 1); FX.weak(0); FX.mark(null); return; } V.setScale(innerHeight * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))); V.update(d, alpha, dt, time);
   if (d.mode === 'fire') { boomLight.position.copy(V.mouth); boomLight.color.set(V.look.fire[1]); boomLight.intensity = Math.max(boomLight.intensity, 60); }
-  dragonThings(state === 'paused' || frozenAt ? 0 : dt);
+  dragonThings(state === 'paused' || frozenAt ? 0 : dt); ringTick(dt, time);
   // the weak spot, the stars round its head, the red circle
   const lit = state === 'play' && d.weakT > 0; DG.weakK += ((lit ? 1 : 0) - DG.weakK) * (1 - Math.exp(-dt * (lit ? 7 : 12))); { const p = DG.D.place(V.seen, d.weakU, aimP); FX.weak(DG.weakK, p.x, p.y, p.z); V.weak(DG.weakK, d.weakU * d.len); }
   const S = V.seen.S; FX.dizzy(state === 'play' && d.mode === 'stun' && d.t < d.stunFor - .3, S[0] + Math.cos(V.seen.h) * 1.5, S[1], S[2] - Math.sin(V.seen.h) * 1.5, dt);
@@ -3331,7 +3353,7 @@ function dragonTitle(on) {
   } else { document.body.classList.remove('dgIntro'); if (!kc.active && !kc.pending) kcRelease(); kcSnap = true; dragonTell(); }
 }
 function dragonTell() {                                // the first time: what to do
-  if (DG.told) return; DG.told = true; const el = $('crownMsg'); el.querySelector('.t').textContent = 'SHOOT IT, AND CUT IT OFF'; el.querySelector('.s').textContent = 'Pick up a weapon, turn towards the dragon and press E. Your trails hurt it too, and never you.';
+  if (DG.told) return; DG.told = true; const el = $('crownMsg'); el.querySelector('.t').textContent = 'SHOOT IT, AND CUT IT OFF'; el.querySelector('.s').textContent = 'Pick up a weapon, or ride around it to get it twice. Turn towards the dragon and press E. Your trails hurt it too, and never you.';
   el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 6500);
 }
 // ---------------- its end, filmed: nothing can hurt you any more, so the picture goes to the dragon until it has burst
@@ -3678,7 +3700,7 @@ function onNet(m) {
     case 'power': {                              // someone grabbed a power (the server decided who was first)
       if (m.r !== round) break;
       const b = bikes[m.i]; if (!b || !spots[m.k]) break;
-      spots[m.k].type = m.type; gotPower(b, m.k); Sim.givePower(b, m.type);
+      spots[m.k].type = m.type; gotPower(b, m.k); if (b.alive) { Sim.givePower(b, m.type); if (m.n) { b.pwUses = m.n; ringDone(b, m.k); } }      // (he crashed while the message was on its way: it is gone)
       break;
     }
     case 'spot': {                               // a spot came back with the next power in the cycle
@@ -3692,7 +3714,7 @@ function onNet(m) {
       if (m.k) for (const k of m.k) frozenNow(bikes[k], b);      // (Freeze: whom it reached)
       if (b === player) { serverCuts(m.cut); break; }
       // starts now on our screen too: the jump and the shield show at once
-      b.pw = null;
+      if (m.left) b.pwUses = m.left; else b.pw = null;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
         b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
@@ -4460,25 +4482,34 @@ function updateHud() {
 }
 // Power slot above the speedometer: what you hold (press E) or what's running (with a time bar)
 let pwrKey = '';
-const DRAGON_USE = { cannon: 'three shots. Three times the damage while it is stunned', rocket: 'finds the dragon. Three times the damage on the weak spot', swarm: 'eight small missiles at once. They find the dragon by themselves', gatling: 'two long bursts. Three times the damage while it is stunned',
+const DRAGON_USE = { cannon: 'quick shots. Three times the damage while it is stunned', rocket: 'finds the dragon. Three times the damage on the weak spot', swarm: 'eight small missiles at once. They find the dragon by themselves', gatling: 'long bursts. Three times the damage while it is stunned',
   spear: 'sticks in the dragon and calls lightning down on it', comet: 'nothing can hurt you: ride right through the dragon',
-  blade: 'three giant slashes, each sends a wave of light. Twice the damage on its head', tesla: 'for seven seconds lightning jumps from your trail to the dragon', hole: 'a black hole holds the dragon, then it crushes it', chain: 'holds the dragon: it is slow and can\'t leap over trails. Stay near it', laser: 'a pillar of light from the sky follows the dragon' };
+  blade: 'giant slashes, each sends a wave of light. Twice the damage on its head', tesla: 'for seven seconds lightning jumps from your trail to the dragon', hole: 'a black hole holds the dragon, then it crushes it', chain: 'holds the dragon: it is slow and can\'t leap over trails. Stay near it', laser: 'a pillar of light from the sky follows the dragon' };
+// He rides over a power with his hands full: say so, or it looks as if it could not be collected
+let fullAt = 0;
+function fullHands() {
+  const p = player, el = $('pwr'), t = performance.now(); if (el.dataset.full && t - fullAt > 1500) delete el.dataset.full; if (!p.alive || !p.pw || state !== 'play' || t - fullAt < 1700) return;
+  if (spots.some(s => s.active && Math.hypot(p.x - s.x, p.z - s.z) < PW.RADIUS + PW.REACH)) { fullAt = t; el.dataset.full = 1; beep(300, .07); setTimeout(() => beep(220, .1), 80); }
+}
 function updatePowerHud() {
-  airKey(player);
-  const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0);
-  const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state;
+  airKey(player); fullHands();
+  const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0), O = ringAt(), ring = O ? O.k + ':' + Math.round(20 * Math.min(1, Math.abs(O.a) / NRDragon.RING.FULL)) : '';
+  const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state + '|' + ring;
   if (key === pwrKey) return; pwrKey = key;
   const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl');
-  if (act) {
+  if (act && !p.pw) {
     const st = POWER_STYLE[act];
     el.className = 'panel'; if (DRAGON && W_SVG[act]) ic.innerHTML = W_SVG[act]; else ic.textContent = st.icon; ic.style.background = st.color + '55';
     lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> <span class="bar"><i style="width:${Math.round(100 * f[act] / PW.DUR[act])}%;background:${st.color}"></i></span>`;
   } else if (p.pw) {
     const st = POWER_STYLE[p.pw];
     el.className = 'panel'; if (DRAGON && W_SVG[p.pw]) ic.innerHTML = W_SVG[p.pw]; else ic.textContent = st.icon; ic.style.background = st.color + '55';
-    const uses = WPN[p.pw] && p.pwUses > 1 ? ` ×${p.pwUses}` : '';
+    const uses = p.pwUses > 1 ? ` ×${p.pwUses}` : '';
     const hint = DRAGON || p.pw !== 'rocket' ? ' · PRESS <kbd>E</kbd>' : lock.state === 2 ? ' · <b class="lk">LOCKED</b> · PRESS <kbd>E</kbd>' : lock.state === 1 ? ' · LOCKING ON…' : ' · AIM AT A RIDER';
-    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}` + (DRAGON ? `<small>${DRAGON_USE[p.pw] || ''}</small>` : '');
+    lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span>${uses}${hint}` + (act ? ` <span class="bar"><i style="width:${Math.round(100 * f[act] / PW.DUR[act])}%;background:${POWER_STYLE[act].color}"></i></span>` : '') + (DRAGON ? `<small>${DRAGON_USE[p.pw] || ''}</small>` : '');
+  } else if (O) {
+    const t = spots[O.k].type; el.className = 'panel'; ic.innerHTML = W_SVG[t] || ''; ic.style.background = POWER_STYLE[t].color + '55';
+    lbl.innerHTML = `<span style="color:#ffd24a">RIDE AROUND IT: ×2</span> <span class="bar"><i style="width:${Math.round(100 * Math.min(1, Math.abs(O.a) / NRDragon.RING.FULL))}%;background:#ffd24a"></i></span>`;
   } else { el.className = 'panel none'; ic.textContent = ''; ic.style.background = ''; lbl.textContent = 'NO POWER'; }
 }
 // What never changes on the map (border, ramps, portals ...) is drawn once, on a picture of its own

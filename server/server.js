@@ -594,6 +594,8 @@ function handle(client, msg) {
       b.snx = nx; b.snz = nz; b.sT = T;
       b.x = x; b.z = z; b.h = h; b.speed = num(msg.s); b.steer = num(msg.st); b.boosting = !!msg.bo;
       remember(race, i, T, nx, nz, pass || warped);
+      // His page says that his hands are empty (e), and we think he holds something, for longer than a message can be on its way: his page is right
+      if (msg.e && b.pw) { const t = raceNow(race); if (!b.emptyT) b.emptyT = t; else if (t - b.emptyT > 1200 + riderPing(room, i)) { b.pw = null; b.emptyT = 0; } } else b.emptyT = 0;
       if (!first && !warped) pickupPowers(room, i, px, pz, x, z);
       if (first) b.upSince = T;                      // in one go since the start of the round / the respawn
       else {
@@ -1122,14 +1124,18 @@ function doRespawns(room) {
 const spotView = race => race.spots.map(s => ({ type: s.type, active: s.active }));
 function pickupPowers(room, i, x0, z0, x1, z1) {
   const race = room.race, b = race.world.bikes[i];
-  const k = Sim.pickup(race.spots, b, x0, z0, x1, z1);
+  let k = Sim.pickup(race.spots, b, x0, z0, x1, z1), n;
+  if (k < 0 && race.dragon) { k = Dr.circle(race.world, race.spots, b, x0, z0, x1, z1); n = b.pwUses; }      // (n: he has ridden around it, so he has it twice)
   if (k < 0) return;
-  raceSend(room, { t: 'power', r: race.round, k, i, type: b.pw });
+  raceSend(room, { t: 'power', r: race.round, k, i, type: b.pw, n });
   count(room, i, 'power');
   if (race.roster[i].kind === 'ai' && !Sim.WPN[b.pw] && (race.dragon ? Dr : Sim).aiPower(race.world, b, 0)) usePower(room, i);   // AI riders fire powers right away (weapons: aiWeapon picks the moment)
 }
 function usePower(room, i, msg) {
   const race = room.race, b = race.world.bikes[i];
+  // His page has waited out the pause between two shots. Here the messages can arrive closer together than he sent them: refusing one of them would leave
+  // us with a weapon he no longer has, and as long as we think his hands are full he can't collect anything
+  if (msg) { b.wcd = 0; if (b.safe < 0.5) b.safe = 0; for (const t of ['comet', 'tesla']) if (b.fx[t] < 0.9) b.fx[t] = 0; }
   const type = Sim.usePower(b, race.world);
   if (!type) return;
   count(room, i, 'use-' + type);
@@ -1138,7 +1144,7 @@ function usePower(room, i, msg) {
   if (type === 'jump' || type === 'ghost') b.passUntil = raceNow(race) + Sim.PW.DUR[type] * 1000 + 120;
   if (type === 'comet') { b.passUntil = raceNow(race) + (Sim.PW.DUR.comet + Sim.PW.COMET_MORE) * 1000 + 120; b.hotUntil = raceNow(race) + Sim.PW.DUR.comet * 1000 + 450; }      // (hotUntil: see 'ram')
   if (Sim.WPN[type]) { fireShot(room, i, type, msg); return; }
-  const out = { t: 'used', r: race.round, i, type };
+  const out = { t: 'used', r: race.round, i, type, left: b.pw === type ? b.pwUses : undefined };
   if (type === 'cutter' || type === 'decoy' || type === 'freeze' || type === 'wall') {
     // where it was fired: the rider's own PC says (it is ahead of our copy by the trip here); a claim far
     // from where we have them is ignored

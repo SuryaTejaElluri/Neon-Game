@@ -101,6 +101,7 @@
     'Your core lies on the ground? Touch it and it goes home at once.',
     'In <b>TEAMS</b> two can close a circle faster than one: ride round a rival from both sides.',
     'In the <b>DRAGON FIGHT</b> everyone rides together. Shoot the dragon with cannon and rocket, and cut it off with your trail.',
+    'In the <b>DRAGON FIGHT</b> ride once around a weapon without touching it: then you have it <b>twice</b>.',
   ];
   // before a dragon fight: only what helps there
   const DRAGON_TIPS = [

@@ -49,7 +49,7 @@ const PICS = {
   'game-modes.html': {
     'Quick Play': fig('quick', 'The view of a player: a bike on the snow next to a trail made of brass gear wheels, with the minimap in the corner', 'Quick Play as you see it. The trail of gear wheels on the left belongs to a rival, so stay away from it.'),
     'Teams: five against five': fig('teams', 'An enemy rider with a red outline, a red ring and a red trail', 'An enemy in a team match: red outline, red ring, red trail. Your own side has all of that in blue.'),
-    'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('thunder', 'A violet dragon struck by a thick bolt of lightning, the moon behind it', 'The Thunder Spear sticks in the dragon and calls the lightning down on it.')) + '\n' + duo(fig('hole', 'A black hole with a glowing ring around it hanging over the back of the golden dragon', 'A Black Hole has got the dragon. It lies there until the hole falls in on itself.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')) + '\n' + duo(fig('blade', 'A rider swinging a blade of red light as long as a house at a violet dragon', 'The Light Blade: three slashes, and each one sends a wave of light.'), fig('harpoon', 'A rider holding the golden dragon on a long chain of light', 'On the Harpoon the dragon is slow and can\'t leap. Stay near it.')) + '\n' + duo(fig('tesla', 'Blue lightning jumping from a light trail to the golden dragon', 'With a Tesla Trail your own trail strikes the dragon.'), fig('orbit', 'A pillar of golden light from the sky burning a violet dragon on the ice', 'The Orbital Strike follows the dragon wherever it goes.')),
+    'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('thunder', 'A violet dragon struck by a thick bolt of lightning, the moon behind it', 'The Thunder Spear sticks in the dragon and calls the lightning down on it.')) + '\n' + duo(fig('hole', 'A black hole with a glowing ring around it hanging over the back of the golden dragon', 'A Black Hole has got the dragon. It lies there until the hole falls in on itself.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')) + '\n' + duo(fig('blade', 'A rider swinging a blade of red light as long as a house at a violet dragon', 'The Light Blade: three slashes, and each one sends a wave of light.'), fig('harpoon', 'A rider holding the golden dragon on a long chain of light', 'On the Harpoon the dragon is slow and can\'t leap. Stay near it.')) + '\n' + duo(fig('tesla', 'Blue lightning jumping from a light trail to the golden dragon', 'With a Tesla Trail your own trail strikes the dragon.'), fig('orbit', 'A pillar of golden light from the sky burning a violet dragon on the ice', 'The Orbital Strike follows the dragon wherever it goes.')) + '\n' + fig('ring', 'A rider following a golden ring on the floor around a weapon', 'Ring it: once around the weapon, and you have it twice.'),
     'Core Heist: steal their core': fig('heist', 'A rider high above the snow with team mates in blue and enemies in red below', 'Core Heist from the air: friends in blue, enemies in red, and their core marked in the distance.'),
     'Survival: how long can you last?': fig('survival', 'A rival with a red outline on Sakura Night', 'In Survival everyone else is against you.'),
   },
@@ -426,6 +426,7 @@ const PAGES = [
 <li><b>Harpoon:</b> a chain of light between you and the dragon. While it holds, the dragon is slow, it can't leap over trails, breathe fire or fly up, and every pull costs it 9. Farther away than 130 metres, the chain snaps.</li>
 <li><b>Orbital Strike:</b> you mark the dragon, and a second later a pillar of light comes down from the sky and follows it: 166 damage if you count it all.</li>
 </ul>
+<p><b>Ring it.</b> Ride once around a weapon without touching it, and you have it <b>twice</b>: six cannon shots instead of three, two black holes instead of one. A golden ring on the floor shows you the way and fills up while you ride. It is as wide as your bike turns at full speed, so you can simply hold the key and follow it. No time? Then ride straight through and take the weapon once. Only the one in the gap between the two big ramps can't be ringed.</p>
 <div class="grid">
 <div class="card"><b>Your trails hurt it</b><br>120 for every trail it runs into, or 240 for a <b>brave cut</b> right in front of its nose, with a trail less than a second old. Every hit costs it a piece of its tail.</div>
 <div class="card"><b>What hurts you</b><br>Its bite, its long body, its fire, and its dive from the sky. A jump off a ramp takes you over its body.</div>
@@ -874,6 +875,20 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>January 1, 2027</h2>
+<div class="card">
+<p><b>Dragon Fight: ring it!</b></p>
+<ul>
+<li>Ride once around a weapon without touching it, and you have it <b>twice</b>. A golden ring on the floor shows the way and fills up while you ride.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Powers can always be collected</b></p>
+<ul>
+<li>After a few quick shots it could happen that you got nothing new until you crashed. That is fixed, in every mode.</li>
+<li>The rings on the floor are bigger, and touching the edge is enough.</li>
+<li>If your hands are still full, the game tells you now. And a new power shows at once, even while another one is still running.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>Four more loading screens</b></p>
 <ul>

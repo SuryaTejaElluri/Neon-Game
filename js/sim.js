@@ -50,7 +50,7 @@
     // about one per match, however many riders collect. Never at the start of a round, never two lying there.
     ROCKET: { FIRST: [90, 300], NEXT: [180, 360] },
     SPOTS: [[0, -52], [0, 0], [0, 52]],
-    RADIUS: 3.4, RESPAWN: 8,
+    RADIUS: 4.2, REACH: 1.1, RESPAWN: 8,      // (the ring on the floor; whoever touches it with any part of his bike has it)
     DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4, freeze: 0.6, wall: 4.5, comet: 3.2, tesla: 7 },
     COMET_MORE: 0.7,                              // the shield lasts a little longer than the flames
     DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
@@ -991,7 +991,7 @@
       const s = spots[k]; if (!s.active) continue;
       const dx = x1 - x0, dz = z1 - z0, L = dx * dx + dz * dz;
       const t = L > 0 ? Math.max(0, Math.min(1, ((s.x - x0) * dx + (s.z - z0) * dz) / L)) : 0;
-      if (Math.hypot(x0 + dx * t - s.x, z0 + dz * t - s.z) < PW.RADIUS) {
+      if (Math.hypot(x0 + dx * t - s.x, z0 + dz * t - s.z) < PW.RADIUS + PW.REACH) {
         s.active = false; s.timer = backIn(spots); givePower(b, s.type); return k;
       }
     }
@@ -1004,7 +1004,7 @@
   function usePower(b, w) {
     if (!b.alive || !b.pw || b.safe > 0) return null;     // no powers during the spawn shield
     if (WPN[b.pw] && b.wcd > 0) return null;               // a weapon between shots
-    const t = b.pw;
+    const t = b.pw; if ((t === 'comet' || t === 'tesla') && b.fx[t] > 0.25) return null;      // (he has it twice, see js/dragon.js RING: one after the other)
     b.pwUses = (b.pwUses || 1) - 1;
     if (b.pwUses <= 0) b.pw = null;                        // sticky mines come in twos, everything else is one use
     if (WPN[t]) { b.wcd = WPN[t].CD; return t; }           // a weapon: the caller fires the shot (fireWeapon)
