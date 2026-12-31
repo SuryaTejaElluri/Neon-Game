@@ -1,11 +1,12 @@
 // =====================================================================
-// Loading screens (lobby and races). There are six, played in shuffled order: every loading shows the next one.
+// Loading screens (lobby and races). There are ten, played in shuffled order: every loading shows the next one.
 //   rev     a big rev counter: the needle climbs to the red, the shift lights come on, then: GO
 //   poster  a rider from the shop, like the title card of an anime (POSTERS)
 //   crew    side by side: in a race everyone who rides, lit up as soon as he has loaded; in the lobby the outfits
 //   map     where you are going, with petals or snow; lanterns light up one by one
 //   neon    the game's name as a neon sign on a night wall: its letters buzz and light up one after the other
 //   manga   your own biker in comic panels that slam in one after the other
+//   jump, duel, chase, rift    scenes from the game, each in a style of its own (FILMS): a film, racing on TV, an arcade machine, the display of a space ship
 // Everything behind them loads in the meantime, and the screen only leaves when the page says it is all there. Whatever
 // moves is a CSS transform or opacity: that runs on the graphics card, so it stays smooth while the page is busy.
 //
@@ -32,7 +33,7 @@
   'use strict';
   const A = 'assets/load/', V = '?3';                       // V: change it when a picture changes (browsers keep them for a week)
   const PAGE = /game\.html/.test(location.pathname) ? 'race' : /ball\.html/.test(location.pathname) ? 'ball' : 'lobby';
-  const KINDS = PAGE === 'ball' ? ['rev', 'poster', 'neon', 'manga'] : ['rev', 'poster', 'crew', 'map', 'neon', 'manga'];
+  const KINDS = PAGE === 'ball' ? ['rev', 'poster', 'neon', 'manga'] : ['rev', 'poster', 'crew', 'map', 'neon', 'manga', 'jump', 'duel', 'chase', 'rift'];
   const keep = (box, k, v) => { try { const s = window[box]; if (v === undefined) return JSON.parse(s.getItem(k)); if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
   const me = keep('localStorage', 'nr_profile') || {}, low = (keep('localStorage', 'nr_settings_v1') || {}).graphics === 'low';
   const COLOR = /^#[0-9a-f]{6}$/i.test(me.color) ? me.color : '#1e8cff';
@@ -157,7 +158,7 @@
     return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${o}</svg>`);
   }
   const img = (src, cls = '', more = '') => `<img class="l-pic ${cls}" src="${src}" alt="" draggable="false" decoding="async" fetchpriority="high" ${more}>`;
-  const logo = '<img class="l-logo" src="assets/logo/logo.svg" alt="" draggable="false">', tip = '<div class="l-tip"></div>', pct = (cls = '') => `<div class="l-pct ${cls}"><b>0</b><small>%</small></div>`, txt = '<div class="l-txt"></div>';
+  const logo = '<img class="l-logo" src="assets/logo/logo.svg?2" alt="" draggable="false">', tip = '<div class="l-tip"></div>', pct = (cls = '') => `<div class="l-pct ${cls}"><b>0</b><small>%</small></div>`, txt = '<div class="l-txt"></div>';
 
   const BASE = `
 #nrLoad{--c:${COLOR};--t:0s;--p:0;--u:1px;--W:13.66px;--H:7.68px;--M:13.66px;position:fixed;inset:0;z-index:1000;overflow:hidden;color:#fff;background:#0b1236;font-family:"Lilita One","Segoe UI",system-ui,sans-serif;font-size:20u;line-height:1.1;letter-spacing:.02em;user-select:none;-webkit-user-select:none;transition:opacity .36s ease}
@@ -521,6 +522,126 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     },
   };
 
+  // ---------------- four scenes from the game, photographed in layers: whoever rides is cut out, so he moves against what is behind him. Each is told in a way of its own:
+  //   jump   a film: black bars, a wide thin title             duel   racing on TV: LIVE, two plates with their speeds, a track that fills up
+  //   chase  an arcade machine: giant letters behind the rider, rev lights       rift   the display of a space ship: rings and lines round the rider
+  // dx: how far beside the middle the rider is (a phone held upright shows only a part of the picture)
+  const SCENE = `
+#nrLoad{background:#04020c}
+#nrLoad .f-cam{inset:0;overflow:hidden;animation:fCam 1.3s cubic-bezier(.16,.8,.24,1) both;animation-delay:var(--t)}
+@keyframes fCam{from{transform:scale(1.18)}to{transform:none}}
+#nrLoad .f-l{--w:max(calc(var(--W)*108),calc(var(--H)*192));left:50%;top:48.5%;width:var(--w);height:calc(var(--w)*.5625);margin:calc(var(--w)*-.28125) 0 0 calc(var(--w)*-.5)}
+#nrLoad .f-l>img{width:100%;height:100%}
+#nrLoad.tall .f-l{margin-left:calc(var(--w)*(-.5 - var(--dx)))}
+#nrLoad.go .f-cam{animation:none;transition:transform .52s cubic-bezier(.6,0,.9,.4);transform:scale(1.5)}
+#nrLoad .f-off{transition:opacity .22s}#nrLoad.go .f-off{opacity:0}
+@keyframes fShake{0%{transform:translate(0,.07%)}25%{transform:translate(.05%,-.05%)}50%{transform:translate(-.04%,.05%)}75%{transform:translate(.03%,-.08%)}100%{transform:translate(-.05%,0)}}`;
+  const streaks = () => { let s = 11, o = ''; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { const w = 90 + R() * 420, y = 20 + R() * 760, x = R() * (1390 - w); o += `<rect x="${x | 0}" y="${y | 0}" width="${w | 0}" height="${(0.8 + R() * 2.2).toFixed(1)}" rx="1.5" fill="${R() < 0.3 ? '#ffc27a' : '#fff'}" opacity="${(0.1 + R() * 0.42).toFixed(2)}"/>`; } return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="800">${o}</svg>`); };
+  const layer = (k, l, more = '') => `<div class="f-l f-${l || 'bg'}">${img(A + 'film-' + k + (l ? '-' + l : '') + '.webp' + V)}${more}</div>`;
+  const FILMS = {
+    jump: { dx: 0.07, on: ['a'], css: `
+#nrLoad .f-bg{animation:fZoom 24s linear infinite alternate}@keyframes fZoom{from{transform:scale(1)}to{transform:scale(1.09) translateY(.8%)}}
+#nrLoad .f-a{transform-origin:58% 45%;animation:fFly 8s ease-in-out infinite alternate}@keyframes fFly{from{transform:translate(-1.6%,2%) rotate(-7deg)}to{transform:translate(1.9%,-2.2%) rotate(5deg)}}
+#nrLoad .f-fall{left:-30%;right:0;top:-640px;bottom:0;opacity:.75;animation:fFall 15s linear infinite}@keyframes fFall{to{transform:translate(320px,640px)}}
+#nrLoad .f-low{left:0;right:0;bottom:0;height:62H;background:linear-gradient(0deg,rgba(4,2,12,.92) 20%,rgba(4,2,12,.45) 52%,transparent)}
+#nrLoad .f-k{left:0;right:0;background:#000;transition:transform .42s cubic-bezier(.6,0,.9,.4)}
+#nrLoad .f-kt{top:0;height:8.5H;animation:fTop .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--t)}#nrLoad .f-kb{bottom:0;height:14H;animation:fBot .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--t)}
+@keyframes fTop{from{transform:translateY(-100%)}to{transform:none}}@keyframes fBot{from{transform:translateY(100%)}to{transform:none}}
+#nrLoad.go .f-k{animation:none}#nrLoad.go .f-kt{transform:translateY(-100%)}#nrLoad.go .f-kb{transform:translateY(100%)}
+#nrLoad .f-say{left:0;right:0;bottom:18.5H;text-align:center;text-transform:uppercase;white-space:nowrap}
+#nrLoad .f-say>*{position:relative}
+#nrLoad .f-pre{font:600 max(10px,16u)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.46em;margin:0 -.46em 15u 0;color:#ffd98a;text-shadow:0 1u 10u #04020c;animation:fIn 1s ease-out both;animation-delay:calc(var(--t) + .5s)}
+#nrLoad .f-name{font:200 84u/1.12 "Segoe UI Light","Segoe UI","Helvetica Neue",Arial,sans-serif;letter-spacing:.3em;margin-right:-.3em;text-shadow:0 0 34u rgba(255,190,120,.55),0 2u 18u rgba(4,2,12,.8);animation:fName 1.7s cubic-bezier(.16,.8,.24,1) both;animation-delay:calc(var(--t) + .35s)}
+@keyframes fIn{from{opacity:0}to{opacity:1}}@keyframes fName{from{opacity:0;transform:scale(1.2)}to{opacity:1;transform:none}}
+#nrLoad .l-logo{left:40u;top:calc(8.5H + 22u);width:176u}
+#nrLoad .f-bar{left:0;right:0;bottom:14H;height:3u;background:rgba(255,255,255,.16)}
+#nrLoad .f-bar i{inset:0;background:linear-gradient(90deg,rgba(255,255,255,.12),#ffd98a 82%,#fff);box-shadow:0 0 16u #ffd98a;transform-origin:0 0;transform:scaleX(var(--p));transition:transform 1.4s cubic-bezier(.14,.7,.2,1)}
+#nrLoad .l-txt{left:40u;bottom:6.1H;font:600 max(10px,15u)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;opacity:.78;text-shadow:none;max-width:27W;overflow:hidden;text-overflow:ellipsis}
+#nrLoad .l-pct{right:40u;bottom:4H;font:200 52u/1 "Segoe UI Light","Segoe UI",Arial,sans-serif;text-shadow:none}
+#nrLoad .l-tip{left:30W;right:18W;bottom:7H;transform:translateY(50%);text-align:center;font-size:max(12px,16u);color:#c9c4de}
+#nrLoad.tall .f-name{font-size:33u}#nrLoad.tall .f-pre{font-size:max(9px,10u);letter-spacing:.24em;margin-right:-.24em}#nrLoad.tall .l-logo{width:130u;left:20u}
+#nrLoad.tall .l-tip{left:20u;right:20u;bottom:4.6H;font-size:max(12px,13u)}#nrLoad.tall .l-txt{bottom:10.6H;left:20u;max-width:60W}#nrLoad.tall .l-pct{bottom:9.4H;right:20u;font-size:36u}`,
+      html: () => `<div class="f-cam">${layer('jump')}${layer('jump', 'a')}${low ? '' : `<div class="f-fall" style="background-image:${falling('petals', 15, 5)}"></div>`}<div class="f-low"></div></div><div class="f-k f-kt"></div><div class="f-k f-kb"></div>
+<div class="f-say f-off"><div class="f-pre">${raceLine()}</div><div class="f-name">Defy gravity</div></div>${logo}<div class="f-bar f-off"><i></i></div>${txt}${tip}${pct()}` },
+    duel: { dx: 0.15, on: ['b', 'a'], css: `
+#nrLoad .f-bg{animation:fDrift 9s ease-in-out infinite alternate}@keyframes fDrift{from{transform:scale(1.05) translateX(1.8%)}to{transform:scale(1.05) translateX(-1.8%)}}
+#nrLoad .f-a{animation:fA 4.6s ease-in-out infinite alternate}@keyframes fA{from{transform:translate(-1.6%,-3%)}to{transform:translate(4%,-3%)}}
+#nrLoad .f-b{animation:fB 4.6s ease-in-out infinite alternate}@keyframes fB{from{transform:translate(5.6%,-3%)}to{transform:translate(-1.6%,-3%)}}
+#nrLoad .f-a img,#nrLoad .f-b img{animation:fShake .16s linear infinite}#nrLoad .f-b img{animation-delay:-.07s}
+#nrLoad .f-st{left:0;top:0;width:calc(100% + 1400px);height:100%;animation:fSt .62s linear infinite}@keyframes fSt{to{transform:translateX(-1400px)}}
+#nrLoad .t-shade{left:0;right:0;bottom:0;height:50H;background:linear-gradient(0deg,rgba(6,4,16,.9),rgba(6,4,16,.5) 45%,transparent)}
+#nrLoad .l-logo{left:38u;top:26u;width:190u}
+#nrLoad .t-top{right:40u;top:34u;height:44u;display:flex;transform:skewX(-14deg);white-space:nowrap;animation:tR .5s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--t) + .15s)}
+@keyframes tR{from{transform:translateX(120%) skewX(-14deg)}to{transform:skewX(-14deg)}}@keyframes tL{from{transform:translateX(-120%) skewX(-14deg)}to{transform:skewX(-14deg)}}
+#nrLoad .t-top>*{position:relative;display:grid;place-items:center;padding:0 20u;height:100%;font-size:22u;letter-spacing:.06em;text-transform:uppercase;background:rgba(8,6,22,.86)}
+#nrLoad .t-top>b{background:#e5142e;padding:0 18u 0 40u}#nrLoad .t-top>b::before{content:"";position:absolute;left:18u;top:50%;width:12u;height:12u;margin-top:-6u;border-radius:50%;background:#fff;animation:tOn 1.1s steps(2) infinite}@keyframes tOn{0%{opacity:1}50%,100%{opacity:.15}}
+#nrLoad .t-top>em{background:#ffe11e;color:#120c04}
+#nrLoad .t-p{left:52u;width:470u;height:52u;transform:skewX(-14deg);background:linear-gradient(90deg,rgba(8,6,22,.94) 60%,rgba(8,6,22,.72));display:flex;align-items:center;animation:tL .5s cubic-bezier(.2,.9,.25,1) both;border-right:8u solid var(--pc)}
+#nrLoad .t-p>*{position:relative;transform:skewX(14deg)}
+#nrLoad .t-1{bottom:206u;animation-delay:calc(var(--t) + .35s)}#nrLoad .t-2{bottom:148u;animation-delay:calc(var(--t) + .45s)}
+#nrLoad .t-p em{width:54u;text-align:center;font-size:32u;color:#ffe11e}#nrLoad .t-p b{flex:1;font-size:31u;letter-spacing:.03em}#nrLoad .t-p span{font-size:31u;font-variant-numeric:tabular-nums;min-width:62u;text-align:right}#nrLoad .t-p small{font-size:15u;margin:9u 22u 0 7u;opacity:.7}
+#nrLoad .t-gap{left:548u;bottom:148u;height:110u;padding:0 26u;transform:skewX(-14deg);background:#ffe11e;color:#120c04;display:grid;place-content:center;text-align:center;animation:tL .55s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--t) + .6s)}
+#nrLoad .t-gap>*{position:relative;transform:skewX(14deg);display:block}#nrLoad .t-gap small{font-size:17u;letter-spacing:.12em}#nrLoad .t-gap b{font-size:42u;font-variant-numeric:tabular-nums;min-width:150u}
+#nrLoad .t-road{left:44u;right:44u;bottom:92u;height:16u;border-radius:9u;background:rgba(255,255,255,.2)}
+#nrLoad .t-road::after{content:"";position:absolute;right:0;top:-7u;width:20u;height:30u;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/10u 10u;border-radius:3u}
+#nrLoad .t-road i{left:0;top:0;bottom:0;width:100%;border-radius:9u;background:linear-gradient(90deg,#ff3a2c,#ffe11e);transform-origin:0 0;transform:scaleX(var(--p));transition:transform 1.4s cubic-bezier(.14,.7,.2,1)}
+#nrLoad .t-dot{left:44u;bottom:80u;width:40u;height:40u;margin-left:-20u;transform:translateX(calc(var(--p)*(var(--W)*100 - var(--u)*98)));transition:transform 1.4s cubic-bezier(.14,.7,.2,1)}#nrLoad .t-dot i{inset:0;border-radius:50%;background:#fff;border:9u solid #e5142e;box-shadow:0 0 18u rgba(255,60,40,.9)}
+#nrLoad .l-pct{right:44u;bottom:128u;font-size:128u;transform:skewX(-9deg)}#nrLoad .l-txt{right:48u;bottom:264u;font-size:24u}#nrLoad .l-tip{left:46u;right:46u;bottom:26u}
+#nrLoad.tall .t-top{right:16u;top:84u;height:30u}#nrLoad.tall .t-top>*{font-size:10.5u;padding:0 8u}#nrLoad.tall .t-top>b{padding-left:26u}#nrLoad.tall .t-p{left:24u;width:320u;height:42u}#nrLoad.tall .t-p b,#nrLoad.tall .t-p span,#nrLoad.tall .t-p em{font-size:23u}#nrLoad.tall .t-p em{width:40u}#nrLoad.tall .t-gap{display:none}
+#nrLoad.tall .t-1{bottom:236u}#nrLoad.tall .t-2{bottom:188u}#nrLoad.tall .l-pct{font-size:62u;bottom:112u;right:24u}#nrLoad.tall .l-txt{left:24u;right:auto;bottom:128u;font-size:17u}#nrLoad.tall .l-logo{width:140u;left:18u;top:18u}#nrLoad.tall .l-tip{left:20u;right:20u;bottom:14u;font-size:max(12px,13.5u)}`,
+      html: () => `<div class="f-cam">${layer('duel')}<div class="f-st" style="background-image:${streaks()}"></div>${layer('duel', 'b')}${layer('duel', 'a')}<div class="t-shade"></div></div>${logo}
+<div class="t-top f-off"><b>Live</b><span>${MAPS[MAP].name}</span><em>${raceLine().split(' · ')[0]}</em></div><div class="t-p t-1 f-off" style="--pc:#ff7a1e"><em>1</em><b>SLAYER</b><span data-v="189">189</span><small>km/h</small></div><div class="t-p t-2 f-off" style="--pc:#8a4dff"><em>2</em><b>INTERCEPTOR</b><span data-v="187">187</span><small>km/h</small></div>
+<div class="t-gap f-off"><small>GAP</small><b>+0.012</b></div><div class="t-road f-off"><i></i></div><div class="t-dot f-off"><i></i></div>${txt}${tip}${pct('f-off')}`,
+      up(root) { const v = [...root.querySelectorAll('.t-p span')], g = root.querySelector('.t-gap b'); let k = 0; const t = setInterval(() => { if (!root.isConnected) return clearInterval(t); k++; const a = 188 + 3 * Math.sin(k * 0.7), b = 188 + 3 * Math.sin(k * 0.7 + 2.4); v[0].textContent = Math.round(a); v[1].textContent = Math.round(b); g.textContent = '+0.0' + String(Math.round(18 + 14 * Math.sin(k * 0.45))).padStart(2, '0'); }, 260); } },
+    chase: { dx: 0.015, on: ['a'], css: `
+#nrLoad .f-bg{animation:fZoom 7s ease-in-out infinite alternate}@keyframes fZoom{from{transform:scale(1)}to{transform:scale(1.13)}}
+#nrLoad .f-a{transform-origin:42% 60%;animation:fCome 5.4s ease-in-out infinite alternate}@keyframes fCome{from{transform:translate(8.2%,-1.6%) scale(.96) rotate(-1.2deg)}to{transform:translate(9.6%,.4%) scale(1.12) rotate(1.4deg)}}
+#nrLoad .f-a img{animation:fShake .14s linear infinite}
+#nrLoad .f-ln{left:50%;top:47%;color:#fff;opacity:.17}
+#nrLoad .a-tone{inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 34%,rgba(20,4,40,.72) 100%)}
+#nrLoad .a-big{left:0;right:0;top:15.5H;text-align:center;transform:rotate(-5deg) skewX(-12deg);line-height:.86;white-space:nowrap}
+#nrLoad .a-big b{position:relative;display:block;font-size:236u;letter-spacing:.01em;color:#ffe11e;-webkit-text-stroke:9u #1a0730;paint-order:stroke fill;text-shadow:9u 11u 0 #ff2b7a,0 0 60u rgba(255,60,140,.55);animation:aSlam .42s cubic-bezier(.2,1.5,.4,1) both}
+#nrLoad .a-big b:nth-child(1){left:-15W;animation-delay:calc(var(--t) + .15s)}#nrLoad .a-big b:nth-child(2){left:3W;animation-delay:calc(var(--t) + .32s)}
+@keyframes aSlam{from{transform:scale(2.4);opacity:0}45%{opacity:1}to{transform:none}}
+#nrLoad .a-flag{left:-5%;width:110%;height:40u;background:repeating-conic-gradient(#fff 0 25%,#120718 0 50%) 0 0/40u 40u;animation:aRun .9s linear infinite;box-shadow:0 0 0 5u #ffe11e}
+@keyframes aRun{to{background-position:-40u 0}}
+#nrLoad .a-f1{top:-16u;transform:rotate(-1.6deg)}#nrLoad .a-f2{bottom:104u;transform:rotate(-1.6deg)}
+#nrLoad .a-under{left:-5%;width:110%;bottom:-60u;height:172u;background:#120718;transform:rotate(-1.6deg)}
+#nrLoad .a-rev{left:50%;top:54u;width:620u;margin-left:-310u;height:34u;display:flex;gap:7u}#nrLoad .a-rev i{position:relative;flex:1;height:100%;border-radius:6u;background:rgba(18,7,24,.72);border:2u solid rgba(255,255,255,.25);transform:skewX(-14deg)}
+#nrLoad .a-rev i::after{content:"";position:absolute;inset:3u;border-radius:3u;background:var(--l);box-shadow:0 0 18u var(--l);opacity:clamp(0,calc((var(--p) - var(--i))*60),1);transition:opacity .2s}
+#nrLoad .l-logo{left:36u;top:44u;width:180u}
+#nrLoad .l-pct{right:44u;bottom:136u;font-size:150u;color:#fff;transform:rotate(-1.6deg) skewX(-12deg);-webkit-text-stroke:4u #1a0730;paint-order:stroke fill;text-shadow:6u 8u 0 #ff2b7a}
+#nrLoad .l-txt{left:52u;bottom:166u;font-size:34u;transform:rotate(-1.6deg) skewX(-12deg);text-shadow:4u 4u 0 #1a0730}#nrLoad .a-mode{left:52u;bottom:210u;font-size:22u;color:#ffe11e;transform:rotate(-1.6deg) skewX(-12deg);text-shadow:3u 3u 0 #1a0730;white-space:nowrap}
+#nrLoad .l-tip{left:52u;right:52u;bottom:34u;transform:rotate(-1.6deg);text-align:center}
+#nrLoad.tall .a-big{top:19H}#nrLoad.tall .a-big b{font-size:88u;-webkit-text-stroke-width:5u}#nrLoad.tall .a-big b:nth-child(1){left:-16W}#nrLoad.tall .a-big b:nth-child(2){left:0}#nrLoad.tall .a-rev{width:330u;margin-left:-165u;top:74u;height:20u;gap:3u}#nrLoad.tall .l-pct{font-size:74u;right:22u;bottom:134u}#nrLoad.tall .l-txt{left:22u;font-size:20u;bottom:150u}#nrLoad.tall .a-mode{left:22u;font-size:14u;bottom:182u}#nrLoad.tall .l-tip{left:18u;right:18u;bottom:14u;font-size:max(12px,13.5u)}#nrLoad.tall .l-logo{width:130u;left:18u;top:32u}#nrLoad.tall .a-flag{height:24u;background-size:24u 24u}#nrLoad.tall .a-f2{bottom:98u}`,
+      html: () => `<div class="f-cam">${layer('chase')}${burst(34, 330, 'f-ln')}<div class="a-tone"></div><div class="a-big"><b>HOT</b><b>PURSUIT</b></div>${layer('chase', 'a')}</div><div class="a-under f-off"></div><div class="a-flag a-f1 f-off"></div><div class="a-flag a-f2 f-off"></div>
+<div class="a-rev f-off">${Array.from({ length: 15 }, (_, i) => `<i style="--i:${(i / 15).toFixed(3)};--l:${i < 7 ? '#3dff6e' : i < 11 ? '#ffd21e' : '#ff2b3d'}"></i>`).join('')}</div>${logo}<div class="a-mode f-off">${raceLine()}</div>${txt}${tip}${pct('f-off')}` },
+    rift: { dx: 0.1, on: ['a'], css: `
+#nrLoad .f-bg{transform-origin:20% 50%;animation:fZoom 20s linear infinite alternate}@keyframes fZoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+#nrLoad .f-a{animation:fRide 9s ease-in-out infinite alternate}@keyframes fRide{from{transform:translate(-1.4%,.3%)}to{transform:translate(1.6%,-.2%)}}
+#nrLoad .f-fl{background:radial-gradient(ellipse 34% 34% at 20% 34%,rgba(90,200,255,.55),transparent 72%),radial-gradient(ellipse 40% 16% at 22% 73%,rgba(120,215,255,.5),transparent 74%);mix-blend-mode:screen;animation:fFl 3.1s linear infinite}
+@keyframes fFl{0%,100%{opacity:.2}7%{opacity:.75}10%{opacity:.3}13%{opacity:.95}22%{opacity:.35}48%{opacity:.5}52%{opacity:1}56%{opacity:.25}80%{opacity:.45}}
+#nrLoad .s-shade{inset:0;background:linear-gradient(0deg,rgba(2,8,24,.86),transparent 46%),linear-gradient(90deg,rgba(2,8,24,.55),transparent 40%)}
+#nrLoad .s-ring{left:42.5%;top:21.5%;width:35%;height:62.2%;overflow:visible;fill:none;stroke:#7fe6ff;animation:fIn .8s ease-out both;animation-delay:calc(var(--t) + .4s)}@keyframes fIn{from{opacity:0}to{opacity:1}}
+#nrLoad .s-ring g{transform-origin:200px 200px}#nrLoad .s-ring .r1{animation:lSpin 34s linear infinite}#nrLoad .s-ring .r2{animation:lSpin 21s linear infinite reverse}
+#nrLoad .s-ring .pr{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p));transition:stroke-dashoffset 1.4s cubic-bezier(.14,.7,.2,1);filter:drop-shadow(0 0 5px #4fd0ff)}
+#nrLoad .s-scan{left:0;right:0;top:0;height:22H;background:linear-gradient(0deg,rgba(127,230,255,.22),rgba(127,230,255,.05) 12%,transparent 60%);border-bottom:1px solid rgba(160,240,255,.5);animation:sScan 5.2s linear infinite}@keyframes sScan{from{transform:translateY(-22H)}to{transform:translateY(104H)}}
+#nrLoad .s-c{width:46u;height:46u;border:2u solid #7fe6ff;opacity:.75}#nrLoad .s-c1{left:26u;top:26u;border-right:0;border-bottom:0}#nrLoad .s-c2{right:26u;top:26u;border-left:0;border-bottom:0}#nrLoad .s-c3{left:26u;bottom:26u;border-right:0;border-top:0}#nrLoad .s-c4{right:26u;bottom:26u;border-left:0;border-top:0}
+#nrLoad :is(.s-m,.l-txt,.l-pct){font-family:Consolas,"SF Mono",Menlo,"Courier New",monospace;color:#c8f4ff;text-shadow:0 0 14u rgba(60,180,255,.8)}
+#nrLoad .s-m{white-space:pre;line-height:1.55;text-transform:uppercase;animation:fIn .6s ease-out both;animation-delay:calc(var(--t) + .5s)}
+#nrLoad .s-a{right:58u;top:52u;text-align:right;font-size:max(9px,15u);opacity:.85}
+#nrLoad .s-b{left:60u;bottom:196u;font-size:17u;letter-spacing:.16em}#nrLoad .s-b b{display:block;font:300 58u/1.2 Consolas,"SF Mono",Menlo,monospace;letter-spacing:.1em;color:#fff}
+#nrLoad .l-logo{left:62u;top:50u;width:184u}
+#nrLoad .l-txt{left:62u;bottom:150u;font-size:19u;letter-spacing:.1em}#nrLoad .l-txt::before{content:"> "}#nrLoad .l-txt::after{content:"_";animation:tOn 1s steps(2) infinite}@keyframes tOn{0%{opacity:1}50%,100%{opacity:0}}
+#nrLoad .s-bar{left:62u;width:520u;bottom:120u;height:12u;border:1px solid #7fe6ff;padding:2u}#nrLoad .s-bar i{position:relative;height:100%;width:100%;background:repeating-linear-gradient(90deg,#7fe6ff 0 9u,transparent 9u 12u);transform-origin:0 0;clip-path:inset(0 calc(100% - var(--p)*100%) 0 0);transition:clip-path 1.4s cubic-bezier(.14,.7,.2,1)}
+#nrLoad .l-pct{left:604u;bottom:103u;font-size:50u;line-height:1}
+#nrLoad .l-tip{left:62u;right:62u;bottom:46u;color:#bfe6f5}
+#nrLoad.tall .s-a{display:none}#nrLoad.tall .s-b{left:30u;bottom:166u;font-size:max(9px,11u)}#nrLoad.tall .s-b b{font-size:27u;letter-spacing:.04em}#nrLoad.tall .l-txt{left:30u;bottom:136u;font-size:14u}#nrLoad.tall .s-bar{left:30u;width:270u;bottom:112u}#nrLoad.tall .l-pct{left:316u;bottom:100u;font-size:34u}#nrLoad.tall .l-tip{left:30u;right:30u;bottom:38u;font-size:max(12px,13u)}#nrLoad.tall .l-logo{width:136u;left:36u;top:40u}`,
+      html: () => { const ring = (r, n, l, w) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832, c = Math.cos(a), s = Math.sin(a), k = i % 5 ? l : l * 1.9; return `M${(200 + c * r).toFixed(1)} ${(200 + s * r).toFixed(1)}L${(200 + c * (r + k)).toFixed(1)} ${(200 + s * (r + k)).toFixed(1)}`; }).join(''); return `<div class="f-cam">${layer('rift')}<div class="f-l f-fl"></div><div class="s-shade"></div><div class="f-l"><svg class="s-ring f-off" viewBox="0 0 400 400"><g class="r1"><path d="${ring(186, 72, 6)}" stroke-width="1.6" opacity=".7"/></g><circle cx="200" cy="200" r="178" opacity=".28"/><g class="r2"><circle cx="200" cy="200" r="166" stroke-width="5" stroke-dasharray="70 22 8 22" opacity=".4"/></g><circle class="pr" cx="200" cy="200" r="178" stroke-width="5" pathLength="1" transform="rotate(-90 200 200)"/><path d="M200 2v26M200 372v26M2 200h26M372 200h26" stroke-width="2"/></svg></div>${layer('rift', 'a')}<div class="s-scan"></div></div>
+${[1, 2, 3, 4].map(i => `<div class="s-c s-c${i} f-off"></div>`).join('')}${logo}<div class="s-m s-a f-off">VECTOR 35.02 N / 135.76 E\nVELOCITY 187 KM/H\nTRAIL STABLE\nRIFT OPEN</div><div class="s-m s-b f-off">DESTINATION: ${MAPS[MAP].name}<b>BEYOND THE STARS</b></div><div class="s-bar f-off"><i></i></div>${txt}${tip}${pct('f-off')}`; } },
+  };
+  for (const k in FILMS) { const F = FILMS[k]; SCREENS[k] = { css: SCENE + F.css, html: F.html, up(root) { root.style.setProperty('--dx', F.dx); if (F.up) F.up(root); }, out: 560 }; }
+
   // ---------------- the ad: a banner of 728 x 90 in a strip of its own below the picture, so that it covers nothing. Only on this screen, only on
   // computers, and it is gone before the game shows. It comes from Playgama (banner.html), in a frame from the site's other address (www. or without): there it
   // doesn't slow the loading down (on our own address its kit would stop a slow computer for a second), can't reach the game or the login, nor send the
@@ -561,10 +682,10 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
   function adEnd() { clearTimeout(adT); const f = ad && ad.querySelector('iframe'); if (f) f.remove(); if (ad) ad.classList.remove('has'); }      // the ad itself: gone at once
   function adGone() { adEnd(); if (ad) ad.remove(); ad = null; }
 
-  // ---------------- which one is next: a shuffled pile, so all six come up before one comes back
-  function pile() { let l = keep('localStorage', 'nr_load'); l = Array.isArray(l) ? l.filter(k => KINDS.includes(k)) : []; return l.length ? l : shuffle(null); }
+  // ---------------- which one is next: a shuffled pile, so all of them come up before one comes back
+  function pile() { let l = keep('localStorage', 'nr_load2'); l = Array.isArray(l) ? l.filter(k => KINDS.includes(k)) : []; return l.length ? l : shuffle(null); }
   function shuffle(not) { const l = [...KINDS]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } if (l[0] === not) l.push(l.shift()); return l; }
-  function take() { const l = pile(), k = l.shift(); keep('localStorage', 'nr_load', l.length ? l : shuffle(k)); return k; }
+  function take() { const l = pile(), k = l.shift(); keep('localStorage', 'nr_load2', l.length ? l : shuffle(k)); return k; }
 
   // The rehearsal. The browser builds a small drawing program the first time it meets a new kind of thing on the page: plain colour,
   // picture or group, square or round, solid or see-through, still or moving, with something to scroll in it, mixed colours. The
@@ -682,7 +803,7 @@ ${panel(3, burst(84, 105, 'l-w4'))}</section><div class="l-full l-in"><div class
     },
     rest,
     warm() {
-      const k = pile()[0], list = { rev: ['map-harbor', 'map-sakura'], poster: [], crew: ['shades'], map: ['map-harbor', 'map-sakura'], neon: [], manga: ['eyes', 'front', 'hand', 'full'] }[k] || [];
+      const k = pile()[0], list = { rev: ['map-harbor', 'map-sakura'], poster: [], crew: ['shades'], map: ['map-harbor', 'map-sakura'], neon: [], manga: ['eyes', 'front', 'hand', 'full'] }[k] || (FILMS[k] ? ['film-' + k, ...FILMS[k].on.map(l => 'film-' + k + '-' + l)] : []);
       for (const n of list) if (!MINE || !MINE.pics[n]) { const i = new Image(); i.fetchPriority = 'low'; i.src = A + n + '.webp' + V; }
     },
   };

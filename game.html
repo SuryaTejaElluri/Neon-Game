@@ -507,7 +507,9 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 // near: the first thing the camera sees. The closer that is, the worse the graphics chip can tell far things apart (they flicker), so
 // it is only close in first person (lens())
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 4000);
+// Things that can't be seen are left alone: the places of all their parts used to be worked out for every picture
+scene.updateMatrixWorld = function (force) { if (this.matrixAutoUpdate) this.updateMatrix(); if (this.matrixWorldNeedsUpdate || force) { this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; force = true; } for (const c of this.children) if (c.visible || c.isLight || c.isCamera) c.updateMatrixWorld(force); };
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 4000); NRTrails.eye = camera.position;      // (trails far away from it are drawn with fewer pieces)
 function lens(near) { if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } }
 
 // ---------------- Map theme (js/maps.js builds ONLY the chosen one: scenery, sky, lights)
@@ -539,7 +541,7 @@ const glowTex = canvasTex(128, 128, (g) => {
 
 // side, you: team matches (sideOf). Everyone but you has a line around him in the colour of his side, and a ring on the floor
 const sideRing = new THREE.RingGeometry(1.8, 2.15, 48).rotateX(-Math.PI / 2);
-function makeBikeModel(pair, hex, side, you) {
+function makeBikeModel(pair, hex, side, you, plain) {      // plain: without a light copy for far away
   let ring = null;
   const color = new THREE.Color(hex);
   const { root, lean, wheels, rider } = NR.makeBike(THREE, pair, hex);
@@ -558,19 +560,25 @@ function makeBikeModel(pair, hex, side, you) {
   // the ink outlines (a second copy of every part, js/bike.js): only drawn near the camera (outlineLod)
   const outlines = [];
   root.traverse(o => { if (o.isMesh && o.material && o.material.isShaderMaterial && o.material.side === THREE.BackSide) outlines.push(o); });
-  return { root, lean, wheels, rider, bubble, ring, flip, outlines, olFar: false, edge: side && !you ? NR.teamLine(THREE, outlines, hex) : [], edFar: false };
+  const away = you || plain ? null : NR.farBike(THREE, lean, outlines), sided = side && !you;      // (your own bike is never far away)
+  return { root, lean, wheels, rider, bubble, ring, flip, outlines, away, lod: -1, olFar: false, edge: sided ? NR.teamLine(THREE, outlines, hex) : [], farEdge: sided && away ? NR.teamLine(THREE, away.farLines, hex) : [], edFar: false };
 }
 // Outline level of detail: far away an outline is thinner than a pixel, but it still costs a second copy of
-// the whole bike. Beyond 110 m (35 m on low graphics, where your own bike goes without too) a bike is drawn without it.
+// the whole bike. Beyond 110 m (35 m on low graphics, where your own bike goes without too) a bike is drawn without it. From 50 m on (40 m on Low) a light copy
+// of the bike stands in for it (NR.farBike): one piece per paint and a tenth of the corners.
 const RIDE = {}; let inHead = false;                 // what the riders do (js/rider.js); inHead: first-person view, you look out of your own helmet
-function outlineLod(b, x, z) {
+function outlineLod(b, x, z, eye = camPos) {              // eye: another camera (a window in the corner)
   const m = b.model; if (!m || !m.outlines || !m.outlines.length) return;
   const low = SET.get().graphics === 'low';
-  const lim = low ? (b === camTarget ? -1 : 35) : b === camTarget ? 1e9 : 110, d = Math.hypot(x - camPos.x, z - camPos.z);    // low graphics: none on your own bike either (it's the biggest cost on screen)
+  const lim = low ? (b === camTarget ? -1 : 35) : b === camTarget ? 1e9 : 110, d = Math.hypot(x - eye.x, z - eye.z);    // low graphics: none on your own bike either (it's the biggest cost on screen)
   const far = d > (m.olFar ? lim : lim + 8);      // (a little further away than they come on: no on and off at the limit)
-  const eFar = low && d > (m.edFar ? 90 : 98); if (eFar !== m.edFar) { m.edFar = eFar; for (const o of m.edge) o.visible = !eFar; }      // (teams: the line in the side's colour)
-  if (far === m.olFar) return;
-  m.olFar = far; for (const o of m.outlines) o.visible = !far;
+  const eFar = low && d > (m.edFar ? 90 : 98), copy = !!m.away && b !== camTarget && d > (low ? 40 : 50) + (m.lod & 1 ? 0 : 6), lod = (copy ? 1 : 0) + (far ? 2 : 0) + (eFar ? 4 : 0);      // (teams: the line in the side's colour)
+  setLod(m, lod);
+}
+function setLod(m, lod) {                               // 1: the light copy, 2: no ink outlines, 4: no line in the side's colour; 0: everything
+  if (lod === m.lod) return; m.lod = lod; const copy = !!(lod & 1), far = m.olFar = !!(lod & 2), eFar = m.edFar = !!(lod & 4);
+  if (m.away) { for (const o of m.away.near) o.visible = !copy; for (const o of m.away.far) o.visible = copy; for (const o of m.away.farLines) o.visible = copy && !far; for (const o of m.farEdge) o.visible = copy && !eFar; }
+  for (const o of m.outlines) o.visible = !copy && !far; for (const o of m.edge) o.visible = !copy && !eFar;
 }
 
 // ======================================================================
@@ -1102,8 +1110,9 @@ function coldVisuals(dt) {
   const mine = !!(player && player.alive && player.fx.ice > 0 && state === 'play' && !kc.active), el = $('ice'); if (mine !== !!el._on) { el._on = mine; el.classList.toggle('on', mine); }
 }
 // ---------------- Light Wall (Sim.startWall): stands across the way of whoever fired it, in the look of his trail
+function wallParts(b) { return b.wal || (b.wal = b.ribbon.body ? PFX.wideWall(NRTrails.body(THREE, b.trailId, b.color, { side: sideOf(b.team), low: LOW })) : PFX.wall(b.ribbon.mat.clone(), TRAIL_H)); }
 function raiseWall(b, o) {
-  const d = Sim.startWall(world, b, o.x, o.z, o.h), w = b.wal || (b.wal = b.ribbon.body ? PFX.wideWall(NRTrails.body(THREE, b.trailId, b.color, { side: sideOf(b.team), low: LOW })) : PFX.wall(b.ribbon.mat.clone(), TRAIL_H));
+  const d = Sim.startWall(world, b, o.x, o.z, o.h), w = wallParts(b);
   if (w.body) w.body.quality(SET.get().graphics === 'low'); w.d = d; w.set(d); w.t0 = raceClock(); w.t1 = w.t0 + PW.WALL.LIFE * 1000; w.mesh.visible = true;
   const near = Math.max(0.1, 1 - Math.hypot(camPos.x - o.x, camPos.z - o.z) / 150); sNoise(.3, .4 * near, 500, 3600, 'bandpass', .9); sTone(180, 1200, .22, .13 * near, 'sawtooth');
   for (const g of [0, d.n - 1]) puff(d.px[g], d.pz[g], b.color, d.py[g], 16, 6, 5, 0.5, 8); if (b === camTarget) camShake = Math.max(camShake, .35);
@@ -1179,9 +1188,9 @@ const steerRec = new Array(60).fill(0); let steerRecI = 0, steerRecTick = 0;
 function recSteer(v) { if (++steerRecTick % 3) return; steerRec[steerRecI] = Math.round(Math.max(-1, Math.min(1, v)) * 100); steerRecI = (steerRecI + 1) % 60; }
 function steerHistory() { const out = []; for (let k = 0; k < 60; k++) out.push(steerRec[(steerRecI + k) % 60]); return out; }   // oldest first, 20 a second
 function randomSteer() { const out = []; let st = 0; for (let k = 0; k < 60; k++) { if (k % 12 === 0) st = Math.round(rand(-70, 70)); out.push(st); } return out; }
-function decoyParts(b) {                          // built the first time a rider uses a decoy
+function decoyParts(b) {                          // built behind the loading screen (stock); for a rider who came later, the first time he uses one
   if (b.dec) return b.dec;
-  const model = makeBikeModel(b.gear, b.color, sideOf(b.team)); model.root.visible = false;
+  const model = makeBikeModel(b.gear, b.color, sideOf(b.team), false, true); model.root.visible = false;
   const rib = new Ribbon(b.color, b.trailId, b.ribbon.body ? null : b.ribbon.mat.clone(), sideOf(b.team)); rib.mesh.visible = false;
   return (b.dec = { model, rib });
 }
@@ -1686,12 +1695,13 @@ function rcamRender() {
 }
 // the arena once more, through another camera, in a corner of the screen
 function insetRender(cam, x, y, w, h) {
+  const near = []; for (const b of bikes) { const m = b.model; if (!m.root.visible) continue; near.push(m, m.lod); outlineLod(b, m.root.position.x, m.root.position.z, cam.position); } NRTrails.eye = cam.position;      // (who is far away from you may be close to this camera)
   const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
   const skyAt = sky.position.clone(); sky.position.copy(cam.position);
   renderer.setScissorTest(true); renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
   renderer.render(scene, cam);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
-  sky.position.copy(skyAt); renderer.shadowMap.autoUpdate = auto;
+  sky.position.copy(skyAt); renderer.shadowMap.autoUpdate = auto; for (let i = 0; i < near.length; i += 2) setLod(near[i], near[i + 1]); NRTrails.eye = camera.position;
 }
 
 // ---------------- online: the server's word on shots
@@ -2139,12 +2149,32 @@ async function warmRush() {
 async function warmUp() {
   NRLoader.set(0.8, 'Warming up the engine'); await NRLoader.frame();
   await Promise.race([openAudio(), new Promise(r => setTimeout(r, 2500))]);
+  if (!DRAGON && !SURVIVAL) { NRLoader.set(0.78, 'Packing the powers'); for (const b of bikes) { decoyParts(b); if (!b.dec.rr) b.dec.rr = replayRibbon(b.dec.rib); b.dec.rr.mesh.visible = false; wallParts(b); await NRLoader.frame(); } }      // (a decoy and a light wall for everybody: building one in the middle of the race stopped the picture)
   const cool = DRAGON ? FX.warm() : null; if (HEIST) { if (!world.heist) HS.H.start(world); heistLook(); }
   const pal = bikes.some(b => b.buddy) ? null : NRBuddies.create(THREE, 'robo', '#1e8cff'); if (pal) scene.add(pal.group);      // (somebody who comes later may have one)
   await NR.warmUp(THREE, renderer, scene, camera, NRLoader.frame, [...Object.values(powerTex), cutTex, glowTex, ...POPS.ready(bikes.map(b => b.feedFx))]);
   if (cool) cool(); if (pal) pal.dispose(); await warmRush();
+  if (!DRAGON && !HEIST && !SURVIVAL) { NRLoader.set(0.9, 'Dress rehearsal'); await rehearse(); }
   await feedDone();
   NRLoader.set(0.95, 'Ready');
+}
+// The dress rehearsal: for a moment the race really runs behind the loading screen, with the riders on their way, a replay window and an explosion. Whatever happens
+// for the first time takes many times as long as later (the browser only then works out how to do it fast), and that used to be the jolt after the loading screen.
+// The screen opens once the pictures come evenly. Online the riders stand still: the server alone starts a race
+let rehearsing = false;
+async function rehearse() {
+  if (document.hidden) return; const was = state, t0 = performance.now(), gaps = []; let l = 0;
+  try {
+    Sim.startRound(world); resetVisualsForRound(); camTarget = player; roundTime = 0; for (const b of bikes) b.safe = 1e9; rehearsing = true; state = ONLINE ? 'waiting' : 'play';
+    const step = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(performance.now()); } }; requestAnimationFrame(go); setTimeout(go, 400); });
+    for (let k = 0; k < 400; k++) {
+      const t = await step(); if (l) gaps.push(t - l); l = t; const s = t - t0; if (s > 3200 || document.hidden) break;
+      if (k === 6) for (const b of bikes) burst(b.x, b.z, b.color, -60, b.feedFx);
+      if (HL && !HL.tried && s > 1150 && !ONLINE) { HL.tried = true; HL.rehearse(); }
+      const a = gaps.slice(-14).sort((x, y) => x - y); if (s > (ONLINE ? 600 : 1500) && a.length === 14 && a[13] < Math.max(20, a[7] * 1.7)) break;
+    }
+  } catch (e) { console.warn('rehearsal', e); }
+  if (HL) HL.newMatch(); rehearsing = false; state = was; for (let i = 0; i < PMAX; i++) { pLife[i] = 0; pPos[i * 3 + 1] = -999; } for (const b of bikes) b.safe = 0; Sim.startRound(world); resetVisualsForRound(); setEngine(0, false);
 }
 // A rider dropped into a running match (custom rooms). Their bike is built at once with a stand-in model
 // (so no message about them is missed), then swapped for their own bike / rider when that has loaded.
@@ -2353,7 +2383,7 @@ function endOff() {
 function toStand(riders, team) {                      // the arena is cleared: only those on the stand are left
   clearDecoys(); clearWalls(); clearShots(); for (let i = 0; i < PMAX; i++) { pLife[i] = 0; pPos[i * 3 + 1] = -999; }
   for (const b of bikes) { b.ribbon.hide(); if (b.rr) b.rr.mesh.visible = false; b.model.root.visible = false; } for (const v of spot3d) { endHid.push([v.grp, v.grp.visible]); v.grp.visible = false; }
-  for (const r of riders) for (const o of r.b.model.outlines) o.visible = gfxNow !== 'low';
+  for (const r of riders) setLod(r.b.model, gfxNow !== 'low' ? 0 : 2);
   camShake = 0; inHead = false; lens(0.5); STAND.show({ riders, team }, camera); document.body.classList.add('onStand');
 }
 // d: what NRStand.page writes, with d.riders and d.team for the stand; big: what stands over the race until then; wait: how long that is
@@ -3416,7 +3446,9 @@ function killFeed(victim, killer, always, worth, crowned, bty, how, more = '') {
   setTimeout(() => el.remove(), 6500);
   placeFeed();
 }
-function placeFeed() {                              // just below the scoreboard, whatever its height
+let feedAt = '';
+function placeFeed(e) {                             // just below the scoreboard, whatever its height. (Asking for a size makes the browser work out the whole page: only when it can have changed)
+  const k = boardEl.className + boardEl.querySelectorAll('*').length + '|' + innerWidth + '|' + innerHeight; if (k === feedAt && !e) return; feedAt = k;
   const r = boardEl.classList.contains('hidden') ? null : boardEl.getBoundingClientRect();
   $('feed').style.top = (r && r.height ? r.bottom + 12 : 16) + 'px';
   if (TEAMS || DRAGON) { const m = $('mini').getBoundingClientRect(); wayBox = { x: r ? r.right + 12 : 12, y: r ? r.bottom + 20 : 0, map: m.height ? m.top - 24 : innerHeight }; }
@@ -3901,7 +3933,7 @@ function killCamQueue(by, how, x, z, y) {
   const k = by >= 0 ? bikes[by] : null;
   kc.killer = k && k !== player ? k : null;
   kc.self = how === 'own' || !!(k && k === player);
-  kcFade.style.transition = 'none';
+  kcFade.style.transition = 'none'; kc.plan = kcDirect();
 }
 // ---- the director: picks the still camera for the crash moment
 function kcSegments(cx, cz, R) {                    // trail walls near the crash (as they stood when it happened)
@@ -3914,7 +3946,9 @@ function kcSegments(cx, cz, R) {                    // trail walls near the cras
   for (const b of bikes) { const w = b.wal && b.wal.t0 <= kc.tc && b.wal.t1 > kc.tc - 600 && b.wal.d; if (w && w.n > 1 && Math.hypot(w.x - cx, w.z - cz) < R + 30) segs.push(w.px[0], w.pz[0], w.px[w.n - 1], w.pz[w.n - 1], w.py[w.n >> 1], 0, b.id, 0); }
   return segs;
 }
-function kcDirect() {
+// (looks at a hundred places for the camera: a few in every picture until the replay starts, or a slow PC would stop for a moment right after your crash)
+const DONE = {};
+function* kcDirect() {
   const V = kc.victim.id, tc = kc.tc, win = kc.win * 1000;
   const p1 = kcPoseAt(V, tc - 260), p0 = kcPoseAt(V, tc - 5);
   let fx = p0.x - p1.x, fz = p0.z - p1.z, fl = Math.hypot(fx, fz);
@@ -3968,6 +4002,7 @@ function kcDirect() {
       }
       if (s > bestS) { bestS = s; kc.P.set(px, H, pz); kc.side = Math.sign(dx * -fz + dz * fx) || 1; }
     }
+    yield;
   }
   if (bestS === -1e9) { kc.P.set(C.x - fx * 12 - fz * 6, 3.2, C.z - fz * 12 + fx * 6); kc.side = 1; }
   kc.shot1 = kc.win >= 2 ? kc.win - kc.slow - 0.3 : 0;                         // long replays open with a tracking shot
@@ -3998,7 +4033,7 @@ function killCamStart() {
   for (const b of bikes) { b.ribbon.mesh.visible = false; if (b.dec && b.dec.d && !b.dec.rr) b.dec.rr = replayRibbon(b.dec.rib); }
   points.visible = false;                            // the real explosion already played; the replay makes its own
   shotGroup.visible = false; kcShotGroup.visible = true; if (DRAGON) FX.root.visible = false;
-  kcDirect();
+  if (kc.plan !== DONE) for (const p = kc.plan || kcDirect(); !p.next().done;); kc.plan = null;
 }
 function killCamStop() {
   kc.pending = 0; kc.endAt = 0;
@@ -4056,6 +4091,7 @@ function killCamTick(dt, now) {
       if (kcEl.classList.contains('hidden')) { kcEl.classList.remove('hidden'); document.body.classList.add('kcOn'); }
       kcFade.style.opacity = String(smooth(100, 340, e));
     }
+    if (now < kc.pending && kc.plan && kc.plan !== DONE) { const t = performance.now(); while (performance.now() - t < 1.5) if (kc.plan.next().done) { kc.plan = DONE; break; } }
     if (now >= kc.pending) killCamStart();
     else return;
   }
@@ -4599,7 +4635,7 @@ const CATCH = 0.6;
 let mail = false, usual = 16;            // mail: a long picture is over, the keys and messages of that time come first; usual: how long pictures take here (ms)
 function picture(real) {
   if (!fpsGate(real) && !newSize) return;
-  if (NRLoader.active()) { last = calmAt = real; return; }   // loading screen up: nothing to draw yet
+  if (NRLoader.active() && !rehearsing) { last = calmAt = real; return; }   // loading screen up: nothing to draw yet
   const gap = real - last;
   if (ONLINE && !mail && state === 'play' && gap > 100 && gap > usual * 1.8 && gap < CATCH * 1000) { mail = true; return; }
   mail = false; usual += (Math.min(gap, 250) - usual) * 0.08;
@@ -4660,12 +4696,13 @@ function picture(real) {
   renderer.render(scene, camera);
   rcamRender(); if (HL) HL.draw(dt, now);
   if (camTarget && state !== 'demo' && state !== 'connecting' && state !== 'waiting' && state !== 'spectate') updateHud();
-  if (camTarget) setEngine(camTarget.speed, frozenAt ? false : state === 'play' && player.alive && !menuOpen ? true
+  if (camTarget && !rehearsing) setEngine(camTarget.speed, frozenAt ? false : state === 'play' && player.alive && !menuOpen ? true
                                          : (state === 'countdown' || state === 'starting') && player && player.alive ? 'idle' : false);
 
   tally(real, t0, running);
 }
 function tally(real, t0, running) {                    // how many pictures a second, and how long one takes
+  if (rehearsing) { frames = workSum = 0; fpsT = real; return; }
   frames++; workSum += performance.now() - t0;
   if (real - fpsT >= 1000) {
     const fps = Math.round(frames * 1000 / (real - fpsT)), work = workSum / frames;
@@ -4724,7 +4761,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, get HL() { return HL; }, kill(i, by = -1, how) { const b = bikes[i]; crash(b, b.x, b.z, by, how); practiceKill(b, by, how); }, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, get HL() { return HL; }, kill(i, by = -1, how) { const b = bikes[i]; crash(b, b.x, b.z, by, how); practiceKill(b, by, how); }, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return rehearsing ? 'rehearsal' : state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
   give: t => { if (player) Sim.givePower(player, t); }, get lock() { return { ...lock }; }, get shots() { return world.shots || []; }, fire: () => firePower(), get stand() { return STAND; }, view: () => camera, draw: () => showResult(null, true), lost: () => dragonResult(false, true), get rcam() { return rcam.on; }, get dg() { return DG; } };
 
 // Practice runs without the server. So that the owner's page (admin.html) knows who is playing, it says every 40 seconds that somebody is here

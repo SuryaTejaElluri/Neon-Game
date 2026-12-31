@@ -316,7 +316,7 @@ html[data-map=sakura]{--dusk:4,10,30}
 /* top bar */
 #top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:14px 22px;pointer-events:none;z-index:4}
 #top>*{pointer-events:auto;flex:none}#top .spacer{flex:1 1 0}#top #me{flex:0 1 auto;min-width:0}      /* (too narrow for all of it: the name card gives way, so the gear stays in the window) */
-#logo{height:70px;margin:-8px 0 -8px -6px}
+#logo{height:128px;margin:-6px 0 -44px -6px;position:relative;z-index:2}
 .sq{width:50px;height:50px;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff;transition:transform .15s,border-color .15s}
 .sq svg{width:28px;height:28px;transition:transform .4s}
 .sq:hover{border-color:#7fd0ff}.sq:hover svg{transform:rotate(60deg)}
@@ -770,7 +770,7 @@ html.no3d #intro{display:block!important;margin-top:0;padding-top:34px}
 </head>
 <body>
 <header id="plain">
-<img src="assets/logo/logo.png" width="1150" height="400" alt="Turbo Trails" fetchpriority="low">
+<img src="assets/logo/logo.png" width="1140" height="483" alt="Turbo Trails" fetchpriority="low">
 <p>Free 3D light-bike battles in your browser. Leave a wall of light behind you, jump the ramps and be the last one riding.</p>
 <nav><a href="how-to-play.html">How to Play</a><a href="beginners-guide.html">Beginner's Guide</a><a href="tips.html">Tips</a><a href="guides.html">All guides</a><a href="updates.html">Updates</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a></nav>
 <p class="note" id="why3d"></p>
@@ -790,7 +790,7 @@ if (D3 === 'yes') {
 </script>
 <div id="veil"></div><div id="shade"></div><div id="warp"></div>
 <div id="top">
-  <img id="logo" src="assets/logo/logo.svg" alt="" draggable="false">
+  <img id="logo" src="assets/logo/logo.svg?2" alt="" draggable="false">
   <div class="spacer"></div>
   <div id="me" class="hud mecard">
     <div class="star"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff9a1a"/></linearGradient></defs><path d="M32 3l8.6 17.4 19.2 2.8-13.9 13.5 3.3 19.1L32 46.8 14.8 55.8l3.3-19.1L4.2 23.2l19.2-2.8z" fill="url(#gStar)" stroke="#7a3d00" stroke-width="3" stroke-linejoin="round"/><path d="M32 11l6 12.2 13.4 2-9.7 9.4 2.3 13.3L32 41.6l-12 6.3 2.3-13.3-9.7-9.4 13.4-2z" fill="#ffc533"/></svg><b class="lv">1</b></div>
@@ -1027,7 +1027,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.domElement.className = 'gl';
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-const LENS = 46, camera = new THREE.PerspectiveCamera(LENS, innerWidth / innerHeight, 0.1, 4000);
+const LENS = 46, camera = new THREE.PerspectiveCamera(LENS, innerWidth / innerHeight, 0.1, 4000); NRTrails.eye = camera.position;
 if (profile.map !== 'random') profile.map = CAT.validMap(profile.map);      // the map you raced on last; 'random': another one every time
 const ARENA = NRLobbyScene.build(THREE, scene, renderer, { map: NRLoader.map, catalog: CAT, color: profile.color, quality: SET.get().graphics });
 document.documentElement.dataset.map = ARENA.map;
@@ -1523,7 +1523,7 @@ function lobbyOpen() {
   NRLoader.stay().then(() => NRLoader.done('Ready')).then(() => {
     // now, while you look around: fetch what the next page needs, so it opens from the browser's cache
     const tier = NRCatalog.bike(profile.bike).rarity;
-    calm(); try { localStorage.setItem('nr_3d', '1'); } catch (e) {} prefetch('game.html'); prefetch('assets/sfx/engine-' + tier + '.wav' + (tier === 'legendary' ? '' : '?v=2')); NRLoader.warm();
+    calm(); try { localStorage.setItem('nr_3d', '1'); } catch (e) {} prefetch('game.html'); prefetch('assets/sfx/engine.wav'); NRLoader.warm();
     if (room) room.players.forEach(prefetchGear);
   });
 }

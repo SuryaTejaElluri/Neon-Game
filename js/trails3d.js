@@ -13,9 +13,12 @@
 //   B.ends   { x, y }: metres it takes to grow behind the bike, and to sink at its end
 //   B.quality(low) fewer pieces or all of them, at any time (low above decides about the shader: smooth edges or not)
 //   B.follow(on)   the camera follows this rider: his trail never stands between it and his bike
+//   NRTrails.eye   where the camera is (a Vector3, set once by the page). Pieces of a trail far away from it get fewer parts; without it all of them get everything
 // How it works: the points of the line are a small picture on the graphics card (`path`). A look is one little pile of pieces for one
 // metre of trail; the card draws that pile once for every metre and puts each piece where that metre of the line runs. The processor
 // only writes the few new points.
+// A trail can be 290 m long, and six of them used to be more than half of all triangles in a race, most of them behind the camera or far
+// away. So it is drawn in stretches of 36 m (see lay() below): one that can't be seen isn't drawn, a far one gets the pile that Low has.
 // To add a look: an entry in LOOKS below (how many metres a pile covers, its pieces, where they go, how they are painted), then js/catalog.js.
 // =====================================================================
 (function () {
@@ -31,14 +34,16 @@
       return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }`;
   const VS = `
     attribute vec4 q;                                           // x: which piece of the pile, y z w: numbers of its own
-    uniform highp sampler2D path; uniform ivec2 span; uniform vec4 tip; uniform float tail, head, time, size, mine; uniform vec2 ends; uniform vec3 color;
+    uniform highp sampler2D path; uniform ivec2 span, part; uniform int from; uniform vec4 tip; uniform float tail, head, time, size, mine; uniform vec2 ends; uniform vec3 color;
     varying vec4 vA, vB; varying vec3 vW; flat varying vec4 vF;
+    #define INST (gl_InstanceID + from)                         // (which pile of the whole trail this is: a stretch begins at number from)
     ${RND}
     vec4 pt(int i){ return i == span.y ? tip : texelFetch(path, ivec2(i & ${SQ - 1}, i >> ${Math.log2(SQ)}), 0); }          // (tip: the end behind the bike. It moves in every picture, the others stay where they are)
     vec3 xyz(vec4 v){ return vec3(v.x, v.y < -500.0 ? v.y + 1000.0 : v.y, v.z); }      // (a point without a wall is kept 1000 m further down)
     vec3 P, T, R, U, F; float ON;                               // a spot on the line, the way it runs there, to its right, up, forwards but level, is there a wall
     void spot(float s){
-      int a = span.x, b = span.y; for (int k = 0; k < 11; k++) { if (b - a < 2) break; int m = (a + b) / 2; if (pt(m).w <= s) a = m; else b = m; }
+      int a = part.x, b = part.y; if (pt(a).w > s) a = span.x; if (pt(b).w < s) b = span.y;          // (part: the points of this stretch, so there is less to search)
+      for (int k = 0; k < 11; k++) { if (b - a < 2) break; int m = (a + b) / 2; if (pt(m).w <= s) a = m; else b = m; }
       vec4 A = pt(a), B = pt(b), Z = pt(max(a - 1, span.x)), Y = pt(min(b + 1, span.y)); vec3 pa = xyz(A), pb = xyz(B), pz = xyz(Z), py = xyz(Y), d = pb - pa, u = d, v = d;
       float h = max(B.w - A.w, 0.001), f = clamp((s - A.w) / h, 0.0, 1.0), f2 = f * f, f3 = f2 * f;
       if (a > span.x && dot(pa - pz, pa - pz) < 9.0) u = (pb - pz) * h / max(B.w - Z.w, 0.001);
@@ -1043,7 +1048,7 @@ h = max(h, 0.0); vec3 fire = vec3(1.75 * pow(h, 1.5), 0.70 * pow(h, 2.6), 0.20 *
   };
 
   // ---------------------------------------------------------------- the light on the floor, and a line in the rider's colour along both edges
-  const FLOOR_VS = `${VS} void main(){ float g = floor(head) - float(gl_InstanceID), s = clamp(g + q.y, tail, head); spot(s); float k = min(smoothstep(0.0, ends.x * 0.7, head - s) * smoothstep(0.0, ends.y, s - tail), room() * 3.0) * ON; vF = vec4(q.x, 0.0, 0.0, 0.0); vB = vec4(0.0); vA = vec4(s, q.z, k, 0.0);
+  const FLOOR_VS = `${VS} void main(){ float g = floor(head) - float(INST), s = clamp(g + q.y, tail, head); spot(s); float k = min(smoothstep(0.0, ends.x * 0.7, head - s) * smoothstep(0.0, ends.y, s - tail), room() * 3.0) * ON; vF = vec4(q.x, 0.0, 0.0, 0.0); vB = vec4(0.0); vA = vec4(s, q.z, k, 0.0);
       if (q.x < 0.5) vW = P + R * q.z * 0.56 * size * (0.2 + 0.8 * k) * step(0.001, k) + vec3(0.0, 0.02, 0.0);
       else { float a = q.z, k2 = grown(s); vec3 e = R * cos(a) * 0.80 + vec3(0.0, sin(a) * 1.34, 0.0); vW = P + e * k2 * size; vB = vec4(normalize(R * cos(a) / 0.80 + vec3(0.0, sin(a) / 1.34, 0.0)), 0.0); vA.z = k2; }
       gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`;
@@ -1057,6 +1062,7 @@ h = max(h, 0.0); vec3 fire = vec3(1.75 * pow(h, 1.5), 0.70 * pow(h, 2.6), 0.20 *
       #include <colorspace_fragment>
       gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - add)); }`;
 
+  const FAR = 42;                                                // metres: from how far away the lighter pile will do (a trail is 30 dots high there)
   const made = {};                                              // the piles: one for everybody
   function pile(THREE, id, low) {
     const key = id + (low ? 1 : 0); if (made[key]) return made[key]; const o = id === 'floor' ? (() => { const p = piece(); sheet(p, 0, 2, [-2, -0.95, -0.8, 0.8, 0.95, 2]); if (!low) sheet(p, 1, 2, [-0.25, 0.1, 0.5, 0.9, 1.25, 1.5708, 1.9, 2.25, 2.65, 3.05, 3.39]); return p; })() : LOOKS[id].pile(low);
@@ -1069,29 +1075,48 @@ h = max(h, 0.0); vec3 fire = vec3(1.75 * pow(h, 1.5), 0.70 * pow(h, 2.6), 0.20 *
     wide: id => Object.prototype.hasOwnProperty.call(LOOKS, id),
     body(THREE, id, hex, { side = 0, low = false, size = 1, twin = null } = {}) {
       if (twin) ({ id, side, low, size } = twin.opt);
-      const L = LOOKS[id], data = new Float32Array(CAP * 4), path = new THREE.DataTexture(data, SQ, SQ, THREE.RGBAFormat, THREE.FloatType), wear = (g, p) => { g.setAttribute('q', p.q); g.setAttribute('position', p.none); for (const k in p.more) g.setAttribute(k, p.more[k]); g.setIndex(p.i); if (p.one) g.setDrawRange(g === once ? p.one : 0, g === once ? p.all - p.one : p.one); };      // gives a mesh its pile of pieces (without what is there only once)
-      let now = twin ? twin.quality() : low, once = null;           // once: the pieces a trail has only once (the head of a dragon)
-      const was = twin && twin.mat.uniforms, own = { path: { value: path }, span: { value: new THREE.Vector2(0, 0) }, tip: { value: new THREE.Vector4() } }; let first = 0;          // the first point the card doesn't know yet
+      const L = LOOKS[id], data = new Float32Array(CAP * 4), path = new THREE.DataTexture(data, SQ, SQ, THREE.RGBAFormat, THREE.FloatType), wear = (g, p, one) => { g.setAttribute('q', p.q); g.setAttribute('position', p.none); for (const k in p.more) g.setAttribute(k, p.more[k]); g.setIndex(p.i); if (p.one) g.setDrawRange(one ? p.one : 0, one ? p.all - p.one : p.one); return g; };      // gives a mesh its pile of pieces (without what is there only once)
+      let now = twin ? twin.quality() : low;
+      const was = twin && twin.mat.uniforms, own = { path: { value: path }, span: { value: new THREE.Vector2(0, 0) }, part: { value: new THREE.Vector2(0, 0) }, from: { value: 0 }, tip: { value: new THREE.Vector4() } }; let first = 0;          // the first point the card doesn't know yet
       const u = { ...(was || { color: { value: new THREE.Color(hex) }, tail: { value: 0 }, head: { value: 0 }, time: { value: 0 }, size: { value: size }, ends: { value: new THREE.Vector2(...(L.ends || [3.2, 7])) }, mine: { value: 0 }, bright: NT.bright }), ...own };
       const defines = { STYLE: NT.IDS.indexOf(id), SIDE: side, DS: L.DS.toFixed(3) }; if (low) defines.WEAK = 1; if (low && side !== 1 && !L.soft) defines.HARD = 1;
-      const mat = new THREE.ShaderMaterial({ defines, uniforms: u, vertexShader: VS + L.vs, fragmentShader: FS + L.fs, side: THREE.DoubleSide, transparent: side === 1 || !!L.soft, depthWrite: !L.soft, alphaToCoverage: !low && side !== 1 && !L.soft, premultipliedAlpha: !!L.soft, forceSinglePass: true });          // (soft: fire you can look into. It writes its colour already multiplied: see glow())
-      const geo = new THREE.InstancedBufferGeometry(); wear(geo, pile(THREE, id, now)); geo.instanceCount = 0; if (pile(THREE, id, now).one) { once = new THREE.InstancedBufferGeometry(); wear(once, pile(THREE, id, now)); once.instanceCount = 0; }
-      const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.raycast = () => {};
+      const mat = new THREE.ShaderMaterial({ defines, uniforms: u, vertexShader: VS + L.vs.replace(/gl_InstanceID/g, 'INST'), fragmentShader: FS + L.fs, side: THREE.DoubleSide, transparent: side === 1 || !!L.soft, depthWrite: !L.soft, alphaToCoverage: !low && side !== 1 && !L.soft, premultipliedAlpha: !!L.soft, forceSinglePass: true });          // (soft: fire you can look into. It writes its colour already multiplied: see glow())
       const fm = new THREE.ShaderMaterial({ defines: { ...defines, GLOW: L.glow, EDGE: (L.edge === undefined ? 1 : L.edge).toFixed(2), HALO: (L.halo === undefined ? 1 : L.halo).toFixed(2) }, uniforms: u, vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
-      const fg = new THREE.InstancedBufferGeometry(); wear(fg, pile(THREE, 'floor', now)); fg.instanceCount = 0;
-      const floor = new THREE.Mesh(fg, fm); floor.frustumCulled = false; floor.renderOrder = 0.5; floor.raycast = () => {}; mesh.add(floor); if (once) { const m = new THREE.Mesh(once, mat); m.frustumCulled = false; m.renderOrder = 1; m.raycast = () => {}; mesh.add(m); }
+      const mesh = new THREE.Group(); mesh.material = mat; mesh.renderOrder = 0;      // (a group draws nothing itself. Its order has to stay 0: the one of its parts counts)
+      const STRETCH = low ? 72 : 36, FL = low ? 300 : 72, PER = Math.max(1, Math.round(STRETCH / L.DS)), LEN = PER * L.DS, parts = [], floors = [], wide = 3 + 1.5 * L.DS;          // a stretch: so many piles, so many metres; how far a piece may stand off the line
+      const piece_ = (m, order, k, per) => { m.renderOrder = order; m.raycast = () => {}; m.visible = false; m.matrixAutoUpdate = false; m.onBeforeRender = (r, s, c, g, a) => { own.from.value = k * per; own.part.value.copy(m.userData.part); a.uniformsNeedUpdate = true; }; mesh.add(m); return m; };
+      const make = (what, m, order, k, per) => { const ball = new THREE.Sphere(), g = [0, 1].map(l => { const q = wear(new THREE.InstancedBufferGeometry(), pile(THREE, what, !!l)); q.instanceCount = 0; q.boundingSphere = ball; return q; }), P = { ball, g, range: new THREE.Vector2(), m: piece_(new THREE.Mesh(g[+now], m), order, k, per) }; P.m.userData.part = P.range; return P; }, body = () => parts.push(make(id, mat, 1, parts.length, PER)), light = () => floors.push(make('floor', fm, 0.5, floors.length, FL));
+      let once = null; if (pile(THREE, id, now).one) { const g = [0, 1].map(l => { const p = pile(THREE, id, !!l), o = wear(new THREE.InstancedBufferGeometry(), p, true); o.instanceCount = 1; return o; }); once = piece_(new THREE.Mesh(g[+now], mat), 1, 0, 0); once.g = g; once.frustumCulled = false; once.userData.part = own.span.value; }      // the pieces a trail has only once (the head of a dragon)
+      while (parts.length < 300 / STRETCH) body(); while (floors.length < 300 / FL) light();          // (all of them right away: nothing new is made in the middle of a race)
+      const at = i => data[i * 4 + 3], find = (d, a, b) => { while (b - a > 1) { const m = (a + b) >> 1; if (at(m) <= d) a = m; else b = m; } return a; };          // the last point not further than d metres
+      // which stretches there are now, where each of them is, and how fine it has to be. Asked for right before every picture (three.js calls updateMatrixWorld then), so it also fits a replay, which has another head and tail
+      const lay = () => {
+        const a = own.span.value.x, b = own.span.value.y, on = b > a, H = on ? Math.min(u.head.value, at(b)) : 0, T = on ? Math.max(u.tail.value, at(a)) : 0, n = on && H > T ? Math.min(900, Math.ceil((H - T) / L.DS) + 1) : 0, nf = n ? Math.min(900, Math.ceil(H - T) + 1) : 0, eye = NT.eye; if (once) once.visible = n > 0;
+        while (parts.length < n / PER) body(); while (floors.length < nf / FL) light();
+        for (const [l, count, per, len] of [[parts, n, PER, LEN], [floors, nf, FL, FL]]) for (let k = 0; k < l.length; k++) {
+          const P = l[k], c = Math.max(0, Math.min(per, count - k * per)); P.m.visible = c > 0; if (!c) continue;
+          const i0 = Math.max(a, find(H - (k + 1) * len - 6, a, b)), i1 = Math.min(b, find(H - k * len + 6, a, b) + 1); P.range.set(i0, i1);
+          let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; const st = Math.max(1, (i1 - i0) >> 3); for (let i = i0; ; i += st) { if (i > i1) i = i1; const o = i * 4, x = data[o], y = data[o + 1] < -500 ? data[o + 1] + 1000 : data[o + 1], z = data[o + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; if (i === i1) break; }
+          const B = P.ball; B.center.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.6, (z0 + z1) / 2); B.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + wide * u.size.value + 1;
+          const g = P.g[now || (eye && !mesh.userData.warm && Math.hypot(B.center.x - eye.x, B.center.y - eye.y, B.center.z - eye.z) - B.radius > FAR) ? 1 : 0]; g.instanceCount = c; if (P.m.geometry !== g) P.m.geometry = g;
+        }
+      };
+      const up = mesh.updateMatrixWorld; let set = false; mesh.matrixAutoUpdate = false; mesh.updateMatrixWorld = function (force) { if (!this.visible) return; lay(); if (force || !set || this.matrixWorldNeedsUpdate) { set = true; up.call(this, true); } };          // (it lies in the world, or in a piece of land that hardly ever moves: its parts have no places of their own)
+      // behind the loading screen (js/bike.js, NR.warmUp): a short trail, so that the card draws every kind of piece once and nothing has to be prepared when the race starts
+      mesh.userData.warmUp = on => {
+        if (on) { mesh.userData.warm = { d: data.slice(0, 24), s: own.span.value.clone(), t: own.tip.value.clone(), h: u.head.value, l: u.tail.value }; for (let i = 0; i < 6; i++) data.set([i * 1.5, 0, 0, 500 + i * 1.5], i * 4); own.span.value.set(0, 5); own.tip.value.fromArray(data, 20); u.head.value = 507.5; u.tail.value = 500; path.needsUpdate = true; lay(); for (const l of [parts, floors]) l.slice(0, 2).forEach((P, k) => { P.range.set(0, 5); P.m.visible = true; P.m.geometry = P.g[l.length > 1 ? k : +now]; P.m.geometry.instanceCount = 2; }); }
+        else { const w = mesh.userData.warm; mesh.userData.warm = null; data.set(w.d); own.span.value.copy(w.s); own.tip.value.copy(w.t); u.head.value = w.h; u.tail.value = w.l; path.needsUpdate = true; lay(); }
+      };
       return {
-        wide: true, cap: CAP, opt: { id, side, low, size }, mesh, mat, geo, floor, ends: u.ends.value,
+        wide: true, cap: CAP, opt: { id, side, low, size }, mesh, mat, parts, ends: u.ends.value,
         put(i, x, y, z, d, gone) { const o = i * 4; x = Math.fround(x); y = Math.fround(gone ? y - 1000 : y); z = Math.fround(z); d = Math.fround(d); if (data[o] === x && data[o + 1] === y && data[o + 2] === z && data[o + 3] === d) return; data[o] = x; data[o + 1] = y; data[o + 2] = z; data[o + 3] = d; if (i < first) first = i; },
         // Low or High while it is being ridden: only the pieces change, no new shader, so the picture doesn't stop. Without a value: what is on now
-        quality(l) { if (l !== undefined && l !== now) { now = l; wear(geo, pile(THREE, id, l)); if (once) wear(once, pile(THREE, id, l)); wear(fg, pile(THREE, 'floor', l)); } return now; },
+        quality(l) { if (l !== undefined && l !== now) { now = l; if (once) once.geometry = once.g[+l]; } return now; },
         follow(on) { u.mine.value = on ? 1 : 0; },               // is this the trail of the rider the camera follows?
-        // after the last put: which points are there now, and how many metres that is
-        show(a, b) {
-          if (first < b) { path.needsUpdate = true; first = b; } own.span.value.set(a, Math.max(a, b)); own.tip.value.fromArray(data, Math.max(a, b) * 4); const on = b > a, len = on ? Math.max(0, data[b * 4 + 3] - data[a * 4 + 3]) : 0;
-          geo.instanceCount = on ? Math.min(900, Math.ceil(len / L.DS) + 1) : 0; fg.instanceCount = on ? Math.min(900, Math.ceil(len) + 1) : 0; if (once) once.instanceCount = on ? 1 : 0;
-        },
-        dispose() { mesh.removeFromParent(); geo.dispose(); fg.dispose(); if (once) once.dispose(); mat.dispose(); fm.dispose(); path.dispose(); },
+        // after the last put: which points are there now
+        show(a, b) { if (first < b) { path.needsUpdate = true; first = b; } own.span.value.set(a, Math.max(a, b)); own.tip.value.fromArray(data, Math.max(a, b) * 4); },
+        count() { return parts.reduce((s, P) => s + (P.m.visible ? P.m.geometry.instanceCount : 0), 0); },          // piles there are now (for tests)
+        dispose() { mesh.removeFromParent(); for (const P of [...parts, ...floors]) for (const g of P.g) g.dispose(); if (once) once.g.forEach(g => g.dispose()); mat.dispose(); fm.dispose(); path.dispose(); },
       };
     },
   });

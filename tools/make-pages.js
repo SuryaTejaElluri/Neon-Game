@@ -871,6 +871,20 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>December 31, 2026</h2>
 <div class="card">
+<p><b>Much smoother, on every computer</b></p>
+<ul>
+<li><b>Only what you can see is drawn.</b> Trails behind you cost nothing any more, and trails and bikes far away are drawn with fewer parts. You can't tell the difference, but a laptop can: a picture on the snow map takes less than half the time.</li>
+<li><b>A dress rehearsal behind the loading screen:</b> trails, powers, decoys and replays are all played through once before the race opens, so nothing has to be prepared while you ride.</li>
+<li>The replay window, the kill cam and the start of a race no longer make the picture stop, on High and on Low.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>A new logo and four new loading screens</b></p>
+<ul>
+<li>A jump in front of the moon like in the cinema, a duel live on racing TV, a hot pursuit like in an arcade, and a flight through the Star Rift on the display of a space ship.</li>
+</ul>
+</div>
+<div class="card">
 <p><b>Five light trails like in a film</b></p>
 <ul>
 <li><b>Star Rift</b> tears space open behind you. Its edges burn in your colour, and through it you look out into another galaxy.</li>

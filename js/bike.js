@@ -454,20 +454,60 @@
   // steps (pause: () -> Promise), so the loading screen keeps moving. more: pictures that are not on anything yet.
   NR.warmUp = async function (THREE, renderer, scene, camera, pause, more = []) {
     await pause(); await pause();
-    const shown = [], far = [], tex = new Set(more), add = v => { if (v && v.isTexture) tex.add(v); };
+    const shown = [], far = [], none = [], show = [], tex = new Set(more), add = v => { if (v && v.isTexture) tex.add(v); };
     scene.traverse(o => {
       if (!o.visible) { o.visible = true; shown.push(o); }              // hidden for now (ghost bubbles, power icons ...): in for the warm-up
       if (o.frustumCulled) { o.frustumCulled = false; far.push(o); }    // and what the camera doesn't see from here, shadows included
+      if (o.userData.warmUp) show.push(o.userData.warmUp);              // a trail has nothing to draw yet: it shows a piece of itself (js/trails3d.js)
+      const g = o.geometry, own = o.parent && o.parent.userData.warmUp;  // empty for now (sparks ...): one of them, or the card would meet it in the race
+      if (o.isInstancedMesh && !o.count) { o.count = 1; none.push(() => { o.count = 0; }); } else if (g && !own && g.isInstancedBufferGeometry && g.instanceCount === 0) { g.instanceCount = 1; none.push(() => { g.instanceCount = 0; }); } else if (g && !own && g.drawRange.count === 0) { const s = g.drawRange.start; g.setDrawRange(0, 3); none.push(() => g.setDrawRange(s, 0)); }
       for (const m of [].concat(o.material || [])) { if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true;      // (three.js draws these twice, and looks up their shader again twice a picture)
         for (const k in m) add(m[k]); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k] && m.uniforms[k].value); }
     });
     try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) {}
     let n = 0; for (const t of tex) { try { renderer.initTexture(t); } catch (e) {} if (++n % 6 === 0) await pause(); }
-    await pause(); try { renderer.render(scene, camera); } catch (e) {}      // one real frame: the shadow pass and anything left over
+    await pause(); for (const f of show) f(true); try { renderer.render(scene, camera); } catch (e) { console.warn('warm-up', e); }      // one real frame: the shadow pass and anything left over
+    for (const f of show) f(false); for (const f of none) f();
     for (const o of shown) o.visible = false; for (const o of far) o.frustumCulled = true;
+  };
+  // A shape with fewer corners: corners closer together than `cell` metres become one (those with other paint stay apart). Good for things so far away that
+  // a cell is no bigger than a dot. to: a matrix that moves it. line: an ink outline. A corner goes to the middle of everything in its cell, whatever its paint: so the
+  // outline of a shape and the shape itself still lie on the same points. The two sides of a thin plate stay two (they look different ways), or the outline would cover the paint
+  function lighter(THREE, geo, cell, to, line) {
+    const A = geo.attributes, P = A.position, U = line ? null : A.uv, C = line ? null : A.color, Q = A.normal, mid = new Map(), n = P.count, I = geo.index, m = I ? I.count : n, key = new Map(), as = new Int32Array(n), first = [], sum = [], v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const c = ((Math.round(P.getX(i) / cell) + 512) * 1024 + Math.round(P.getY(i) / cell) + 512) * 1024 + Math.round(P.getZ(i) / cell) + 512 + (Q ? (Q.getX(i) > 0 ? 1 : 0) + (Q.getY(i) > 0 ? 2 : 0) + (Q.getZ(i) > 0 ? 4 : 0) : 0) * 1073741824, k = c * 256 + (U ? (Math.floor(U.getX(i) * 14) & 15) * 16 + (Math.floor(U.getY(i) * 14) & 15) : C ? Math.round(C.getX(i) * 5) * 36 + Math.round(C.getY(i) * 5) * 6 + Math.round(C.getZ(i) * 5) : 0);
+      let q = key.get(k); if (q === undefined) { key.set(k, q = first.length); first.push(i); let s = mid.get(c); if (!s) mid.set(c, s = [0, 0, 0, 0]); sum.push(s); } as[i] = q; const s = sum[q]; s[0] += P.getX(i); s[1] += P.getY(i); s[2] += P.getZ(i); s[3]++;
+    }
+    const out = new THREE.BufferGeometry(), idx = [], seen = new Set(), N = first.length; for (let i = 0; i < m; i += 3) { const a = as[I ? I.getX(i) : i], b = as[I ? I.getX(i + 1) : i + 1], c = as[I ? I.getX(i + 2) : i + 2]; if (a === b || b === c || a === c) continue; const k = Math.min(a, b, c) * N * N + Math.max(a, b, c) * N + a + b + c; if (seen.has(k)) continue; seen.add(k); idx.push(a, b, c); }
+    for (const k in A) { const a = A[k], s = a.itemSize, d = new a.array.constructor(N * s), T = a.array; for (let i = 0; i < N; i++) for (let j = 0; j < s; j++) d[i * s + j] = a.isInterleavedBufferAttribute ? a.getComponent(first[i], j) : T[first[i] * s + j]; out.setAttribute(k, new THREE.BufferAttribute(d, s, a.normalized)); }
+    const o = out.attributes.position; for (let i = 0; i < N; i++) o.setXYZ(i, sum[i][0] / sum[i][3], sum[i][1] / sum[i][3], sum[i][2] / sum[i][3]);
+    for (const k of ['ink', 'away']) { const a = A[k], b = out.attributes[k]; if (!a || a.itemSize !== 3) continue; const t = new Float32Array(N * 4); for (let i = 0; i < n; i++) { const q = as[i] * 4, x = a.getX(i), y = a.getY(i), z = a.getZ(i); t[q] += x; t[q + 1] += y; t[q + 2] += z; t[q + 3]++; } for (let i = 0; i < N; i++) { const c = t[i * 4 + 3]; b.setXYZ(i, t[i * 4] / c, t[i * 4 + 1] / c, t[i * 4 + 2] / c); } }          // (which way an outline goes: on average)
+    if (to) { o.applyMatrix4(to); const q = new THREE.Matrix3().getNormalMatrix(to); for (const k of ['normal', 'ink', 'away']) { const a = out.attributes[k]; if (a && a.itemSize === 3) for (let i = 0; i < N; i++) { v.fromBufferAttribute(a, i); const l = v.length(); if (l > 1e-6) { v.applyMatrix3(q).setLength(l); a.setXYZ(i, v.x, v.y, v.z); } } } }
+    out.setIndex(idx); return out;
+  }
+  function together(THREE, list) {                                   // several shapes with the same paint: one
+    if (list.length === 1) return list[0]; const out = new THREE.BufferGeometry(), idx = []; let at = 0; for (const g of list) { const I = g.index; for (let i = 0; i < I.count; i++) idx.push(I.getX(i) + at); at += g.attributes.position.count; }
+    for (const k in list[0].attributes) { const a = list[0].attributes[k], d = new a.array.constructor(at * a.itemSize); let o = 0; for (const g of list) { d.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize, a.normalized)); }
+    out.setIndex(idx); return out;
+  }
+  // The same bike with its rider for far away (50 m and more): a tenth of the corners, and one piece per paint instead of a dozen. A rider on the horizon is
+  // 40 dots high, but he used to cost as much as you do. lines: the ink outlines among its parts
+  // -> { near: the parts it stands in for, far: its own, farLines: those of them that are outlines, dispose() }. All of them hang in `lean`, so they move with the bike
+  NR.farBike = function (THREE, lean, lines) {
+    lean.updateWorldMatrix(true, true); const inv = lean.matrixWorld.clone().invert(), by = new Map(), near = [], far = [], farLines = [], CELL = 0.06;
+    const add = (o, m, line) => { o.castShadow = o.receiveShadow = false; o.visible = false; o.raycast = () => {}; o.renderOrder = m.renderOrder; o.frustumCulled = m.frustumCulled; far.push(o); if (line) farLines.push(o); };
+    const skins = []; lean.traverse(o => {
+      if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return; near.push(o); if (o.isSkinnedMesh) { skins.push(o); return; }
+      const k = o.material.uuid + Object.keys(o.geometry.attributes).sort().join(), g = by.get(k) || by.set(k, []).get(k); g.push(o);
+    });
+    for (const l of by.values()) { const g = together(THREE, l.map(o => lighter(THREE, o.geometry, CELL, inv.clone().multiply(o.matrixWorld), lines.includes(o)))), m = new THREE.Mesh(g, l[0].material); add(m, l[0], lines.includes(l[0])); lean.add(m); }
+    for (const o of skins) { const s = new THREE.SkinnedMesh(lighter(THREE, o.geometry, CELL, null, lines.includes(o)), o.material); s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale); s.bindMode = o.bindMode; s.bind(o.skeleton, o.bindMatrix); add(s, o, lines.includes(o)); o.parent.add(s); }
+    return { near, far, farLines, dispose() { for (const o of far) o.geometry.dispose(); } };
   };
   // takes a bike away for good (another one was picked) and frees the little table its rider's bones live in
   NR.dropBike = function (m) {
+    if (m.away) m.away.dispose();
     m.root.removeFromParent();
     if (m.rider && m.rider.userData.skeleton) m.rider.userData.skeleton.dispose();
   };

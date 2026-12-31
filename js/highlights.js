@@ -193,8 +193,10 @@
       bikes.forEach((q, i) => { const o = was[i], M = q.model, u = q.ribbon.mat.uniforms; M.root.visible = o.v; M.root.position.copy(o.p); M.root.rotation.y = o.h; M.lean.rotation.x = o.l; M.flip.rotation.set(o.fr, 0, o.f); M.bubble.visible = o.b; M.bubble.material.opacity = o.bo; M.bubble.scale.setScalar(o.bs); q.ribbon.mesh.visible = o.rv; u.tail.value = o.t; u.head.value = o.d; if (u.mine) u.mine.value = o.m; if (q.rr) { o.rr = q.rr.mesh.visible; q.rr.mesh.visible = false; } });
     }
 
+    // behind the loading screen: the window once, with what was ridden there. Nobody sees it
+    function rehearse() { const l = G.bikes(), b = l[1]; if (!b || !G.frames()) return; const t = G.raceClock(); windowAt({ kind: 'ko', hero: 1, by: 0, how: 'trail', t: t - 60, x: b.x, y: 0, z: b.z, score: 0, mine: true }, t); if (win.m) { openWindow(t); win.r = -0.3; } }
     function reset() { settle(G.raceClock(), true); wait = null; best = null; film.at = 0; film.next = null; closeWindow(); }
-    return { knock, near, tick, draw, round, match, ended, reset, newMatch() { reset(); top = null; }, stop() { film.at = 0; film.next = null; closeWindow(); }, get on() { return film.on; }, get film() { return film; }, get win() { return win; }, get best() { return best; }, get top() { return top; }, plan, show: (kind, c = best) => c && start(c, kind || 'round') };          // (show: for tests)
+    return { rehearse, tried: false, knock, near, tick, draw, round, match, ended, reset, newMatch() { reset(); top = null; }, stop() { film.at = 0; film.next = null; closeWindow(); }, get on() { return film.on; }, get film() { return film; }, get win() { return win; }, get best() { return best; }, get top() { return top; }, plan, show: (kind, c = best) => c && start(c, kind || 'round') };          // (show: for tests)
   }
   window.NRHighlights = { create };
 })();
