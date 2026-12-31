@@ -88,6 +88,8 @@
     { id: 'drake',    name: 'Drake',     rarity: 'legendary', price: 1500, desc: 'A baby dragon. Its wings have your colour.' },
     { id: 'oni',      name: 'Oni',       rarity: 'legendary', price: 1700, desc: 'A demon\u2019s mask with golden horns, a white mane and two ghost lights.' },
     { id: 'grim',     name: 'Grim',      rarity: 'legendary', price: 1900, desc: 'A skull that burns in your colour and never stops grinning.' },
+    { id: 'kaze',     name: 'Kaze',      rarity: 'legendary', price: 1700, desc: 'A fox spirit with a red scarf and three tails that fan out behind you.' },
+    { id: 'rivet',    name: 'Rivet',     rarity: 'legendary', price: 1900, desc: 'A rabbit racer who banks through turns on a twin-jet hoverboard.' },
   ];
   // Light trails (js/trails3d.js): bodies of their own, as wide as the bike. Cosmetic only: every trail is the same wall in the game.
   // swatch: CSS used for the inventory tile, a photograph of the trail itself (node tools/make-models.js trail:<id>).

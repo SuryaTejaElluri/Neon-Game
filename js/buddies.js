@@ -99,7 +99,20 @@
     const eye = (at, r, o = {}) => { const [x, y, z] = at, k = o.out || [1, 0], pv = [x, y, z], go = d => [x + k[0] * d, y, z + k[1] * d]; ball(go(0), [r * 0.55, r, r * 0.86], { c: o.white || '#ffffff', part: 5, pivot: pv, gloss: 0, rot: [0, -Math.atan2(k[1], k[0]), 0], n: 18, m: 14 });
       if (o.iris) ball(go(r * 0.30), [r * 0.36, r * 0.74, r * 0.62], { c: o.iris, glow: o.glow || 0, part: 5, pivot: pv, ink: 0, rot: [0, -Math.atan2(k[1], k[0]), 0], n: 16, m: 12 }); ball(go(r * 0.42), [r * 0.30, r * (o.slit ? 0.62 : 0.5), r * (o.slit ? 0.17 : 0.4)], { c: '#0b0a14', part: 5, pivot: pv, ink: 0, rot: [0, -Math.atan2(k[1], k[0]), 0], n: 14, m: 10 }); const q = go(r * 0.62); return ball([q[0], q[1] + r * 0.3, q[2] + r * 0.2], r * 0.17, { c: '#ffffff', glow: 1, part: 5, pivot: pv, ink: 0, n: 10, m: 8 }); };
     function done() { const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(pos, 3)); g.setAttribute('normal', F(nor, 3)); g.setAttribute('tint', F(col, 3)); g.setAttribute('how', F(how, 4)); g.setAttribute('move', F(move, 4)); g.setAttribute('ink', F(ink, 1)); g.setIndex(idx); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.35; return g; }
-    const api = { put, tube, sheet, ball, ring, rod, cone, lathe, box, both, eye, done, V }; return api;
+    // A curved patch on the face. Share vertices between adjacent cells and
+    // draw only the outside; there is solid geometry underneath.
+    function patch(cols, rows, side, sample, o) {
+      const p = [], index = [], n = seg(cols, 4);
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= rows; j++) {
+        const a = p.length / 3, e = a + rows + 1;
+        p.push(...sample(i / n, j / rows));
+        if (i < n && j < rows) index.push(a, a + 1, e, e, a + 1, e + 1);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(index);
+      return put(g, { ...o, turn: side < 0 });
+    }
+    const api = { put, tube, sheet, patch, ball, ring, rod, cone, lathe, box, both, eye, done, V }; return api;
   }
   const mixHex = (a, b, k) => { k = Math.max(0, Math.min(1, k)); const f = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map(i => Math.round(f(a, i) + (f(b, i) - f(a, i)) * k).toString(16).padStart(2, '0')).join(''); };
   const steps = (L, u) => { for (let i = 1; i < L.length; i++) if (u <= L[i][0]) return mixHex(L[i - 1][1], L[i][1], (u - L[i - 1][0]) / (L[i][0] - L[i - 1][0])); return L[L.length - 1][1]; };
@@ -108,6 +121,222 @@
   const taper = (a, b = 0.01, p = 1) => u => a * Math.pow(1 - u, p) + b;
   // flames: tongues that start on a body and lick up and back
   const tongues = (b, L, o) => { for (const [x, y, z, h, r, back = 0.3, side = 0] of L) b.tube([[x, y, z], [x - back * 0.35, y + h * 0.45, z + side * 0.5], [x - back * 0.6, y + h * 0.78, z + side * 0.7], [x - back * 1.15, y + h, z + side]], u => r * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u * 0.92 + 0.08, 0.55))), 0.9) + 0.006, null, { n: 13, m: 9, part: 4, pivot: [x, y, z], w: (X, Y) => Math.max(0, (Y - y) / h), glow: 1, ink: 0.7, up: [1, 0, 0.01], ...o(h, y) }); };
+
+  // The two racers share the same rounded head. Paint each eyelid and marking
+  // on the curved face in angular coordinates so it also reads in profile.
+  function racingFace(b, x, y, fox) {
+    const black = '#170f2a', red = '#ed1236', fur = fox ? '#fff8ff' : '#352646';
+    const shade = fox ? '#b4b3e8' : '#19132d';
+    b.ball([x, y, 0], [.66, .625, .73], { n: 44, m: 30, c: (X, Y) => mixHex(shade, fur, (Y - y + .64) * 1.9) });
+    const point = (a, h, d) => {
+      const r = Math.sqrt(1 - (h / .625) ** 2);
+      return [x + (.66 + d) * r * Math.cos(a), y + h, (.73 + d) * r * Math.sin(a)];
+    };
+    // Narrow curved strips, from bottom to top. The eye layers share a blink pivot.
+    function stripe(s, left, right, bottom, top, d, c, blink = false, n = 9) {
+      b.patch(n, blink ? 3 : 1, s, (u, j) => {
+        const a = s * (left + (right - left) * u);
+        return point(a, bottom(u) + (top(u) - bottom(u)) * j, d);
+      }, { c, glow: .86, ink: 0, part: blink ? 5 : 0, pivot: [x, y, 0] });
+    }
+    const arc = u => Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2));
+    b.both(s => {
+      const lid = u => -.022 + .237 * u + .034 * Math.sin(Math.PI * u);
+      const lower = u => lid(u) - .32 * Math.sin(Math.PI * u) ** .7;
+      stripe(s, .165, 1.095, u => lower(u) - .012, u => lid(u) + .05, .015, black, true);
+      stripe(s, .202, 1.04, u => lower(u) + .012, u => lid(u) - .023, .027, '#fff9ff', true);
+      stripe(s, .355, .85, u => -.052 + .075 * u - .165 * arc(u), u => .026 + .117 * u, .039, black, true);
+      stripe(s, .392, .81, u => -.05 + .072 * u - .142 * arc(u), u => .017 + .10 * u, .051,
+        (X, Y) => steps([[-.19, fox ? '#a3fffb' : '#fff475'], [-.07, fox ? '#00e3dc' : '#ffb414'], [.1, fox ? '#005797' : '#c42c07']], Y - y), true);
+      stripe(s, .52, .665, u => -.024 - .115 * arc(u), u => .04 + .044 * arc(u), .06, black, true, 5);
+      stripe(s, .435, .55, u => .006 - .044 * arc(u), u => .006 + .04 * arc(u), .071, '#ffffff', true, 6);
+      stripe(s, .16, 1.27, u => lid(u) + .012, u => lid(u) + .092 * Math.sin(Math.PI * u), .064, black, true);
+      if (fox) {
+        for (const dy of [0, -.095]) stripe(s, .52, 1.32, u => dy - .254 + .156 * u * u,
+          u => dy - .254 + .156 * u * u + .066 * Math.sin(Math.PI * u), .023, red, false, 7);
+      } else {
+        stripe(s, .27, 1.1, u => .086 + .205 * u, u => .086 + .205 * u + .069 * arc(u), .02, black);
+      }
+      // Layered, swept cheek fur.
+      for (let j = 0; j < 3; j++) {
+        const h = y - .28 + j * .148;
+        b.tube([[x + .09, h, s * .43], [x - .02, h - .025, s * .64], [x - .30, h + .075 * (j - 1), s * (.79 + .075 * j)]],
+          taper(.145, .004, .7), taper(.145, .004, .72), { c: j ? fur : shade, n: 7, m: 8, ink: .48 });
+      }
+    });
+    if (fox) stripe(1, -.127, .127, u => .13 + .17 * Math.abs(2 * u - 1), u => .48 - .18 * Math.abs(2 * u - 1), .024, red, false, 6);
+    // Kaze has an open grin. Rivet has a sideways smirk and whiskers.
+    const muzzle = fox ? '#fffaff' : '#493252';
+    b.ball([x + .54, y - .237, 0], [.213, .168, .274], { c: muzzle, n: 22, m: 14, ink: .3 });
+    b.ball([x + .735, y - .195, 0], fox ? [.065, .054, .085] : [.038, .044, .068], { c: fox ? black : '#f176ab', gloss: .5, n: 14, m: 9 });
+    if (!fox) {
+      b.tube([[x + .72, y - .285, -.15], [x + .753, y - .3, .03], [x + .698, y - .265, .19], [x + .62, y - .198, .267]],
+        .014, u => .014 + .025 * Math.sin(Math.PI * u), { c: black, n: 14, m: 6, ink: 0 });
+      b.tube([[x + .761, y - .296, 0], [x + .746, y - .288, .123], [x + .691, y - .249, .204]],
+        .009, taper(.018, .002), { c: '#fff9ff', n: 10, m: 5, ink: 0, glow: .63 });
+      b.both(s => {
+        for (const d of [-1, 1]) b.tube([[x + .547, y - .238, s * .36], [x + .491, y - .245 + .042 * d, s * .574],
+          [x + .37, y - .26 + .089 * d, s * .856]], taper(.012, .003), null, { c: '#ddc1ff', glow: .5, ink: 0, n: 7, m: 5 });
+      });
+      return;
+    }
+    b.ball([x + .679, y - .326, 0], [.061, .104, .139], { c: '#330e29', n: 18, m: 10, ink: .4, rot: [0, 0, -.35] });
+    b.ball([x + .703, y - .374, 0], [.028, .043, .086], { c: '#ff6287', glow: .5, n: 12, m: 8, ink: 0 });
+    b.both(s => {
+      b.tube([[x + .747, y - .288, 0], [x + .724, y - .28, s * .134], [x + .644, y - .232, s * .243]], taper(.019, .004), null, { c: black, ink: 0, n: 8, m: 5 });
+      b.cone([x + .724, y - .304, s * .093], .029, .077, { c: '#ffffff', glow: .65, rot: [Math.PI, 0, 0], n: 7, ink: 0 });
+    });
+  }
+
+  // Kaze bounds forward, three plumes opening into a fan behind the bike.
+  function kaze(b) {
+    const white = '#fffaff', red = '#f20b32', gold = '#ffb324', violet = '#bab8e3';
+    const coat = (x, y) => mixHex(violet, white, (y + .55) * 1.6);
+    const plumes = [
+      [[-.5, -.16, 0], [-.98, .24, -.24], [-1.32, .88, -.44], [-2.02, 1.09, -.56], [-2.56, .86, -.61]],
+      [[-.6, -.19, 0], [-1.19, .07, .03], [-1.89, .39, .08], [-2.46, .37, .07], [-3.06, .01, -.05]],
+      [[-.55, -.12, .06], [-1.21, -.32, .45], [-1.87, -.31, .67], [-2.42, -.59, .82], [-2.66, -1.02, .98]],
+    ];
+    for (const path of plumes) {
+      const tip = path[4][0], len = -.53 - tip;
+      const progress = x => Math.min(1, Math.max(0, (-x - .53) / len));
+      const plume = u => .305 * Math.sin(Math.PI * Math.pow(.038 + .962 * u, .85)) + .004;
+      b.tube(path, plume, u => plume(u) * 1.12, {
+        c: (x, y, z) => steps([[0, violet], [.4, white], [.66, white], [.77, '#4efff8'], [.86, '#00dddf'], [1, '#89fffc']],
+          progress(x) + .065 * Math.sin(13 * z + y * 5)),
+        part: 3, w: progress, glow: x => progress(x) ** 3, you: x => .60 * progress(x) ** 4, n: 27, m: 14,
+      });
+      // A short secondary tuft on the leading edge of each plume.
+      const [x, y, z] = path[2];
+      b.tube([[x + .21, y, z], [x, y + .22, z + .025], [x - .32, y + .46, z + .05]],
+        taper(.138), taper(.17), { c: white, n: 7, m: 7, part: 3, w: progress, ink: .21 });
+    }
+    b.ball([-.25, -.21, 0], [.75, .42, .41], { c: coat, rot: [0, 0, -.13], n: 26, m: 16 });
+    b.both(s => {
+      const stride = s * .105;
+      b.tube([[-.58, -.20, s * .22], [-.86, -.42, s * .28], [-1.24 + stride, -.67 - stride, s * .33]],
+        taper(.174, .087), taper(.177, .09), { c: coat, n: 11, m: 10 });
+      b.ball([-1.27 + stride, -.68 - stride, s * .33], [.19, .115, .126], { c: white, rot: [0, 0, .38], n: 13, m: 10 });
+      const ax = .935 + stride, ay = -.72 + stride;
+      b.tube([[.14, -.33, s * .27], [.41, -.49, s * .39], [ax, ay, s * .48]],
+        taper(.075, .135), null, { c: white, n: 10, m: 10 });
+      b.rod([ax - .087, ay + .039, s * .47], .17, .18, .14, { c: gold, gloss: .95, rot: [0, 0, 1.17], n: 16 });
+      b.ball([ax + .081, ay - .042, s * .51], [.204, .158, .176], { c: white, n: 16, m: 12, rot: [0, 0, -.47] });
+      for (const i of [-1, 0, 1]) b.ball([ax + .183 - .032 * Math.abs(i), ay - .106, s * .52 + .095 * i],
+        [.104, .09, .076], { c: white, ink: .44, n: 9, m: 7 });
+    });
+    // The scarf splits at the knot. Its loose ends and the tails use the
+    // same GPU motion as the other companions, with different travel lengths.
+    b.ring([.27, -.285, 0], .462, .139, { c: red, rot: [0, 0, -.38], n: 34, m: 11 });
+    b.ball([.015, -.18, .46], [.18, .15, .15], { c: '#bd0932', n: 13, m: 9 });
+    for (const s of [-1, 1]) {
+      b.tube([[.055, -.17, .42], [-.36, .065, .51], [-.79, .17 + .12 * s, .58], [-1.22, .045 + .14 * s, .66], [-1.68 - .16 * s, .2 + .12 * s, .57]],
+        .045, u => .126 * (1.02 - u ** 6), { c: s > 0 ? red : '#ad103f', part: 3, w: x => Math.max(0, -x * .49), ink: .34, n: 22, m: 8, glow: .21 });
+    }
+    const bell = [.395, -.465, .542];
+    b.rod([.37, -.31, .53], .037, .046, .14, { c: gold, n: 10 });
+    b.ball(bell, .146, { c: gold, gloss: 1, n: 18, m: 14 });
+    b.ring(bell, .146, .017, { c: '#ffda56', gloss: .75, n: 20, m: 6, ink: .5 });
+    b.ball([.47, -.53, .646], .033, { c: '#461426', ink: 0, n: 9, m: 7 });
+    racingFace(b, .63, .238, true);
+    b.both(s => {
+      const ear = [[.47, .53, s * .36], [.43, .88, s * .57], [.24, 1.44, s * .82]];
+      const shape = u => .285 * (1 - u ** 1.7) + .003;
+      b.tube(ear, shape, u => shape(u) * .56, { c: white, up: [1, 0, 0], n: 14, m: 10 });
+      b.tube([[.63, .624, s * .428], [.58, .896, s * .58], [.301, 1.335, s * .785]],
+        u => shape(u) * .678, taper(.052, .004), { c: (x, y) => mixHex('#7c0632', '#ff3652', y - .59), up: [1, 0, 0], n: 12, m: 8, ink: .4 });
+      b.tube([[.33, .63, s * .18], [.115, .79, s * .27], [-.112, .81, s * .29]],
+        taper(.145), taper(.11), { c: white, n: 8, m: 8, ink: .48 });
+    });
+  }
+
+  function rivet(b) {
+    const fur = '#382648', ink = '#170e2c', violet = '#8434fa', lemon = '#ffdc16', metal = '#514565';
+    const fabric = (x, y) => mixHex('#3f1396', '#ae48ff', y + .72);
+
+    // Short, swept nose and a pair of independent thrusters under the deck.
+    const spine = [[-1.39, -.889, 0], [-1.13, -1.04, 0], [-.47, -1.10, 0], [.87, -1.10, 0], [1.29, -1.01, 0], [1.66, -.73, 0]];
+    const width = u => .44 * (1 - .44 * (1 - u) ** 12 - .53 * u ** 9);
+    b.tube(spine, width, u => .119 * (1 - .9 * u ** 9), { c: ink, n: 26, m: 14, gloss: .37 });
+    b.both(s => {
+      const edge = [[-1.37, -.9, .25], [-1.07, -1.04, .42], [-.33, -1.08, .44],
+        [.76, -1.08, .42], [1.31, -.98, .344], [1.65, -.73, .20]].map(([x, y, z]) => [x, y, z * s]);
+      b.tube(edge, .043, u => .076 * (1 - u ** 7), { c: '#4a3174', n: 22, m: 8 });
+      b.tube(edge.map(([x, y, z]) => [x, y, z + s * .04]), .022, .029,
+        { c: '#dc59ff', glow: 1, you: .28, ink: 0, n: 22, m: 6 });
+      b.tube([[1.04, -.981, s * .36], [1.27, -.931, s * .313], [1.62, -.71, s * .182]],
+        taper(.046, .007), null, { c: lemon, glow: .76, ink: 0, n: 9, m: 6 });
+      const jet = [-1.32, -1.11, s * .252];
+      b.rod([-1.16, -1.11, jet[2]], .137, .129, .34, { c: metal, gloss: .55, n: 12, rot: [0, 0, Math.PI / 2] });
+      b.rod(jet, .14, .125, .09, { c: violet, glow: .65, n: 12, rot: [0, 0, Math.PI / 2] });
+      b.tube([jet, [-1.57, -1.1, jet[2]], [-2.19, -1.06, jet[2]]],
+        taper(.091, .004), null, { c: x => steps([[-2.2, '#6820ff'], [-1.67, '#e42fff'], [-1.48, '#ffae23'], [-1.32, '#ffffee']], x),
+          n: 14, m: 9, ink: 0, glow: 1, part: 4, pivot: jet, w: x => Math.max(0, -1.32 - x), you: x => Math.max(0, -1.7 - x) });
+    });
+
+    // Front knee tucked high against the chest, back leg extended. The shoes
+    // and the gloved front paw all stay planted when the board banks.
+    b.ball([-.42, -.37, 0], [.355, .305, .326], { c: ink, n: 16, m: 12 });
+    b.ball([-.797, -.26, -.03], [.203, .187, .185], { c: '#635271', n: 15, m: 11 });
+    b.both(s => {
+      const front = s > 0, foot = front ? .323 : -.834, z = s * .176;
+      const knee = front ? [.27, -.37, .278] : [-.655, -.573, -.21];
+      b.tube([[-.403, -.395, s * .13], knee, [foot - .039, -.8, z]], taper(.115, .13), null,
+        { c: '#2c223e', n: 14, m: 11, up: [0, 0, 1] });
+      b.rod([foot - .04, -.708, z], .146, .159, .107, { c: metal, n: 12 });
+      b.rod([foot - .04, -.666, z], .147, .155, .041, { c: lemon, n: 12, ink: .35 });
+      b.ball([foot + .043, -.845, z], [.29, .148, .18], { c: violet, n: 16, m: 10 });
+      b.ball([foot + .188, -.859, z], [.179, .119, .168], { c: '#e4dffc', n: 14, m: 9, ink: .42 });
+      b.ball([foot + .052, -.946, z], [.322, .061, .188], { c: '#dbd2ed', n: 15, m: 9 });
+      b.box([.087, .041, .345], { at: [foot + .069, -.756, z], c: lemon, rot: [0, 0, -.29], ink: .4 });
+    });
+    b.ball([-.15, -.189, 0], [.528, .349, .34], { c: fabric, rot: [0, 0, .36], n: 24, m: 16 });
+    b.ball([-.378, .012, 0], [.286, .161, .314], { c: fabric, rot: [0, 0, -.25], n: 16, m: 10 });
+    b.tube([[-.53, -.35, .226], [-.24, -.166, .342], [.074, -.095, .298]], .024, null, { c: lemon, n: 10, m: 5, ink: .22 });
+    // Trailing arm and splayed fingers.
+    b.tube([[.012, -.067, -.17], [-.52, -.048, -.24], [-1.075, .02, -.27]],
+      taper(.108, .139), null, { c: fabric, n: 16, m: 11 });
+    b.rod([-1.001, .01, -.265], .155, .153, .081, { c: lemon, n: 12, rot: [0, 0, 1.45] });
+    b.ball([-1.15, .024, -.27], [.174, .132, .14], { c: ink, n: 12, m: 8 });
+    for (const k of [-1, 0, 1]) b.tube([[-1.213, .04 + k * .055, -.27], [-1.34, .06 + k * .117, -.283], [-1.45 + .046 * Math.abs(k), .006 + k * .146, -.28]],
+      taper(.027, .034), null, { c: metal, n: 6, m: 6, ink: .5 });
+    b.tube([[-.06, -.04, .255], [.32, -.252, .491], [.72, -.533, .505]],
+      taper(.093, .164), null, { c: fabric, n: 14, m: 11 });
+    const sleeve = [0, 0, .855];
+    b.rod([.486, -.378, .496], .214, .236, .075, { c: '#ce90ff', n: 15, rot: sleeve, ink: .29, you: .48 });
+    b.rod([.67, -.521, .508], .177, .194, .133, { c: ink, n: 15, rot: sleeve });
+    b.tube([[.7, -.527, .497], [.845, -.699, .443], [.968, -.881, .364]],
+      .119, null, { c: '#322443', n: 10, m: 9 });
+    b.rod([.882, -.756, .425], .143, .137, .065, { c: lemon, n: 14, rot: [0, 0, .567] });
+    b.ball([.98, -.897, .364], [.157, .122, .137], { c: ink, n: 14, m: 9 });
+    for (const k of [-1, 0, 1]) b.ball([.99 + k * .087, -.957, .453],
+      [.054, .094, .059], { c: metal, rot: [.22, 0, -.225], n: 9, m: 7, ink: .52 });
+    b.ring([.167, -.064, 0], .406, .092, { c: lemon, n: 26, m: 8, rot: [0, 0, -.47] });
+    b.tube([[-.17, .114, .255], [-.655, .331, .256], [-1.197, .299, .158], [-1.77, .118, .287]],
+      .031, u => .094 - .031 * u, { c: lemon, glow: .18, n: 18, m: 6, part: 3, w: x => Math.max(0, -.47 * x) });
+
+    racingFace(b, .455, .427, false);
+    b.both(s => {
+      // One ear stands high, the other streams nearly horizontally.
+      const path = s > 0 ? [[.189, .781, .277], [-.31, 1.109, .463], [-.947, 1.026, .656], [-1.67, .815, .814]]
+        : [[.203, .834, -.275], [-.158, 1.327, -.421], [-.672, 1.637, -.615], [-1.201, 1.726, -.748]];
+      const ear = u => .249 * (1 - u ** 2.7) * (.71 + .62 * Math.sin(u * Math.PI)) + .004;
+      const swing = { part: 3, w: x => Math.max(0, .17 - x) * .204, up: [.43, 0, s], n: 17, m: 8 };
+      b.tube(path, ear, u => ear(u) * .42, { ...swing, c: (x, y, z) => mixHex(fur, '#9253fd', Math.max(0, Math.abs(z) - .48) * 2.1) });
+      const inside = path.map(([x, y, z], i) => [x + (i === 3 ? .113 : .044), y, z + s * (i === 3 ? .024 : .08)]);
+      b.tube(inside, u => ear(u) * .63, u => ear(u) * .196, { ...swing, c: x => mixHex('#a417ff', '#ff6cee', -x * .79), glow: .48, ink: .3 });
+    });
+    // Amber flight goggles rest above the eyebrows, on a continuous strap.
+    b.ring([.416, .741, 0], .628, .084, { c: ink, rot: [0, 0, .135], n: 32, m: 8 });
+    b.both(s => {
+      const rot = [0, -s * .49, .674];
+      b.ball([.836, .853, s * .314], [.125, .213, .31], { c: ink, n: 17, m: 10, rot });
+      b.ball([.901, .902, s * .351], [.107, .173, .265], { c: (x, y, z) => steps([[.09, '#ff7a0b'], [.3, '#ffbf1e'], [.4, '#fff284'], [.455, '#ff9d00'], [.62, '#d43b05']], Math.abs(z)),
+        glow: .51, gloss: .87, ink: .49, n: 16, m: 10, rot });
+      b.box([.15, .16, .075], { at: [.512, .785, s * .651], c: lemon, rot: [0, 0, -.15] });
+    });
+    b.box([.13, .11, .215], { at: [.931, .905, 0], c: metal, rot: [0, 0, -.59] });
+  }
 
   // ---------------------------------------------------------------- the companions
   const LIST = {
@@ -207,6 +436,7 @@
       const L = []; for (let k = 0; k < 13; k++) { const a = -1.5 + k * 0.25, r = k % 2; L.push([-0.24 - 0.3 * r, 0.62 - 0.18 * Math.abs(a) + 0.08 * r, Math.sin(a) * 0.60, 0.95 + 0.55 * (k % 3 === 1) + 0.22 * r, 0.19, 0.62 + 0.3 * r, Math.sin(a) * 0.22]); } L.push([0.14, 0.92, 0.2, 0.62, 0.13, 0.42, 0.08], [0.14, 0.92, -0.2, 0.75, 0.13, 0.4, -0.08], [-0.72, 0.42, 0.18, 1.3, 0.21, 0.75, 0.1], [-0.72, 0.42, -0.18, 1.12, 0.21, 0.85, -0.1], [-0.76, 0.12, 0.38, 0.85, 0.15, 0.75, 0.2], [-0.76, 0.12, -0.38, 0.95, 0.15, 0.8, -0.2], [-0.84, 0.16, 0, 1.0, 0.17, 0.95, 0]);
       tongues(b, L, (h, y) => ({ c: (X, Y) => steps([[0, '#ffffff'], [0.35, '#ffffff'], [0.62, '#c4c4c4'], [1, '#4a4a4a']], (Y - y) / h), you: (X, Y) => Math.min(1, 0.55 + (Y - y) / h * 1.3) }));
     },
+    kaze, rivet,
   };
   const BIG = { koi: 1.18, oni: 0.92 };
   Object.keys(LIST).forEach(k => { NAMES[k] = 1; });

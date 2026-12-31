@@ -886,6 +886,13 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 </ul>
 </div>
 <div class="card">
+<p><b>Two more companions: Kaze and Rivet</b></p>
+<ul>
+<li><b>Kaze</b> is a fox spirit with a red scarf and three tails that fan out behind you. <b>Rivet</b> is a rabbit racer on a hoverboard with two jets. Both are in the Volts Shop.</li>
+<li>A new fanfare when you win.</li>
+</ul>
+</div>
+<div class="card">
 <p><b>Much smoother, on every computer</b></p>
 <ul>
 <li><b>Only what you can see is drawn.</b> Trails behind you cost nothing any more, and trails and bikes far away are drawn with fewer parts. You can't tell the difference, but a laptop can: a picture on the snow map takes less than half the time.</li>
