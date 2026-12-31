@@ -1139,7 +1139,7 @@ function usePower(room, i, msg) {
   if (type === 'comet') { b.passUntil = raceNow(race) + (Sim.PW.DUR.comet + Sim.PW.COMET_MORE) * 1000 + 120; b.hotUntil = raceNow(race) + Sim.PW.DUR.comet * 1000 + 450; }      // (hotUntil: see 'ram')
   if (Sim.WPN[type]) { fireShot(room, i, type, msg); return; }
   const out = { t: 'used', r: race.round, i, type };
-  if (type === 'cutter' || type === 'decoy' || type === 'freeze' || type === 'wall' || type === 'bait') {
+  if (type === 'cutter' || type === 'decoy' || type === 'freeze' || type === 'wall') {
     // where it was fired: the rider's own PC says (it is ahead of our copy by the trip here); a claim far
     // from where we have them is ignored
     const num = v => (typeof v === 'number' && isFinite(v) ? v : NaN);
@@ -1149,7 +1149,7 @@ function usePower(room, i, msg) {
     if (type === 'cutter') out.cut = Sim.cutTrails(race.world, x, z, h, b);      // which pieces: the same hole on every screen
     else if (type === 'freeze') {                      // whom it reached: we say so, the riders' own pages slow them down
       out.k = Sim.iceHits(race.world, b, x, z); for (const k of out.k) Sim.chill(race.world.bikes[k]);
-    } else if (type === 'bait') { const ev = []; Dr.throwBait(race.world, b, x, z, h, ev); raceSend(room, out); return dragonEvents(room, ev); }
+    }
     else if (type === 'wall') Sim.startWall(race.world, b, x, z, h, raceNow(race));      // (a real wall here too: kills on it count for him)
     else {                                           // decoy: the steering it replays (from the rider, or made up for an AI)
       let ds = msg && Array.isArray(msg.ds) ? msg.ds.slice(0, 80).map(v => Math.max(-100, Math.min(100, v | 0))) : null;

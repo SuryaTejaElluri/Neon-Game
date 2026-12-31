@@ -49,7 +49,7 @@ const PICS = {
   'game-modes.html': {
     'Quick Play': fig('quick', 'The view of a player: a bike on the snow next to a trail made of brass gear wheels, with the minimap in the corner', 'Quick Play as you see it. The trail of gear wheels on the left belongs to a rival, so stay away from it.'),
     'Teams: five against five': fig('teams', 'An enemy rider with a red outline, a red ring and a red trail', 'An enemy in a team match: red outline, red ring, red trail. Your own side has all of that in blue.'),
-    'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('thunder', 'A violet dragon struck by a thick bolt of lightning, the moon behind it', 'The Thunder Spear sticks in the dragon and calls the lightning down on it.')) + '\n' + duo(fig('bait', 'The golden dragon with stars around its head, fire bursting out of its body', 'It has swallowed the bait. That was a mistake.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')),
+    'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('thunder', 'A violet dragon struck by a thick bolt of lightning, the moon behind it', 'The Thunder Spear sticks in the dragon and calls the lightning down on it.')) + '\n' + duo(fig('hole', 'A black hole with a glowing ring around it hanging over the back of the golden dragon', 'A Black Hole has got the dragon. It lies there until the hole falls in on itself.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')) + '\n' + duo(fig('blade', 'A rider swinging a blade of red light as long as a house at a violet dragon', 'The Light Blade: three slashes, and each one sends a wave of light.'), fig('harpoon', 'A rider holding the golden dragon on a long chain of light', 'On the Harpoon the dragon is slow and can\'t leap. Stay near it.')) + '\n' + duo(fig('tesla', 'Blue lightning jumping from a light trail to the golden dragon', 'With a Tesla Trail your own trail strikes the dragon.'), fig('orbit', 'A pillar of golden light from the sky burning a violet dragon on the ice', 'The Orbital Strike follows the dragon wherever it goes.')),
     'Core Heist: steal their core': fig('heist', 'A rider high above the snow with team mates in blue and enemies in red below', 'Core Heist from the air: friends in blue, enemies in red, and their core marked in the distance.'),
     'Survival: how long can you last?': fig('survival', 'A rival with a red outline on Sakura Night', 'In Survival everyone else is against you.'),
   },
@@ -412,7 +412,7 @@ const PAGES = [
 <h2>Dragon Fight: everyone together</h2>
 <div class="card">
 <p>Choose <b>Dragon</b> in the lobby and press <b>Play</b>. All six riders are on the same side, and your enemy is a giant dragon that comes down from the sky. Computer riders take the seats that stay empty, so you can always start.</p>
-<p><b>Seven weapons, and your trails.</b> Five spots in the arena hand them out. Turn towards the dragon until the sight sits on it, then press <b>E</b>. You aim at what you look at, so with the mouse you can shoot sideways or back as well. Your trails can't hurt you or your friends, but every trail the dragon runs into hurts it, and it gets shorter with its health.</p>
+<p><b>Eleven weapons, and your trails.</b> Five spots in the arena hand them out. Turn towards the dragon until the sight sits on it, then press <b>E</b>. You aim at what you look at, so with the mouse you can shoot sideways or back as well. Your trails can't hurt you or your friends, but every trail the dragon runs into hurts it, and it gets shorter with its health.</p>
 <ul>
 <li><b>Cannon:</b> three quick shots, 30 damage each.</li>
 <li><b>Homing Rocket:</b> 80 damage, and it finds the dragon by itself.</li>
@@ -420,7 +420,11 @@ const PAGES = [
 <li><b>Gatling:</b> two long bursts of twenty shots, 4 damage each. It keeps firing at the spot you aimed at.</li>
 <li><b>Thunder Spear:</b> it sticks in the dragon (25 damage) and calls four bolts of lightning down on it, 30 each. Every bolt makes the dragon stumble.</li>
 <li><b>Comet:</b> for three seconds you burn, you are faster, and nothing can hurt you. Ride right through the dragon: 150 damage, or twice that through its head, and then its fire goes out too.</li>
-<li><b>Dragon Bait:</b> you throw a big piece of meat ahead of you. The dragon forgets about everybody, runs for it without looking out for trails, swallows it, and a second later it blows up inside: 130 damage, and the dragon is stunned.</li>
+<li><b>Light Blade:</b> a sword of light as long as a house. Three slashes, and each one sends a wide wave of light at the dragon: 42 damage, or twice that on its head.</li>
+<li><b>Tesla Trail:</b> for seven seconds lightning jumps from your own trail to every part of the dragon that comes near it, about four times a second, 9 damage each. Ride around it, not away from it.</li>
+<li><b>Black Hole:</b> a slow dark ball. Where it hits, a black hole opens and holds the dragon for more than three seconds, then it falls in on itself: 30 and 90 damage, and the dragon is stunned while it lasts.</li>
+<li><b>Harpoon:</b> a chain of light between you and the dragon. While it holds, the dragon is slow, it can't leap over trails, breathe fire or fly up, and every pull costs it 9. Farther away than 130 metres, the chain snaps.</li>
+<li><b>Orbital Strike:</b> you mark the dragon, and a second later a pillar of light comes down from the sky and follows it: 166 damage if you count it all.</li>
 </ul>
 <div class="grid">
 <div class="card"><b>Your trails hurt it</b><br>120 for every trail it runs into, or 240 for a <b>brave cut</b> right in front of its nose, with a trail less than a second old. Every hit costs it a piece of its tail.</div>
@@ -435,8 +439,8 @@ const PAGES = [
 <p><b>Three moments that decide the fight:</b></p>
 <ul>
 <li><b>The weak spot.</b> Now and then a patch on its body glows green for about five seconds. A rocket there does <b>three times</b> the damage. Hold your aim on it until the sight says <i>Weak spot</i>.</li>
-<li><b>Trap and blast.</b> Box the dragon in with trails on all sides, or feed it a bait, and it is <b>stunned</b> for a few seconds. Now cannon and Gatling do <b>three times</b> the damage.</li>
-<li><b>The sky.</b> At half its health the dragon flies up and circles over the arena, where no trail reaches it. All weapon spots fill up at once: shoot it down together. If you do, it crashes and lies there stunned. If time runs out, it dives at one of you. The red circle shows where: get out of it. A bait on the ground brings it down as well: it dives for the meat.</li>
+<li><b>Trap and blast.</b> Box the dragon in with trails on all sides, or catch it in a Black Hole, and it is <b>stunned</b> for a few seconds. Now cannon and Gatling do <b>three times</b> the damage.</li>
+<li><b>The sky.</b> At half its health the dragon flies up and circles over the arena, where no trail reaches it. All weapon spots fill up at once: shoot it down together. If you do, it crashes and lies there stunned. If time runs out, it dives at one of you. The red circle shows where: get out of it. A dragon on the Harpoon can't take off until the chain is gone.</li>
 </ul>
 <p>The last blow of every fight is shown once more in slow motion, whoever lands it.</p>
 <p><b>How a match is won:</b> beat three dragons, one after the other. The <b>Golden Dragon</b> has 2400 health, the <b>Ice Dragon</b> 3200 and the <b>Shadow Dragon</b> 4000, and each one is faster than the last. With fewer than six riders they have less health, so two friends have a fair fight as well. For every dragon your team has <b>10 lives</b>, and 2 more for each further person who rides with you. Every knockout costs one, and whoever is knocked out is back after 4 seconds. When the lives are gone, the dragon wins.</p>
@@ -870,6 +874,17 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 31, 2026</h2>
+<div class="card">
+<p><b>Dragon Fight: five new powers</b></p>
+<ul>
+<li><b>Light Blade:</b> a sword of light as long as a house. Three slashes, each sends a wave at the dragon.</li>
+<li><b>Tesla Trail:</b> lightning jumps from your own trail to the dragon.</li>
+<li><b>Black Hole:</b> it holds the dragon, then it falls in on itself.</li>
+<li><b>Harpoon:</b> you have the dragon on a chain. It is slow and can't leap over your trails any more.</li>
+<li><b>Orbital Strike:</b> a pillar of light from the sky follows the dragon.</li>
+<li>The Dragon Bait is gone.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>Much smoother, on every computer</b></p>
 <ul>

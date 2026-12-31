@@ -40,8 +40,8 @@
   //   wall  : a wall of light shoots out behind you, to both sides (WALL: how far each way, how long it stays). It is a real trail:
   //           whoever is next to you or behind you runs into it, and the kill is yours. You ride through it untouched
   const PW = {
-    TYPES: ['comet', 'speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'freeze', 'wall', 'rocket', 'mine', 'cannon', 'swarm', 'gatling', 'spear', 'bait'],
-    ONLY_DRAGON: ['cannon', 'swarm', 'gatling', 'spear', 'comet', 'bait'],      // (never in a race. What they do: js/dragon.js)
+    TYPES: ['comet', 'speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'freeze', 'wall', 'rocket', 'mine', 'cannon', 'swarm', 'gatling', 'spear', 'blade', 'tesla', 'hole', 'chain', 'laser'],
+    ONLY_DRAGON: ['cannon', 'swarm', 'gatling', 'spear', 'comet', 'blade', 'tesla', 'hole', 'chain', 'laser'],      // (never in a race. What they do: js/dragon.js)
     // The order a spot hands them out. This is a game about trails: the powers that make a trail stronger (magnet, decoy, stealth, light
     // wall) and Freeze come twice as often as the others. A mine is one in eight. The three spots are 5 apart in it, so they never offer
     // the same thing at the start of a round (the same item is always 8 apart), and every round starts somewhere else.
@@ -51,7 +51,7 @@
     ROCKET: { FIRST: [90, 300], NEXT: [180, 360] },
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 3.4, RESPAWN: 8,
-    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4, freeze: 0.6, wall: 4.5, comet: 3.2 },
+    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4, freeze: 0.6, wall: 4.5, comet: 3.2, tesla: 7 },
     COMET_MORE: 0.7,                              // the shield lasts a little longer than the flames
     DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
     CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5 },      // a strip 34 m long, 9 m wide
@@ -940,7 +940,7 @@
   }
 
   // ---------------------------------------------------------------- power-ups
-  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.freeze > 0) f.freeze -= dt; if (f.comet > 0) f.comet -= dt; if (f.wall > 0) f.wall -= dt; if (f.ice > 0) f.ice -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; if (b.wcd > 0) b.wcd -= dt; }
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.freeze > 0) f.freeze -= dt; if (f.comet > 0) f.comet -= dt; if (f.tesla > 0) f.tesla -= dt; if (f.wall > 0) f.wall -= dt; if (f.ice > 0) f.ice -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; if (b.wcd > 0) b.wcd -= dt; }
   // true while a bike can't be stopped by trails or other bikes (jumping, invincible, spawn shield)
   function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || b.safe > 0; }
   // height of a jumping bike (for drawing)
@@ -1027,12 +1027,13 @@
   //           goes off STUCK s later. On the ground it arms after ARM s and blows up FUSE s after anyone
   //           comes within TRIG m (you too). BLAST: everyone that close is knocked out.
   // Blasts burn a hole of HOLE m in every trail near them. Invincible and the spawn shield protect you.
-  //   cannon, swarm, gatling, spear: only in the dragon fight. There all weapons aim and fly by rules of their own (js/dragon.js), just USES and CD are from here
+  //   cannon, swarm, gatling, spear, blade, hole, chain, laser: only in the dragon fight. There all weapons aim and fly by rules of their own (js/dragon.js), just USES and CD are from here
   const WPN = {
     rocket: { USES: 1, CD: 0.3, SPEED: 86, ACC: 70, TURN: 2.6, LIFE: 7, CRUISE: 3.4, POP: 5.5, DIVE: 26, HIT: 2.3, BLAST: 5.5, HOLE: 5,
               LOCK_T: 0.7, LOCK_R: 200, LOCK_CONE: 0.5, SEEK_CONE: 0.9, SEEK_R: 170, BOOST: 0.4 },
     mine:   { USES: 2, CD: 0.5, BACK: 14, UP: 8, ARM: 0.7, TRIG: 5, FUSE: 0.08, STUCK: 1.5, BLAST: 8, HOLE: 6, LIFE: 30, MAX: 3, R: 0.45 },
     cannon: { USES: 3, CD: 0.42 }, swarm: { USES: 1, CD: 0.5 }, gatling: { USES: 2, CD: 1.5 }, spear: { USES: 1, CD: 0.4 },
+    blade: { USES: 3, CD: 0.55 }, hole: { USES: 1, CD: 0.5 }, chain: { USES: 1, CD: 0.5 }, laser: { USES: 1, CD: 0.5 },
   };
   const TRAIL_TOP = 1.6;                                  // shots lower than this hit trails
   const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
