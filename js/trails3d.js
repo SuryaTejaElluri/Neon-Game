@@ -765,6 +765,281 @@
           done(mix(c, gold, edge), 1.0);
         }`,
     },
+
+    // ============ the skin of the sun: it seethes behind you, and plasma climbs out of it along the lines of its magnetic field, in arcs of hair-thin glowing strands
+    corona: {
+      DS: 0.5, soft: true, edge: 0, halo: 2.3, glow: 'vec3(1.0, 0.20, 0.02)', ends: [1.5, 6],
+      pile(low) {
+        const o = piece(), L = low ? [-0.8, 0, 0.8] : [-1, -0.62, -0.22, 0.18, 0.58, 1], back = L.filter(z => z <= 0), front = L.filter(z => z > 0);
+        back.forEach((z, k) => sheet(o, 10 + k, low ? 1 : 2, [0, 0.33, 0.66, 1], z)); sheet(o, 0, low ? 2 : 5, Array.from({ length: low ? 8 : 17 }, (_, k) => k / (low ? 7 : 16))); front.forEach((z, k) => sheet(o, 20 + k, low ? 1 : 2, [0, 0.33, 0.66, 1], z));
+        for (let k = 0; k < (low ? 1 : 3); k++) { const n = o.v.length / 4; for (const [x, y] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) o.v.push(30 + k, x, y, 0); quad(o, n, n + 1, n + 2, n + 3); } return o;
+      },
+      vs: `
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, i), r2 = rnd(g, i + 60.0), r3 = rnd(g, i + 120.0), s = i < 29.5 ? clamp((g + q.y) * DS, tail, head) : (g + (i - 30.0 + r1) / 3.0) * DS; spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * step(tail, s) * step(s, head); vF = vec4(i, g, r1, r2); vB = vec4(0.0);
+          if (i < 0.5) { float a = q.z * 3.14159, w = 0.290 + 0.030 * sin(s * 2.3 + time * 0.5), h = 0.135 + 0.045 * sin(s * 3.7 - time * 0.8) + 0.022 * sin(s * 9.0 + time * 1.7); vec3 n = R * cos(a) / w + U * sin(a) / h; vW = P + (R * cos(a) * w * (0.25 + 0.75 * k) * step(0.001, k) + U * sin(a) * h * k) * size; vA = vec4(s, q.z, 0.0, k); vB = vec4(normalize(n), 0.0); }
+          else if (i < 29.5) { float z = q.w, y = q.z * 1.34, zz = z * (0.30 - 0.10 * q.z) + 0.05 * sin(s * 1.9 + z * 5.0 + time * 0.5) * (0.3 + q.z); vW = P + (R * zz * (0.25 + 0.75 * k) + U * y * k) * size; vA = vec4(s, y, z, k); vB = vec4(R, z * 17.0 + 40.0); }          // curtains of field lines along the way
+          else { float yaw = 1.1 * (r2 - 0.5), W = 0.46, top = mix(0.70, 1.26, r3); vec3 X = R * cos(yaw) + F * sin(yaw), Y = normalize(U + F * 0.9 * (r1 - 0.5)); vW = P + (X * q.y * W + Y * q.z * 1.30) * k * size; vA = vec4(q.y * W, q.z * 1.30, top, k * 1.0001); vB = vec4(normalize(cross(X, Y)), r2 * 60.0 + g * 3.1); }          // and arcs across it
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        vec3 film(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+        void lay(vec3 c, float a, float cover){                      // c: light (as bright as it likes), a: how much of it, cover: how much it hides (0 = pure light)
+        #if SIDE == 1
+          a *= mix(0.55, 0.78, bright);
+        #endif
+          gl_FragColor = vec4(film(c), 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * a, clamp(a * cover, 0.0, 1.0)); }
+        vec3 heat(float h){                                          // a glowing body: dark red, orange, gold, and only the hottest spots white
+        #if SIDE > 0
+          h = max(h, 0.0); return color * 1.70 * pow(h, 1.3) + vec3(0.75) * pow(max(h - 0.74, 0.0), 1.5);
+        #else
+h = max(h, 0.0); return vec3(1.70 * pow(h, 1.5), 0.60 * pow(h, 2.9), 0.085 * pow(h, 4.6));
+        #endif
+        }
+        vec2 strands(float f, float sd, float t, float speed, float w){          // threads side by side. x: is there one, y: how hot it is there. Plasma runs along each of them
+          float i = floor(f), h = h2(vec2(i, sd)), e = fwidth(f), o = (h2(vec2(i + 7.0, sd)) - 0.5) * 0.46, x = fract(f) - 0.5 - o, ww = w * mix(0.55, 1.35, h) + e * 0.70, run = n2(vec2(t * 2.0 + (h > 0.5 ? 1.0 : -1.0) * time * speed * (0.6 + h) + i * 5.3, i * 1.9 + sd));
+          return vec2(exp(-x * x / (ww * ww)) * w * 1.1 / ww * mix(0.10, 1.0, h * h), 0.25 + 1.5 * run * run); }
+        float ridge(vec2 p){ float a = 0.0, m = 0.55; for (int k = 0; k < 4; k++) { float n = 1.0 - abs(2.0 * n2(p) - 1.0); a += m * n * n; p = rot(0.7) * p * 2.05 + 3.7; m *= 0.52; } return a; }
+        void main(){
+          float i = vF.x, k = vA.w; if (k < 0.01) discard; vec3 V = normalize(cameraPosition - vW); float on = smoothstep(0.0, 0.25, k);
+          if (i < 0.5) {                                             // the surface: it boils. Bright veins, dark hollows, a glowing rim
+            vec3 N = normalize(vB.xyz); vec2 p = vec2(vA.x * 2.6, vA.y * 3.2); vec2 w = vec2(n2(p * 1.3 + vec2(time * 0.20, 0.0)), n2(p * 1.3 + vec2(5.0, -time * 0.16))) - 0.5; float a = ridge(p * 1.15 + w * 1.5 + vec2(0.0, time * 0.05)), b = ridge(p * 3.4 - w * 2.0 + 7.0), big = n2(vec2(vA.x * 1.1 - time * 0.12, vA.y * 1.6)), rim = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+            float h = 0.26 + 0.62 * a * a + 0.34 * b * b * a + 0.55 * pow(big, 3.0) + 0.34 * rim, edge = smoothstep(0.04, 0.62, sin(vA.y * 3.14159) + 0.75 * (n2(vec2(vA.x * 7.0 + time * 0.4, vA.y * 9.0)) - 0.5)); lay(heat(h), edge * on, 1.0); return; }
+          float x, y = vA.y, sd = vB.w, u, t, top, foot; vec3 Q = normalize(vB.xyz);
+          if (i < 29.5) {                                            // arcades: arcs from foot to foot, side by side, one inside the other
+            float xx = vA.x + 0.34 * sin(vA.x * 1.15 + sd) + 0.16 * sin(vA.x * 2.7 + sd * 1.7) + 0.05 * sin(time * 0.35 + vA.x * 0.8 + sd), K = 2.55, a = xx * K / 3.14159 + sd * 0.37, id = floor(a), c = cos((fract(a) - 0.5) * 3.14159); top = mix(0.46, 1.26, h2(vec2(id, sd))); t = sin((fract(a) - 0.5) * 3.14159); u = y - log(max(c, 1e-3)) / K; sd += id * 13.7; foot = 1.0 - c; }
+          else { float a = vA.x / (0.24 + 0.22 * smoothstep(0.0, 0.55, y)) * 1.5708; if (abs(a) > 1.57) discard; float c = cos(a); top = vA.z; t = sin(a); u = y - log(max(c, 1e-3)) / 2.75; foot = 1.0 - c; }
+          u /= top; if (u > 1.10) discard; u += 0.060 * (n2(vec2(t * 1.6 + sd, time * 0.30 + sd)) - 0.5) + 0.010 * sin(t * 8.0 + sd + time * 0.9);
+          float face = smoothstep(0.02, 0.32, abs(dot(Q, V))), env = smoothstep(0.02, 0.16, u) * smoothstep(1.08, 0.55, u), low_ = exp(-y * 4.5); vec2 a1 = strands(u * 13.0 * top, sd, t, 0.45, 0.080), a2 = strands(u * 37.0 * top + 3.0, sd + 5.0, t, 0.70, 0.14), a3 = strands(u * 5.0 * top + 1.0, sd + 9.0, t, 0.35, 0.055); float some = smoothstep(0.28, 0.72, n2(vec2(u * 2.4 + sd, t * 1.2 + time * 0.12)));
+          float m = (a1.x * a1.y * 0.95 + a2.x * a2.y * 0.55 + a3.x * a3.y * 1.25) * env * (0.15 + some), hot = 0.46 + 0.34 * low_ + 0.80 * a3.x * a3.y + 0.46 * a1.x * a1.y + 0.22 * foot * low_, hz = env * (0.10 + 0.40 * n2(vec2(u * 3.0 * top + sd, t * 1.6 - time * 0.25))) * (0.35 + 0.9 * low_);
+        #ifdef WEAK
+          m *= 1.7; hz *= 1.6;                                       // (fewer arcs on Low: so each of them is stronger)
+        #endif
+          { float far_ = smoothstep(9.0, 34.0, length(cameraPosition - vW)); hz *= 1.0 + 2.6 * far_; m *= 1.0 + 1.1 * far_; }          // (from far away the threads are too thin to be seen: the glow between them grows)
+          float a = 1.0 - exp(-(m * 2.0 + hz * 0.44) * face), w = m / max(m + hz * 0.22, 1e-4); lay(mix(heat(0.15 + 0.24 * low_), heat(hot), w), a * on, mix(0.84, 0.95, bright)); }`,
+    },
+
+    // ============ a black hole, drawn out into a line: nothing comes back out of its core. Gas is torn round it in spirals, white-hot at the edge, and light itself is bent into a ring
+    horizon: {
+      DS: 0.7, soft: true, edge: 0, halo: 1.5, glow: 'mix(vec3(1.0, 0.34, 0.06), color, 0.40)', ends: [1.6, 6],
+      pile(low) { const o = piece(); tube(o, 0, low ? 2 : 4, low ? 10 : 18); for (let k = 0; k < (low ? 5 : 20); k++) card(o, 10 + k); return o; },
+      vs: `
+        const float SLIM = 0.70;                                     // no wider than the bike: it is higher than wide
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, i), r2 = rnd(g, i + 60.0), r3 = rnd(g, i + 120.0), s = i < 1.5 ? clamp((g + q.y) * DS, tail, head) : (g + r1) * DS; spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * step(tail, s) * step(s, head); vF = vec4(i, g, P.y, r2);
+          vec3 C = P + U * (0.640 + 0.025 * sin(s * 0.7 + time * 0.8)) * k * size; vec2 c2 = vec2(dot(cameraPosition - C, R) / SLIM, dot(cameraPosition - C, U));
+          if (i < 0.5) { float a = q.z * 6.2832; vW = C + (R * cos(a) * SLIM + U * sin(a)) * 0.640 * k * size; vA = vec4(s, T); vB = vec4(C, k * size); }          // the hull. What is in it is worked out in the picture, ray by ray
+          else { float L = time * (0.45 + 0.4 * r2) + r3 * 9.0, f = fract(L), n = mod(floor(L), 61.0) * 7.0, a = rnd(g + n, i + 160.0) * 6.2832 - f * 4.0, ro = mix(0.64, 0.27, f * f); vec3 O = R * cos(a) * SLIM + U * sin(a), at = C + (O * ro - F * (f - 0.5) * 1.1) * k * size, v = normalize(-F * 1.1 - (U * cos(a) - R * sin(a)) * 4.0 * ro - O * 0.8 * f), sx = normalize(cross(v, cameraPosition - at)); float far = length(cameraPosition - at); vW = at + (sx * q.y * max(0.0036, 0.0008 * far) + v * (q.z - 0.5) * mix(0.05, 0.20, r2)) * k * size; vA = vec4(q.y, q.z, f, k); vB = vec4(c2, dot(vW - C, R) / SLIM, dot(vW - C, U)); }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        const float SLIM = 0.70;
+        const float RC = 0.255;
+        vec3 film(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+        void lay(vec3 c, float a, float cover){
+        #if SIDE == 1
+          a *= 0.55;
+        #endif
+          gl_FragColor = vec4(film(c), 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * a, clamp(a * cover, 0.0, 1.0)); }
+        vec3 heat(float h, float ro){                                // ro: how far out, 1 = at the edge of the core
+        #if SIDE > 0
+          return color * h * 1.3 + vec3(0.8) * pow(max(h - 0.6, 0.0), 1.5);
+        #else
+h = max(h, 0.0); vec3 fire = vec3(1.75 * pow(h, 1.5), 0.70 * pow(h, 2.6), 0.20 * pow(h, 3.8)), cool = color * 1.25 * pow(h, 1.35) + vec3(0.35) * pow(h, 4.0); return mix(fire, cool, smoothstep(1.35, 1.95, ro));
+        #endif
+        }
+        bool hidden(vec4 b){ vec2 d = b.zw - b.xy; float t = clamp(-dot(b.xy, d) / max(dot(d, d), 1e-6), 0.0, 1.0); return t < 0.998 && length(b.xy + d * t) < RC * vA.w; }
+        // gas wound round the core. u: along, v: once round (0..1). Threads that follow the spiral, clots running in them -> how much, how hot
+        vec2 gas(float u, float v, float n, float sd, float speed, float w, float e){
+          float f = v * n + u * n * 0.34 + 0.35 * sin(u * 2.1 + sd) + 0.22 * sin(v * 12.566 + u * 3.0 - time * 1.3), i = floor(f), id = mod(i, n), h = h2(vec2(id, sd)), x = fract(f) - 0.5 - (h - 0.5) * 0.4, ww = w * mix(0.5, 1.4, h) + e * n * 0.7, al = u * 0.9 + 0.30 * sin(v * 6.2832 + sd), run = n2(vec2(al * 1.9 + time * speed * (0.7 + 0.6 * h), id * 3.1 + sd)), clot = n2(vec2(al * 6.0 + time * speed * 1.7, id * 1.7 + sd));
+          return vec2(exp(-x * x / (ww * ww)) * w * 1.1 / ww * mix(0.14, 1.0, h * h) * (0.10 + 1.5 * run * run), 0.45 + 1.0 * run * run + 0.9 * clot * clot * clot); }
+        void main(){
+          float i = vF.x; vec3 V = normalize(cameraPosition - vW);
+          if (i > 9.5) { float k = vA.w; if (k < 0.01 || hidden(vB)) discard; float a = (1.0 - vA.x * vA.x) * smoothstep(0.0, 0.5, vA.y) * smoothstep(1.0, 0.7, vA.y) * sin(3.14159 * vA.z); lay(heat(1.1, 1.0 + 0.6 * (1.0 - vA.z)), a * smoothstep(0.0, 0.25, k), 0.7); return; }
+          float k = vB.w; if (k < 0.02) discard; vec3 t = normalize(vA.yzw), r = normalize(vec3(-t.z, 0.0, t.x)), u = cross(r, t), p = (vW - vB.xyz) / k, d = -V; vec2 o2 = vec2(dot(p, r) / SLIM, dot(p, u)), d2 = vec2(dot(d, r) / SLIM, dot(d, u));          // (it is worked out as if it were round)
+          float dt = dot(d, t), A = max(dot(d2, d2), 1e-4), B = dot(o2, d2); if (B > 0.0) discard; float CC = dot(o2, o2), sA = sqrt(A), b0 = abs(o2.x * d2.y - o2.y * d2.x) / sA, rc = RC * (1.0 + 0.13 * sin(vA.x * 1.3 - time * 1.1) + 0.08 * sin(vA.x * 3.1 + time * 0.7)), ro0 = b0 / rc, px = fwidth(ro0), gy = -(vB.y - vF.z) / k;          // b0: how close the ray comes to the middle
+          vec3 sum = vec3(0.0); float tr = 1.0, cov = 0.0; const float RAD[3] = float[3](0.590, 0.440, 0.325); bool core = b0 < rc; float tc = core ? (-B - sqrt(max(B * B - A * (CC - rc * rc), 0.0))) / A : 1e4;
+        #ifdef WEAK
+          const int S0 = 1;
+        #else
+          const int S0 = 0;
+        #endif
+          for (int n = 0; n < 6; n++) { if (tr < 0.01 || (core && n > 2)) break; int j = n < 3 ? n : 5 - n; if (j < S0) continue; float rr = RAD[j], q = B * B - A * (CC - rr * rr); if (q < 0.0) continue; float th = (-B + (n < 3 ? -1.0 : 1.0) * sqrt(q)) / A; if (th < 0.0) continue; vec2 h = o2 + d2 * th; if (h.y < gy) continue;
+            vec2 nn = h / rr; float s = vA.x + dt * th * k, v = atan(nn.y, nn.x) / 6.2832 + 0.5, c = abs(dot(nn, d2)), thin = 1.0 / max(c, 0.16), e = (0.0011 * length(cameraPosition - vW) + 0.002) / (rr * 6.2832) * thin, lay_ = float(2 - j), ro = rr / RC;
+            vec2 a1 = gas(s, v, j == 2 ? 13.0 : j == 1 ? 11.0 : 9.0, 3.0 + lay_ * 7.0, 2.3 - 0.6 * lay_, 0.13, e), a2 = gas(s + 5.0, v, j == 2 ? 41.0 : 31.0, 11.0 + lay_ * 5.0, 2.9 - 0.7 * lay_, 0.17, e); float part = smoothstep(0.22, 0.66, n2(vec2(s * 0.9 - time * 0.35 + 0.5 * sin(v * 6.2832), lay_ * 5.0 + 0.8 * cos(v * 6.2832))));
+            float N = j == 0 ? 3.0 : 2.0, arm = 0.5 + 0.5 * sin(6.2832 * v * N + s * 2.136 * N + (j == 2 ? 0.0 : j == 1 ? 2.1 : 4.0) + time * (2.6 - 0.7 * lay_) * 1.4 + 1.6 * (part - 0.5)); arm = smoothstep(j == 2 ? 0.20 : 0.35, 0.95, arm);
+            float m = (a1.x * a1.y * 1.15 + a2.x * a2.y * 0.62) * (0.10 + 1.15 * arm) * (0.35 + 0.75 * part) * (j == 2 ? 1.35 : j == 1 ? 0.95 : 0.60), hz = arm * (j == 2 ? 0.13 : j == 1 ? 0.045 : 0.022), a = 1.0 - exp(-(m * 1.8 * min(thin * 0.62, 3.0) + hz)), w = m / max(m + hz * 0.45, 1e-4); vec3 col = mix(heat(j == 2 ? 0.40 : 0.30, ro), heat((0.50 + 0.62 * a1.x * a1.y + 0.34 * a2.x * a2.y) * (j == 2 ? 1.12 : j == 1 ? 0.92 : 0.85), ro), w); sum += tr * a * col; tr *= 1.0 - a * 0.94; }
+          { float rg = exp(-pow((ro0 - 1.040) / (0.020 + px), 2.0)) * 0.020 / (0.020 + px), rg2 = exp(-pow((ro0 - 1.135) / (0.010 + px), 2.0)) * 0.010 / (0.010 + px), br = 0.45 + 1.1 * n2(vec2(vA.x * 1.6 + time * 3.2, step(0.0, o2.x * d2.y - o2.y * d2.x) * 7.0)); float halo = exp(-max(ro0 - 1.0, 0.0) * 5.5) * step(1.0, ro0) * 0.55 * br, a = clamp(rg * 1.6 * br + rg2 * 0.7 * br + halo, 0.0, 1.0); sum += tr * a * mix(heat(0.62, 1.0), heat(1.35, 1.0), clamp(rg * 1.4 + rg2, 0.0, 1.0)); tr *= 1.0 - a; }          // the ring of bent light
+          if (core) tr = 0.0; float a = 1.0 - tr, on = smoothstep(0.0, 0.25, k); if (a < 0.004) discard;
+        #if SIDE == 1
+          a *= mix(0.55, 0.72, bright); sum *= mix(0.55, 0.72, bright);
+        #endif
+          gl_FragColor = vec4(film(sum), 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * on, a * on); }`,
+    },
+
+    // ============ a tear in space: its edges burn, and through it you look out into another sky, with stars and clouds of gas that stand still while you pass
+    rift: {
+      DS: 0.6, soft: true, edge: 0, halo: 2.2, glow: 'color', ends: [1.6, 6],
+      pile(low) { const o = piece(); tube(o, 0, low ? 2 : 5, low ? 12 : 22); tube(o, 1, low ? 2 : 4, low ? 10 : 18); for (let k = 0; k < (low ? 3 : 12); k++) card(o, 10 + k); return o; },
+      vs: `
+        float pk(float x){ float a = 1.0 - abs(sin(x)); return a * a; }          // a sharp point, then a soft valley
+        float rag(float s, float a){ return 0.90 + 0.07 * sin(a * 3.0 + s * 2.1 + time * 0.5) + 0.30 * pk(s * 1.45 + 0.7 * sin(s * 0.8) + a + 0.10 * sin(time * 0.7)) + 0.13 * pk(s * 4.3 - a * 1.5 + 1.1 * sin(s * 1.7)) + 0.03 * sin(a * 2.0 + s * 9.3 - time * 0.9); }
+        vec3 lip(float s, float a){ float m = 0.64 + 0.04 * sin(s * 0.9 + time * 0.6), h = 0.50 + 0.07 * sin(s * 1.3 + time * 0.4), w = 0.215 + 0.045 * sin(s * 1.7 - time * 0.5), q = rag(s, a), e = sin(a); return R * cos(a) * w * q + U * (m + sign(e) * pow(abs(e), 1.22) * h * q); }          // an almond, pointed above and below, with ragged edges
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, i), r2 = rnd(g, i + 60.0), r3 = rnd(g, i + 120.0), s = i < 1.5 ? clamp((g + q.y) * DS, tail, head) : (g + r1) * DS; spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * step(tail, s) * step(s, head); vF = vec4(i, g, r1, r2);
+          if (i < 1.5) { float a = q.z * 6.2832 + 0.05, out_ = 1.0 + 0.27 * i; vec3 c = U * 0.64, l = c + (lip(s, a) - c) * out_, da = c + (lip(s, a + 0.06) - c) * out_ - l, ds = c + (lip(s + 0.05, a) - c) * out_ - l + T * 0.05; l.y = l.y; vW = P + (R * dot(l, R) * (0.15 + 0.85 * k) + U * max(dot(l, U), 0.0) * k) * size * step(0.001, k); vA = vec4(s, q.z, T.x, k); vB = vec4(normalize(cross(da, ds)), T.z); }
+          else { float L = time * (0.55 + 0.5 * r2) + r3 * 9.0, f = fract(L), n = mod(floor(L), 61.0) * 7.0, a = rnd(g + n, i + 160.0) * 6.2832; vec3 l = lip(s, a), c = U * 0.64, at = P + (c + (l - c) * mix(1.70, 0.98, f * f) - F * 0.4 * (f - 0.5)) * k * size, v = normalize((c - l) * 2.4 * f - F * 0.4 + 1e-3), sx = normalize(cross(v, cameraPosition - at)); float far = length(cameraPosition - at); vW = at + (sx * q.y * max(0.0036, 0.0008 * far) + v * (q.z - 0.5) * mix(0.03, 0.14, f)) * k * size; vA = vec4(q.y, q.z, f, k); vB = vec4(0.0); }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        vec3 film(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+        void lay(vec3 c, float a, float cover){                      // c: light (as bright as it likes), a: how much of it, cover: how much it hides (0 = pure light)
+        #if SIDE == 1
+          a *= mix(0.55, 0.70, bright);
+        #endif
+          gl_FragColor = vec4(film(c), 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * a, clamp(a * cover, 0.0, 1.0)); }
+        float stars(vec3 d, float n, float sz, float some, out float tint){ vec3 q = d * n, c = floor(q), f = fract(q) - 0.5; float h = h2(c.xy + c.z * 17.3), b = h2(c.yz + c.x * 11.7); vec3 o = vec3(h2(c.xz + 3.1), h2(c.xy + 7.7), h2(c.yz + 5.5)) - 0.5; tint = b; float w = max(sz, length(fwidth(q)) * 0.55), r = length(f - o * 0.5); return step(some, h) * exp(-r * r / (w * w)) * min(sz * sz / (w * w) * 1.6, 1.0) * (0.25 + 2.2 * b * b * b) * (0.75 + 0.25 * sin(time * (1.0 + 3.0 * b) + h * 40.0)); }
+        float gy(vec3 p){ return dot(sin(p), cos(p.yzx)); }
+        float fb2(vec3 p){ return 0.5 * abs(gy(p)) + 0.265 * abs(gy(p.zxy * 1.93 + 1.7)) + 0.14 * abs(gy(p * 3.72 + 4.98)) + 0.05; }
+        float fb3(vec3 p){ float a = 0.0, m = 0.5; for (int k = 0; k < 4; k++) { a += m * abs(gy(p)); p = p.zxy * 1.93 + 1.7; m *= 0.53; } return a; }
+        vec3 space(vec3 d){                                          // the other sky, by direction only: so it seems endlessly far away
+          vec3 w = d * 1.9 + vec3(0.0, time * 0.012, 0.7); w += 0.55 * sin(w.zxy * 1.7 + 1.0); float a = fb3(w * 1.25), b = fb3(w * 2.4 + 9.0), f = fb2(w * 5.1 + 3.0); float g1 = pow(clamp(1.38 - a * 1.20, 0.0, 1.0), 1.7), g2 = pow(clamp(1.30 - b * 1.25, 0.0, 1.0), 2.1), wisp = 0.45 + 1.1 * clamp(1.0 - f * 1.2, 0.0, 1.0), dust = smoothstep(0.55, 1.0, b + 0.35 * f);
+          vec3 c = vec3(0.0016, 0.0018, 0.0070) + (mix(color, vec3(0.06, 0.10, 0.70), 0.35) * g1 * 0.75 + mix(vec3(0.95, 0.10, 0.42), color, 0.20) * g2 * (0.25 + g1) * 0.60 + vec3(1.0, 0.62, 0.36) * g2 * g2 * g1 * 0.95) * wisp; c *= 1.0 - 0.72 * dust; float t1, t2, t3; float s1 = stars(d + 0.5, 46.0, 0.070, 0.62, t1), s2 = stars(d.zxy + 0.2, 97.0, 0.095, 0.40, t2), s3 = stars(d.yzx, 15.0, 0.075, 0.80, t3);
+          return c + mix(vec3(0.62, 0.76, 1.0), vec3(1.0, 0.80, 0.60), t1) * s1 * 1.9 + vec3(0.80, 0.88, 1.0) * s2 * 0.70 + mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.86, 0.72), t3) * (pow(min(s3 * 0.62, 1.0), 3.0) * 11.0 + s3 * 0.16); }
+        void main(){
+          float i = vF.x, k = vA.w; if (k < 0.01) discard; float on = smoothstep(0.0, 0.25, k); vec3 V = normalize(cameraPosition - vW), hot = mix(color, vec3(1.0), 0.72);
+          if (i > 9.5) { float a = (1.0 - vA.x * vA.x) * smoothstep(0.0, 0.4, vA.y) * smoothstep(1.0, 0.7, vA.y) * smoothstep(0.0, 0.25, vA.z) * smoothstep(1.0, 0.93, vA.z); lay(mix(color, hot, vA.z) * 1.5, a * on, 0.6); return; }
+          vec3 N = normalize(vB.xyz), T2 = normalize(vec3(vA.z, 0.0, vB.w)), R2 = vec3(-T2.z, 0.0, T2.x); float nv = dot(N, V), s = vA.x, v = vA.y, th = v * 6.2832 + 0.05, rd = dot(normalize(vec2(dot(V, R2) / 0.225, V.y / 0.52) + 1e-5), vec2(cos(th), sin(th))); rd = sqrt(max(1.0 - rd * rd, 0.0));          // rd: how far from the middle of the opening this spot looks to you (1 = at the edge of the hull)          
+          if (i > 0.5) {                                             // a crown of fire that licks outward from its edge. The hull is wider than the tear: near its own rim you look past the opening
+            if (nv < 0.0) discard; float o = (rd - 0.787) / 0.213; if (o < -0.06) discard; o = max(o, 0.0);          // o: how far outside of the opening (0 at its edge, 1 at the rim of the crown)
+            float wob = 0.35 * sin(s * 3.1 + time * 1.3) + 0.8 * n2(vec2(s * 2.2, time * 0.8)), a1 = n2(vec2(s * 6.0 + wob + v * 9.0 + o * 0.9, o * 1.5 - time * 2.1)), a2 = n2(vec2(s * 15.0 - wob * 2.0 + v * 21.0, o * 3.0 - time * 3.5)), a3 = 1.0 - abs(2.0 * n2(vec2(s * 5.0 - wob + v * 12.0, o * 1.8 - time * 1.4)) - 1.0), t = a1 * 0.62 + a2 * 0.42;
+            float lick = smoothstep(o * 0.86, o * 0.86 + 0.34, t * 1.10), bolt = smoothstep(0.90, 0.995, a3) * smoothstep(1.0, 0.45, o), core = exp(-o * mix(16.0, 6.0, a1)), haze = exp(-o * 2.2) * smoothstep(1.0, 0.5, o) * 0.42, a = lick * smoothstep(1.0, 0.55, o) * (0.22 + 0.80 * exp(-o * 2.6)); vec3 c = color * (0.45 + 1.5 * exp(-o * 3.0) * lick) + hot * (core * core * 2.2 + bolt * 1.5); lay(c, clamp(max(max(a, haze), max(core * 0.95, bolt * 0.9)), 0.0, 1.0) * on, mix(0.45, 0.90, bright)); return; }
+          if (nv < 0.0) discard; float px = fwidth(rd); vec3 c = space(-V);
+          float n = n2(vec2(s * 5.0 - time * 1.2, v * 14.0)) * 0.6 + n2(vec2(s * 13.0 + time * 1.7, v * 34.0)) * 0.4, rim = smoothstep(0.70 + 0.16 * n, 1.0, rd), line = smoothstep(0.955 - 0.05 * n - px, 0.985, rd);
+          c = mix(c, color * 0.8, 0.50 * rim) + color * pow(rim, 2.2) * 1.5 + mix(color, hot, 0.75) * line * 2.6; lay(c, on, 1.0); }`,
+    },
+
+    // ============ black fire: flames that swallow light. Only where they are thin, at their edges and in a few cracks, does the glow break out
+    blackfire: {
+      DS: 1, soft: true, edge: 0, halo: 1.7, glow: 'color', ends: [2.2, 7],
+      pile(low) { const o = piece(), n = o.v.length / 4, R = 2, C = [[-1, 0], [-1, 1], [1, 1], [1, 0]]; for (let r = 0; r <= R; r++) for (const [z, y] of C) o.v.push(0, r / R, z, y); for (let r = 0; r < R; r++) for (let c = 0; c < 3; c++) quad(o, n + r * 4 + c, n + r * 4 + c + 1, n + r * 4 + c + 4, n + r * 4 + c + 5); for (let k = 0; k < (low ? 3 : 10); k++) card(o, 10 + k); return o; },
+      vs: `
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, i), r2 = rnd(g, i + 100.0), s = i < 0.5 ? clamp((g + q.y) * DS, tail, head) : (g + r1) * DS; spot(clamp(s, tail, head)); vF = vec4(i, g, r1, r2); vB = vec4(T, 0.0); float k = grown(clamp(s, tail, head)) * step(tail, s);
+          if (i < 0.5) { float up = min(k * 1.15, 1.0); vec3 l = R * q.z * 0.42 * (0.25 + 0.75 * up) * step(0.001, k) + U * q.w * 1.38 * up; vW = P + l * size; vA = vec4(s, q.w * 1.38, q.z * 0.42, up); }
+          else { float L = time * (0.45 + 0.4 * r2) + r1 * 9.0, f = fract(L), r4 = rnd(g + mod(floor(L), 61.0) * 7.0, i + 40.0), r5 = rnd(g + mod(floor(L), 61.0) * 7.0, i + 80.0); vec3 at = P + (R * ((r4 - 0.5) * 0.55 + 0.12 * sin(f * 9.0 + r5 * 20.0)) + F * ((r5 - 0.5) * 0.4 - 0.45 * f * f) + U * (0.30 + 1.20 * f * (0.6 + 0.5 * r4))) * k * size, v = normalize(vec3(-F * 0.6 + U * 1.4 + R * cos(f * 9.0 + r5 * 20.0) * 0.8)), c = normalize(cameraPosition - at), sx = normalize(cross(v, c)); vW = at + (sx * q.y * 0.40 + v * (q.z * 2.0 - 1.0)) * mix(0.013, 0.030, r2) * (1.0 - f) * step(1.0, head - s) * k * size; vA = vec4(q.y, q.z * 2.0 - 1.0, f, 0.0); }          // sparks
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+      #ifdef WEAK
+        const int STEPS = 12; const float TURB = 4.0;
+      #else
+        const int STEPS = 28; const float TURB = 7.0;
+      #endif
+        vec3 film(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+        float fan(float s, float z, float h, float row, out float q){          // a row of tongues. 1 in the middle of one, 0 at its edge, less outside; q: how far up its tongue (0..1)
+          float a = 0.5 + 0.5 * sin(s * (6.6 - 1.5 * row) + 1.9 * sin(s * 1.63 + time * 0.6 + row * 2.0) + 0.6 * sin(time * 1.6 + row * 3.0)), b = 0.5 + 0.5 * sin(s * 14.3 + row * 4.0 - time * 1.9 + 1.5 * sin(s * 3.1)), top = 0.29 + 0.73 * a * a * (0.62 + 0.38 * a) + 0.13 * b * b * b; q = h / top; float w = 0.205 * pow(max(1.0 - q, 0.0), 0.95) + 0.026, k = z / w;
+          return max(min(1.0 - k * k, (1.0 - q) * 3.6), -2.0); }
+        // the flames at one spot. at_.x: how far up, y: along, bent by the wind; z: height, bent too; w: the row
+        float flame(vec3 c, out vec4 at_){
+          float y = c.y; vec3 w = vec3(c.x * 3.0 + 0.5 * y, y * 2.0 - time * 3.9, c.z * 3.3 + 0.4 * time), w0 = w; for (float f = 1.0; f < TURB; f *= 1.6) w += 0.62 * sin(w.yzx * f + vec3(0.0, time * 1.0, f * 2.1)) / f;
+          vec3 m = (w - w0) * vec3(0.26, 0.17, 0.17) * (0.10 + 1.25 * smoothstep(0.0, 1.0, y)); float s = c.x + m.x + 0.46 * y * y, z = c.z + m.z, h = max(y + m.y, 0.0), q, D = fan(s, z - 0.09, h, 0.0, q), q2, D2 = fan(s + 0.67, z + 0.09, h, 1.0, q2), row = 0.0; if (D2 > D) { D = D2; q = q2; row = 1.0; }
+          at_ = vec4(q, s, h, row); return D - 2.5 * smoothstep(0.35, 0.42, abs(c.z)) - 2.5 * smoothstep(1.24, 1.38, y); }
+        vec3 edge_(float D, vec3 hot){ float g = exp(min(D, 0.0) * 3.2) * smoothstep(0.80, 0.02, D); return color * (0.14 * g + 1.00 * g * g) + hot * 1.10 * pow(g, 9.0); }
+        void main(){
+          vec3 hot = mix(color, vec3(1.0), 0.58);
+          if (vF.x > 0.5) { float d = length(vA.xy); if (d > 1.0) discard; float a = smoothstep(1.0, 0.2, d); gl_FragColor = vec4(film(mix(color * 1.3, hot * 2.0, smoothstep(0.6, 0.1, d))), 1.0);
+            #include <colorspace_fragment>
+            gl_FragColor = vec4(gl_FragColor.rgb * a, a * 0.5); return; }
+          if (!gl_FrontFacing) discard; float up = vA.w; if (up < 0.02) discard;
+          vec3 t = normalize(vB.xyz), r = normalize(vec3(-t.z, 0.0, t.x)), u = cross(r, t), v = normalize(vW - cameraPosition), d = vec3(dot(v, t), dot(v, u) / max(up, 0.25), dot(v, r)), p = vec3(vA.x, vA.y, vA.z);
+          float far = min(d.z > 0.0 ? (0.42 - p.z) / d.z : d.z < 0.0 ? (-0.42 - p.z) / d.z : 9.0, d.y > 0.0 ? (1.38 - p.y) / d.y : d.y < 0.0 ? -p.y / d.y : 9.0); far = clamp(far, 0.0, 1.9); int steps = int(mix(float(STEPS), 9.0, smoothstep(9.0, 42.0, length(vW - cameraPosition)))); float dt = far / float(steps), x = dt * (0.15 + 0.7 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))), tr = 1.0, last = -9.0, ere = -9.0, was = 1.0, rise = 0.0, xl = 0.0; vec3 sum = vec3(0.0); vec4 at_, no;
+          for (int n = 0; n < STEPS; n++) { if (n >= steps) break; vec3 c = p + d * x; float D = flame(c, at_);
+            if (D < last && rise > 0.5) {                            // the ray has just passed a tongue. If it only grazed it, it sees its glowing edge: so look closer where it came nearest
+              float bow = ere - 2.0 * last + D, e0 = last, f = ere > -5.0 && bow < -1e-3 ? clamp(0.5 * (ere - D) / bow, -0.6, 0.6) : 0.0;
+              if (last < 0.75 && last > -1.2) { float xm = xl + f * dt, g = 0.30 * dt, a = flame(p + d * (xm - g), no), b = flame(p + d * xm, no), e = flame(p + d * (xm + g), no), bw = a - 2.0 * b + e; e0 = max(max(a, b), max(e, last)); if (bw < -1e-3) e0 = max(e0, min(b - (a - e) * (a - e) / (8.0 * bw), e0 + 0.15)); }
+              sum += was * edge_(e0, hot) * smoothstep(0.02, 0.24, p.y + d.y * xl); rise = 0.0; }
+            else if (D > last) { rise = 1.0; was = tr; }
+            ere = last; last = D; xl = x; x += dt; if (D < -1.3) { x += dt * 0.7; ere = -9.0; }          // (nothing near: a longer step)
+            float den = smoothstep(0.0, 0.55, D);
+            if (den > 0.0) { float thin = clamp(1.0 - at_.x, 0.0, 1.0), th = n2(vec2(at_.y * 13.0 + at_.w * 5.0, at_.z * 1.9 - time * 2.3)), th2 = n2(vec2(at_.y * 29.0 - at_.w * 3.0, at_.z * 3.1 - time * 3.4)), a = 1.0 - exp(-den * dt * mix(5.0, 32.0, thin) * mix(0.55, 1.0, th));          // you can look through its tips
+              float lit = pow(th, 4.0) * (0.25 + 0.95 * th2); vec3 e = vec3(0.0018, 0.0015, 0.0042) + color * (0.004 + 0.010 * th + 0.20 * lit * mix(0.35, 1.0, thin)) + hot * 0.20 * lit * lit * lit; sum += tr * a * e; tr *= 1.0 - a; if (tr < 0.02) break; } }          // black, and streaks of the glow drawn up through it
+          if (rise > 0.5) sum += was * edge_(last, hot) * smoothstep(0.02, 0.24, p.y + d.y * xl);
+          float on = smoothstep(0.0, 0.30, up), lum = dot(sum, vec3(0.3, 0.5, 0.2)), cov = max(1.0 - tr, 1.0 - exp(-lum * mix(0.6, 1.6, bright))); if (cov < 0.004 && lum < 0.002) discard;
+        #if SIDE == 1
+          sum *= mix(0.55, 0.72, bright); cov *= mix(0.55, 0.70, bright);
+        #endif
+          gl_FragColor = vec4(film(sum), 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * on, cov * on); }`,
+    },
+
+    // ============ the jet of a quasar: a beam as bright as a star, and round it, drawn along at a mad speed, threads of its magnetic field wound into spirals
+    quasar: {
+      DS: 0.7, soft: true, edge: 0, halo: 1.9, glow: 'color', ends: [1.6, 6],
+      pile(low) { const o = piece(); tube(o, 0, low ? 2 : 4, low ? 10 : 18); for (let k = 0; k < (low ? 5 : 20); k++) card(o, 10 + k); return o; },
+      vs: `
+        const float SLIM = 0.70;                                     // no wider than the bike: it is higher than wide
+        void main(){
+          float g = floor(head / DS) - float(gl_InstanceID), i = q.x, r1 = rnd(g, i), r2 = rnd(g, i + 60.0), r3 = rnd(g, i + 120.0), s = i < 1.5 ? clamp((g + q.y) * DS, tail, head) : (g + r1) * DS; spot(clamp(s, tail, head)); float k = grown(clamp(s, tail, head)) * step(tail, s) * step(s, head); vF = vec4(i, g, P.y, r2);
+          vec3 C = P + U * (0.640 + 0.025 * sin(s * 0.7 + time * 0.8)) * k * size; vec2 c2 = vec2(dot(cameraPosition - C, R) / SLIM, dot(cameraPosition - C, U));
+          if (i < 0.5) { float a = q.z * 6.2832; vW = C + (R * cos(a) * SLIM + U * sin(a)) * 0.640 * k * size; vA = vec4(s, T); vB = vec4(C, k * size); }          // the hull. What is in it is worked out in the picture, ray by ray
+          else { float L = time * (0.45 + 0.4 * r2) + r3 * 9.0, f = fract(L), n = mod(floor(L), 61.0) * 7.0, a = rnd(g + n, i + 160.0) * 6.2832 - f * 4.0, ro = mix(0.64, 0.27, f * f); vec3 O = R * cos(a) * SLIM + U * sin(a), at = C + (O * ro - F * (f - 0.5) * 1.1) * k * size, v = normalize(-F * 1.1 - (U * cos(a) - R * sin(a)) * 4.0 * ro - O * 0.8 * f), sx = normalize(cross(v, cameraPosition - at)); float far = length(cameraPosition - at); vW = at + (sx * q.y * max(0.0036, 0.0008 * far) + v * (q.z - 0.5) * mix(0.05, 0.20, r2)) * k * size; vA = vec4(q.y, q.z, f, k); vB = vec4(c2, dot(vW - C, R) / SLIM, dot(vW - C, U)); }
+          gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+      fs: `
+        const float SLIM = 0.70;
+        const float RC = 0.235;
+        vec3 film(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+        void lay(vec3 c, float a, float cover){
+        #if SIDE == 1
+          a *= 0.55;
+        #endif
+          gl_FragColor = vec4(film(c), 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * a, clamp(a * cover, 0.0, 1.0)); }
+        vec3 heat(float h, float ro){                                // ro: how far out, 1 = at the edge of the core
+        #if SIDE > 0
+          return color * h * 1.3 + vec3(0.8) * pow(max(h - 0.6, 0.0), 1.5);
+        #else
+          h = max(h, 0.0); vec3 near = color * 1.45 * pow(h, 1.4) + vec3(1.0) * pow(h, 4.0) * 0.55, wide = mix(color, color.brg, 0.30) * 0.95 * pow(h, 1.5) + vec3(0.16) * pow(h, 5.0); return mix(near, wide, smoothstep(1.35, 2.2, ro));
+        #endif
+        }
+        bool hidden(vec4 b){ vec2 d = b.zw - b.xy; float t = clamp(-dot(b.xy, d) / max(dot(d, d), 1e-6), 0.0, 1.0); return t < 0.998 && length(b.xy + d * t) < RC * vA.w; }
+        // gas wound round the core. u: along, v: once round (0..1). Threads that follow the spiral, clots running in them -> how much, how hot
+        vec2 gas(float u, float v, float n, float sd, float speed, float w, float e){
+          float f = v * n + u * n * 0.17 + 0.35 * sin(u * 2.1 + sd) + 0.22 * sin(v * 12.566 + u * 3.0 - time * 1.3), i = floor(f), id = mod(i, n), h = h2(vec2(id, sd)), x = fract(f) - 0.5 - (h - 0.5) * 0.4, ww = w * mix(0.5, 1.4, h) + e * n * 0.7, al = u * 0.9 + 0.30 * sin(v * 6.2832 + sd), run = n2(vec2(al * 1.9 + time * speed * (0.7 + 0.6 * h), id * 3.1 + sd)), clot = n2(vec2(al * 6.0 + time * speed * 1.7, id * 1.7 + sd));
+          return vec2(exp(-x * x / (ww * ww)) * w * 1.1 / ww * mix(0.14, 1.0, h * h) * (0.10 + 1.5 * run * run), 0.45 + 1.0 * run * run + 0.9 * clot * clot * clot); }
+        void main(){
+          float i = vF.x; vec3 V = normalize(cameraPosition - vW);
+          if (i > 9.5) { float k = vA.w; if (k < 0.01 || hidden(vB)) discard; float a = (1.0 - vA.x * vA.x) * smoothstep(0.0, 0.5, vA.y) * smoothstep(1.0, 0.7, vA.y) * sin(3.14159 * vA.z); lay(heat(1.1, 1.0 + 0.6 * (1.0 - vA.z)), a * smoothstep(0.0, 0.25, k), 0.7); return; }
+          float k = vB.w; if (k < 0.02) discard; vec3 t = normalize(vA.yzw), r = normalize(vec3(-t.z, 0.0, t.x)), u = cross(r, t), p = (vW - vB.xyz) / k, d = -V; vec2 o2 = vec2(dot(p, r) / SLIM, dot(p, u)), d2 = vec2(dot(d, r) / SLIM, dot(d, u));          // (it is worked out as if it were round)
+          float dt = dot(d, t), A = max(dot(d2, d2), 1e-4), B = dot(o2, d2); if (B > 0.0) discard; float CC = dot(o2, o2), sA = sqrt(A), b0 = abs(o2.x * d2.y - o2.y * d2.x) / sA, rc = RC * (1.0 + 0.13 * sin(vA.x * 1.3 - time * 1.1) + 0.08 * sin(vA.x * 3.1 + time * 0.7)), ro0 = b0 / rc, px = fwidth(ro0), gy = -(vB.y - vF.z) / k;          // b0: how close the ray comes to the middle
+          vec3 sum = vec3(0.0); float tr = 1.0, cov = 0.0; const float RAD[3] = float[3](0.590, 0.440, 0.325); bool core = b0 < rc; float tc = core ? (-B - sqrt(max(B * B - A * (CC - rc * rc), 0.0))) / A : 1e4;
+        #ifdef WEAK
+          const int S0 = 1;
+        #else
+          const int S0 = 0;
+        #endif
+          float trc = 1.0; for (int n = 0; n < 6; n++) { if (tr < 0.01) break; if (n < 4) trc = tr; int j = n < 3 ? n : 5 - n; if (j < S0) continue; float rr = RAD[j], q = B * B - A * (CC - rr * rr); if (q < 0.0) continue; float th = (-B + (n < 3 ? -1.0 : 1.0) * sqrt(q)) / A; if (th < 0.0) continue; vec2 h = o2 + d2 * th; if (h.y < gy) continue;
+            vec2 nn = h / rr; float s = vA.x + dt * th * k, v = atan(nn.y, nn.x) / 6.2832 + 0.5, c = abs(dot(nn, d2)), thin = 1.0 / max(c, 0.16), e = (0.0011 * length(cameraPosition - vW) + 0.002) / (rr * 6.2832) * thin, lay_ = float(2 - j), ro = rr / RC;
+            vec2 a1 = gas(s, v, j == 2 ? 13.0 : j == 1 ? 11.0 : 9.0, 3.0 + lay_ * 7.0, 2.3 - 0.6 * lay_, 0.13, e), a2 = gas(s + 5.0, v, j == 2 ? 41.0 : 31.0, 11.0 + lay_ * 5.0, 2.9 - 0.7 * lay_, 0.17, e); float part = smoothstep(0.22, 0.66, n2(vec2(s * 0.9 - time * 0.35 + 0.5 * sin(v * 6.2832), lay_ * 5.0 + 0.8 * cos(v * 6.2832))));
+            float N = j == 0 ? 3.0 : 2.0, arm = 0.5 + 0.5 * sin(6.2832 * v * N + s * 1.068 * N + (j == 2 ? 0.0 : j == 1 ? 2.1 : 4.0) + time * (2.6 - 0.7 * lay_) * 1.4 + 1.6 * (part - 0.5)); arm = smoothstep(j == 2 ? 0.20 : 0.35, 0.95, arm);
+            float m = (a1.x * a1.y * 1.35 + a2.x * a2.y * 0.60) * (0.05 + 1.20 * arm) * (0.30 + 0.80 * part) * (j == 2 ? 1.20 : j == 1 ? 0.95 : 0.75) * smoothstep(0.10, 0.85, k), hz = arm * (j == 2 ? 0.08 : j == 1 ? 0.03 : 0.012) * mix(1.0, 2.6, bright), a = 1.0 - exp(-(m * 1.8 * min(thin * 0.62, 3.0) + hz)), w = m / max(m + hz * 0.45, 1e-4); vec3 col = mix(heat(0.34, ro), heat((0.52 + 0.70 * a1.x * a1.y + 0.34 * a2.x * a2.y) * (j == 2 ? 1.10 : j == 1 ? 0.95 : 0.88), ro), w); sum += tr * a * col; tr *= 1.0 - a * 0.90; }
+          float side_ = sign(o2.x * d2.y - o2.y * d2.x), pinch = 0.82 + 0.30 * sin(vA.x * 2.6 - time * 9.0) * sin(vA.x * 1.1 - time * 4.0), beam = exp(-pow(b0 / (0.052 * pinch), 2.0)), glow_ = exp(-b0 / (0.062 * pinch)), wide_ = exp(-b0 / mix(0.19, 0.36, bright)) * smoothstep(0.62, 0.30, b0), surge = 0.70 + 0.55 * n2(vec2(vA.x * 0.9 + time * 5.0, 5.0)) + 0.35 * n2(vec2(vA.x * 4.0 + time * 11.0, 8.0)), flick = 0.4 + 1.1 * n2(vec2(vA.x * 2.2 + time * 7.0, b0 * 16.0 * side_));
+          { float a = 1.0 - exp(-(beam * 3.5 + glow_ * 2.4 + wide_ * mix(0.55, 2.3, bright))); sum += trc * (mix(color, vec3(1.0), mix(0.86, 0.55, bright)) * beam * 3.0 * surge + mix(color, vec3(1.0), 0.16) * glow_ * 1.35 * surge * flick + color * wide_ * mix(0.34, 0.13, bright) * (0.6 + 0.8 * flick));          // (on snow it burns in a dark haze, or nobody would see it)
+            tr *= 1.0 - a; }          // the beam
+          float a = 1.0 - tr, on = smoothstep(0.0, 0.25, k); if (a < 0.004) discard;
+        #if SIDE == 1
+          a *= mix(0.55, 0.80, bright); sum *= mix(0.55, 0.72, bright);
+        #endif
+          gl_FragColor = vec4(film(sum), 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * on, a * on); }`,
+    },
   };
 
   // ---------------------------------------------------------------- the light on the floor, and a line in the rider's colour along both edges
@@ -839,5 +1114,10 @@
     firestorm: { rate: 26, col: [1, 0.5, 0.12],   grav: -2.4, up: [1.2, 3.4], spread: 1.1, life: [0.4, 1] },
     zero: { rate: 20, col: [0.75, 0.94, 1],  grav: 5,    up: [1.2, 3.6], spread: 2,   life: [0.4, 0.9] },
     strike: { rate: 18, col: null,             grav: 5,    up: [1.2, 4],   spread: 2.4, life: [0.15, 0.38] },
+    corona: { rate: 14, col: [1, 0.45, 0.10],  grav: -0.6, up: [0.6, 2.2], spread: 1.2, life: [0.5, 1.1] },
+    horizon: { rate: 10, col: [1, 0.78, 0.5],   grav: 0,    up: [-0.4, 0.6], spread: 1.2, life: [0.4, 0.8] },
+    rift: { rate: 10, col: null,             grav: 0,    up: [-0.3, 1], spread: 1.4, life: [0.4, 0.9] },
+    blackfire: { rate: 20, col: null,             grav: -2.2, up: [1.0, 3.0], spread: 1.1, life: [0.4, 1.1] },
+    quasar: { rate: 16, col: null,             grav: 0,    up: [-0.4, 0.8], spread: 1.6, life: [0.3, 0.7] },
   });
 })();

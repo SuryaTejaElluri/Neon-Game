@@ -609,7 +609,7 @@ ${items('buddy')}
 <div class="card">
 <p>There are <b>${count('trail')} light trails</b>, and every one of them is in 3D: no picture on a wall, but a body of its own. Neon Core and Retro Peaks are free for everyone. The others are in the Volts Shop, and you can win them from the Free Spin too.</p>
 <p>They are made to measure for the bikes: as wide as the bike, and a little higher than its seat, so that you see them from far away. They start right at your back wheel.</p>
-<p>Many of them live: the wolves of the Wolf Pack really gallop, the cubes of the Nano Swarm fly together behind your wheel, and the head of the Sky Dragon never lets you out of its sight.</p>
+<p>Many of them live: the wolves of the Wolf Pack really gallop, the cubes of the Nano Swarm fly together behind your wheel, and the head of the Sky Dragon never lets you out of its sight. Others you can look into: Firestorm burns like real fire, and behind the Star Rift lies a whole galaxy.</p>
 <p>Only the line in the middle counts in a race, and it is the same for all of them. So no trail gives anybody an advantage.</p>
 </div>
 ${items('trail')}
@@ -870,6 +870,15 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
 <h2>December 31, 2026</h2>
+<div class="card">
+<p><b>Five light trails like in a film</b></p>
+<ul>
+<li><b>Star Rift</b> tears space open behind you. Its edges burn in your colour, and through it you look out into another galaxy.</li>
+<li><b>Event Horizon</b> is a black hole, drawn out into a line, with burning gas whirling round it. <b>Quasar</b> is the opposite: a beam as bright as a star.</li>
+<li><b>Solar Flare</b> throws arcs of glowing plasma into the air, as the sun does. The flames of <b>Black Fire</b> are as dark as the night, and only their edges glow.</li>
+<li>All five are in the Volts Shop, and you can win them from the Free Spin.</li>
+</ul>
+</div>
 <div class="card">
 <p><b>Flips are yours now</b></p>
 <ul>
