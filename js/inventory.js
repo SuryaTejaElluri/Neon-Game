@@ -19,7 +19,10 @@
     { kind: 'rider',  label: 'RIDER',  list: C => C.riders },
   ];
   const V = '?1';                                              // change it when a picture in models/thumbs/ changes: browsers keep them for a week (server/server.js)
-  const src = (kind, id) => `models/thumbs/${kind}-${id}.webp${V}`;
+  const src = (kind, id) => {
+    const replaced = kind === 'buddy' && ['robo', 'boo', 'hoot', 'koi', 'oni', 'grim', 'ember', 'drake'].includes(id);
+    return `models/thumbs/${kind}-${id}.webp${replaced ? '?2' : V}`;
+  };
   // a kill feed card in that effect, "you" knocking out a rival (js/killfeed.js)
   const feedCard = (id, profile) => window.NRKillFeed ? NRKillFeed.html({ fx: id, killer: { name: 'YOU', color: profile.color || '#22d3ff' }, victim: { name: 'RIVAL', color: '#ff3b6b' } }) : '';
   // an item's picture. (sync: it is painted together with its card, never a moment later)

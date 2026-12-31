@@ -80,16 +80,21 @@
   // Companions fly beside you (js/buddies.js: their bodies are code; pictures: node tools/make-buddies.js). Cosmetic only. 'none' = you ride alone.
   const buddies = [
     { id: 'none',     name: 'No Companion',                                desc: 'You ride alone.' },
-    { id: 'robo',     name: 'Robo',      rarity: 'common',                 desc: 'A round little robot with a jet below it. It blinks at you.' },
-    { id: 'boo',      name: 'Boo',       rarity: 'rare',      price: 500,  desc: 'A shy ghost with a scarf in your colour.' },
-    { id: 'hoot',     name: 'Captain Hoot', rarity: 'epic',   price: 800,  desc: 'A snowy owl with a pilot\u2019s goggles. It really flaps its wings.' },
-    { id: 'ember',    name: 'Ember',     rarity: 'epic',      price: 900,  desc: 'A cheeky spirit of fire with sparks in your colour around it.' },
-    { id: 'koi',      name: 'Sky Koi',   rarity: 'epic',      price: 1000, desc: 'A koi that swims through the air, with long veils for fins.' },
-    { id: 'drake',    name: 'Drake',     rarity: 'legendary', price: 1500, desc: 'A baby dragon. Its wings have your colour.' },
-    { id: 'oni',      name: 'Oni',       rarity: 'legendary', price: 1700, desc: 'A demon\u2019s mask with golden horns, a white mane and two ghost lights.' },
-    { id: 'grim',     name: 'Grim',      rarity: 'legendary', price: 1900, desc: 'A skull that burns in your colour and never stops grinning.' },
+    { id: 'robo',     name: 'Sprig',     rarity: 'common',                 desc: 'A forest sprite with two spinning leaves. It spirals up, then floats back down.' },
+    { id: 'boo',      name: 'Piko',      rarity: 'rare',      price: 500,  desc: 'A red panda courier who banks a paper plane from side to side.' },
+    { id: 'mochi',    name: 'Mochi',     rarity: 'rare',      price: 600,  desc: 'A cherry blossom axolotl. Six pink gills fan out with every paddle.' },
+    { id: 'hoot',     name: 'Nyx',       rarity: 'epic',      price: 800,  desc: 'A little vampire bat. It beats its wings three times, then glides.' },
+    { id: 'ember',    name: 'Homura',    rarity: 'epic',      price: 900,  desc: 'A fire phoenix with five streaming plumes. Each wingbeat lifts it into the air.' },
+    { id: 'koi',      name: 'Astra',     rarity: 'epic',      price: 1000, desc: 'A starry manta with rippling fins and a tiny moon in orbit.' },
+    { id: 'riff',     name: 'Riff',      rarity: 'epic',      price: 1000, desc: 'A shark that nods to the beat. The bars on its headphones pulse as it swims.' },
+    { id: 'ronin',    name: 'Ronin',     rarity: 'epic',      price: 1100, desc: 'A samurai cat in a crescent helmet. It crouches and springs forward, scarf flying.' },
+    { id: 'drake',    name: 'Seiryu',    rarity: 'legendary', price: 1500, desc: 'A storm dragon with golden antlers. It winds through the air around a pearl in your colour.' },
+    { id: 'oni',      name: 'Yuki',      rarity: 'legendary', price: 1700, desc: 'An ice spirit on crystal skates. It pushes off one foot at a time.' },
+    { id: 'grim',     name: 'Ignis',     rarity: 'legendary', price: 1900, desc: 'A fire spirit with two floating fists. It throws a one-two punch and flares up.' },
     { id: 'kaze',     name: 'Kaze',      rarity: 'legendary', price: 1700, desc: 'A fox spirit with a red scarf and three tails that fan out behind you.' },
     { id: 'rivet',    name: 'Rivet',     rarity: 'legendary', price: 1900, desc: 'A rabbit racer who banks through turns on a twin-jet hoverboard.' },
+    { id: 'yume',     name: 'Yume',      rarity: 'legendary', price: 1700, desc: 'A moon witch who swoops by on a broom with a star inside its crescent.' },
+    { id: 'raiko',    name: 'Raiko',     rarity: 'legendary', price: 1900, desc: 'A racing mecha with twin thrusters. It fires two quick bursts, then glides.' },
   ];
   // Light trails (js/trails3d.js): bodies of their own, as wide as the bike. Cosmetic only: every trail is the same wall in the game.
   // swatch: CSS used for the inventory tile, a photograph of the trail itself (node tools/make-models.js trail:<id>).

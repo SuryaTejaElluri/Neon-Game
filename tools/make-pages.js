@@ -876,6 +876,13 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   body: `
 <h2>January 1, 2027</h2>
 <div class="card">
+<p><b>Fifteen companions, all in a new look</b></p>
+<ul>
+<li>All companions have been made anew, and each one moves in its own way: a red panda on a paper plane, a phoenix, a storm dragon around its pearl, a penguin on ice skates. If you own one, you have its new look already.</li>
+<li><b>Five are new:</b> Mochi the axolotl, Riff the shark with headphones, Ronin the samurai cat, Yume the moon witch and Raiko, a racing mecha. You find them in the Volts Shop.</li>
+</ul>
+</div>
+<div class="card">
 <p><b>Dragon Fight: ring it!</b></p>
 <ul>
 <li>Ride once around a weapon without touching it, and you have it <b>twice</b>. A golden ring on the floor shows the way and fills up while you ride.</li>
@@ -890,10 +897,11 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 </ul>
 </div>
 <div class="card">
-<p><b>Four more loading screens</b></p>
+<p><b>Six more loading screens</b></p>
 <ul>
 <li>A samurai in a dark hall where the lamps go on one after the other. A knight in front of a dragon that wakes up. A technical drawing that turns into the real bike. And the photo of a finish, with a red line that reads the times.</li>
-<li>There are fourteen loading screens now, and all of them come up before one comes back.</li>
+<li>Two are about real mechanics. In a workshop a clockwork bike is put together part by part: engine, swingarm, wheels, fork, tank, all of them real pieces of the bike in the game. And a police bike is built at full speed, on the road, with the rider jumping on last.</li>
+<li>The pink neon sign is gone. There are fifteen loading screens now, and all of them come up before one comes back.</li>
 </ul>
 </div>
 <h2>December 31, 2026</h2>
@@ -956,7 +964,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <p><b>Companions fly beside you</b></p>
 <ul>
 <li>${names(Cat.buddies.filter(b => b.id !== 'none'))}: ${word(Cat.buddies.length - 1)} little friends who fly along in the race, in the lobby and on the winners' stand. They blink, flap their wings and look back at you, do a somersault when you knock somebody out, and flip when you flip.</li>
-<li><b>Robo is free for everyone.</b> The others are in the Volts Shop, under Companions. They are only for the looks: nobody can hit them, and they give no advantage.</li>
+<li><b>${names(Cat.buddies.filter(b => b.id === 'robo'))} is free for everyone.</b> The others are in the Volts Shop, under Companions. They are only for the looks: nobody can hit them, and they give no advantage.</li>
 </ul>
 </div>
 <div class="card">
