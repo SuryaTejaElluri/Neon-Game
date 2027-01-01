@@ -5,7 +5,7 @@
 // (map-<id> are photographs of the maps themselves.)
 async function loadingArt(save) {
   const STAR = { bike: 'reaper', outfit: 'bones', color: '#22d3ff', trail: 'soulfire' };
-  const HEROES = [['shogun', 'hazard', '#ff3b30'], ['bones', 'reaper', '#22d3ff'], ['shinobi', 'jade', '#2fd158'], ['cosmo', 'phoenix', '#ff9500'], ['street', 'tidal', '#1e8cff'], ['slayer', 'spectra', '#b25cff'], ['mech', 'ion', '#22d3ff'], ['ace', 'jet', '#ffd60a'], ['hazmat', 'mantis', '#2fd158'], ['nomad', 'apex', '#ff3b30']];
+  const HEROES = [['shogun', 'hazard', '#ff3b30'], ['shinobi', 'jade', '#2fd158'], ['street', 'tidal', '#1e8cff'], ['slayer', 'spectra', '#b25cff'], ['mech', 'ion', '#22d3ff'], ['ace', 'jet', '#ffd60a'], ['hazmat', 'mantis', '#2fd158'], ['nomad', 'apex', '#ff3b30']];
   const CREW = [['street', 'tidal', '#1e8cff'], ['bones', 'reaper', '#22d3ff'], ['shinobi', 'jade', '#2fd158'], ['cosmo', 'mirage', '#ff9500'], ['shogun', 'hazard', '#ff3b30'], ['none', 'thunder', '#ffd60a'], ['ace', 'jet', '#ffd60a'], ['hazmat', 'mantis', '#2fd158'], ['nomad', 'apex', '#ff3b30'], ['slayer', 'spectra', '#b25cff'], ['mech', 'ion', '#22d3ff']];
   R.setPixelRatio(1); R.setSize(2400, 2000, false);
   const web = (c, q) => c.toDataURL('image/webp', q), studio = m => ({ THREE, renderer: R, scene: scene([m.root], null) });
