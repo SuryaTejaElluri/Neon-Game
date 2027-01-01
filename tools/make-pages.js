@@ -18,7 +18,7 @@ const names = l => l.map(x => html(proper(x.name))).join(', ').replace(/, ([^,]*
 const YEAR = Object.fromEntries(Object.entries({ bike: 'colossus starfall patrol vice maharaja wyvern cryo chronos', outfit: 'viking maharaja jackal plague interceptor pulse frostking timekeeper ghostcaptain paladin' }).map(([k, l]) => [k, l.split(' ').map(id => Cat.LISTS[k].find(x => x.id === id)).filter(Boolean)]));          // what came on the last day of 2026
 
 // Pictures: photographs of the real game (assets/guide/*.webp, 1120 x 630) and drawings (*.svg). PICS says below which heading each one goes.
-const UPDATED = ['31 December 2026', '2026-12-31'], TALL = { 'arena-map': 660, 'cut-off': 575, 'corridor': 505 };
+const UPDATED = ['2 January 2027', '2027-01-02'], TALL = { 'arena-map': 660, 'cut-off': 575, 'corridor': 505 };
 const fig = (name, alt, text) => `<figure class="shot"><img src="assets/guide/${name}.${TALL[name] ? 'svg' : 'webp'}" width="1120" height="${TALL[name] || 630}" loading="lazy" alt="${html(alt)}"><figcaption>${text}</figcaption></figure>`, duo = (...l) => `<div class="duo">\n${l.join('\n')}\n</div>`;
 const CUT = fig('cut-off', 'Three drawings: ride alongside a rival, get ahead, then turn across their path so that they hit your trail', 'The cut-off in three steps. You are blue, your rival is red.');
 const KNOCKOUT = fig('knockout', 'A green dragon of light winding up out of the ground where a rider was knocked out', 'A knockout on Sakura Night. Rising Dragon is one of the kill effects from the Volts Shop.');
@@ -33,6 +33,7 @@ const PICS = {
     'Magnet': fig('magnet', 'An orange ring on the ground closing in on a rider', 'Orange rings roll in towards the rider for as long as the Magnet pulls.'),
     'Freeze': fig('freeze', 'A ring of ice running over the snow around a bike', 'The ice wave a moment after it was fired. Whoever it reaches is slow and stiff.'),
     'Light Wall': fig('wall', 'A long blue wall of light standing across the path behind a bike', 'The wall stands across the path of everyone who follows.'),
+    'Blink': fig('blink', 'A rider shooting ahead in a flash of lightning, a ring of light on the floor where the bike was', 'The moment of the Blink: the ring shows where the rider was, the lightning where they went.'),
     'Homing Rocket': fig('rocket', 'A rocket climbing into the night sky, with a small picture-in-picture view of its flight', 'After the shot a small window follows the rocket all the way to its target.'),
     'Sticky Mine': fig('mine', 'A round black mine with a red glowing light next to a trail', 'A mine just after the throw. The red light means: keep your distance.'),
   },
@@ -51,6 +52,7 @@ const PICS = {
     'Teams: five against five': fig('teams', 'An enemy rider with a red outline, a red ring and a red trail', 'An enemy in a team match: red outline, red ring, red trail. Your own side has all of that in blue.'),
     'Dragon Fight: everyone together': duo(fig('dragon', 'A golden dragon breathing a wide stream of fire over the temple court', 'Its fire burns trails away. The red strip on the ground shows where it will go.'), fig('thunder', 'A violet dragon struck by a thick bolt of lightning, the moon behind it', 'The Thunder Spear sticks in the dragon and calls the lightning down on it.')) + '\n' + duo(fig('hole', 'A black hole with a glowing ring around it hanging over the back of the golden dragon', 'A Black Hole has got the dragon. It lies there until the hole falls in on itself.'), fig('dragonhead', 'The golden dragon seen from the front with its mouth wide open', 'The first of the three dragons, a little too close.')) + '\n' + duo(fig('blade', 'A rider swinging a blade of red light as long as a house at a violet dragon', 'The Light Blade: three slashes, and each one sends a wave of light.'), fig('harpoon', 'A rider holding the golden dragon on a long chain of light', 'On the Harpoon the dragon is slow and can\'t leap. Stay near it.')) + '\n' + duo(fig('tesla', 'Blue lightning jumping from a light trail to the golden dragon', 'With a Tesla Trail your own trail strikes the dragon.'), fig('orbit', 'A pillar of golden light from the sky burning a violet dragon on the ice', 'The Orbital Strike follows the dragon wherever it goes.')) + '\n' + fig('ring', 'A rider following a golden ring on the floor around a weapon', 'Ring it: once around the weapon, and you have it twice.'),
     'Core Heist: steal their core': fig('heist', 'A rider high above the snow with team mates in blue and enemies in red below', 'Core Heist from the air: friends in blue, enemies in red, and their core marked in the distance.'),
+    'Arena events: storm, moon and lights out': duo(fig('storm', 'Lightning striking the snow in front of a rider in heavy rain', 'Thunderstorm: a moment after the circle appears, lightning strikes there.'), fig('dark', 'A rider with a bright headlight in a pitch-dark arena, a red glowing trail on the left', 'Lights out: headlights and trails are all you see.')) + fig('moon', 'A rider floating high above the snow inside a shield, mountains behind', 'Moon gravity: everybody jumps, high and slowly.'),
     'Survival: how long can you last?': fig('survival', 'A rival with a red outline on Sakura Night', 'In Survival everyone else is against you.'),
   },
   'trails-and-crashes.html': {
@@ -152,14 +154,14 @@ ${GUIDE_FILES.filter(f => f !== skip).map(f => `<li><a href="${f}">${PAGES.find(
 
 const PAGES = [
 // ------------------------------------------------------------------ power-ups
-{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, Freeze, Light Wall and Weapons',
-  desc: 'Everything about the Turbo Trails power-ups and weapons: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, Freeze, Light Wall, the Homing Rocket and the Sticky Mine.',
-  h1: 'Power-Ups Guide', lead: 'Nine power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b>, <b style="color:#9b7bff">Ghost Trail</b>, <b style="color:#7fe3ff">Freeze</b> and <b style="color:#ff63d8">Light Wall</b>. Two weapons knock riders out directly: the <b style="color:#ff6a2b">Homing Rocket</b> and the <b style="color:#ff2d55">Sticky Mine</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
+{ file: 'power-ups.html', title: 'Power-Ups Guide: Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, Freeze, Light Wall, Blink and Weapons',
+  desc: 'Everything about the Turbo Trails power-ups and weapons: where they appear, how long they last, and the best moments to use Speed, Jump, Invincible, Trail Cutter, Decoy, Magnet, Ghost Trail, Freeze, Light Wall, Blink, the Homing Rocket and the Sticky Mine.',
+  h1: 'Power-Ups Guide', lead: 'Ten power-ups can turn a race around: <b style="color:#ffd60a">Speed</b>, <b style="color:#39ff88">Jump</b>, <b style="color:#b77bff">Invincible</b>, <b style="color:#ff4d6d">Trail Cutter</b>, <b style="color:#36e3ff">Decoy</b>, <b style="color:#ff9b1c">Magnet</b>, <b style="color:#9b7bff">Ghost Trail</b>, <b style="color:#7fe3ff">Freeze</b>, <b style="color:#ff63d8">Light Wall</b> and <b style="color:#4db8ff">Blink</b>. Two weapons knock riders out directly: the <b style="color:#ff6a2b">Homing Rocket</b> and the <b style="color:#ff2d55">Sticky Mine</b>. This guide explains where they appear, exactly what each one does, and how good riders use them.',
   body: `
 <h2>Where power-ups appear</h2>
 <div class="card">
 <p>Every arena has three power-up spots, all on the long line that runs through the middle of the arena. One sits right in the gap between the two big middle ramps, and the other two sit further out, one on each side. You can see a spot from far away: it is a glowing ring on the floor with a coloured beam of light and a floating icon.</p>
-<p>Ride through the ring to collect what it holds. The spot then goes dark and comes back <b>8 seconds</b> later, holding something else. The powers that make your trail stronger (Magnet, Decoy and Ghost Trail) come up most often. Every round starts with three different ones. Watching the spots tells you what your rivals could be holding.</p>
+<p>Ride through the ring to collect what it holds. The spot then goes dark and comes back <b>8 seconds</b> later, holding something else. The powers that make your trail stronger (Magnet, Decoy, Ghost Trail and Light Wall), Freeze and Blink come up most often. Every round starts with three different ones. Watching the spots tells you what your rivals could be holding.</p>
 <p>The middle spot is the most contested place in the arena. Riders reach it from both ends, and the ramps on either side make it a busy crossing. The two outer spots are quieter and safer, especially early in a round.</p>
 </div>
 
@@ -168,7 +170,7 @@ const PAGES = [
 <li><b>One at a time.</b> You can hold a single power. Riding through another spot while you already hold one does nothing, so the spot stays for someone else.</li>
 <li><b>Use it with <kbd>E</kbd>.</b> The power panel at the bottom of the screen shows what you are holding. Press <kbd>E</kbd> to fire it.</li>
 <li><b>Crash and it is gone.</b> A power you have not used is lost when you crash. Holding one forever is a waste.</li>
-<li><b>Not during the spawn shield.</b> For the first 1.5 seconds after you respawn you are protected, but you cannot fire a power until the shield ends.</li>
+<li><b>A power ends your spawn shield.</b> At the start of a round, and every time you come back, a shield protects you for 3.5 seconds. Fire a power earlier and you give up the rest of it.</li>
 <li><b>Everyone sees it.</b> When another rider uses a power, it shows on your screen at once: a Speed rider pulls away, a Jump rider takes off, an Invincible rider glows inside a purple bubble, a Magnet rider sends orange rings rolling in, a Freeze rider lets a wave of ice roll out.</li>
 </ul>
 
@@ -277,8 +279,21 @@ const PAGES = [
 <p><b>If it is used on you:</b> keep some distance to the bike you hunt, or jump over the wall.</p>
 </div>
 
+<h2><span style="color:#4db8ff">Blink</span></h2>
+<div class="card">
+<p><b>What it does:</b> you vanish in a flash of lightning and come out 36 metres further on, in the same moment and in the same direction. Whatever stands in between does not matter: you go straight through every trail. Your own trail has a gap there, and for half a second nothing can hurt you where you come out.</p>
+<p>The game looks for room. If a trail, a ramp or a portal is right at the end of the jump, you come out a little sooner or a little further on. Right in front of the barrier there is no room at all: then you keep the power.</p>
+<p><b>Best uses:</b></p>
+<ul>
+<li><b>Walk through a wall.</b> A rival has shut the box around you? Turn towards open ground and blink out of it.</li>
+<li><b>Overtake and cut off.</b> You ride beside a rival. Blink, and you are 36 metres ahead: turn across their path.</li>
+<li><b>Lose a chaser.</b> Blink through a trail that they have to ride around.</li>
+</ul>
+<p><b>If it is used on you:</b> the lightning shows exactly where the rider went. Look at its end, not at where they were.</p>
+</div>
+
 <h2>Weapons</h2>
-<p>Weapons come up in the same spots as the power-ups, but trails decide most races: about one item in eight is a Sticky Mine, and a Homing Rocket is <b>rare</b>. Expect about one in a whole match, and never at the start of a round. They follow the same rules: you hold one at a time, fire it with <kbd>E</kbd>, and lose it if you crash. A weapon kill counts exactly like a trail kill, bounty and crown included. Invincible and the spawn shield protect you from all of them.</p>
+<p>Weapons come up in the same spots as the power-ups, but trails decide most races: about one item in nine is a Sticky Mine, and a Homing Rocket is <b>rare</b>. Expect about one in a whole match, and never at the start of a round. They follow the same rules: you hold one at a time, fire it with <kbd>E</kbd>, and lose it if you crash. A weapon kill counts exactly like a trail kill, bounty and crown included. Invincible and the spawn shield protect you from all of them.</p>
 
 <h2><span style="color:#ff6a2b">Homing Rocket</span></h2>
 <div class="card">
@@ -454,7 +469,7 @@ const PAGES = [
 <p><b>Computer riders sit down only where the host puts them.</b> Press <b>+ AI</b> on an empty seat to add one, or <b>Fill empty seats with AI</b> to fill the room. A seat nobody fills stays empty. When a friend comes in and everything is taken, a computer rider makes room.</p>
 <p>Want more riders? The host can flip the big switch in the room from <b>Friends only</b> to <b>Open to everyone</b>. Quick Play riders can then drop into the empty seats until you switch it back.</p>
 <p>The player who created the room is the <b>host</b>. The host picks the match type, presses Start when everyone is ready, and is in charge during the race too (see below).</p>
-<p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a 1.5-second spawn shield. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
+<p>Private rooms use <b>respawns</b>: when you crash you come back into the arena about 2.5 seconds later, protected by a shield for 3.5 seconds. Every crash into another rider's trail gives that rider a kill. There are two match types:</p>
 <div class="grid">
 <div class="card"><b>Kills</b><br>The first rider to reach the kill target wins. The host chooses 5, 10, 15 or 20 kills.</div>
 <div class="card"><b>Timer</b><br>Ride for a set time: 3, 5 or 10 minutes. The rider with the most kills when the clock reaches zero wins.</div>
@@ -489,8 +504,19 @@ const PAGES = [
 <h2>The Crown</h2>
 <div class="card">
 <p>In Kills and Timer matches, the rider in the lead wears a glowing gold <b>crown</b>. You can spot them by the crown and its faint beam of light above their bike, by the crown next to their name on the scoreboard, and by the gold ring around their dot on the minimap.</p>
-<p>Knocking out the crown holder is worth <b>3 kills</b> instead of 1, and the crown moves to you. Otherwise the crown goes to whoever has the most kills; on a tie, it stays where it is. A banner tells everyone when the crown changes hands.</p>
-<p>The crown turns the leader into a target. If you have it, ride carefully: everyone is hunting you. If you are behind, catching the leader is the fastest way back into the match. In Teams the crown is worth 3 kills to the other team, so protect a teammate who wears it.</p>
+<p>Knocking out the crown holder is worth <b>one extra kill</b>, so 2 instead of 1, and the crown moves to you. Otherwise the crown goes to whoever has the most kills; on a tie, it stays where it is. A banner tells everyone when the crown changes hands.</p>
+<p>The crown turns the leader into a target. If you have it, ride carefully: everyone is hunting you. If you are behind, catching the leader is the fastest way back into the match. In Teams the crown is worth 2 kills to the other team, so protect a teammate who wears it.</p>
+</div>
+
+<h2>Arena events: storm, moon and lights out</h2>
+<div class="card">
+<p>Once in every match something happens to everybody at the same time. A banner announces it three seconds before, and a small bar below the clock shows how long it lasts. It is one of three:</p>
+<ul>
+<li><b>Thunderstorm.</b> It gets dark and it pours. Circles appear on the floor, often right where somebody is heading, and a moment later lightning strikes there. Whoever is still inside is out, and it burns a hole into every trail it hits. Invincible, Blink and the spawn shield protect you.</li>
+<li><b>Moon gravity.</b> For 18 seconds everyone can jump: press <kbd>Space</kbd>, as often as you like. You fly high and slowly over every trail. Press it again in the air and you do a flip. Watch where you come down.</li>
+<li><b>Lights out.</b> The lights flicker and go out, and the map goes dark with them. You see what your headlight shows, the lamps of the other riders, and the glow of the trails. Computer riders see less as well.</li>
+</ul>
+<p>Arena events come in Quick Play, Teams, Practice and private rooms with Kills or Timer. The Dragon Fight, Core Heist and Survival have enough going on without them.</p>
 </div>
 
 <h2>Practice</h2>
@@ -545,6 +571,7 @@ const PAGES = [
 <div class="card">
 <p>Every bike lays a glowing ribbon of light behind it as it rides. The ribbon is solid: it is a wall for everyone, including you.</p>
 <p><b>Trails fade.</b> A piece of trail lasts about <b>5 seconds</b> and then disappears from its far end. So every bike drags a wall roughly as long as the distance it covers in five seconds, and the arena keeps opening up as old trail fades away. Faster riders leave longer walls.</p>
+<p><b>Out means out.</b> When a rider is knocked out, the trail goes too: it burns away from its old end to the place of the crash, within one second.</p>
 <p>Trails come in many looks (fire, water, rock, liquid metal, a pack of wolves, a dragon and more), but the look is only decoration. Every trail is the same wall in the game, so none gives an advantage: what ends your run is the line in the middle, not the flames or the foam at the edges.</p>
 </div>
 
@@ -565,8 +592,8 @@ const PAGES = [
 <div class="card">
 <p>If you crash into another rider's trail, that rider gets the kill. The kill feed in the top-right corner shows it as <i>Killer ✕ Victim</i>. Crashing into your own trail, or into another bike, counts as a crash with no kill for anyone.</p>
 <p>In Kills and Timer matches, kills are the score. In Quick Play and Practice, rounds are the score, but kills are still counted and shown on the scoreboard.</p>
-<p><b>Crown kills:</b> in Kills and Timer matches, knocking out the rider who wears the crown counts as 3 kills, and the kill feed marks it with a crown and +3. See <a href="game-modes.html">Game Modes</a> for how the crown works.</p>
-<p><b>Bounty:</b> knock out 3 riders in a row without crashing and there's a bounty on you. A red +1 appears next to your name, and whoever takes you out gets 1 extra kill. At 6 in a row it goes up to +2. Any crash resets your streak.</p>
+<p><b>Crown kills:</b> in Kills and Timer matches, knocking out the rider who wears the crown counts as 2 kills, and the kill feed marks it with a crown and +2. See <a href="game-modes.html">Game Modes</a> for how the crown works.</p>
+<p><b>Bounty:</b> knock out 3 riders in a row without crashing and there's a bounty on you. A red +1 appears next to your name, and whoever takes you out gets 1 extra kill, however long your streak is. Any crash resets it. Crown and bounty don't add up: one knockout is never worth more than 2 kills.</p>
 </div>
 
 <h2>Trail fights</h2>
@@ -718,7 +745,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <li><b>Speed</b> is for attacking: ride next to a rival, fire it, get a bike-length ahead and turn across their path.</li>
 <li><b>Trail Cutter</b> erases the trail right in front of you. You get one use per pick-up, so save it for when you're walled in.</li>
 </ul>
-<p>The <a href="power-ups.html">Power-Ups Guide</a> covers all nine powers and both weapons in detail.</p>
+<p>The <a href="power-ups.html">Power-Ups Guide</a> covers all ten powers and both weapons in detail.</p>
 </div>
 
 <h2>Matches 7 and 8: your first kills</h2>
@@ -861,7 +888,7 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
 <li><b>Real bikes with real handling.</b> Bikes turn tighter at low speed and wider at high speed, so braking is as important as steering.</li>
 <li><b>A bouncing barrier.</b> The arena edge throws you back instead of ending your round, so a mistake at the edge is punished by position, not by instant defeat.</li>
 <li><b>Height.</b> Ramps throw you into the air over every trail below, and two portals fling you from one side of the arena to the other. The genre has always been flat; Turbo Trails adds a third dimension to the fight.</li>
-<li><b>Powers and weapons.</b> Nine power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
+<li><b>Powers and weapons.</b> Ten power-ups and two weapons, from a decoy that rides off with a real trail to a homing rocket, give each round a new shape.</li>
 <li><b>Kill cam replays.</b> When you crash, a cinematic replay shows exactly how you were trapped, which makes it much easier to learn.</li>
 <li><b>Instant online play.</b> Quick Play matches, Teams with five against five and a Dragon Fight for six riders together, computer riders filling the empty seats, private rooms with a four-letter code, and practice offline, all in the browser with nothing to install.</li>
 </ul>
@@ -874,6 +901,37 @@ ${Cat.feeds.map(f => `<tr><td><b>${f.name}</b> (${f.rarity}, ${f.price ? f.price
   desc: 'What is new in Turbo Trails: a log of updates to online play, the arena, power-ups, the garage and the website.',
   h1: 'Update Log', lead: 'Turbo Trails is updated regularly. Here is what has changed recently, newest first.',
   body: `
+<h2>January 2, 2027</h2>
+<div class="card">
+<p><b>Arena events</b></p>
+<ul>
+<li>Once in every match something happens to everybody at the same time. <b>Thunderstorm:</b> ride out of the circles, lightning strikes there. <b>Moon gravity:</b> press Space and jump over everything, as often as you like. <b>Lights out:</b> only headlights and trails still glow.</li>
+<li>They come in Quick Play, Teams, Practice and private rooms. All about them: <a href="game-modes.html">Game Modes</a>.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>A new power: Blink</b></p>
+<ul>
+<li>A flash of lightning, and you are 36 metres further on, straight through every trail. Computer riders can do it as well, so a closed box is not always closed any more. More in the <a href="power-ups.html">Power-Ups Guide</a>.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>A fairer start, a fairer end</b></p>
+<ul>
+<li>At the start of a round, and every time you come back, a shield protects you for <b>3.5 seconds</b>. A dome around your bike shows it, and the display counts down. Fire a power and you give up the rest of it.</li>
+<li>Who is out takes the trail along: it burns away within <b>one second</b>.</li>
+<li>Knocking out the crown holder or a rider with a bounty is worth <b>one extra kill</b>, no longer three or more.</li>
+</ul>
+</div>
+<div class="card">
+<p><b>Eight new loading screens</b></p>
+<ul>
+<li>Five red start lights that come on one after the other. An engine cut open, with pistons that really run. A steel gate that rises in front of the arena. A tunnel at 300 km/h. A light that draws a whole lap. Ice that breaks. A tyre that writes the percent on the road. And a night that turns into race day.</li>
+<li>Each of them shows with its own picture how much is loaded, and each opens in its own way. Five older ones are gone. There are twenty now.</li>
+<li>Snow, petals and sparks fall again on the loading screens that should have them.</li>
+</ul>
+</div>
+
 <h2>January 1, 2027</h2>
 <div class="card">
 <p><b>Fifteen companions, all in a new look</b></p>
