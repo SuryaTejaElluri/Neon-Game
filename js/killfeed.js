@@ -1,7 +1,7 @@
 // =====================================================================
 // Kill feed cards: "Blaze [icon] Nova", drawn in the killer's kill feed effect (js/catalog.js feeds).
 // Used by the race page (the feed itself) and the lobby inventory (previews).
-//   NRKillFeed.html({ fx, killer: { name, color } | null, victim: { name, color }, extra })  -> HTML string
+//   NRKillFeed.html({ fx, killer: { name, color } | null, victim: { name, color }, extra, tag })  -> HTML string (tag: what happened to him, without a killer)
 //   NRKillFeed.ICON.kills / .wins  -> small SVG icons for the scoreboard
 //   NRKillFeed.pops(THREE, scene)  -> { fire(id, x, y, z, size), move(dt), ready(ids) }: the effect's emblem popping out of an explosion, or its big moment (SHOWS)
 // Names are escaped here. Pure CSS animation: cheap, no canvas.
@@ -390,9 +390,9 @@
     'slash', 'rune', 'tornado', 'rip', 'gameover', 'chomp', 'ufo', 'sword', 'timestop', 'rose',
     'orbital', 'wyrm', 'doom', 'bonk', 'busted',
     'breaker', 'volcano', 'grip', 'paw', 'jackpot'];
-  function html({ fx, killer, victim, extra = '' }) {
+  function html({ fx, killer, victim, extra = '', tag }) {
     if (!killer) {
-      return `<div class="kf crash" style="--kc:${victim.color}"><i class="bar"></i><span class="n" style="color:${victim.color}">${esc(victim.name)}</span>${ICON.crash}<span class="tag">CRASHED</span></div>`;
+      return `<div class="kf crash" style="--kc:${victim.color}"><i class="bar"></i><span class="n" style="color:${victim.color}">${esc(victim.name)}</span>${tag ? extra : ICON.crash}<span class="tag">${tag || 'CRASHED'}</span></div>`;
     }
     const id = FX.includes(fx) ? fx : 'standard', prem = id !== 'standard';
     return `<div class="kf fx-${id}${prem ? ' prem' : ''}" style="--kc:${killer.color}"><i class="bar"></i>`

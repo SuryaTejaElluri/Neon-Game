@@ -21,6 +21,7 @@ const zlib = require('zlib');
 const Sim = require('../js/sim.js');               // same physics the browsers run
 const Dragon = require('../js/dragon.js'), Dr = Dragon.create(Sim);      // the dragon fight
 const Heist = require('../js/heist.js'), He = Heist.create(Sim);         // Core Heist
+const Ev = require('../js/events.js');            // arena events: storm, moon, lights out
 const Cat = require('../js/catalog.js');           // bikes + riders players can pick
 const handleApi = require('./auth.js');            // accounts: sign up / sign in / Google / saved profile
 const Daily = require('./daily.js');               // daily challenges: saves progress, pays the Volts
@@ -526,7 +527,7 @@ function handle(client, msg) {
         phase: race.phase, win: race.win, map: race.map, mode: race.mode, kills: race.kills, crown: race.crown, crownKills: CROWN_KILLS, streak: race.streak,
         dg: dragonView(race), left: race.endsAt ? Math.max(0, race.endsAt - raceNow(race)) : null, pause: pauseView(race), dur: race.duration, spots: spotView(race),
         // where everyone is right now (and their live trail), so a rider coming in mid-match sees the arena as it is
-        back: race.asleep ? 1 : undefined,
+        back: race.asleep ? 1 : undefined, ev: race.ev && race.ev.on ? { k: race.ev.on.k, t: Math.round(race.ev.on.t * 100) / 100 } : undefined,
         bikes: race.phase === 'play' || race.phase === 'countdown' ? race.world.bikes.map(b => ({ a: b.alive ? 1 : 0, x: b.x, z: b.z, h: b.h, g: b.tail, p: Sim.pointsFrom(b, b.tail), y: Sim.airOf(b, b.tail) })) : null,
         mines: (race.world.shots || []).filter(q => q.type === 'mine' && q.st === 'set').map(q => ({ id: q.id, o: q.own, x: r2(q.x), y: r2(q.y), z: r2(q.z), a: q.armed ? 1 : 0 })) });
       if (race.asleep) { race.lastHuman = Date.now(); if (!client.loading) wake(room, idx); break; }      // (it waited for him)
@@ -672,6 +673,12 @@ function handle(client, msg) {
       const w = race.world, b = w.bikes[i], d = w.dragon; if (!b.alive || !d || ['intro', 'dying', 'dead'].includes(d.mode) || !(raceNow(race) < (b.hotUntil || 0)) || w.time < (b.ramAt || 0) - 0.25) return;
       const p = Dr.place(d, msg.u, { x: 0, y: 0, z: 0 }), ev = []; if (Math.hypot(p.x - b.x, p.z - b.z) > 34 || p.y > 16) return; Dr.rammed(w, b, msg.u, p.x, p.y, p.z, ev); dragonEvents(room, ev); break;
     }
+    case 'hop': {                                    // a jump on the moon (js/events.js)
+      const room = rooms.get(client.room), race = room && room.race, i = client.raceIdx;
+      if (!race || i === undefined || msg.r !== race.round || race.phase !== 'play' || frozen(race)) return; const b = race.world.bikes[i];
+      b.hopAt = undefined; if (b.fx.jump < 0.3) b.fx.jump = 0; if (Ev.hop(Sim, race.world, b)) { b.passUntil = raceNow(race) + Ev.RULES.HOP.T * 1000 + 120; count(room, i, 'jump'); }      // (his own page knows when he was down again)
+      break;
+    }
     case 'lock': {                                   // a player locked a rocket on someone (-1: lost it): warn them
       const room = rooms.get(client.room), race = room && room.race;
       if (!race || client.raceIdx === undefined || race.phase !== 'play') return;
@@ -694,7 +701,7 @@ function handle(client, msg) {
       if (!race || client.raceIdx === undefined || msg.r !== race.round || race.phase !== 'play' || frozen(race)) return;
       const b = race.world.bikes[client.raceIdx];
       const by = Number.isInteger(msg.by) && msg.by >= 0 && msg.by < race.roster.length ? msg.by : -1;
-      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire', 'slam', 'flip'].includes(msg.w) ? msg.w : 'bite') : ['own', 'ghost', 'decoy', 'wall', 'bike', 'flip'].includes(msg.w) ? msg.w : undefined);
+      if (b.alive) markDead(room, client.raceIdx, +msg.x || b.x, +msg.z || b.z, by, race.dragon ? (['bite', 'body', 'fire', 'slam', 'flip'].includes(msg.w) ? msg.w : 'bite') : ['own', 'ghost', 'decoy', 'wall', 'bike', 'flip', 'storm'].includes(msg.w) ? msg.w : undefined);
       if (race.dragon) checkRoundEnd(room);
       break;
     }
@@ -998,6 +1005,7 @@ function beginRound(room) {
   race.spots = race.world.spots = Sim.createPowers(race.world.HALF, race.spots, race.dragon ? Dragon.POWERS : undefined);
   if (race.heist) He.start(race.world);
   if (race.dragon) { const here = race.roster.length - out.length, people = race.roster.filter(r => r.kind === 'human').length - out.length; Dr.start(race.world, 1 + (race.scores[0] || 0), Math.max(1, here)); race.lives = Dragon.RULES.LIVES + Dragon.RULES.MORE * Math.max(0, people - 1); }      // (who has left counts for nothing)
+  if (!race.dragon && !race.heist) { race.ev = race.ev || Ev.match(process.env.ARENA_EVENT); Ev.off(race.ev, race.world); }      // (one arena event in every match. ARENA_EVENT=storm|moon|dark: for tests, at once)
   const lead = race.dragon ? Dragon.RULES.INTRO_MS : 3000;      // 3, 2, 1 (the dragon comes down from the sky first)
   race.allOut = 0;
   race.world.bikes.forEach(b => { b.passUntil = 0; });
@@ -1008,9 +1016,9 @@ function beginRound(room) {
 }
 // ---------------- the Crown (Kills and Timer rooms)
 // The rider with the most kills wears a crown (the first kill of the match gives it out). Knocking out the
-// crown holder is worth CROWN_KILLS kills and hands the crown straight to whoever did it. After that,
+// crown holder is worth CROWN_KILLS kills (one more than usual) and hands the crown straight to whoever did it. After that,
 // a rider who gets more kills than the holder takes it over. A tie keeps it where it is.
-const CROWN_KILLS = 3;
+const CROWN_KILLS = 2;
 function crownOn(race) { return !race.heist && (race.mode === 'score' || race.mode === 'timer'); }
 function updateCrown(room, killer, victim) {
   const race = room.race;
@@ -1031,8 +1039,8 @@ function markDead(room, i, x, z, by = -1, how) {
   const r = race.roster;
   const kill = by >= 0 && by !== i && !!r[by] && !Sim.mates(b, race.world.bikes[by]);      // any other rider's trail is a kill (teams: any enemy's)
   const crowned = kill && crownOn(race) && race.crown === i;
-  const bty = kill ? Sim.bountyOf(race.streak[i] || 0) : 0;              // a bounty on the victim: extra kills
-  const worth = kill ? (crowned ? CROWN_KILLS : 1) + bty : 0;          // the crown holder is worth more
+  const bty = kill && !crowned ? Sim.bountyOf(race.streak[i] || 0) : 0;      // a bounty on the victim: one extra kill
+  const worth = kill ? (crowned ? CROWN_KILLS : 1 + bty) : 0;          // the crown is worth the same (and the two don't add up)
   race.streak[i] = 0;
   if (kill) {
     race.kills[by] += worth; race.streak[by] = (race.streak[by] || 0) + 1; updateCrown(room, by, i);
@@ -1135,13 +1143,21 @@ function usePower(room, i, msg) {
   const race = room.race, b = race.world.bikes[i];
   // His page has waited out the pause between two shots. Here the messages can arrive closer together than he sent them: refusing one of them would leave
   // us with a weapon he no longer has, and as long as we think his hands are full he can't collect anything
-  if (msg) { b.wcd = 0; if (b.safe < 0.5) b.safe = 0; for (const t of ['comet', 'tesla']) if (b.fx[t] < 0.9) b.fx[t] = 0; }
+  if (msg) { b.wcd = 0; if (b.safe > 0) { b.safe = 0; b.passUntil = 0; }      // (a power ends the spawn shield)
+    for (const t of ['comet', 'tesla']) if (b.fx[t] < 0.9) b.fx[t] = 0; }
   const type = Sim.usePower(b, race.world);
   if (!type) return;
   count(room, i, 'use-' + type);
   // The server's timer starts when 'use' arrives, the same trip later than on their PC as their updates,
   // so the two line up. A short margin for a bumpy connection; the rider's own 'ps' flag decides the end.
   if (type === 'jump' || type === 'ghost') b.passUntil = raceNow(race) + Sim.PW.DUR[type] * 1000 + 120;
+  if (type === 'blink') {                                      // gone here, back there: where he went in and how far he comes out, says his own page (it is ahead of our copy by the trip here)
+    const num = v => (typeof v === 'number' && isFinite(v) ? v : NaN), ai = race.roster[i].kind === 'ai', w = race.world; let x = num(msg && msg.x), z = num(msg && msg.z), h = num(msg && msg.h), d = num(msg && msg.d);
+    if (!(Math.hypot(x - b.x, z - b.z) < 30) || isNaN(h)) { x = b.x; z = b.z; h = b.h; } if (!(d >= Sim.PW.BLINK.MIN && d <= Sim.PW.BLINK.MAX)) d = Sim.blinkTo(w, b, x, z, h) || Sim.PW.BLINK.MIN;
+    Sim.doBlink(w, b, x, z, h, d, ai); const now = raceNow(race); b.passUntil = now + Sim.PW.DUR.blink * 1000 + 220; if (ai) for (let g = b.n - 2; g < b.n; g++) (b.lt || (b.lt = []))[g] = now;
+    else { b.snx = b.x + Math.cos(h) * Sim.C.NOSE; b.snz = b.z - Math.sin(h) * Sim.C.NOSE; b.sT = now; } remember(race, i, now, b.x + Math.cos(h) * Sim.C.NOSE, b.z - Math.sin(h) * Sim.C.NOSE, true);
+    raceSend(room, { t: 'used', r: race.round, i, type, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, h: Math.round(h * 1000) / 1000, d }); return;
+  }
   if (type === 'comet') { b.passUntil = raceNow(race) + (Sim.PW.DUR.comet + Sim.PW.COMET_MORE) * 1000 + 120; b.hotUntil = raceNow(race) + Sim.PW.DUR.comet * 1000 + 450; }      // (hotUntil: see 'ram')
   if (Sim.WPN[type]) { fireShot(room, i, type, msg); return; }
   const out = { t: 'used', r: race.round, i, type, left: b.pw === type ? b.pwUses : undefined };
@@ -1211,7 +1227,7 @@ const STAND_MS = 14000;                             // the play of the match, th
 const ROUND_MS = 5600;                              // between two rounds: who won, and its best moment once more (js/highlights.js)
 function finish(room, phase, extra) {
   const race = room.race;
-  race.phase = phase;
+  race.phase = phase; if (race.ev && Ev.off(race.ev, race.world)) raceSend(room, { t: 'ev', r: race.round, ev: [{ e: 'end' }] });
   race.phaseEnd = raceNow(race) + (phase === 'matchover' ? STAND_MS : ROUND_MS);    // the winners' stand (js/stand.js) is there for a while, then everyone goes back together
   if (race.dragon) race.phaseEnd = raceNow(race) + (extra.team === 0 ? Dragon.RULES.AFTER_MS + (phase === 'matchover' ? 8500 : 0) : 6500);      // (a dragon is down: its last blow is shown once more; the dragon has won: no stand)
   if (phase === 'matchover') {
@@ -1337,7 +1353,8 @@ function raceTick(room) {
   const now = raceNow(race);
   if (race.phase === 'countdown' && now - (race.clkAt || 0) > 200) { race.clkAt = now; raceSend(room, { t: 'clk', r: race.round, i: -1, c: now, go: race.phaseEnd }); }      // the same for the server's own riders
   if (race.phase === 'countdown' && now >= race.phaseEnd) {
-    race.phase = 'play'; race.acc = 0; if (race.dragon) Dr.go(race.world);
+    race.phase = 'play'; race.acc = 0; race.playAt = now; if (race.dragon) Dr.go(race.world);
+    race.world.bikes.forEach((b, i) => { if (b.safe > 0 && race.roster[i].kind !== 'ai') b.passUntil = now + Sim.PW.SAFE * 1000 + riderPing(room, i) + 100; });      // everybody starts with the spawn shield (see doRespawns)
     if (race.mode === 'timer' && !race.endsAt) race.endsAt = now + race.duration;
   }
   if (race.phase === 'roundover' && now >= race.phaseEnd) { beginRound(room); return; }
@@ -1369,6 +1386,7 @@ function raceTick(room) {
         if (!b.alive) return;
         const target = humans.length ? humans[i % humans.length] : null;
         const n0 = b.n, w0 = b.warps || 0;
+        if (w.moon && Ev.aiHop(Sim, w, b)) Ev.hop(Sim, w, b);
         const hit = Sim.step(w, b, Sim.aiInput(w, b, target));
         if (hit) markDead(room, i, hit.x, hit.z, hit.by, hit.how);
         else {
@@ -1401,6 +1419,7 @@ function raceTick(room) {
         }
       }
       if (race.dragon) dragonTick(room, tickT);
+      else if (race.ev) { const ev = Ev.tick(Sim, w, race.ev, (tickT - race.playAt) / 1000, T); if (ev.length) { raceSend(room, { t: 'ev', r: race.round, ev }); for (const e of ev) if (e.hit) for (const k of e.hit) if (race.roster[k].kind === 'ai' && w.bikes[k].alive) markDead(room, k, w.bikes[k].x, w.bikes[k].z, -1, 'storm'); } }      // (whether lightning hits a person, his own page says: it knows where he is)
       if (race.heist) { const ev = He.tick(w, T); if (ev.length) { for (const e of ev) { e.x = r2(e.x); e.z = r2(e.z); if (e.e === 'score') race.cores[e.i] = (race.cores[e.i] || 0) + 1; } raceSend(room, { t: 'core', r: race.round, ev, hs: He.pack(w), got: race.cores }); } }
       race.ticks++;
       if (race.ticks % SNAP_EVERY === 0) snapshot(room);

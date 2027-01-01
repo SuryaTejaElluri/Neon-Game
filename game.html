@@ -35,6 +35,7 @@ canvas.gl{position:fixed;inset:0;display:block}
 #board .row .c.kl{font-size:14px;font-weight:900}
 #board .row .c.wn{font-size:12.5px;opacity:.85}
 #timer{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:8px 26px;font-size:30px;font-weight:800;letter-spacing:.06em}
+#evt{position:fixed;top:92px;left:50%;transform:translateX(-50%) scale(.9);display:flex;align-items:center;gap:9px;padding:6px 14px 7px;border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--c,#9fc4ff) 32%,#0b1030),#0b1030);box-shadow:0 0 0 1.5px var(--c,#9fc4ff),0 4px 22px rgba(0,0,0,.45);font-size:14px;font-weight:800;letter-spacing:.07em;white-space:nowrap;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}#evt.on{opacity:1;transform:translateX(-50%)}#evt i{font-style:normal;font-size:17px}#evt b{display:block;width:74px;height:6px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}#evt u{display:block;width:100%;height:100%;background:var(--c,#9fc4ff);transform-origin:0 50%}body.kcOn #evt{opacity:0}body.evDark #mini{opacity:.12!important}body.evDark .ntag:not(.mate){opacity:.0!important}@media (max-width:760px) and (orientation:portrait){#evt{top:118px;font-size:12px;padding:5px 11px 6px}#evt b{width:52px}}
 #alive{position:fixed;top:66px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;text-shadow:var(--ink)}
 #help{position:fixed;left:16px;bottom:16px;padding:10px 14px;font-size:14px;line-height:2}
 kbd{display:inline-block;min-width:24px;text-align:center;background:rgba(255,255,255,.18);border-radius:4px;padding:0 6px;margin-right:6px;font-family:inherit;font-weight:700}
@@ -226,7 +227,8 @@ body.kcOn #emotes{display:none}
 #pullMsg{position:fixed;left:50%;top:58%;transform:translateX(-50%);font:italic 900 15px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ffb347;text-shadow:var(--ink),0 0 10px rgba(255,140,20,.9);pointer-events:none;opacity:0;transition:opacity .15s}
 #pullMsg.on{opacity:1;animation:pullBlink .4s infinite alternate}
 @keyframes pullBlink{to{opacity:.55}}
-body.kcOn #pullMsg,body.kcOn #ice{display:none}
+body.kcOn #pullMsg,body.kcOn #ice,body.kcOn #zap{display:none}
+#zap{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 58% 56% at 50% 50%,transparent 42%,rgba(77,184,255,.42) 78%,rgba(214,240,255,.95))}#zap.on{animation:zap .46s ease-out}@keyframes zap{0%{opacity:0}14%{opacity:1}30%{opacity:.5}42%{opacity:.85}100%{opacity:0}}
 #ice{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .22s;background:radial-gradient(ellipse 62% 60% at 50% 50%,transparent 58%,rgba(150,222,255,.34) 82%,rgba(225,247,255,.86)),linear-gradient(118deg,rgba(255,255,255,.5),transparent 9%),linear-gradient(-62deg,rgba(255,255,255,.5),transparent 9%),linear-gradient(28deg,rgba(255,255,255,.42),transparent 8%),linear-gradient(208deg,rgba(255,255,255,.42),transparent 8%)}
 #ice.on{opacity:1}#ice b{position:absolute;left:50%;top:30%;transform:translateX(-50%);font:italic 900 20px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.3em;color:#eafaff;text-shadow:0 0 12px #3fb8ff,0 0 3px #0a5fa8,0 2px 0 rgba(10,70,130,.8)}
 #viewMsg{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:rgba(10,20,40,.55);color:#fff;font-weight:800;font-size:14px;letter-spacing:.14em;pointer-events:none;opacity:0;transition:opacity .3s}
@@ -294,7 +296,8 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 #wban .t{display:flex;align-items:center;justify-content:center;gap:12px;font:italic 900 54px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:var(--ink2),0 0 22px var(--c)}
 #wban .t .wsv{width:54px;height:54px;filter:drop-shadow(0 0 10px var(--c))}
 #wban .s{margin-top:8px;font:800 16px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;color:#fff;text-shadow:var(--ink)}
-#wban.go{animation:wbanPop 2.2s ease-out forwards}
+#wban.ev{top:19%}#wban.ev .s{display:inline-block;margin-top:13px;padding:7px 18px 9px;border-radius:999px;background:rgba(8,12,34,.8);font-size:17px;letter-spacing:.02em;text-shadow:none}
+#wban.go{animation:wbanPop 2.2s ease-out forwards}#wban.ev.go{animation-duration:3s}
 @keyframes wbanPop{0%{opacity:0;transform:translate(-50%,0) scale(2.2)}10%{opacity:1;transform:translate(-50%,0) scale(.94)}16%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
 #rcam{position:fixed;right:16px;bottom:224px;width:min(340px,28vw);aspect-ratio:16/9;border:2px solid #ff6a2b;border-radius:10px;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 22px rgba(255,106,43,.55);pointer-events:none;overflow:hidden}
 #rcam .lab{position:absolute;left:10px;top:8px;font:900 11px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.2em;color:#ff6a2b;text-shadow:0 1px 3px rgba(0,0,0,.8);animation:rcBlink 1s steps(2) infinite}
@@ -336,6 +339,7 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 <div id="board" class="panel hidden"></div>
 <div id="timer" class="panel hidden">00:00</div>
 <div id="alive" class="hidden"></div>
+<div id="evt"><i></i><span></span><b><u></u></b></div>
 <div id="dg" class="hidden"></div>
 <div id="help" class="panel hidden"><kbd>W</kbd>Accelerate<br><kbd>A</kbd><kbd>D</kbd>Steer<br><kbd>S</kbd>Brake<br><kbd>E</kbd>Use power / fire<br><kbd>Space</kbd>Flip in the air<br><kbd>V</kbd>Camera view<br><kbd>1</kbd>-<kbd>4</kbd>Emotes<br><kbd>Mouse</kbd>Look around<br><kbd>Wheel</kbd>Zoom<br><kbd>Esc</kbd><span id="helpEsc">Pause</span></div>
 <div id="speedo" class="panel hidden"><div id="spd">0<small>km/h</small></div><div id="boost" style="display:none"><i></i></div></div>
@@ -375,6 +379,7 @@ body.kcOn :is(#sight,#weak,#dmg),body.dgFilm :is(#sight,#weak,#dmg),body.kcOn #l
 <div id="emotes"></div>
 <div id="pullMsg">MAGNET PULL</div>
 <div id="ice"><b>FROZEN</b></div>
+<div id="zap"></div>
 <div id="sv" class="hidden"><b></b><span class="ht"></span><div class="up"></div></div>
 <div id="hs" class="hidden"><div class="h us"><b>0</b><span></span></div><div class="h them"><span></span><b>0</b></div></div>
 <div id="near"><b>CLOSE CALL</b><i></i></div>
@@ -403,6 +408,7 @@ NRLoader.run([
   // only what this race needs: its own map (above), and the code for other riders if there are any
   ...(new URLSearchParams(location.search).get('room') ? ['js/remote.js'] : []),
   ...(new URLSearchParams(location.search).get('dragon') ? [] : ['js/highlights.js']),
+  ...(['dragon', 'heist', 'survival'].some(k => new URLSearchParams(location.search).get(k)) ? [] : ['js/events.js', 'js/events-fx.js']),
   ...(new URLSearchParams(location.search).get('dragon') ? ['js/dragon.js', 'js/dragon-view.js', 'js/dragon-fx.js'] : []),
   ...(new URLSearchParams(location.search).get('heist') ? ['js/heist.js', 'js/heist-view.js'] : []),
   ...(new URLSearchParams(location.search).get('survival') ? ['js/survival.js'] : []),
@@ -552,7 +558,7 @@ function makeBikeModel(pair, hex, side, you, plain) {      // plain: without a l
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.2),
     new THREE.MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
   pad.rotation.x = -Math.PI / 2; pad.position.y = 0.04; root.add(pad);
-  const bubble = ghostBubble(); root.add(bubble);
+  const bubble = ghostBubble(); bubble.userData.shield.uniforms.color.value.set(hex).lerp(new THREE.Color('#9fe0ff'), .45); root.add(bubble);
   if (side && !you) {
     const r = new THREE.Mesh(sideRing, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .95, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -14 }));
     r.position.y = 0.07; r.renderOrder = -4; root.add(ring = r);
@@ -882,9 +888,9 @@ function trailParticles(b, x, z, y, dt) {
 // Power-up spots (positions + cycle live in js/sim.js; the server decides pickups online)
 // ======================================================================
 // ======================================================================
-// The Crown (Kills / Timer rooms): the leader wears it; knocking them out is worth 3 kills (server rules)
+// The Crown (Kills / Timer rooms): the leader wears it; knocking them out is worth 2 kills (server rules)
 // ======================================================================
-let crownIdx = -1, CROWN_KILLS = 3;
+let crownIdx = -1, CROWN_KILLS = 2;
 const CROWN_SVG = '<svg class="crn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#ffd24a" stroke="#a8670a" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.6" fill="#e8344a"/></svg>';
 const crown = (() => {
   const g = new THREE.Group();
@@ -958,6 +964,7 @@ const POWER_STYLE = {
   stealth: { color: '#cdb8ff', name: 'GHOST TRAIL', icon: '👻' },
   freeze: { color: '#7fe3ff', name: 'FREEZE', icon: '❄️' },
   wall: { color: '#ff63d8', name: 'LIGHT WALL', icon: '🧱' },
+  blink: { color: '#4db8ff', name: 'BLINK', icon: '🌀' },
   rocket: { color: '#ff6a2b', name: 'HOMING ROCKET', icon: '🚀' },
   mine: { color: '#ff2d55', name: 'STICKY MINE', icon: '✹' },
   // (only in the dragon fight)
@@ -1001,6 +1008,9 @@ for (const type of PW.TYPES) if (!PW.ONLY_DRAGON.includes(type)) {
     } else if (type === 'wall') {                         // a wall, an arrow to each side
       g.fillRect(56, 26, 16, 76); g.lineWidth = 11; g.moveTo(46, 64); g.lineTo(30, 64); g.moveTo(82, 64); g.lineTo(98, 64); g.stroke();
       g.beginPath(); g.moveTo(14, 64); g.lineTo(34, 46); g.lineTo(34, 82); g.closePath(); g.moveTo(114, 64); g.lineTo(94, 46); g.lineTo(94, 82); g.closePath(); g.fill();
+    } else if (type === 'blink') {                        // gone on one side of a wall, back on the other: a flash goes through it
+      g.globalAlpha = .5; g.fillRect(58, 16, 12, 30); g.fillRect(58, 84, 12, 30); g.globalAlpha = 1; g.beginPath(); g.moveTo(14, 74); g.lineTo(44, 52); g.lineTo(52, 66); g.lineTo(84, 42); g.lineTo(78, 60); g.lineTo(112, 54); g.lineTo(80, 82); g.lineTo(72, 68); g.lineTo(44, 86); g.lineTo(48, 70); g.closePath(); g.fill();
+      g.globalAlpha = .45; g.beginPath(); g.arc(24, 64, 8, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(104, 64, 9, 0, 7); g.fill();
     } else if (type === 'stealth') {                      // a trail fading away behind a rider
       g.lineWidth = 12; g.lineCap = 'round';
       for (let k = 0; k < 4; k++) { g.globalAlpha = 0.9 - k * 0.24; g.beginPath(); g.moveTo(80 - k * 18, 70); g.lineTo(70 - k * 18, 70); g.stroke(); }
@@ -1054,7 +1064,33 @@ function animateSpots(time) {
 const ghostGeo = new THREE.SphereGeometry(2.3, 24, 16);
 function ghostBubble() {
   const m = new THREE.Mesh(ghostGeo, new THREE.MeshBasicMaterial({ color: POWER_STYLE.ghost.color, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false }));
-  m.position.y = 1; m.visible = false; m.renderOrder = 2; return m;
+  m.position.y = 1; m.visible = false; m.renderOrder = 2; m.userData.ghost = m.material; m.userData.shield = shieldMat.clone(); m.userData.shield.uniforms.time = shieldTime;
+  m.onBeforeRender = () => { const s = m.userData.shield; if (m.material === s) s.uniforms.a.value = s.opacity; }; return m;
+}
+// The spawn shield: a dome of small six-sided plates in the rider's colour, a bright line runs up over it. At its end the plates go out one after the other
+const shieldTime = { value: 0 }, shieldMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time: shieldTime, a: { value: 1 }, left: { value: 1 }, color: { value: new THREE.Color('#8fd8ff') } },
+  vertexShader: 'varying vec3 vP, vN, vV; void main() { vP = position; vN = normalize(normalMatrix * normal); vec4 q = modelViewMatrix * vec4(position, 1.0); vV = normalize(-q.xyz); gl_Position = projectionMatrix * q; }',
+  fragmentShader: `uniform float time, a, left; uniform vec3 color; varying vec3 vP, vN, vV;
+    float hex(vec2 p) { p = abs(p); return max(dot(p, vec2(0.5, 0.8660254)), p.x); }
+    void main() {
+      vec3 d = normalize(vP); vec2 uv = vec2(atan(d.z, d.x) * 4.775, d.y * 6.2);
+      vec2 r = vec2(1.0, 1.7320508), h = r * 0.5, p = mod(uv, r) - h, q = mod(uv - h, r) - h, g = dot(p, p) < dot(q, q) ? p : q, id = uv - g;
+      float line = smoothstep(0.40, 0.49, hex(g)), n = fract(sin(dot(floor(id * 4.0 + 0.5), vec2(12.9898, 78.233))) * 43758.5453);
+      float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2), up = fract(time * 0.55), scan = exp(-pow((d.y + 1.1 - up * 2.4) * 7.0, 2.0));
+      float on = step(n, left * 1.02), blink = 0.55 + 0.45 * sin(time * 3.0 + n * 6.28);
+      float k = (0.07 + 0.95 * rim + line * (0.20 + 0.9 * scan) + (1.0 - line) * 0.10 * blink + scan * 0.14) * on;
+      gl_FragColor = vec4(mix(color, vec3(1.0), clamp(rim * 0.55 + scan * line * 0.7, 0.0, 1.0)) * k, k * a); if (gl_FragColor.a < 0.004) discard;
+      gl_FragColor.rgb *= a;
+    }` });
+function endShield(b) { if (!(b.safe > 0)) return; b.safe = 0; if (b.alive) puff(b.rx, b.rz, '#bfe9ff', (b.ry || 0) + 1, LOW ? 12 : 30, 9, 5, .45, 4); }
+// A rider who is out takes his trail with him: it burns away from its old end to the spot where he crashed (Sim.advance, C.GONE)
+function burnTrails() {
+  for (const b of bikes) {
+    if (b.alive || b.outT === undefined || b.tail >= b.n - 1) { b.burnT = undefined; continue; }
+    const g = b.tail; if (b.burnT === undefined) { b.burnT = g; continue; } const n = Math.min(LOW ? 2 : 6, g - b.burnT); if (n <= 0) continue;
+    for (let k = 0; k < n; k++) { const q = Math.round(b.burnT + (g - b.burnT) * (k + 1) / n); puff(b.px[q], b.pz[q], k % 2 ? '#ffffff' : b.color, b.py[q] + (b.pj[q] || 0) + .2, LOW ? 2 : 4, 3, 7, .55, 6); } b.burnT = g;
+  }
 }
 function gotPower(b, k) {                        // b picked up the power at spot k
   spots[k].active = false; spots[k].timer = Sim.backIn(spots); showSpot(k); if (DRAGON) FX.star(spots[k].x, 2.6, spots[k].z, 7, POWER_STYLE[spots[k].type].color, .22);
@@ -1062,19 +1098,20 @@ function gotPower(b, k) {                        // b picked up the power at spo
 }
 function firePower() {                            // E key: use the power you're holding
   if (frozenAt || state !== 'play' || !player || !player.alive || !player.pw) return;
-  if (player.safe > 0) { beep(220, .12); return; }          // spawn shield: powers wait until it ends
+  let d = 0; if (player.pw === 'blink' && !(d = Sim.blinkTo(world, player, player.x, player.z, player.h))) { beep(170, .12); setTimeout(() => beep(130, .1), 90); return; }      // (no room in front of him)
+  if (player.safe > 0) endShield(player);                   // (whoever fires a power gives up the rest of his spawn shield)
   if (WPN[player.pw]) { fireMyWeapon(); return; }
   const me = player, x = me.x, z = me.z, h = me.h, s = me.speed;
   const type = Sim.usePower(me, world);
   if (!type) return;
   dayAdd('use-' + type);
-  const extra = powerFired(me, type, { x, z, h, s, ds: steerHistory() });
+  const extra = powerFired(me, type, { x, z, h, s, d, ds: steerHistory() });
   if (ONLINE) send({ t: 'use', ...extra });
   if (type === 'cutter') { beep(1500, .08); setTimeout(() => beep(760, .14), 50); }
   else if (type === 'decoy') { beep(980, .1); setTimeout(() => beep(1310, .12), 70); }
   else if (type === 'magnet') { beep(200, .35); beep(300, .3); }
   else if (type === 'wall') { beep(520, .1); setTimeout(() => beep(1040, .2), 60); }
-  else if (type !== 'freeze' && type !== 'comet' && type !== 'tesla') beep(type === 'jump' ? 660 : 1320, .22);
+  else if (type !== 'freeze' && type !== 'comet' && type !== 'tesla' && type !== 'blink') beep(type === 'jump' ? 660 : 1320, .22);
 }
 // What a fired power does beyond its timer (on every screen). o: where it was fired { x, z, h, s, ds }.
 // Returns what the server needs to pass on.
@@ -1089,7 +1126,18 @@ function powerFired(b, type, o) {
   if (type === 'comet') { cometOn(b); return {}; }
   if (type === 'tesla') { teslaOn(b); return {}; }
   if (type === 'wall') { raiseWall(b, o); return { x: r3(o.x), z: r3(o.z), h: r3(o.h) }; }
+  if (type === 'blink') { blinkNow(b, o); return { x: r3(o.x), z: r3(o.z), h: r3(o.h), d: o.d }; }
   return {};
+}
+// ---------------- Blink: a flash, and he is somewhere else. Your own bike (and everybody in practice) jumps here and now; the others come over there with their next message
+function blinkNow(b, o) {
+  const y = b.gy || 0, d = o.d || (o.d = Sim.blinkTo(world, b, o.x, o.z, o.h) || PW.BLINK.MIN), fx = Math.cos(o.h), fz = -Math.sin(o.h), x1 = o.x + fx * d, z1 = o.z + fz * d, up = y + (b.jy || 0);
+  // whatever stands in his way: he goes through it, and it sparks there
+  { let ax = o.x + fx * 2, az = o.z + fz * 2; for (let k = 0; k < 6; k++) { const t = Sim.sweep(world, b, ax, az, x1, z1); if (t < 0) break; const X = ax + (x1 - ax) * t, Z = az + (z1 - az) * t; puff(X, Z, '#dff4ff', up + .6, LOW ? 8 : 18, 8, 6, .45, 8); ax = X + fx * 1.2; az = Z + fz * 1.2; if ((x1 - ax) * fx + (z1 - az) * fz < 1) break; } }
+  PFX.blink(o.x, up, o.z, x1, up, z1, b.color); puff(o.x, o.z, '#9fdcff', up + .5, LOW ? 14 : 34, 7, 5, .5, 6); puff(x1, z1, '#ffffff', up + .5, LOW ? 16 : 40, 12, 6, .5, 7); puff(x1, z1, b.color, up + .5, LOW ? 8 : 22, 9, 7, .6, 8);
+  const near = Math.max(0.12, 1 - Math.min(Math.hypot(camPos.x - o.x, camPos.z - o.z), Math.hypot(camPos.x - x1, camPos.z - z1)) / 130); sNoise(.16, .5 * near, 900, 7200, 'highpass', .7); sTone(2600, 120, .26, .13 * near, 'sawtooth'); setTimeout(() => { sNoise(.5, .42 * near, 2400, 160, 'lowpass', .8); sTone(150, 42, .42, .2 * near, 'sine'); }, 110);
+  b.blinkAt = performance.now(); if (b === camTarget) { rush.burst = 1; camShake = Math.max(camShake, .55); } if (b === player) { const e = $('zap'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  if (!ONLINE || b === player) Sim.doBlink(world, b, o.x, o.z, o.h, d, true);
 }
 // ---------------- Freeze: an ice wave around whoever fires it. Practice: this page says whom it reaches; online the server does
 const PFX = NRPowersFx.create(THREE, scene);
@@ -1122,6 +1170,41 @@ function raiseWall(b, o) {
 function clearWalls() { for (const b of bikes) if (b.wal) { b.wal.mesh.visible = false; b.wal.t1 = 0; } world.walls = []; }
 // t: which moment to show (race clock; the replay shows an earlier one)
 function wallVisuals(t, time) { for (const b of bikes) if (b.wal) b.wal.show((t - b.wal.t0) / 1000, (b.wal.t1 - t) / 1000, time); }
+// ---------------- Arena events (js/events.js: the rules; js/events-fx.js: how they look): once in every match a thunderstorm, hardly any gravity, or the lights go out
+const EV = window.NREvents ? { E: NREvents.match(PARAMS.has('debug') && PARAMS.get('event')), V: NREventsFx.create(THREE, scene, { low: LOW, glowTex, PFX }), k: null, left: 0, len: 1, bump: 0 } : null;
+const EV_TEXT = {
+  storm: { n: 'THUNDERSTORM', c: '#9fc4ff', i: '⛈', soon: 'Get out of the circles on the floor: lightning strikes there', go: 'Ride out of the circles!' },
+  moon: { n: 'MOON GRAVITY', c: '#b79bff', i: '🌙', soon: 'Press SPACE to jump, as often as you like', go: 'SPACE: jump over everything!' },
+  dark: { n: 'LIGHTS OUT', c: '#ffd98a', i: '🔦', soon: 'Only headlights and trails will glow', go: 'Follow your headlight!' },
+};
+function eventNews(e) {
+  const T = EV_TEXT[e.k || EV.k], y = (x, z) => Sim.rampY(world, x, z), near = (x, z) => Math.max(0, 1 - Math.hypot(camPos.x - x, camPos.z - z) / 190);
+  if (e.e === 'soon') { EV.k = e.k; EV.live = false; EV.left = EV.len = NREvents.RULES.WARN; chip(T); dragonBanner(T.n, T.soon, T.c, e.k); $('wban').classList.add('ev'); for (let i = 0; i < 3; i++) setTimeout(() => { if (EV.k && !EV.live) { beep(620, .14); setTimeout(() => beep(465, .16), 130); } }, i * 820); }
+  else if (e.e === 'go') {
+    EV.k = e.k; EV.live = true; EV.left = EV.len = NREvents.RULES.LAST[e.k] - (e.t > 0 ? e.t : 0); world.moon = e.k === 'moon'; world.dim = e.k === 'dark'; EV.V.start(e.k); document.body.classList.toggle('evDark', e.k === 'dark'); chip(T); if (!(e.t > 1)) { dragonBanner(T.n, T.go, T.c, e.k); $('wban').classList.add('ev'); }
+    if (e.k === 'storm') { EV.V.flash(.9); thunder(.55, .15); } else if (e.k === 'dark') { sTone(240, 30, 1.1, .2, 'sawtooth'); sNoise(.35, .3, 3000, 200, 'lowpass', .8); boom(.25); } else { sTone(220, 660, 1.4, .1, 'sine'); sTone(330, 990, 1.6, .07, 'sine'); }
+  } else if (e.e === 'mark') { EV.V.mark(e.id, e.x, y(e.x, e.z), e.z, NREvents.RULES.BOLT.WARN, NREvents.RULES.BOLT.R); if (player && player.alive && Math.hypot(player.x - e.x, player.z - e.z) < 60) beep(1180, .05); }
+  else if (e.e === 'bolt') {
+    const Y = y(e.x, e.z), n = near(e.x, e.z); EV.V.bolt(e.id, e.x, Y, e.z); puff(e.x, e.z, '#ffffff', Y + .2, LOW ? 20 : 60, 15, 13, .6, 16); puff(e.x, e.z, '#8fb8ff', Y + .2, LOW ? 10 : 34, 9, 18, .8, 14); EV.V.flash(.35 + .65 * n); thunder(.2 + .6 * n, .02 + (1 - n) * .5); if (!kc.active) camShake = Math.max(camShake, 1.15 * n * n);
+    if (ONLINE) serverCuts(e.cut); else if (e.cut) showCuts(e.cut);
+    // who was standing there? Online every page decides for its own rider (it knows best where he is), the server for the computer riders
+    if (ONLINE) { if (player && state === 'play' && NREvents.struck(Sim, player, e.x, e.z)) { const x = player.x, z = player.z; crash(player, x, z, -1, 'storm'); send({ t: 'crash', r: round, x, z, by: -1, w: 'storm' }); } }
+    else for (const k of e.hit) { const b = bikes[k]; if (b && b.alive) { crash(b, b.x, b.z, -1, 'storm'); practiceKill(b, -1, 'storm'); } }
+  } else if (e.e === 'end') eventOver(false);
+}
+function chip(T) { const el = $('evt'); el.style.setProperty('--c', T.c); el.children[0].textContent = T.i; el.children[1].textContent = T.n + (EV.live && EV.k === 'moon' ? ' · SPACE' : ''); el.classList.add('on'); }
+function eventOver(now) { if (!EV || !(EV.k || EV.V.on)) return; if (!now && EV.live) { if (EV.k === 'dark') { sTone(40, 260, .7, .16, 'sawtooth'); setTimeout(() => boom(.12), 420); } else sTone(520, 260, .5, .08, 'sine'); } EV.V.stop(now); EV.k = null; EV.live = false; world.moon = world.dim = false; document.body.classList.remove('evDark'); $('evt').classList.remove('on'); }
+function thunder(v, wait) { setTimeout(() => { sNoise(.12, .5 * v, 5200, 900, 'highpass', .7); sNoise(1.9, .62 * v, 620, 46, 'lowpass', .7); setTimeout(() => sNoise(1.3, .3 * v, 260, 50, 'lowpass', .7), 260); }, wait * 1000); }
+function eventTick(dt, now) {
+  if (EV.k) { EV.left = Math.max(0, EV.left - dt); const u = $('evt').children[2].firstChild, w = (EV.left / EV.len).toFixed(3); if (u._w !== w) { u._w = w; u.style.transform = `scaleX(${w})`; } if (EV.live && ONLINE && EV.left <= 0 && (EV.late = (EV.late || 0) + dt) > 4) eventOver(false); else if (EV.left > 0) EV.late = 0; }
+  EV.V.frame(dt, now / 1000, camera, camTarget, bikes, !kc.active);
+}
+function hopFx(b) { const n = Math.max(.1, 1 - Math.hypot(camPos.x - b.x, camPos.z - b.z) / 120); puff(b.x, b.z, '#cdb8ff', .15, LOW ? 10 : 26, 8, 2.5, .7, 3); sTone(190, 520, .5, .07 * n, 'sine'); }
+// SPACE on the moon: up he goes. (In the air the same key makes him flip)
+function moonHop() {
+  if (!EV || !world.moon || state !== 'play' || !player || !player.alive || frozenAt || settingsOpen() || player.fx.jump > 0) return false;
+  if (!NREvents.hop(Sim, world, player)) return true; hopFx(player); if (ONLINE) send({ t: 'hop', r: round }); return true;
+}
 // ---------------- Trail Cutter: a pulse erases the trails in a box in front of the rider
 const cutPulses = [];
 const cutTex = canvasTex(256, 64, (g, W, H) => {           // bright leading edge, fading back toward the bike
@@ -1266,6 +1349,9 @@ function magnetVisuals(b, time) {
 const WPN = Sim.WPN;
 const W_COL = { rocket: '#ff6a2b', mine: '#ff2d55', cannon: '#2fd9ff', swarm: '#ff5fd2', gatling: '#ffd21e', spear: '#a98bff', blade: '#ff3d63', hole: '#ffb45a', chain: '#3dffb5', laser: '#ffe08a' };
 const W_SVG = {
+  storm: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 13.500a4 4 0 0 1 .4-8A5.500 5.500 0 0 1 17.600 7a3.300 3.300 0 0 1-.1 6.500z" fill="#dfe9ff" stroke="#33508f" stroke-width="1.500" stroke-linejoin="round"/><path d="M13 11l-4.500 6h3l-1.300 5.500L16 15.500h-3.200L14.500 11z" fill="#ffe14d" stroke="#8a5a00" stroke-width="1.200" stroke-linejoin="round"/></svg>',
+  moon: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8.500 8.500 0 1 1 10 3.500a7 7 0 0 0 9.500 11z" fill="#efe6ff" stroke="#6f4dff" stroke-width="1.600" stroke-linejoin="round"/><path d="M17 9V3M14.500 5.500L17 3l2.500 2.500" fill="none" stroke="#ffd23f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  dark: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500a6.500 6.500 0 0 0-3.800 11.800c.7.500 1 1.200 1 2V17h5.600v-.7c0-.8.300-1.500 1-2A6.500 6.500 0 0 0 12 2.500z" fill="#3a4260" stroke="#c9d4f5" stroke-width="1.500"/><path d="M9.800 20h4.400M4 3l16 17" stroke="#ff4a5e" stroke-width="2" stroke-linecap="round"/></svg>',
   rocket: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l3-3.5h9.5L21 12l-3.5 3.5H8z" fill="#ffe3d2" stroke="#ff6a2b" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 8.5L6.5 5M8.5 15.5l-2 3.5" stroke="#ff6a2b" stroke-width="2" stroke-linecap="round"/><circle cx="3" cy="12" r="1.8" fill="#ffb020"/></svg>',
   cannon: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h9v6H2z" fill="#f3f5ff" stroke="#1b2a55" stroke-width="1.3" stroke-linejoin="round"/><path d="M11 10h7v4h-7z" fill="#2a3050" stroke="#1b2a55" stroke-width="1.3"/><path d="M12.500 8.600v6.800M15.500 8.600v6.800" stroke="#2fd9ff" stroke-width="1.900" stroke-linecap="round"/><circle cx="20" cy="12" r="3" fill="#d8feff" stroke="#2fd9ff" stroke-width="1.600"/><path d="M3 17.500h6" stroke="#ff7a1c" stroke-width="2" stroke-linecap="round"/></svg>',
   swarm: '<svg class="wsv" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#5a1048" stroke-width="3.600" stroke-linecap="round"><path d="M2 5c6-2 9 1 13 3M1 12h13M2 19c6 2 9-1 13-3"/></g><g fill="none" stroke="#ffc4ee" stroke-width="1.900" stroke-linecap="round"><path d="M2 5c6-2 9 1 13 3M1 12h13M2 19c6 2 9-1 13-3"/></g><g fill="#ff5fd2" stroke="#5a1048" stroke-width="1.200" stroke-linejoin="round"><path d="M13.500 5.200l7.500 5-8-.7zM14 10l9 2-9 2zM13.500 18.800l7.500-5-8 .7z"/></g></svg>',
@@ -2094,7 +2180,7 @@ function warmLabels() {
   if (HEIST) h += `<div class="sign on" style="--c:#22d3ff;${at(60, 300)}"><span>CORE</span><i></i><small>120 m</small></div>`;
   h += `<div class="emo on" style="--c:#22d3ff;border-color:#22d3ff;${at(300, 300)}">GG</div>`; labels.innerHTML = h;
   const copy = (id, cls, fill) => { const e = $(id).cloneNode(true); e.className = cls; if (fill) fill(e); e.style.opacity = 1; e.style.animation = 'none'; labels.appendChild(e); };
-  copy('respawn', '', e => { e.textContent = 'BACK IN 3'; }); copy('ice', 'on'); copy('near', '', e => { e.lastChild.textContent = '×2'; }); copy('crownMsg', 'on', e => { e.children[0].innerHTML = CROWN_SVG + 'RIDER'; e.children[1].textContent = 'takes the crown'; });
+  copy('evt', 'on', e => { e.children[0].textContent = '⛈'; e.children[1].textContent = 'THUNDERSTORM'; }); copy('respawn', '', e => { e.textContent = 'BACK IN 3'; }); copy('ice', 'on'); copy('zap', 'on'); copy('near', '', e => { e.lastChild.textContent = '×2'; }); copy('crownMsg', 'on', e => { e.children[0].innerHTML = CROWN_SVG + 'RIDER'; e.children[1].textContent = 'takes the crown'; });
   copy('wban', '', e => { e.innerHTML = `<div class="t">${Object.values(W_SVG)[0]}<span>READY</span></div><div class="s">ready</div>`; });
   copy('kc', 'on', e => { e.querySelector('.pre').textContent = 'YOU HIT THE TRAIL OF'; e.querySelector('.name').textContent = 'RIDER'; e.querySelector('.post').innerHTML = CROWN_SVG + 'CROWN TAKEN'; e.querySelector('.rule').style.cssText = 'width:150px;background:#22d3ff'; });
   if (DRAGON) { copy('weak', 'on', e => { e.lastChild.textContent = '8'; }); copy('dmg', '', e => { e.innerHTML = ['me', 'me crit', 'weak', 'stun', ''].map((c, i) => `<div class="${c}" style="opacity:1;${at(60 + i * 140, 420, 0.9)}"><b>240</b><small>HIT</small></div>`).join(''); }); }
@@ -2251,7 +2337,7 @@ function news(html) {
 }
 function resetVisualsForRound() {
   if (DRAGON) { blow.then = null; blow.at = 0; }
-  killCamStop(); if (HL) HL.reset(); clearDecoys(); clearWalls(); clearShots();
+  killCamStop(); if (HL) HL.reset(); clearDecoys(); clearWalls(); clearShots(); if (EV) { NREvents.off(ONLINE ? null : EV.E, world); eventOver(true); }
   for (const b of bikes) { b.cut = null; b.emoteUntil = 0; b.pwShow = null; }
   for (const b of bikes) {
     b.model.root.visible = true; b.ribbon.reset();
@@ -2306,7 +2392,7 @@ function startRound() {
   if (state === 'demo') return;
   beginCountdown(DRAGON ? DG.R.INTRO_MS : SURVIVAL && SV.run.wave > 1 ? 2000 : 3000);
 }
-function newMatch() {
+function newMatch() { if (EV) { eventOver(true); EV.E = NREvents.match(PARAMS.has('debug') && PARAMS.get('event')); }
   endOff(); endVolts = 0; if (HL) HL.newMatch();
   if (SURVIVAL) surviveNew();
   bikes.forEach(b => { b.score = 0; if (DRAGON || SURVIVAL) b.kills = b.hits = 0; });
@@ -2614,7 +2700,7 @@ function practiceKill(victim, by, how) {
   const killer = by >= 0 ? bikes.find(o => o.id === by && o !== victim) : null;
   const bty = killer && !SURVIVAL ? Sim.bountyOf(victim.streak || 0) : 0;
   victim.streak = 0;
-  if (killer) { killer.kills = (killer.kills || 0) + 1 + bty; killer.streak = (killer.streak || 0) + 1; if (!SURVIVAL && (killer.streak === Sim.BOUNTY.AT || killer.streak === Sim.BOUNTY.BIG)) bountyNews(killer); }
+  if (killer) { killer.kills = (killer.kills || 0) + 1 + bty; killer.streak = (killer.streak || 0) + 1; if (!SURVIVAL && killer.streak === Sim.BOUNTY.AT) bountyNews(killer); }
   killFeed(victim, killer, true, 1 + bty, false, bty, how);
   if (killer) {
     if (killer === player) for (const key of NRDaily.knockout(dayKo, how, player.streak, dayFirst, performance.now())) dayAdd(key);
@@ -2630,6 +2716,7 @@ function tickPractice() {
     const input = b === player && !demo ? keyInput() : Sim.aiInput(world, b, demo ? null : player);
     if (b === player) recSteer(input.steer);
     const bump0 = b.bumped || 0, jumps = b.launches || 0, warps = b.warps || 0;
+    if (world.moon && b !== player && NREvents.aiHop(Sim, world, b) && NREvents.hop(Sim, world, b)) hopFx(b);
     const hit = Sim.step(world, b, input);
     if (b.xcuts) { for (let k = 0; k < b.xcuts.length; k += 2) holeFx(b.xres[k / 2], b.xcuts[k], b.xcuts[k + 1], b); b.xcuts = b.xres = null; }
     if (hit) { crash(b, hit.x, hit.z, hit.by, hit.how); if (!demo) practiceKill(b, hit.by, hit.how); continue; }
@@ -2650,6 +2737,7 @@ function tickPractice() {
   }
   for (const k of Sim.powerTick(spots, TICK * (SURVIVAL ? SV.gear.supply : 1))) showSpot(k);
   decoyTick(TICK);
+  if (EV && !demo && state === 'play' && !rehearsing) for (const e of NREvents.tick(Sim, world, EV.E, roundTime, TICK)) eventNews(e);
   weaponStep(true);                                                     // rockets, mines
   for (let i = 0; i < bikes.length; i++) for (let j = i + 1; j < bikes.length; j++) {     // bike-to-bike contact
     const a = bikes[i], c = bikes[j];
@@ -2780,7 +2868,7 @@ function waveStart() {
   for (const b of bikes) {
     b.inWave = b === player || pool.includes(b); b.boss = false; b.hearts = 0; b.back = 0; b.trailLife = b.grip = undefined; b.pace = 1; b.model.root.scale.setScalar(1);
     if (!b.inWave) { b.alive = false; b.n = b.tail = 0; b.px.length = b.pz.length = b.pd.length = b.pt.length = b.py.length = b.pj.length = 0; b.model.root.visible = false; b.ribbon.reset(); continue; }
-    if (b === player) { b.trailLife = G.trail; b.pace = G.pace; b.grip = G.grip; Sim.respawn(world, b, 0, H * .62, Math.PI / 2, b.n); b.safe = 0; if (G.start) { const l = PW.TYPES.filter(t => !WPN[t] && !PW.ONLY_DRAGON.includes(t) && t !== 'cutter'); Sim.givePower(b, l[Math.floor(Math.random() * l.length)]); b.pwUses = G.uses; } }
+    if (b === player) { b.trailLife = G.trail; b.pace = G.pace; b.grip = G.grip; Sim.respawn(world, b, 0, H * .62, Math.PI / 2, b.n); if (G.start) { const l = PW.TYPES.filter(t => !WPN[t] && !PW.ONLY_DRAGON.includes(t) && t !== 'cutter'); Sim.givePower(b, l[Math.floor(Math.random() * l.length)]); b.pwUses = G.uses; } }
     else {
       const boss = W.boss && k === 0, a = Math.PI * (.18 + .64 * (pool.length < 2 ? .5 : k / (pool.length - 1))), r = H * .74, x = Math.cos(a) * r, z = H * .3 - Math.sin(a) * r; k++;
       Sim.respawn(world, b, x, z, Math.atan2(-(H * .5 - z), -x), b.n); b.safe = 0; b.pace = W.pace * G.heavy * (boss ? 1.05 : 1); b.chaos = W.chaos * (.7 + Math.random() * .6); b.aggro = Math.min(1, W.aggro * (.75 + Math.random() * .5)); b.baseName = b.baseName || b.name; b.name = b.baseName;
@@ -3125,7 +3213,7 @@ function roar(vol, len, high = 1) {
   am.connect(lp).connect(out).connect(master); shake.start(t); shake.stop(t + len + .05);
 }
 function dragonBanner(t, s, hex, sign = 'bite') {
-  const el = $('wban'); el.style.setProperty('--c', hex); el.innerHTML = `<div class="t">${W_SVG[sign]}<span>${t}</span></div><div class="s">${s}</div>`; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  const el = $('wban'); el.style.setProperty('--c', hex); el.innerHTML = `<div class="t">${W_SVG[sign]}<span>${t}</span></div><div class="s">${s}</div>`; el.classList.remove('go', 'ev'); void el.offsetWidth; el.classList.add('go');
 }
 function dragonFeed(b, e) { killFeed(DG.rider, b, true, 1, false, 0, e.w, e.c ? `<span class="ex">×${TIMES[e.c]}</span>` : ''); }
 // ---------------- how much a hit took: a number that jumps out of the dragon
@@ -3518,13 +3606,13 @@ function bountyNews(b) {
   const el = $('crownMsg');
   el.querySelector('.t').innerHTML = TARGET_SVG.replace('class="tg"', 'style="width:32px;height:32px;vertical-align:-6px;margin-right:10px"') +
     (b === player ? 'BOUNTY ON YOUR HEAD' : `BOUNTY ON <span style="color:${b.color}">${esc(b.name).toUpperCase()}</span>`);
-  el.querySelector('.s').textContent = b === player ? `${b.streak} kills in a row: whoever takes you out gets +${n} extra` : mate(b) ? `${b.streak} kills in a row: the enemy wants them now` : `${b.streak} kills in a row: knock them out for +${n} extra kill${n > 1 ? 's' : ''}`;
+  el.querySelector('.s').textContent = b === player ? `${b.streak} kills in a row: whoever takes you out gets an extra kill` : mate(b) ? `${b.streak} kills in a row: the enemy wants them now` : `${b.streak} kills in a row: knock them out for an extra kill`;
   el.classList.add('on'); clearTimeout(crownMsgT); crownMsgT = setTimeout(() => el.classList.remove('on'), 3200);
   beep(520, .12); setTimeout(() => beep(390, .16), 110);
 }
 function setStreaks(m) {
   if (!m.streak) return;
-  bikes.forEach((b, i) => { const was = b.streak || 0; b.streak = m.streak[i] || 0; if (b.streak > was && (b.streak === Sim.BOUNTY.AT || b.streak === Sim.BOUNTY.BIG)) bountyNews(b); });
+  bikes.forEach((b, i) => { const was = b.streak || 0; b.streak = m.streak[i] || 0; if (b.streak > was && b.streak >= Sim.BOUNTY.AT && was < Sim.BOUNTY.AT) bountyNews(b); });
 }
 function killFeed(victim, killer, always, worth, crowned, bty, how, more = '') {
   if (!killer && !always && !respawnMode()) return;
@@ -3533,7 +3621,7 @@ function killFeed(victim, killer, always, worth, crowned, bty, how, more = '') {
   const el = document.createElement('div'), fx = killer ? killer.feedFx : 'standard';
   el.className = 'kfw' + (killer && fx !== 'standard' ? ' prem' : '') + (killer === player || (!killer && victim === player) ? ' me' : '');
   const icon = (crowned ? CROWN_SVG : '') + (bty ? TARGET_SVG : '');
-  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: (killer && W_SVG[how] ? `<span class="ex wp">${W_SVG[how]}</span>` : '') + (killer && worth > 1 ? `<span class="ex">${icon || CROWN_SVG}+${worth}</span>` : '') + more });
+  el.innerHTML = NRKillFeed.html({ fx, killer, victim, extra: ((killer || how === 'storm') && W_SVG[how] ? `<span class="ex wp">${W_SVG[how]}</span>` : '') + (killer && worth > 1 ? `<span class="ex">${icon || CROWN_SVG}+${worth}</span>` : '') + more, tag: how === 'storm' ? 'STRUCK' : undefined });
   const feed = $('feed'); feed.prepend(el);
   while (feed.children.length > 5) feed.lastChild.remove();
   setTimeout(() => el.classList.add('out'), 6000);
@@ -3586,7 +3674,7 @@ function onNet(m) {
       else if ((respawnMode() || (m.back && m.phase === 'play')) && m.bikes) {       // joined a running match (or came back to your own, m.back): see everyone where they are, ride in after a moment
         if (DRAGON && m.dg) { dragonStart(m.dg.lv, m.dg.lives, m.dg.n); DG.D.go(world); DG.net.born(world.dragon); if (m.dg.now) { DG.D.adopt(world.dragon, m.dg.now); DG.net.got(world.dragon, m.dg.now, m.dg.now.ms); } DG.told = true; }
         joinRunning(m.bikes); if (!respawnMode() && !m.bikes[m.you].a) respawnAt = 0;
-        netMines(m.mines);
+        netMines(m.mines); if (EV && m.ev) eventNews({ e: m.ev.t < 0 ? 'soon' : 'go', k: m.ev.k, t: m.ev.t });      // (an arena event is going on)
       }
       else {                                    // joined in the middle of a round: ride from the next one
         state = 'spectate';
@@ -3714,13 +3802,13 @@ function onNet(m) {
       if (m.k) for (const k of m.k) frozenNow(bikes[k], b);      // (Freeze: whom it reached)
       if (b === player) { serverCuts(m.cut); break; }
       // starts now on our screen too: the jump and the shield show at once
-      if (m.left) b.pwUses = m.left; else b.pw = null;
+      if (m.left) b.pwUses = m.left; else b.pw = null; b.safe = 0;
       if (m.type === 'jump') {                   // same as Sim.usePower: carries on from the current height mid-air
         const y0 = Sim.jumpY(b), left = b.fx.jump > 0 ? b.fx.jump : 0, d = Math.max(PW.DUR.jump, left);
         b.fx.jump = d; b.jumpDur = d; b.jumpH = PW.JUMP_H; b.jumpBase = y0; b.jumpVy = 0; b.isFall = false;
       } else if (m.type === 'comet') Sim.burnOn(b); else if (PW.DUR[m.type]) b.fx[m.type] = PW.DUR[m.type];
       if (m.type === 'speed') b.boosting = true;
-      if (!['cutter', 'decoy', 'magnet', 'freeze', 'wall', 'comet', 'tesla'].includes(m.type)) notePower(b, m.type); else powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, ds: m.ds, dh: m.dh });
+      if (!['cutter', 'decoy', 'magnet', 'freeze', 'wall', 'blink', 'comet', 'tesla'].includes(m.type)) notePower(b, m.type); else powerFired(b, m.type, { x: m.x, z: m.z, h: m.h, s: m.s, d: m.d, ds: m.ds, dh: m.dh });
       serverCuts(m.cut);
       break;
     }
@@ -3730,6 +3818,7 @@ function onNet(m) {
     case 'trig': { const s = m.r === round && findShot(m.id); if (s) { s.st = 'trig'; s.fuse = WPN.mine.FUSE; trigFx(s); } break; }
     case 'gone': { const s = m.r === round && findShot(m.id); if (s) world.shots.splice(world.shots.indexOf(s), 1); break; }
     case 'seek': { const s = m.r === round && findShot(m.id); if (s) s.tgt = m.tgt; break; }
+    case 'ev': if (m.r === round && EV) for (const e of m.ev) eventNews(e); break;      // an arena event (js/events.js)
     case 'lock': if (m.r === round) { if (m.k === player.id) lockers.add(m.i); else lockers.delete(m.i); } break;
     case 'core': if (m.r === round && HEIST) heistNews(m); break;      // Core Heist: somebody took, dropped, saved or brought home a core
     case 'xcut': {                               // someone rode through a trail and burned a hole in it
@@ -3791,16 +3880,19 @@ let othersT = 0;
 const sinceOthers = t => { const d = Math.max(0, Math.min(0.1, (t - othersT) / 1000)); othersT = t; return d; };
 function moveOthers(t) { const d = sinceOthers(t); for (const b of bikes) if (b !== player && b.alive) { REMOTE.frame(b, d, t); b.rx = b.sx; b.rz = b.sz; } }
 function updateVisuals(dt, alpha, time) {
-  const dO = ONLINE ? sinceOthers(time * 1000) : 0;
+  const dO = ONLINE ? sinceOthers(time * 1000) : 0; shieldTime.value = time % 1000; if (state === 'play') burnTrails();
   for (const b of bikes) {
     let x, z, h;
     if (ONLINE && b !== player) {             // somebody else: where he is right now (js/remote.js)
-      if (b.alive) { Sim.fxTick(b, dt); REMOTE.frame(b, dO, time * 1000); x = b.sx; z = b.sz; h = b.sh; }
+      if (b.alive) { if (state !== 'countdown') Sim.fxTick(b, dt); REMOTE.frame(b, dO, time * 1000); x = b.sx; z = b.sz; h = b.sh; }
       else { b.wallN = 0; x = b.x; z = b.z; h = b.h; }
     } else {
       x = b.px0 + (b.x - b.px0) * alpha; z = b.pz0 + (b.z - b.pz0) * alpha; h = lerpAngle(b.h0, b.h, alpha);
     }
-    if (b.alive && b._prx !== undefined && Math.hypot(x - b._prx, z - b._prz) > 20 && Sim.warpPath(world, b._prx, b._prz, x, z)) warpFx(b, b._prx, b._prz, x, z);
+    // (a blink: for the eye he shoots across in a seventh of a second)
+    if (b.blinkAt) { if (!b.alive || performance.now() - b.blinkAt > 900) b.blinkAt = 0; else if (b._prx !== undefined && Math.hypot(x - b._prx, z - b._prz) > 9) { b.dash = { x: b._prx, z: b._prz, t: performance.now() }; b.blinkAt = 0; } }
+    if (b.dash) { const k = (performance.now() - b.dash.t) / 140; if (k >= 1 || !b.alive) b.dash = null; else { const e = 1 - (1 - k) ** 2.4; x = b.dash.x + (x - b.dash.x) * e; z = b.dash.z + (z - b.dash.z) * e; } }
+    else if (b.alive && b._prx !== undefined && Math.hypot(x - b._prx, z - b._prz) > 20 && Sim.warpPath(world, b._prx, b._prz, x, z)) warpFx(b, b._prx, b._prz, x, z);
     if ((b.pads || 0) !== (b._pads || 0)) { b._pads = b.pads; if (b.alive) padFx(b); }
     b._prx = b.alive ? x : undefined; b._prz = z;
     b.hideNow = b !== player && b.alive && b.fx.stealth > 0;                      // Ghost Trail: their fresh trail isn't drawn
@@ -3816,14 +3908,14 @@ function updateVisuals(dt, alpha, time) {
       m.root.rotation.y = h;
       outlineLod(b, x, z);
       const ghost = b.fx.ghost > 0 && !(b.fx.comet > 0), shield = b.safe > 0;
-      m.bubble.visible = ghost || shield;
+      m.bubble.visible = ghost || shield; m.bubble.material = ghost ? m.bubble.userData.ghost : m.bubble.userData.shield;
       if (ghost) {
         m.bubble.material.opacity = 0.22 + 0.06 * Math.sin(time * 6) + (b.fx.ghost < 1 ? 0.1 * Math.sin(time * 14) : 0);
         m.bubble.scale.setScalar(1 + 0.05 * Math.sin(time * 6));          // the shield breathes
         m.bubble.rotation.y = time * 1.6;
       } else {
         m.bubble.scale.setScalar(1);
-        if (shield) m.bubble.material.opacity = (0.2 + 0.05 * Math.sin(time * 7)) * Math.min(1, b.safe / 0.5);   // spawn shield: breathes, and fades out at its end
+        if (shield) { m.bubble.material.opacity = 0.85; m.bubble.material.uniforms.left.value = Math.min(1, b.safe / 0.7); m.bubble.rotation.y = time * 0.35; }   // spawn shield: its plates go out at the end
       }
       m.root.visible = true;
       const leanTarget = b.steer * (0.25 + 0.35 * Math.min(1, b.speed / MAXS));
@@ -4111,7 +4203,8 @@ function killCamStart() {
     rocket: ['BLOWN UP BY', 'A HOMING ROCKET FOUND YOU'], mine: ['MINED BY', 'TOO CLOSE TO A STICKY MINE'], ghost: ['YOU HIT THE GHOST TRAIL OF', 'IT WAS INVISIBLE FOR YOU · HERE IT IS SHOWN'],
     decoy: ['TRICKED BY THE DECOY OF', 'ONLY A COPY, BUT ITS TRAIL IS REAL'], wall: ['YOU HIT THE LIGHT WALL OF', 'IT SHOOTS OUT TO BOTH SIDES'], bike: ['YOU CRASHED INTO', 'BIKE AGAINST BIKE: BOTH ARE OUT'], trail: ['YOU HIT THE TRAIL OF', ''],
   }, BY = DRAGON && { bite: ['BITTEN BY', 'KEEP AWAY FROM ITS HEAD'], body: ['CRUSHED BY', 'YOU RODE INTO ITS BODY'], fire: ['BURNED BY', 'GET OUT OF THE RED FAN'], slam: ['FLATTENED BY', 'GET OUT OF THE RED CIRCLE'] }[kc.how], W = WHY[kc.how] || WHY.trail;
-  if (kc.how === 'flip') { pre = 'YOU LANDED IN THE MIDDLE OF'; main = name(kc.victim, 'YOUR FLIP'); post = 'PRESS SPACE EARLIER NEXT TIME'; }
+  if (kc.how === 'storm') { pre = 'STRUCK BY'; main = name({ color: '#9fc4ff' }, 'LIGHTNING'); post = 'RIDE OUT OF THE CIRCLES ON THE FLOOR'; }
+  else if (kc.how === 'flip') { pre = 'YOU LANDED IN THE MIDDLE OF'; main = name(kc.victim, 'YOUR FLIP'); post = 'PRESS SPACE EARLIER NEXT TIME'; }
   else if (BY) { pre = BY[0]; main = name(DG.rider, 'THE ' + DG.rider.name); post = BY[1]; }
   else if (k) { pre = W[0]; main = name(k, esc(k.name).toUpperCase()); post = W[1]; if (kc.how === 'trail' && kc.pulled) { pre = 'PULLED INTO THE TRAIL OF'; post = 'THE MAGNET DRAGGED YOU IN'; } }
   else if (kc.self && kc.how === 'mine') { pre = 'CAUGHT IN'; main = name(kc.victim, 'YOUR OWN MINE'); post = 'GET AWAY FROM IT IN TIME'; }
@@ -4233,7 +4326,7 @@ function kcShow(a, nb, f, spin, gone, newFrame = true) {
     if (m.rider && m.root.visible) { RIDE.lean = m.lean.rotation.x; { const F = m.flip.rotation, flips = F.x || Math.abs(F.z) > 0.6; RIDE.stand = F.z && !flips ? 1 : 0; RIDE.tuck = flips ? 0.9 : d[o + 17] > CRUISE * 1.15 ? 1 : 0; } RIDE.easy = RIDE.dip = RIDE.look = RIDE.air = 0; RIDE.noHead = false; NR.ride(m.rider, RIDE); }
     if (m.root.visible) moveBuddy(b, (a.t + (nb.t - a.t) * f) / 1000, d[o + 17]);
     const bub = d[o + 8]; m.bubble.visible = bub > 0 && bub < 3; if (bub === 3 && DRAGON && m.root.visible) FX.comet(b.kcHot || (b.kcHot = {}), m.root.position.x, m.root.position.y, m.root.position.z, m.root.rotation.y, 1, Math.max(spin, 1e-4));
-    if (bub > 0 && bub < 3) { m.bubble.material.opacity = bub === 1 ? 0.25 : 0.16; m.bubble.scale.setScalar(1); }
+    if (bub > 0 && bub < 3) { m.bubble.material = bub === 1 ? m.bubble.userData.ghost : m.bubble.userData.shield; m.bubble.material.opacity = bub === 1 ? 0.25 : 0.85; if (bub === 2) m.bubble.userData.shield.uniforms.left.value = 1; m.bubble.scale.setScalar(1); }
     if (!b.alive) for (const w of m.wheels) w.rotation.z -= d[o + 17] * spin / 0.52;   // (live bikes' wheels already turn)
     if (newFrame) kcDrawRibbon(b, d, o);
     const T = kcSrc && kcSrc.tr ? kcSrc.tr[i] : b, z = T && T.o || 0, n = T ? Math.min(Math.round(d[o + 9]), T.n) : 0;   // the live trail set these this frame: put the replay's back
@@ -4494,13 +4587,17 @@ function fullHands() {
 function updatePowerHud() {
   airKey(player); fullHands();
   const p = player, f = p.fx, act = PW.TYPES.find(t => f[t] > 0), O = ringAt(), ring = O ? O.k + ':' + Math.round(20 * Math.min(1, Math.abs(O.a) / NRDragon.RING.FULL)) : '';
-  const key = (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state + '|' + ring;
+  const safe = p.alive && p.safe > 0 && state === 'play' ? Math.ceil(p.safe * 10) / 10 : 0;
+  const key = safe + '|' + (p.pw || '') + '|' + (p.pwUses || 0) + '|' + (act || '') + '|' + (act ? Math.ceil(f[act] * 10) : 0) + '|' + lock.state + '|' + ring;
   if (key === pwrKey) return; pwrKey = key;
   const el = $('pwr'), ic = el.querySelector('.ic'), lbl = el.querySelector('.lbl');
   if (act && !p.pw) {
     const st = POWER_STYLE[act];
     el.className = 'panel'; if (DRAGON && W_SVG[act]) ic.innerHTML = W_SVG[act]; else ic.textContent = st.icon; ic.style.background = st.color + '55';
     lbl.innerHTML = `<span style="color:${st.color}">${st.name}</span> <span class="bar"><i style="width:${Math.round(100 * f[act] / PW.DUR[act])}%;background:${st.color}"></i></span>`;
+  } else if (safe && !p.pw) {
+    el.className = 'panel'; ic.textContent = POWER_STYLE.ghost.icon; ic.style.background = '#7fd4ff55';
+    lbl.innerHTML = `<span style="color:#9fe0ff">SAFE FOR ${Math.ceil(safe)}</span> <span class="bar"><i style="width:${Math.round(100 * safe / PW.SAFE)}%;background:#9fe0ff"></i></span>`;
   } else if (p.pw) {
     const st = POWER_STYLE[p.pw];
     el.className = 'panel'; if (DRAGON && W_SVG[p.pw]) ic.innerHTML = W_SVG[p.pw]; else ic.textContent = st.icon; ic.style.background = st.color + '55';
@@ -4639,6 +4736,7 @@ addEventListener('keydown', e => {
   if (/^Digit[1-4]$/.test(e.code) && !settingsOpen() && !(SURVIVAL && SV.picks)) { sendEmote(+e.code[5] - 1); return; }
   if (e.code === 'Escape' && settingsOpen()) { closeSettings(); return; }
   if (e.code === 'Space' && kc.active) { killCamStop(); if (!ONLINE && state === 'roundover' && !SURVIVAL) roundTimer = Math.min(roundTimer, raceClock() + 500); return; }
+  if (e.code === 'Space' && !e.repeat && moonHop()) return;
   if (e.code === 'Space' && state === 'play' && player && player.alive && !settingsOpen()) { air.wait = FLIP_WAIT; return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { (ONLINE ? menuOpen : state === 'paused') ? resume() : pause(true); return; }
   if (ONLINE) return;
@@ -4783,7 +4881,7 @@ function picture(real) {
   updateVisuals(dt, running ? acc / TICK : 1, now / 1000);
   decoyVisuals(running ? acc / TICK : 1, dt, now / 1000); if (!kc.active) wallVisuals(raceClock(), now / 1000); PFX.frame(dt); coldVisuals(dt); if (HEIST) heistTick(dt, now / 1000); if (SURVIVAL) surviveHud();
   if (DRAGON) { dragonTitle(introLeft() > .05 && state === 'countdown'); dragonVisuals(running && !ONLINE ? acc / TICK : 1, dt, now / 1000); gunsTick(dt); }
-  animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt);
+  animateCutPulses(dt); COURSE.update(now / 1000); snowSpray(dt); if (EV) eventTick(dt, now);
   shotVisuals(running ? acc / TICK : 1, dt, now / 1000); animateBooms(dt * fxRate); POPS.move(dt);
   if (player && player.alive && player.pulled) player.pulledAt = raceClock();
   $('pullMsg').classList.toggle('on', !!(player && player.alive && player.pulled && state === 'play'));
@@ -4865,7 +4963,7 @@ $('vol').addEventListener('input', e => SET.set({ volume: e.target.value / 100 }
 $('setX').onclick = $('setOk').onclick = closeSettings;
 
 // ?debug: a read-only handle for testing in the browser console (not used by the game)
-if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, get HL() { return HL; }, kill(i, by = -1, how) { const b = bikes[i]; crash(b, b.x, b.z, by, how); practiceKill(b, by, how); }, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return rehearsing ? 'rehearsal' : state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
+if (PARAMS.has('debug')) window.__dbg = { HALF, bikes, SV, ev: EV, get HL() { return HL; }, kill(i, by = -1, how) { const b = bikes[i]; crash(b, b.x, b.z, by, how); practiceKill(b, by, how); }, scene, look, renderer, get player() { return player; }, get world() { return world; }, get state() { return rehearsing ? 'rehearsal' : state; }, get rush() { return rush.k; }, get delay() { return REMOTE ? Math.round(Math.max(0, ...bikes.filter(b => b !== player && b.alive).map(b => REMOTE.ahead(b)))) : 0; }, get ping() { return pingMs; }, get sock() { return sock; }, get kc() { return { ...kc, count: kcCount }; }, get crown() { return crownIdx; }, set crown(v) { crownIdx = v; }, nearPop: () => closeCall(), get decoys() { return decoys; }, get spots() { return spots; }, set kcFreeze(v) { kcFreeze = !!v; },
   give: t => { if (player) Sim.givePower(player, t); }, get lock() { return { ...lock }; }, get shots() { return world.shots || []; }, fire: () => firePower(), get stand() { return STAND; }, view: () => camera, draw: () => showResult(null, true), lost: () => dragonResult(false, true), get rcam() { return rcam.on; }, get dg() { return DG; } };
 
 // Practice runs without the server. So that the owner's page (admin.html) knows who is playing, it says every 40 seconds that somebody is here

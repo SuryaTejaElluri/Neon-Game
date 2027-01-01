@@ -17,6 +17,7 @@
     ACC: 16, DEC: 10,
     PT_SPACING: 0.8,      // metres between trail points
     TRAIL_LIFE: 5,        // seconds a light wall stays before it disappears
+    GONE: 0.9,            // seconds until the whole trail of a rider who is out has vanished, from its old end to where he crashed
     TRAIL_MAXPTS: 750,    // safety cap (points)
     GC: 8,                // collision grid cell (m)
     SELF_SKIP: 5,         // ignore own newest trail segments
@@ -39,27 +40,29 @@
   //           be invincible, and it does nothing
   //   wall  : a wall of light shoots out behind you, to both sides (WALL: how far each way, how long it stays). It is a real trail:
   //           whoever is next to you or behind you runs into it, and the kill is yours. You ride through it untouched
+  //   blink : gone here and back there in the same moment, BLINK.LEN metres further on: through every trail on the way. Your own trail has a gap there
   const PW = {
-    TYPES: ['comet', 'speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'freeze', 'wall', 'rocket', 'mine', 'cannon', 'swarm', 'gatling', 'spear', 'blade', 'tesla', 'hole', 'chain', 'laser'],
+    TYPES: ['comet', 'speed', 'jump', 'ghost', 'cutter', 'decoy', 'magnet', 'stealth', 'freeze', 'wall', 'blink', 'rocket', 'mine', 'cannon', 'swarm', 'gatling', 'spear', 'blade', 'tesla', 'hole', 'chain', 'laser'],
     ONLY_DRAGON: ['cannon', 'swarm', 'gatling', 'spear', 'comet', 'blade', 'tesla', 'hole', 'chain', 'laser'],      // (never in a race. What they do: js/dragon.js)
     // The order a spot hands them out. This is a game about trails: the powers that make a trail stronger (magnet, decoy, stealth, light
-    // wall) and Freeze come twice as often as the others. A mine is one in eight. The three spots are 5 apart in it, so they never offer
-    // the same thing at the start of a round (the same item is always 8 apart), and every round starts somewhere else.
-    CYCLE: ['magnet', 'speed', 'stealth', 'wall', 'mine', 'decoy', 'freeze', 'jump', 'magnet', 'ghost', 'stealth', 'wall', 'mine', 'decoy', 'freeze', 'cutter'],
+    // wall), Freeze and Blink come twice as often as the others. A mine is one in nine. The three spots are 5 apart in it, so they never offer
+    // the same thing at the start of a round (the same item is always 9 apart), and every round starts somewhere else.
+    CYCLE: ['magnet', 'speed', 'stealth', 'wall', 'mine', 'decoy', 'freeze', 'jump', 'blink', 'magnet', 'ghost', 'stealth', 'wall', 'mine', 'decoy', 'freeze', 'cutter', 'blink'],
     // The rocket is rare and not in that order. After this many seconds of racing (from, to) the next spot that comes back holds one:
     // about one per match, however many riders collect. Never at the start of a round, never two lying there.
     ROCKET: { FIRST: [90, 300], NEXT: [180, 360] },
     SPOTS: [[0, -52], [0, 0], [0, 52]],
     RADIUS: 4.2, REACH: 1.1, RESPAWN: 8,      // (the ring on the floor; whoever touches it with any part of his bike has it)
-    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4, freeze: 0.6, wall: 4.5, comet: 3.2, tesla: 7 },
+    DUR: { speed: 4, jump: 1.1, ghost: 4, cutter: 0.5, decoy: 8, magnet: 3, stealth: 4, freeze: 0.6, wall: 4.5, blink: 0.5, comet: 3.2, tesla: 7 },      // (blink: so long nothing can hurt him where he comes out)
     COMET_MORE: 0.7,                              // the shield lasts a little longer than the flames
     DECOY: { PEEL: 0.5 },                         // how sharply it turns away from you (radians)
     CUT: { LEN: 34, HALFW: 4.5, BACK: 0.5 },      // a strip 34 m long, 9 m wide
     MAG: { R: 65, RATE: 1.7 },
     ICE: { R: 44, T: 2.8, SPEED: 21, TURN: 0.55 },   // the wave reaches R metres; its cold lasts T seconds: this fast at most, and turning only so well
     WALL: { LEN: 26, LIFE: 4.5, STEP: 2 },           // each arm that long (m), solid for so long (s)
+    BLINK: { LEN: 36, MIN: 12, MAX: 48, ROOM: 20 },  // so far (m), or a little more or less, where there is ROOM to ride on
     SUPER: 64, JUMP_H: 4.2,
-    SAFE: 1.5,            // seconds of spawn shield after a respawn: trails and bikes can't hurt you, powers can't be fired yet
+    SAFE: 3.5,            // seconds of spawn shield at the start of a round and after a respawn: nothing can hurt you. Whoever fires a power gives up the rest of it
   };
   // Near miss: skim past a rival's trail without touching it and you get a short burst of speed.
   //   DIST : closer than this (m, bike centre line to the wall) counts as a close call
@@ -67,9 +70,10 @@
   //   DUR / SPEED: the burst (seconds, m/s): faster than full throttle, slower than the Speed power
   const NEAR = { DIST: 1.5, REARM: 2.6, DUR: 1.2, SPEED: 58 };
   // Bounty: knock out AT kills in a row without crashing and there's a price on your head: whoever takes you
-  // out gets +1 extra kill (+2 from BIG in a row). b.streak counts them; a crash resets it.
-  const BOUNTY = { AT: 3, BIG: 6 };
-  const bountyOf = streak => (streak >= BOUNTY.BIG ? 2 : streak >= BOUNTY.AT ? 1 : 0);
+  // out gets one extra kill. b.streak counts them; a crash resets it. The crown (Kills and Timer matches) is worth the same, and
+  // the two don't add up: one knockout is never more than 2 kills.
+  const BOUNTY = { AT: 3 };
+  const bountyOf = streak => (streak >= BOUNTY.AT ? 1 : 0);
   // Ramps: a pair of big wedges in the middle of the arena, their high lips facing each other across a gap.
   // Riding UP a wedge and off its lip launches the bike over the gap and the other wedge (a jump: trails
   // can't stop it); riding down / across one does nothing.
@@ -419,10 +423,11 @@
   }
   // Advance the world clock by dt seconds and drop wall segments older than TRAIL_LIFE.
   // (Each machine stamps points when it receives them, so all copies expire within ~0.1 s of each other.)
+  // Somebody is out: nobody has to ride round his trail for long, it burns away within C.GONE seconds.
   function advance(w, dt) {
     w.time += dt;
     const cutoff = w.time - C.TRAIL_LIFE;
-    for (const b of w.bikes) { const c = b.trailLife ? w.time - b.trailLife : cutoff; while (b.tail < b.n - 1 && b.pt[b.tail + 1] <= c) b.tail++; }      // (trailLife, pace, grip: Survival's upgrades)
+    for (const b of w.bikes) { const c = b.trailLife ? w.time - b.trailLife : cutoff; while (b.tail < b.n - 1 && b.pt[b.tail + 1] <= c) b.tail++; if (b.alive) b.outT = undefined; else if (b.outT === undefined) { b.outT = w.time; b.outFrom = b.tail; } else if (b.tail < b.n - 1) b.tail = Math.min(b.n - 1, Math.max(b.tail, Math.ceil(b.outFrom + (b.n - 1 - b.outFrom) * (w.time - b.outT) / C.GONE))); }      // (trailLife, pace, grip: Survival's upgrades)
     if (w.decoys) for (const d of w.decoys) if (d) while (d.tail < d.n - 1 && d.pt[d.tail + 1] <= cutoff) d.tail++;
     if (w.walls) for (const d of w.walls) if (d && d.alive && w.time - d.born >= PW.WALL.LIFE) { d.alive = false; d.tail = d.n; }
   }
@@ -567,7 +572,7 @@
     w.time = 0;
     const line = [0, 0];                           // (it follows from the roster alone: the same on every machine)
     const size = [0, 1].map(t => w.bikes.filter(b => b.team !== undefined && (b.team ? 1 : 0) === t).length);
-    w.bikes.forEach((b, i) => spawn(w, b, i, w.bikes.length, b.team === undefined ? undefined : line[b.team ? 1 : 0]++, size[b.team ? 1 : 0]));
+    w.bikes.forEach((b, i) => { spawn(w, b, i, w.bikes.length, b.team === undefined ? undefined : line[b.team ? 1 : 0]++, size[b.team ? 1 : 0]); b.safe = PW.SAFE; b.outT = undefined; });      // (everybody starts with the spawn shield)
   }
   // Respawn modes: choose a safe, open spot (the server decides, then tells everyone).
   function respawnSpot(w, b) {
@@ -595,7 +600,7 @@
     }
     b.tail = g;
     place(w, b, x, z, h);
-    b.safe = PW.SAFE;                               // spawn shield: can't be hurt (or fire a power) for a moment
+    b.safe = PW.SAFE;                               // spawn shield: can't be hurt for a moment
   }
   // Rebuild the collision grid from live walls only (long timer matches would otherwise pile up old entries).
   function compact(w) {
@@ -619,7 +624,7 @@
     return bad;
   }
   function aiThink(w, b, target) {
-    const look = 90, team = b.team !== undefined, chaos = b.chaos + (team && !w.endless ? Math.max(0, w.time - 50) * 0.7 : 0), goal = w.goal ? w.goal(w, b) : null;      // (teams: they get reckless after a while, so a round comes to its end. endless: riders come back, there is no round to end; goal: a place to be, js/heist.js)
+    const look = w.dim ? 42 : 90, team = b.team !== undefined, chaos = b.chaos + (team && !w.endless ? Math.max(0, w.time - 50) * 0.7 : 0), goal = w.goal ? w.goal(w, b) : null;      // (teams: they get reckless after a while, so a round comes to its end. endless: riders come back, there is no round to end; goal: a place to be, js/heist.js)
     const front = ray(w, b, b.x, b.z, b.h, look);
     const offs = [-1.25, -0.7, -0.32, -0.12, 0, 0.12, 0.32, 0.7, 1.25];
     let bestScore = -1e9, bestOff = 0;
@@ -930,6 +935,7 @@
   function chill(b) { if (b && b.alive) { b.fx.ice = PW.ICE.T; b.fx.speed = 0; b.fx.near = 0; } }
   // A computer rider with a power that isn't a weapon: use it now? (Most of them at once; these two when somebody is there for it)
   function aiPower(w, b, dt) {
+    if (b.pw === 'blink') { if (b.fx.jump > 0) return false; b.holdT = (b.holdT || 0) + dt; const a = ray(w, b, b.x, b.z, b.h, 40); return (a < 15 || b.holdT > 12) && blinkTo(w, b, b.x, b.z, b.h) > a; }      // (something right in front of him: through it)
     if (b.pw !== 'freeze' && b.pw !== 'wall') return true; b.holdT = (b.holdT || 0) + dt; if (b.holdT > 13) return true;
     for (const o of w.bikes) {
       if (o === b || !o.alive || mates(o, b) || passing(o)) continue; const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d > 34) continue;
@@ -940,9 +946,9 @@
   }
 
   // ---------------------------------------------------------------- power-ups
-  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.freeze > 0) f.freeze -= dt; if (f.comet > 0) f.comet -= dt; if (f.tesla > 0) f.tesla -= dt; if (f.wall > 0) f.wall -= dt; if (f.ice > 0) f.ice -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; if (b.wcd > 0) b.wcd -= dt; }
+  function fxTick(b, dt) { const f = b.fx; if (f.speed > 0) f.speed -= dt; if (f.near > 0) f.near -= dt; if (f.cutter > 0) f.cutter -= dt; if (f.decoy > 0) f.decoy -= dt; if (f.magnet > 0) f.magnet -= dt; if (f.stealth > 0) f.stealth -= dt; if (f.freeze > 0) f.freeze -= dt; if (f.comet > 0) f.comet -= dt; if (f.tesla > 0) f.tesla -= dt; if (f.wall > 0) f.wall -= dt; if (f.blink > 0) f.blink -= dt; if (f.ice > 0) f.ice -= dt; if (f.jump > 0) f.jump -= dt; if (f.ghost > 0) f.ghost -= dt; if (f.pad > 0) f.pad -= dt; if (b.warpT > 0) b.warpT -= dt; if (b.safe > 0) b.safe -= dt; if (b.bounceT > 0) b.bounceT -= dt; if (b.wcd > 0) b.wcd -= dt; }
   // true while a bike can't be stopped by trails or other bikes (jumping, invincible, spawn shield)
-  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || b.safe > 0; }
+  function passing(b) { return b.fx.jump > 0 || b.fx.ghost > 0 || b.safe > 0 || b.fx.blink > 0; }
   // height of a jumping bike (for drawing)
   // (a ramp jump starts at the lip height, jumpBase, and comes down to the ground)
   function jumpY(b) {
@@ -1016,6 +1022,33 @@
     return t;
   }
 
+  // ---------------------------------------------------------------- Blink
+  // is there room for a bike at (x,z): no ramp, no portal, no block?
+  function roomAt(w, x, z) {
+    if (hitBlock(w, x, z, 3)) return false; const L = w.layout;
+    for (const r of L.ramps) for (const e of wedges(r)) { const P = e.p, px = x - e.x, pz = z - e.z; if (Math.abs(px * e.ux + pz * e.uz) < P.LEN / 2 + 3 && Math.abs(pz * e.ux - px * e.uz) < P.WID / 2 + 3) return false; }
+    for (const p of L.pillars || []) if (Math.hypot(x - p.x, z - p.z) < p.r + 3) return false;
+    for (const e of L.gates || []) if (Math.hypot(x - e.x, z - e.z) < STRUCT.GATE_R + 9) return false;
+    return true;
+  }
+  // how far he blinks from (x,z) along h (metres), 0: there is no room
+  function blinkTo(w, b, x, z, h) {
+    const B = PW.BLINK, fx = Math.cos(h), fz = -Math.sin(h), E = w.HALF - 9; let best = 0, bs = 1e9;
+    for (let d = B.MIN; d <= B.MAX; d += 2) {
+      const X = x + fx * d, Z = z + fz * d; if (Math.abs(X) > E || Math.abs(Z) > E || !roomAt(w, X, Z)) continue;
+      const free = ray(w, b, X - fx * C.TAIL, Z - fz * C.TAIL, h, B.ROOM + C.TAIL) - C.TAIL, s = Math.abs(d - B.LEN) + (free < B.ROOM ? (B.ROOM - free) * 2.5 + 6 : 0);
+      if (s < bs) { bs = s; best = d; }
+    }
+    return best;
+  }
+  // lay: his trail is laid on this machine (a rider's own page, or whoever moves a computer rider): it ends here and begins again over there
+  function doBlink(w, b, x, z, h, d, lay) {
+    const fx = Math.cos(h), fz = -Math.sin(h), tx = x - fx * C.TAIL, tz = z - fz * C.TAIL;
+    if (lay && b.n && Math.hypot(tx - b.px[b.n - 1], tz - b.pz[b.n - 1]) > 0.3) pushPoint(w, b, tx, tz);
+    b.x = b.px0 = x + fx * d; b.z = b.pz0 = z + fz * d; b.h = b.h0 = h; b.nx = undefined; b.fx.blink = PW.DUR.blink; b.blinks = (b.blinks || 0) + 1;
+    if (lay) pushPoint(w, b, b.x - fx * C.TAIL, b.z - fz * C.TAIL);
+  }
+
   // ---------------------------------------------------------------- weapons
   // Two weapons (they come up in the power spots like the other powers):
   //   rocket: hold a rider in your sights for LOCK_T s to lock on, then fire. It pops up, chases them above
@@ -1038,7 +1071,7 @@
   const TRAIL_TOP = 1.6;                                  // shots lower than this hit trails
   const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   function bikeY(w, b) { return groundY(w, b, b.x, b.z, b.h) + jumpY(b); }
-  function shielded(b) { return b.fx.ghost > 0 || b.safe > 0; }
+  function shielded(b) { return b.fx.ghost > 0 || b.safe > 0 || b.fx.blink > 0; }
   const simPos = (w, o) => ({ x: o.x, y: bikeY(w, o), z: o.z, h: o.h, s: o.speed });
   // The rider best in the sights from (x,z) looking along h (within cone radians and range metres), or -1.
   // pos(o) -> { x, y, z, h, s } (where each rider is on this machine)
@@ -1309,5 +1342,5 @@
     return out;
   }
 
-  return { FLIP, flipTurn, flightPitch, flipOf, mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, backIn, powerTick, pickup, givePower, usePower, burnOn, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, aiPower, startWall, iceHits, chill, DEC, WAL, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
+  return { blinkTo, doBlink, FLIP, flipTurn, flightPitch, flipOf, mates, foeOf, DRIVE, driveOf, flightOf, airOf, cutRanges, freshHit, C, PW, NEAR, BOUNTY, bountyOf, nearMiss, cutTrails, magnetPull, JUMP_G, RAMP, RAMPS, nearRamp, rampY, rampFace, groundY, wallBounce, arenaHalf, layout, inBlock, hitBlock, wedges, onRampUp, launch, rampDrop, landOnRamp, powerSpots, fxTick, passing, jumpY, STRUCT, gapSeg, pillarAt, boxHit, holeAt, gateCross, warp, warpPath, padAt, createPowers, backIn, powerTick, pickup, givePower, usePower, burnOn, WPN, bikeY, shielded, lockTarget, fireWeapon, weaponTick, aiWeapon, aiPower, startWall, iceHits, chill, DEC, WAL, trailOf, decoySide, startDecoy, endDecoy, decoyTick, advance, createWorld, newBike, clearGrid, pushPoint, addPoints, pointsFrom, segT, sweep, ray, spawn, startRound, respawnSpot, respawn, compact, aiThink, aiInput, step };
 });
